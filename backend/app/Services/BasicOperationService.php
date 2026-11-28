@@ -39,7 +39,7 @@ final class BasicOperationService
                     ->where('idempotency_key', $idempotencyKey)
                     ->first();
                 if ($existing !== null) {
-                    return $existing->load('entries');
+                    return $existing->load(['entries', 'plannedAccount']);
                 }
             }
 
