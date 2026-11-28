@@ -13,5 +13,5 @@ export function movementName(operation: Operation) {
 }
 
 export function movementAccount(operation: Operation) {
-  return operation.account?.name ?? operation.entries?.find((entry) => entry.account)?.account?.name ?? 'Conta não identificada'
+  return operation.account?.name ?? operation.planned_account?.name ?? operation.entries?.find((entry) => entry.account)?.account?.name ?? 'Conta não identificada'
 }
