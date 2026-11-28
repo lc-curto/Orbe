@@ -34,6 +34,8 @@ Uma operação de despesa ou receita mantém:
 - `operation_type`: `EXPENSE` ou `INCOME`;
 - `amount`: positivo e persistido em `DECIMAL(19,4)`;
 - `account_id`: destino da operação quando `REALIZED`; omitido/nulo enquanto `PENDING`. Nesta Fase 1, a realização de gasto/ganho comum exige uma conta ativa. Cartão/fatura e outros destinos só podem ser usados quando existir contrato próprio para o fluxo;
+- `planned_account_id`: referência opcional de conta prevista, permitida apenas em gasto `PENDING`; nunca cria lançamento nem altera saldo. A conta efetiva continua em `account_id` após confirmação;
+- `transaction_at`: data do gasto/compra, distinta de `planned_at` (data prevista) e `effective_at` (data de liquidação/realização);
 - `category_id`: categoria da mesma natureza e utilizador;
 - `description`: opcional, até 500 caracteres;
 - `state`: `REALIZED` ou `PENDING` nesta fase;
