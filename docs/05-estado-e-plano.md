@@ -134,7 +134,7 @@ PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a
 
 ## Execução atual — confirmação de movimentos pendentes (2026-11-28)
 
-**Etapa 1 em implementação na branch `feat/confirm-pending-movements`; ainda não integrada.**
+**Etapa 1 em implementação na branch `feat/confirm-pending-movements` ([PR #15](https://github.com/lc-curto/Orbe/pull/15)); ainda não integrada.**
 
 - Adicionada chamada frontend ao endpoint existente `POST /api/operations/{operation}/confirm`.
 - A linha de movimento pendente de gasto/rendimento oferece ação contextual; pede conta ativa e data efetiva.
