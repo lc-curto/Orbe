@@ -159,26 +159,28 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 ---
 
 
-## Extensão necessária — formulários de gastos e ganhos (interface implementada, contrato por implementar)
+## Extensões dos formulários de gastos e ganhos (interface implementada; implementação parcial)
 
 ### Estado de implementação verificado em 2026-11-28
 - `POST /expenses` e `POST /incomes` já suportam criação base `REALIZED` ou `PENDING`; operação pendente exige `planned_at`, não aceita `account_id` e não cria lançamento realizado. Cobertura em `BasicOperationsApiTest`.
-- O formulário web já integra gasto imediato e rendimento pendente/recebido com esses endpoints. A criação de gasto por conta em data futura está bloqueada porque ainda falta persistir e devolver `planned_account_id`; não usar `account_id` efetivo como substituto.
+- O formulário web integra gasto imediato e rendimento pendente/recebido. Nesta branch, gasto por conta em data futura também passa a enviar `planned_account_id` e `transaction_at`; a migration, validação de conta prevista e read model foram acrescentados. `account_id` efetivo permanece nulo até confirmação.
 - Prestações, compras de cartão e persistência de notas continuam pendentes conforme a especificação abaixo; a interface mostra bloqueio explícito.
 - Dados de QA são preparados por `DatabaseSeeder` → `QaFinancialDataSeeder`. Os casos `qa:pending:confirm-expense` e `qa:pending:confirm-income` são operações pendentes sem `account_id` e sem `financial_entries`; o seeder usa somente chaves idempotentes QA, não reutiliza movimentos comuns por descrição e, ao reexecutar, limpa apenas efeitos das fixtures pendentes para as repor. Teste de regressão verifica criação e reset.
 
 
-Esta secção especifica o trabalho backend/API que falta para tornar funcionais as opções já desenhadas no formulário. É uma especificação de implementação; não afirma que os endpoints/campos já existem.
+Esta secção separa o que já foi implementado do que permanece pendente para tornar funcionais todas as opções desenhadas no formulário.
 
 ### 1. Gasto por Conta — imediato
 - Reutilizar o contrato existente de `POST /expenses` com `state=REALIZED`, `account_id` e `effective_at`.
 - Conta ativa e pertencente ao utilizador; criação da operação e lançamento na mesma transação.
 - O formulário não deve enviar uma conta prevista neste caso.
 
-### 2. Gasto por Conta — data futura
-- Estender `POST /expenses` para aceitar `planned_account_id` e `planned_at` com `state=PENDING`.
-- `planned_account_id` é referência de previsão, não destino efetivo: não cria `financial_entries` realizados nem altera saldo.
-- Manter `account_id`/lançamento efetivo ausente até confirmação do pagamento.
+### 2. Gasto por Conta — data futura — implementado nesta branch
+- `POST /expenses` aceita `planned_account_id`, `planned_at` e `transaction_at` com `state=PENDING`.
+- `planned_account_id` é uma FK para conta ativa do mesmo utilizador e referência de previsão, não destino efetivo: não cria `financial_entries` realizados nem altera saldo.
+- `account_id`/lançamento efetivo permanece ausente até confirmação do pagamento.
+- `transaction_at` guarda a data do gasto separada de `planned_at` (vencimento previsto) e `effective_at` (pagamento real).
+- O endpoint de leitura de operações devolve `planned_account` carregada; o frontend mostra essa conta no movimento pendente.
 - A confirmação futura recebe conta efetiva e `effective_at`; não deve inferir conta efetiva a partir da prevista.
 
 ### 3. Gasto por Conta — prestações
