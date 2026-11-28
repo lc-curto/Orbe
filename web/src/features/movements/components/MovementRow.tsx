@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import type { Account, Operation } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -29,7 +29,7 @@ export function MovementRow({ operation, accounts, onConfirm }: MovementRowProps
   const sign = isExpense ? '− ' : isIncome ? '+ ' : ''
   const tone = isExpense ? '#c2415d' : isIncome ? '#16805b' : '#175cd3'
 
-  async function submitConfirmation(event: React.FormEvent<HTMLFormElement>) {
+  async function submitConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting || !accountId || !effectiveAt) return
     setSubmitting(true)
