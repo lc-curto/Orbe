@@ -89,6 +89,15 @@ export type TransferWriteInput = {
   }
 }
 
+export type ConfirmOperationInput = {
+  account_id: number
+  effective_at: string
+}
+
+export async function confirmOperation(operationId: number, input: ConfirmOperationInput): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/confirm`, { method: 'POST', body: JSON.stringify(input) })
+}
+
 export async function createExpense(input: OperationWriteInput): Promise<Operation> {
   return apiRequest<Operation>('/expenses', { method: 'POST', body: JSON.stringify(input) })
 }
