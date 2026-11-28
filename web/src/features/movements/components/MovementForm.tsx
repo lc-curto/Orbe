@@ -444,6 +444,8 @@ export function MovementForm({
           'legs.in.account_id': 'destination',
            effective_at: 'date',
           planned_at: 'date',
+          planned_account_id: 'plannedAccount',
+          transaction_at: 'expenseDate',
           first_occurrence_at: 'date',
           end_at: 'endAt',
           financial: 'form',
