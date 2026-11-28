@@ -134,6 +134,83 @@ final class BasicOperationsApiTest extends TestCase
     }
 
     #[Test]
+    public function pending_expense_persists_planned_account_and_transaction_date_without_realized_effect(): void
+    {
+        $user = User::factory()->create();
+        $plannedAccount = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta prevista', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
+        $effectiveAccount = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta efetiva', 'account_type' => 'CASH', 'status' => 'ACTIVE']);
+        $category = Category::query()->create(['user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
+        Sanctum::actingAs($user);
+
+        $pending = $this->postJson('/api/expenses', [
+            'amount' => '125.7500',
+            'category_id' => $category->id,
+            'state' => 'PENDING',
+            'planned_at' => '2026-12-10 09:00:00',
+            'planned_account_id' => $plannedAccount->id,
+            'transaction_at' => '2026-12-08 12:00:00',
+            'idempotency_key' => 'qa-planned-expense-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.account_id', null)
+            ->assertJsonPath('data.planned_account_id', $plannedAccount->id)
+            ->assertJsonPath('data.planned_account.id', $plannedAccount->id)
+            ->assertJsonPath('data.transaction_at', '2026-12-08T12:00:00.000000Z')
+            ->assertJsonCount(0, 'data.entries');
+
+        $operationId = $pending->json('data.id');
+        $this->assertDatabaseHas('operations', [
+            'id' => $operationId,
+            'account_id' => null,
+            'planned_account_id' => $plannedAccount->id,
+            'transaction_at' => '2026-12-08 12:00:00',
+            'state' => 'PENDING',
+        ]);
+        $this->assertDatabaseCount('financial_entries', 0);
+
+        $this->postJson('/api/operations/'.$operationId.'/confirm', [
+            'account_id' => $effectiveAccount->id,
+            'effective_at' => '2026-12-10 11:00:00',
+        ])->assertOk()->assertJsonPath('data.account_id', $effectiveAccount->id)
+            ->assertJsonPath('data.planned_account_id', $plannedAccount->id);
+
+        $this->assertDatabaseHas('operations', [
+            'id' => $operationId,
+            'account_id' => $effectiveAccount->id,
+            'planned_account_id' => $plannedAccount->id,
+            'transaction_at' => '2026-12-08 12:00:00',
+            'state' => 'REALIZED',
+        ]);
+        $this->assertDatabaseCount('financial_entries', 1);
+    }
+
+    #[Test]
+    public function planned_account_must_be_active_and_owned_and_is_only_valid_for_pending_expense(): void
+    {
+        $user = User::factory()->create();
+        $inactive = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta encerrada', 'account_type' => 'BANK', 'status' => 'CLOSED']);
+        $other = User::factory()->create();
+        $foreign = FinancialAccount::query()->create(['user_id' => $other->id, 'name' => 'Conta alheia', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
+        $expenseCategory = Category::query()->create(['user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
+        $incomeCategory = Category::query()->create(['user_id' => $user->id, 'name' => 'Salário', 'nature' => 'INCOME', 'status' => 'ACTIVE']);
+        Sanctum::actingAs($user);
+
+        foreach ([$inactive->id, $foreign->id] as $accountId) {
+            $this->postJson('/api/expenses', [
+                'amount' => '10.0000', 'category_id' => $expenseCategory->id, 'state' => 'PENDING',
+                'planned_at' => '2026-12-10', 'planned_account_id' => $accountId,
+            ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+        }
+
+        $this->postJson('/api/incomes', [
+            'amount' => '10.0000', 'category_id' => $incomeCategory->id, 'state' => 'PENDING',
+            'planned_at' => '2026-12-10', 'planned_account_id' => $inactive->id,
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('operations', 0);
+        $this->assertDatabaseCount('financial_entries', 0);
+    }
+
+    #[Test]
     public function pending_expense_can_be_created_without_account_and_requires_account_when_confirmed(): void
     {
         $user = User::factory()->create();
