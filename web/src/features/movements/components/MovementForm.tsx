@@ -316,8 +316,7 @@ export function MovementForm({
     })),
     [categoryRecords, nature],
   )
-  const unsupportedExpenseDate = kind === 'expense' && !isRecurring && paymentMethod === 'account' && accountMode === 'immediate' && expenseDate !== date
-  const unsupportedExpenseFlow = kind === 'expense' && !isRecurring && (paymentMethod === 'card' || accountMode !== 'immediate' || unsupportedExpenseDate)
+  const unsupportedExpenseFlow = kind === 'expense' && !isRecurring && (paymentMethod === 'card' || accountMode === 'installments')
   const unsupportedNotes = !isTransfer && Boolean(notes.trim())
   const blockedUntilBackend = unsupportedExpenseFlow || unsupportedNotes
   const dirty = Boolean(description || notes || amount || category || account || plannedAccount || selectedCard || destination || endAt
@@ -353,6 +352,7 @@ export function MovementForm({
      } else {
       if (!description.trim()) next.description = 'Introduz uma descrição.'
       if (!category) next.category = 'Seleciona uma categoria.'
+      if (kind === 'expense' && !expenseDate) next.expenseDate = 'Introduz a data do gasto.'
       if (isRecurring) {
         if (!date) next.date = 'Introduz a data da primeira ocorrência.'
         if (endAt && date && endAt < date) next.endAt = 'A data de fim não pode ser anterior à primeira ocorrência.'
@@ -419,7 +419,13 @@ export function MovementForm({
           category_id: Number(category),
           description: description.trim(),
           state: operationState,
-          ...(operationState === 'REALIZED' ? { account_id: Number(account), effective_at: date } : { planned_at: date }),
+          ...(operationState === 'REALIZED'
+            ? { account_id: Number(account), effective_at: date }
+            : {
+                planned_at: date,
+                ...(kind === 'expense' && accountMode === 'future' ? { planned_account_id: Number(plannedAccount) } : {}),
+              }),
+          ...(kind === 'expense' ? { transaction_at: expenseDate } : {}),
           idempotency_key: idempotencyKey.current,
         }
         if (kind === 'income') await createIncome(input)
@@ -542,7 +548,7 @@ export function MovementForm({
           </FormField>
         </OrbeDisclosure>
       </>}
-      {blockedUntilBackend ? <p className="orbe-form-blocked-note" role="status">{unsupportedNotes ? 'As notas ainda não são guardadas pela API.' : unsupportedExpenseDate ? 'A data do gasto e a data efetiva ainda não são campos distintos no contrato atual.' : 'Interface preparada. Esta modalidade só poderá ser guardada quando a API e o modelo financeiro forem implementados.'}</p> : null}
+      {blockedUntilBackend ? <p className="orbe-form-blocked-note" role="status">{unsupportedNotes ? 'As notas ainda não são guardadas pela API.' : 'Interface preparada. Esta modalidade só poderá ser guardada quando a API e o modelo financeiro forem implementados.'}</p> : null}
       <FormActions onCancel={onClose} loading={submitting} disabled={blockedUntilBackend} submitLabel={isRecurring ? 'Criar programação' : isTransfer ? 'Guardar transferência' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'} />
     </form>
   </ResponsiveFormContainer>
