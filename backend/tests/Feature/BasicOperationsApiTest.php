@@ -87,10 +87,11 @@ final class BasicOperationsApiTest extends TestCase
     }
 
     #[Test]
-    public function qa_seeder_creates_pending_confirmation_cases_without_financial_destinations(): void
+    public function qa_seeder_creates_and_resets_pending_confirmation_fixtures_safely(): void
     {
         $this->seed(QaFinancialDataSeeder::class);
         $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+        $account = FinancialAccount::query()->where('user_id', $user->id)->where('name', 'QA — Conta Banco')->firstOrFail();
 
         foreach (['qa:pending:confirm-expense', 'qa:pending:confirm-income'] as $key) {
             $operation = Operation::query()
@@ -102,6 +103,19 @@ final class BasicOperationsApiTest extends TestCase
             $this->assertNull($operation->account_id);
             $this->assertDatabaseMissing('financial_entries', ['operation_id' => $operation->id]);
         }
+
+        $expense = Operation::query()->where('user_id', $user->id)->where('idempotency_key', 'qa:pending:confirm-expense')->firstOrFail();
+        $expense->update(['state' => 'REALIZED', 'account_id' => $account->id, 'effective_at' => now()]);
+        FinancialEntry::query()->create([
+            'user_id' => $user->id, 'operation_id' => $expense->id, 'account_id' => $account->id,
+            'amount' => $expense->amount, 'effect' => 'DECREASE', 'state' => 'REALIZED', 'effective_at' => now(),
+        ]);
+
+        $this->seed(QaFinancialDataSeeder::class);
+        $expense->refresh();
+        $this->assertSame('PENDING', $expense->state);
+        $this->assertNull($expense->account_id);
+        $this->assertDatabaseMissing('financial_entries', ['operation_id' => $expense->id]);
     }
 
     #[Test]
