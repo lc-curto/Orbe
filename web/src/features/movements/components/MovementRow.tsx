@@ -11,11 +11,11 @@ function todayValue() {
 
 type MovementRowProps = {
   operation: Operation
-  accounts: Account[]
-  onConfirm: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  accounts?: Account[]
+  onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
 }
 
-export function MovementRow({ operation, accounts, onConfirm }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [accountId, setAccountId] = useState('')
@@ -24,7 +24,7 @@ export function MovementRow({ operation, accounts, onConfirm }: MovementRowProps
   const [error, setError] = useState<string | null>(null)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
-  const canConfirm = operation.state === 'PENDING' && (isExpense || isIncome)
+  const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
   const sign = isExpense ? '− ' : isIncome ? '+ ' : ''
   const tone = isExpense ? '#c2415d' : isIncome ? '#16805b' : '#175cd3'
@@ -35,6 +35,7 @@ export function MovementRow({ operation, accounts, onConfirm }: MovementRowProps
     setSubmitting(true)
     setError(null)
     try {
+      if (!onConfirm) return
       await onConfirm(operation.id, Number(accountId), effectiveAt)
       setConfirmOpen(false)
     } catch (confirmationError) {
