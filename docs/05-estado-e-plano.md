@@ -91,7 +91,7 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 
 ## Trabalho funcional pendente
 - Read model de saldo/projeção da Rota implementado nesta PR; testes de integração e CI passaram no estado validado do PR. A classificação fixa/variável e a estimativa variável continuam pendentes.
-- Formulários de escrita ainda não estão todos integrados; implementar apenas os fluxos cobertos por contratos aprovados.
+- Formulários de escrita — estado verificado em 2026-11-28: o formulário de gasto/rendimento já chama os endpoints base. Gasto por conta imediato e rendimento pendente/recebido usam `POST /expenses`/`POST /incomes`; o backend valida, persiste em transação e tem testes de API. A modalidade de gasto por conta com data futura permanece bloqueada no frontend porque a interface exige `planned_account_id`, mas o modelo atual de `operations` ainda não persiste a conta prevista. Não confundir conta prevista com conta efetiva nem remover o bloqueio sem contrato/migration/read model e testes. Prestações, compra de cartão e notas continuam explicitamente bloqueadas até os contratos correspondentes serem implementados.
 - Dívidas/obrigações: não existe página principal autónoma. O código da página foi removido pelo PR #7, integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`). Obrigações associadas a gastos permanecem no modelo financeiro e são consultadas/liquidadas a partir dos movimentos/faturas relacionados. Financiamentos ou obrigações preexistentes exigem fluxo específico ainda por definir; isso não autoriza reintroduzir uma página autónoma. Nenhum valor é simulado.
 - Definir subpáginas e modais das páginas primárias, sem inventar campos ou regras funcionais.
 - Auditar/refatorar gradualmente páginas existentes com problemas de arquitetura React, começando por Movimentos e responsabilidades excessivas em `App.tsx`; não fazer refatoração global.
@@ -763,3 +763,13 @@ Implementado no PR #13, branch `docs/financial-route-projection-rules` (integrad
 **Limitação de escala explicitamente registada:** o agregado de saldo de referência ainda percorre os lançamentos históricos elegíveis dentro do MySQL, embora não os hidrate individualmente em PHP. Para latência previsível com históricos muito grandes, falta implementar snapshots/checkpoints transacionais de saldo, com atualização atómica em todos os fluxos de escrita e reconciliação. Não usar cache persistente de saldo antes dessa garantia. O loader financeiro partilhado também continua a carregar todas as operações através de `GET /api/operations`, e a Rota resolve os IDs de detalhe a partir desse conjunto. Portanto, a leitura do endpoint da Rota está limitada por período, mas o carregamento inicial global ainda não está paginado. Próxima etapa recomendada: paginação por cursor e filtros SQL em Movimentos, seguida de read models agregados para Dashboard/Relatórios e detalhe de operações por IDs.
 
 Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram no commit `631aa2e83246ebae3df93691b5593416773f6f31` (Backend CI `46062138308`, Web CI `46062138305`, PR Quality Gate `46062138314`). Este registo não substitui o estado atual acima. Para a PR #14, os checks automáticos passaram no commit `9f85f63887d2285517c5b64f499c6b9677b86a10`; os commits de documentação posteriores estão a ser revalidados. A PR #14 foi integrada e o QA visual manual foi aprovado pelo utilizador, conforme secção atual.
+
+
+## QA de confirmação de movimentos — 2026-11-28
+
+- `QaFinancialDataSeeder` é chamado por `DatabaseSeeder` e cria dados idempotentes para `test@example.com`.
+- O seeder foi corrigido para que operações `PENDING` não tenham `account_id` nem `financial_entries` realizados. Isso alinha os dados de QA ao contrato financeiro.
+- Foram adicionados dois movimentos de confirmação no mês corrente: `qa:pending:confirm-expense` e `qa:pending:confirm-income`, ambos sem destino efetivo e sem lançamento.
+- Teste de regressão adicionado para garantir esses invariantes.
+- Para repor os casos de QA localmente: executar `php artisan db:seed --class=DatabaseSeeder` dentro de `backend`. O seeder repõe os casos de confirmação como pendentes; não o executar em base de produção.
+- O fluxo de gasto com data futura/conta prevista permanece fora do QA de criação pela interface até a extensão de domínio/API ser implementada.
