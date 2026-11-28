@@ -132,6 +132,28 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $pending->json('data.id'), 'account_id' => $account->id, 'effect' => 'DECREASE', 'state' => 'REALIZED']);
     }
 
+
+    #[Test]
+    public function confirming_a_pending_operation_twice_does_not_create_duplicate_entries(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
+        $category = Category::query()->create(['user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
+        Sanctum::actingAs($user);
+
+        $pending = $this->postJson('/api/expenses', [
+            'amount' => '35.0000', 'category_id' => $category->id, 'state' => 'PENDING',
+            'planned_at' => '2026-12-03 10:00:00',
+        ])->assertCreated();
+
+        $payload = ['account_id' => $account->id, 'effective_at' => '2026-12-03 10:00:00'];
+        $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', $payload)->assertOk();
+        $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', $payload)->assertUnprocessable();
+
+        $this->assertDatabaseCount('financial_entries', 1);
+        $this->assertDatabaseHas('operations', ['id' => $pending->json('data.id'), 'state' => 'REALIZED']);
+    }
+
     #[Test]
     public function realized_expense_requires_account_before_creation(): void
     {
