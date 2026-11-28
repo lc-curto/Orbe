@@ -44,9 +44,12 @@ export type Operation = {
   description?: string | null
   effective_at?: string | null
   planned_at?: string | null
+  transaction_at?: string | null
   category?: Category | null
   account?: Account | null
   account_id?: number | null
+  planned_account_id?: number | null
+  planned_account?: Account | null
   entries?: FinancialEntry[]
 }
 
