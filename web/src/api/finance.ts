@@ -69,6 +69,8 @@ export type OperationWriteInput = {
   account_id?: number
   effective_at?: string
   planned_at?: string
+  planned_account_id?: number
+  transaction_at?: string
   idempotency_key?: string
 }
 
