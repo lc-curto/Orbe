@@ -768,7 +768,8 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 ## QA de confirmação de movimentos — 2026-11-28
 
 - `QaFinancialDataSeeder` é chamado por `DatabaseSeeder` e cria dados idempotentes para `test@example.com`.
-- O seeder foi corrigido para que operações `PENDING` não tenham `account_id` nem `financial_entries` realizados. Isso alinha os dados de QA ao contrato financeiro.
+- O seeder foi corrigido para que operações `PENDING` não tenham `account_id` nem `financial_entries` realizados. O fallback que reaproveitava um movimento chamado “Supermercado” foi removido; fixtures são localizadas apenas por chave de idempotência QA.
+- Reexecutar o seeder repõe os casos QA como pendentes e remove os efeitos criados pela confirmação manual dessas fixtures, sem tocar em operações não QA.
 - Foram adicionados dois movimentos de confirmação no mês corrente: `qa:pending:confirm-expense` e `qa:pending:confirm-income`, ambos sem destino efetivo e sem lançamento.
 - Teste de regressão adicionado para garantir esses invariantes.
 - Para repor os casos de QA localmente: executar `php artisan db:seed --class=DatabaseSeeder` dentro de `backend`. O seeder repõe os casos de confirmação como pendentes; não o executar em base de produção.
