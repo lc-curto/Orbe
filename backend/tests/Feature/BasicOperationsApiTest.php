@@ -167,6 +167,9 @@ final class BasicOperationsApiTest extends TestCase
             'state' => 'PENDING',
         ]);
         $this->assertDatabaseCount('financial_entries', 0);
+        foreach ($this->getJson('/api/accounts')->assertOk()->json('data') as $accountPayload) {
+            $this->assertSame('0.0000', $accountPayload['current_balance']);
+        }
 
         $this->postJson('/api/operations/'.$operationId.'/confirm', [
             'account_id' => $effectiveAccount->id,
