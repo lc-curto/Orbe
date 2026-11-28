@@ -101,6 +101,8 @@ final class BasicOperationsController extends Controller
             'state' => ['required', 'in:REALIZED,PENDING'],
             'effective_at' => ['nullable', 'date'],
             'planned_at' => ['nullable', 'date'],
+            'planned_account_id' => ['nullable', 'integer', 'prohibited_if:state,REALIZED'],
+            'transaction_at' => ['nullable', 'date'],
             'idempotency_key' => ['nullable', 'string', 'max:191'],
         ]);
 
@@ -116,6 +118,8 @@ final class BasicOperationsController extends Controller
                 $data['effective_at'] ?? null,
                 $data['planned_at'] ?? null,
                 $data['idempotency_key'] ?? null,
+                isset($data['planned_account_id']) ? (int) $data['planned_account_id'] : null,
+                $data['transaction_at'] ?? null,
             );
 
             return response()->json(['data' => $operation], 201);
