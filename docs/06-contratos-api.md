@@ -57,7 +57,7 @@ Todos exigem Sanctum e isolamento pelo utilizador autenticado:
 - `POST /api/incomes`
 - `POST /api/operations/{operation}/confirm`
 
-O payload de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description` e `idempotency_key`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED` nesta Fase 1. O formulário de pendente não envia nem apresenta destino financeiro. O endpoint de confirmação de operação pendente recebe `account_id` e valida que a conta está ativa antes de criar o lançamento. Cartões/faturas não estão cobertos por este contrato comum.
+O payload de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description`, `idempotency_key`, `transaction_at` e `planned_account_id`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED`. `planned_account_id` só é permitido em gasto pendente, deve pertencer ao utilizador e estar ativo, e não é destino efetivo. O endpoint de confirmação recebe `account_id` e `effective_at`, valida a conta ativa e cria o lançamento uma única vez, preservando `planned_account_id` e `transaction_at`. Cartões/faturas não estão cobertos por este contrato comum.
 
 ## Limites desta fase
 
