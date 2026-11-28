@@ -208,7 +208,7 @@ Contrato proposto para criação atómica:
 
 ## Rota Financeira — read model diário
 
-**Implementado no PR #13 (branch aberta; ainda não integrado na `main`).** O endpoint é somente de leitura, exige autenticação Sanctum e aplica isolamento pelo utilizador autenticado.
+**Implementado e integrado na `main` pelo PR #13.** O endpoint é somente de leitura, exige autenticação Sanctum e aplica isolamento pelo utilizador autenticado.
 
 - `GET /api/financial-route?month=YYYY-MM&months=N`
 - `month` é opcional; por omissão usa o mês atual do backend. Quando informado, deve respeitar `YYYY-MM`; valor inválido retorna `422`.
@@ -225,6 +225,11 @@ Campos da resposta `data`:
 
 A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Pendentes vencidas permanecem no resumo de vencidos; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez.
 
+
+
+### Confirmação de operação pendente — integração frontend (2026-11-28)
+
+O contrato existente `POST /api/operations/{operation}/confirm` recebe `account_id` e `effective_at`. A interface de Movimentos oferece a ação apenas para operações comuns `EXPENSE`/`INCOME` em estado `PENDING`; a confirmação pede conta ativa e data efetiva. Não reutilizar este endpoint genérico para transferências ou destinos de cartão/fatura. A integração está na branch `feat/confirm-pending-movements` e aguarda CI/QA antes do merge.
 
 ## Contas — read model de saldos atuais
 
