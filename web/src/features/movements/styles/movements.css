@@ -139,3 +139,108 @@
   .schedules-intro .primary-button { min-height: 34px; align-self: flex-end; border-radius: 8px; font-size: 11px; }
 }
 
+
+
+/* Contextual confirmation of pending income/expense movements. */
+.movement-row-wrap {
+  min-width: 0;
+}
+.movement-confirm-trigger {
+  flex: 0 0 auto;
+  border: 1px solid var(--orbe-border, #d0d5dd);
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: var(--orbe-surface, #fff);
+  color: var(--orbe-text, #344054);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.movement-confirm-trigger:hover,
+.movement-confirm-submit:hover {
+  filter: brightness(.97);
+}
+.movement-confirm-trigger:disabled,
+.movement-confirm-submit:disabled,
+.movement-confirm-cancel:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.movement-confirm-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0 0 12px 48px;
+  padding: 14px;
+  border: 1px solid var(--orbe-border, #e4e7ec);
+  border-radius: 10px;
+  background: var(--orbe-surface, #fff);
+}
+.movement-confirm-panel label {
+  display: grid;
+  gap: 6px;
+  color: var(--orbe-muted, #667085);
+  font-size: 12px;
+  font-weight: 600;
+}
+.movement-confirm-panel select,
+.movement-confirm-panel input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid var(--orbe-border, #d0d5dd);
+  border-radius: 7px;
+  padding: 7px 9px;
+  background: var(--orbe-bg, #fff);
+  color: var(--orbe-text, #344054);
+  font: inherit;
+  font-size: 13px;
+}
+.movement-confirm-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.movement-confirm-cancel,
+.movement-confirm-submit {
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.movement-confirm-cancel {
+  border: 1px solid var(--orbe-border, #d0d5dd);
+  background: transparent;
+  color: var(--orbe-text, #344054);
+}
+.movement-confirm-submit {
+  border: 1px solid var(--orbe-teal, #0f766e);
+  background: var(--orbe-teal, #0f766e);
+  color: #fff;
+}
+.movement-confirm-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #c2415d;
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .movement-row {
+    flex-wrap: wrap;
+  }
+  .movement-confirm-trigger {
+    margin-left: 48px;
+  }
+  .movement-confirm-panel {
+    grid-template-columns: 1fr;
+    margin-left: 0;
+  }
+  .movement-confirm-actions {
+    grid-column: auto;
+  }
+}
