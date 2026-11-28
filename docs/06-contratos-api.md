@@ -161,6 +161,13 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 
 ## Extensão necessária — formulários de gastos e ganhos (interface implementada, contrato por implementar)
 
+### Estado de implementação verificado em 2026-11-28
+- `POST /expenses` e `POST /incomes` já suportam criação base `REALIZED` ou `PENDING`; operação pendente exige `planned_at`, não aceita `account_id` e não cria lançamento realizado. Cobertura em `BasicOperationsApiTest`.
+- O formulário web já integra gasto imediato e rendimento pendente/recebido com esses endpoints. A criação de gasto por conta em data futura está bloqueada porque ainda falta persistir e devolver `planned_account_id`; não usar `account_id` efetivo como substituto.
+- Prestações, compras de cartão e persistência de notas continuam pendentes conforme a especificação abaixo; a interface mostra bloqueio explícito.
+- Dados de QA são preparados por `DatabaseSeeder` → `QaFinancialDataSeeder`. Os casos `qa:pending:confirm-expense` e `qa:pending:confirm-income` são operações pendentes sem `account_id` e sem `financial_entries`; teste de regressão verifica estes invariantes.
+
+
 Esta secção especifica o trabalho backend/API que falta para tornar funcionais as opções já desenhadas no formulário. É uma especificação de implementação; não afirma que os endpoints/campos já existem.
 
 ### 1. Gasto por Conta — imediato
