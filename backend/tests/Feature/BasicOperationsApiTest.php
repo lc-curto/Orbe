@@ -9,6 +9,7 @@ use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\User;
+use Database\Seeders\QaFinancialDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -83,6 +84,24 @@ final class BasicOperationsApiTest extends TestCase
             ->assertJsonPath('data.0.current_balance', '2955.0000')
             ->assertJsonPath('meta.total_current_balance', '2955.0000')
             ->assertJsonPath('meta.balance_available', true);
+    }
+
+    #[Test]
+    public function qa_seeder_creates_pending_confirmation_cases_without_financial_destinations(): void
+    {
+        $this->seed(QaFinancialDataSeeder::class);
+        $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+
+        foreach (['qa:pending:confirm-expense', 'qa:pending:confirm-income'] as $key) {
+            $operation = Operation::query()
+                ->where('user_id', $user->id)
+                ->where('idempotency_key', $key)
+                ->firstOrFail();
+
+            $this->assertSame('PENDING', $operation->state);
+            $this->assertNull($operation->account_id);
+            $this->assertDatabaseMissing('financial_entries', ['operation_id' => $operation->id]);
+        }
     }
 
     #[Test]
