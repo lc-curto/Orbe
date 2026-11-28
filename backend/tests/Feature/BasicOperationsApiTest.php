@@ -158,6 +158,7 @@ final class BasicOperationsApiTest extends TestCase
             ->assertJsonCount(0, 'data.entries');
 
         $operationId = $pending->json('data.id');
+        $this->getJson('/api/operations')->assertOk()->assertJsonPath('data.0.planned_account.id', $plannedAccount->id);
         $this->assertDatabaseHas('operations', [
             'id' => $operationId,
             'account_id' => null,
