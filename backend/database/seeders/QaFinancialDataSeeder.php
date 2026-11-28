@@ -199,18 +199,14 @@ final class QaFinancialDataSeeder extends Seeder
     {
         $operation = Operation::query()->where('user_id', $userId)->where('idempotency_key', $key)->first();
 
-        if ($operation === null && $attributes['description'] === 'Supermercado') {
-            $operation = Operation::query()
-                ->where('user_id', $userId)
-                ->where('operation_type', 'EXPENSE')
-                ->where('state', 'PENDING')
-                ->where('description', 'Supermercado')
-                ->whereDate('planned_at', now()->subDay()->toDateString())
-                ->first();
-        }
-
         if ($operation === null) {
             $operation = new Operation(['user_id' => $userId]);
+        }
+
+        // Re-running the QA seeder resets only its keyed pending fixtures.
+        // Remove effects created when a confirmation case was manually completed.
+        if (($attributes['state'] ?? null) === 'PENDING') {
+            $operation->entries()->delete();
         }
 
         $operation->fill(array_merge($attributes, ['user_id' => $userId, 'idempotency_key' => $key]));
