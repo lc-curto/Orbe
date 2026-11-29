@@ -99,7 +99,9 @@ final class TransferApiTest extends TestCase
         $this->assertDatabaseHas('transfer_legs', ['operation_id' => $originalId, 'state' => 'CANCELLED']);
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'REVERSED']);
         $this->assertDatabaseCount('financial_entries', 4);
-        $this->getJson('/api/operations')->assertOk()->assertJsonMissing(['id' => $originalId])->assertJsonFragment(['id' => $replacementId]);
+        $operationIds = collect($this->getJson('/api/operations')->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertNotContains($originalId, $operationIds);
+        $this->assertContains($replacementId, $operationIds);
 
         $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
         $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $oldOut->id)['current_balance']);
