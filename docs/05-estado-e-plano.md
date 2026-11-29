@@ -858,3 +858,11 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - A documentação do contrato foi acrescentada em `docs/06-contratos-api.md`.
 - Limitação ainda existente: `GET /api/operations` e o loader financeiro partilhado continuam a carregar o conjunto completo para a projeção global. A paginação das listas não resolve, por si só, a escalabilidade do loader; cursor pagination/read models por ecrã permanecem numa etapa própria.
 - Não fazer merge até Web CI, Backend CI, Quality Gate e QA manual desktop/mobile estarem verdes no head final.
+
+## Atualização de encerramento — PR #16 (2026-11-29)
+
+- O utilizador confirmou que o QA manual dos fluxos incluídos na PR #16 foi executado e aprovado.
+- Backend CI, Web CI e PR Quality Gate passaram no head de código `4cb632cc658fc5095e1a99668dee6d0f59020111`.
+- A documentação de contrato da paginação permanece em `docs/06-contratos-api.md`; as limitações de escala do loader global continuam registadas acima e não fazem parte do critério para esta integração.
+- PR #16 está autorizada para integração após a validação dos checks no commit final de documentação.
+- Próxima etapa após integrar: PR #17 — reduzir carregamento global do read model financeiro, começando por definir e implementar consultas/read models por ecrã (Dashboard e Movimentos), sem alterar a semântica dos saldos; detalhar o escopo antes de codificar e manter uma única fase ativa.
