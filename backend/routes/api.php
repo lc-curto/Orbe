@@ -19,6 +19,8 @@ Route::middleware('throttle:auth')->post('/auth/reset-password', [AuthController
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/dashboard', [ReadController::class, 'dashboard']);
+    Route::get('/operations/summary', [ReadController::class, 'operationsSummary']);
     Route::get('/cards', [ReadController::class, 'cards']);
     Route::get('/cards/{card}', [ReadController::class, 'card']);
     Route::get('/invoices', [ReadController::class, 'invoices']);
