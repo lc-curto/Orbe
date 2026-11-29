@@ -1426,3 +1426,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Executar ESLint, TypeScript/build e QA visual/funcional local.
 - Validar larguras 320, 360, 768, 1024 e desktop, temas claro/escuro, teclado/foco, validação e estados sem contas/cartões.
 - Confirmar que as modalidades não suportadas permanecem bloqueadas e não criam operações parciais.
+
+
+## Ação de pagamento em Movimentos — 2026-11-29
+- Para movimentos pendentes de receita/despesa, a ação principal usa o rótulo «Pagar» com check verde discreto, sem preenchimento forte.
+- O menu de três pontos oferece acesso secundário à confirmação; ambos abrem o mesmo fluxo de seleção de conta e data efetiva.
+- O menu contém apenas ações já suportadas pelo fluxo; editar/cancelar não são expostos como opções sem contratos próprios.
