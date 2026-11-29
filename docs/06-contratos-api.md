@@ -55,7 +55,7 @@ Todos exigem Sanctum e isolamento pelo utilizador autenticado:
 - `POST /api/categories` com `name` e `nature`
 - `POST /api/expenses`
 - `POST /api/incomes`
-- `POST /api/operations/{operation}/confirm`
+- `PATCH /api/operations/{operation}` edita gasto/rendimento comum.\n- `POST /api/operations/{operation}/confirm`
 
 O payload de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description`, `idempotency_key`, `transaction_at` e `planned_account_id`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED`. `planned_account_id` só é permitido em gasto pendente, deve pertencer ao utilizador e estar ativo, e não é destino efetivo. O endpoint de confirmação recebe `account_id` e `effective_at`, valida a conta ativa e cria o lançamento uma única vez, preservando `planned_account_id` e `transaction_at`. Cartões/faturas não estão cobertos por este contrato comum.
 
@@ -80,7 +80,7 @@ O estado da operação é derivado das duas pernas: ambas pendentes resultam em 
 
 O payload de criação contém `amount`, opcionalmente `description` e `idempotency_key`, e `legs.out`/`legs.in` com `account_id`, `state` e a data correspondente. A criação é atómica e adquire os locks das contas por ordem crescente de ID para reduzir deadlocks concorrentes.
 
-O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, contas inativas, estados sem a data correspondente e valores não positivos. A repetição da mesma chave de idempotência devolve a operação original.
+O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, contas inativas, estados sem a data correspondente e valores não positivos. A repetição da mesma chave de idempotência devolve a operação original.\n\nA edição de transferência é atómica: a operação anterior passa a `SUPERSEDED`, as pernas anteriores passam a `CANCELLED` e os lançamentos realizados anteriores a `REVERSED`; a nova transferência é criada com `source_operation_id` apontando para a origem. A API de leitura omite a operação substituída. Antes da correção, o serviço valida que o número de pernas realizadas corresponde ao número de lançamentos realizados; divergências bloqueiam a edição sem alterações parciais.
 
 ---
 
