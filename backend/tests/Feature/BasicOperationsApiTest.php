@@ -424,7 +424,7 @@ final class BasicOperationsApiTest extends TestCase
 
         $this->assertNotSame($originalId, $replacementId);
         $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'SUPERSEDED']);
-        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'REVERSED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'CANCELLED']);
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $replacementId, 'account_id' => $newAccount->id, 'amount' => '75.0000', 'effect' => 'DECREASE', 'state' => 'REALIZED']);
 
         $operationIds = collect($this->getJson('/api/operations')->assertOk()->json('data'))->pluck('id')->all();
