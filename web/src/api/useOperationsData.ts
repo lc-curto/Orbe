@@ -30,13 +30,6 @@ export function useOperationsData(user: AuthUser | null, enabled: boolean): Oper
   useEffect(() => {
     if (!user || !enabled) return
     const controller = new AbortController()
-    setState((current) => ({
-      operations: current.userId === user.id ? current.operations : [],
-      loading: true,
-      error: null,
-      userId: user.id,
-    }))
-
     void fetchOperations(controller.signal)
       .then((operations) => {
         if (!controller.signal.aborted) setState({ operations, loading: false, error: null, userId: user.id })
