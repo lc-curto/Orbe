@@ -781,5 +781,5 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - A ação de confirmação foi reduzida a um check verde sem texto, apenas para receita/despesa pendente; o formulário contextual existente continua a exigir conta efetiva e data.
 - Read model de operações passa a incluir as contas das duas pernas de transferência para mostrar origem → destino. A transferência continua separada de receita/despesa e de modalidades de pagamento.
 - Adicionados tipos TypeScript para pernas de transferência e teste de regressão do read model.
-- Limitação atual: o contrato Operation não contém modalidade de pagamento nem plano/prestações. A UI não deve inferir badges «Cartão» ou «Parcelado»; estes dependem de evolução do read model/API e continuam como trabalho separado.
+- `PURCHASE` é apresentado como «Cartão» porque é o tipo de operação de compra no cartão definido no domínio. O contrato ainda não expõe plano/número de prestações; «Parcelado» não é inferido e permanece dependente de evolução do read model/API.
 - Validação automática: aguardando CI da branch após os commits desta alteração. QA visual manual em desktop/mobile, 320px e light/dark continua obrigatório; não fazer merge sem aprovação explícita.
