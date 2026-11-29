@@ -1,5 +1,6 @@
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
+import type { Operation } from '../../../api/types'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatFullDate } from '../utils'
 import { formatMoneyUnits, parseMoneyUnits } from '../projection'
@@ -10,11 +11,12 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
-export function RouteDayModal({ date, operations, accounts, onConfirmOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onEditOperation: (operation: Operation) => void
   invoices?: CardInvoice[]
   overdueItems?: FinancialRouteOverdueItem[]
   filter: RouteFilter
@@ -42,6 +44,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
           operation={operation}
           accounts={accounts}
           onConfirm={onConfirmOperation}
+          onEditOperation={onEditOperation}
           statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
         />)}
         {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
