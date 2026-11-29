@@ -28,6 +28,7 @@ type MovementRowProps = {
   onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
+  onEditOperation?: (operation: Operation) => void
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -39,7 +40,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -53,6 +54,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel }
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isIncome = operation.operation_type === 'INCOME'
   const isOutgoing = isExpense || isPurchase
+  const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME', 'TRANSFER'].includes(operation.operation_type) && ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state)
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
   const date = operationDate(operation)
@@ -117,9 +119,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel }
             </svg>
           </button>
           {menuOpen ? <div className="movement-more-menu" role="menu">
-            {canConfirm
-              ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button>
-              : <span className="movement-more-empty">Sem ações disponíveis</span>}
+            {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
+            {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
+            {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
           </div> : null}
         </div>
       </div>
