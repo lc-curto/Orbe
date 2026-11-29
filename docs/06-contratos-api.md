@@ -258,3 +258,27 @@ A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência
 - `effective_at` é uma data de calendário (`YYYY-MM-DD`), sem conversão UTC/local. A validação “hoje ou passado” deve usar o timezone associado ao utilizador autenticado; a API não deve depender do timezone global PHP.
 - O perfil do utilizador ainda não expõe timezone. Até existir essa preferência, UTC é fallback para validação server-side; não representa o timezone de apresentação do utilizador. Não aceitar um timezone arbitrário para alterar regras financeiras sem validação/normalização.
 - Depois de adicionar a preferência de timezone ao perfil, aplicá-la uniformemente no limite de data, resumo de saldos, Rota Financeira e formatação frontend.
+
+## Operações paginadas — Movimentos e detalhe diário da Rota
+
+`GET /api/operations/page` fornece operações para a listagem de Movimentos e para os detalhes de um dia da Rota Financeira. Exige Sanctum e restringe os resultados ao utilizador autenticado. Operações com estado `SUPERSEDED` são omitidas.
+
+Parâmetros opcionais:
+- `month=YYYY-MM`: restringe a mês civil.
+- `date=YYYY-MM-DD`: restringe a um dia civil. Não pode ser usado junto com `month`.
+- `state`: `PENDING|REALIZED|CANCELLED`.
+- `type`: `EXPENSE|INCOME|TRANSFER`.
+- `account_id`, `category_id`: IDs para filtrar por conta/categoria.
+- `search`: pesquisa por descrição, categoria ou conta, incluindo contas de lançamentos e pernas de transferência.
+- `page`: página 1 por omissão; inteiro >= 1.
+- `per_page`: 25 por omissão, máximo 100.
+
+`month` e `date` são mutuamente exclusivos. Filtros e pesquisa são aplicados na query SQL antes da paginação. A ordenação é determinística por data financeira descendente e ID descendente.
+
+A resposta segue o envelope `data` e contém `items` e `meta`: `current_page`, `last_page`, `per_page`, `total`, `from` e `to`. A implementação usa paginação numerada Laravel (`paginate()`), não cursor pagination.
+
+Frontend:
+- Movimentos usa 25 operações por página; ao mudar mês/filtros/pesquisa, a página efetiva volta a 1.
+- O detalhe diário da Rota usa 20 operações por página e consulta a data selecionada diretamente à API; não depende de paginar apenas o array global carregado.
+- Totais e projeção diária da Rota são independentes da página visível e não devem ser calculados a partir de `items`.
+- `GET /api/operations` continua a existir como leitura completa usada pelo loader financeiro partilhado. A paginação deste endpoint de ecrã não significa que o carregamento global/projeção esteja totalmente escalável; a migração do loader para read models por ecrã/cursor permanece trabalho separado.
