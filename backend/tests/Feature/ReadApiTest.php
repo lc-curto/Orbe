@@ -205,7 +205,7 @@ final class ReadApiTest extends TestCase
     {
         $owner = User::factory()->create();
         $other = User::factory()->create();
-        $category = \\App\\Models\\Category::query()->create([
+        $category = \App\Models\Category::query()->create([
             'user_id' => $owner->id,
             'name' => 'Alimentação',
             'nature' => 'EXPENSE',
