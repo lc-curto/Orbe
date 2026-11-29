@@ -55,6 +55,18 @@ export type Operation = {
   transfer_legs?: TransferLeg[]
 }
 
+export type OperationPage = {
+  items: Operation[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+    from: number | null
+    to: number | null
+  }
+}
+
 export type TransferLeg = {
   id: number
   account_id: number
