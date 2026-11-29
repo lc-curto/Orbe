@@ -129,7 +129,7 @@ final class BasicOperationsApiTest extends TestCase
         $pending = $this->postJson('/api/incomes', ['amount' => '1000.0000', 'category_id' => $category->id, 'state' => 'PENDING', 'planned_at' => '2026-12-01 09:00:00'])
             ->assertCreated()->assertJsonPath('data.account_id', null)->assertJsonCount(0, 'data.entries');
         $this->assertDatabaseCount('financial_entries', 0);
-        $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', ['account_id' => $account->id, 'effective_at' => '2026-12-01 09:00:00'])->assertOk();
+        $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', ['account_id' => $account->id, 'effective_at' => now()->toDateString()])->assertOk();
         $this->assertDatabaseCount('financial_entries', 1);
         $this->assertDatabaseHas('financial_entries', ['account_id' => $account->id, 'effect' => 'INCREASE', 'state' => 'REALIZED']);
     }
@@ -174,7 +174,7 @@ final class BasicOperationsApiTest extends TestCase
 
         $this->postJson('/api/operations/'.$operationId.'/confirm', [
             'account_id' => $effectiveAccount->id,
-            'effective_at' => '2026-12-10 11:00:00',
+            'effective_at' => now()->toDateString(),
         ])->assertOk()->assertJsonPath('data.account_id', $effectiveAccount->id)
             ->assertJsonPath('data.planned_account_id', $plannedAccount->id);
 
@@ -229,20 +229,20 @@ final class BasicOperationsApiTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.account_id', null)->assertJsonCount(0, 'data.entries');
 
         $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', [
-            'effective_at' => '2026-12-02 10:00:00',
+            'effective_at' => now()->toDateString(),
         ])->assertUnprocessable()->assertJsonValidationErrors('account_id');
 
         $other = User::factory()->create();
         $otherAccount = FinancialAccount::query()->create(['user_id' => $other->id, 'name' => 'Conta alheia', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
         $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', [
-            'account_id' => $otherAccount->id, 'effective_at' => '2026-12-02 10:00:00',
+            'account_id' => $otherAccount->id, 'effective_at' => now()->toDateString(),
         ])->assertUnprocessable()->assertJsonValidationErrors('financial');
 
         $this->assertDatabaseHas('operations', ['id' => $pending->json('data.id'), 'state' => 'PENDING', 'account_id' => null]);
         $this->assertDatabaseCount('financial_entries', 0);
 
         $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', [
-            'account_id' => $account->id, 'effective_at' => '2026-12-02 10:00:00',
+            'account_id' => $account->id, 'effective_at' => now()->toDateString(),
         ])->assertOk()->assertJsonPath('data.account_id', $account->id);
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $pending->json('data.id'), 'account_id' => $account->id, 'effect' => 'DECREASE', 'state' => 'REALIZED']);
     }
@@ -261,7 +261,7 @@ final class BasicOperationsApiTest extends TestCase
             'planned_at' => '2026-12-03 10:00:00',
         ])->assertCreated();
 
-        $payload = ['account_id' => $account->id, 'effective_at' => '2026-12-03 10:00:00'];
+        $payload = ['account_id' => $account->id, 'effective_at' => now()->toDateString()];
         $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', $payload)->assertOk();
         $this->postJson('/api/operations/'.$pending->json('data.id').'/confirm', $payload)->assertUnprocessable();
 
@@ -278,7 +278,7 @@ final class BasicOperationsApiTest extends TestCase
 
         $this->postJson('/api/expenses', [
             'amount' => '50.0000', 'category_id' => $category->id, 'state' => 'REALIZED',
-            'effective_at' => '2026-12-02 10:00:00',
+            'effective_at' => now()->toDateString(),
         ])->assertUnprocessable()->assertJsonValidationErrors('account_id');
         $this->assertDatabaseCount('operations', 0);
         $this->assertDatabaseCount('financial_entries', 0);
@@ -322,6 +322,80 @@ final class BasicOperationsApiTest extends TestCase
             ->assertOk()
             ->assertJsonFragment(['name' => 'Conta origem'])
             ->assertJsonFragment(['name' => 'Conta destino']);
+    }
+
+
+    #[Test]
+    public function confirming_pending_expense_updates_account_balance_and_financial_route_for_effective_date(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta selecionada', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'QA gasto', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $today = now()->toDateString();
+        $pending = $this->postJson('/api/expenses', [
+            'amount' => '42.0000',
+            'category_id' => $category->id,
+            'description' => 'QA confirmar e refletir',
+            'state' => 'PENDING',
+            'planned_at' => $today.' 09:00:00',
+        ])->assertCreated();
+        $operationId = (int) $pending->json('data.id');
+
+        $this->postJson('/api/operations/'.$operationId.'/confirm', [
+            'account_id' => $account->id,
+            'effective_at' => $today,
+        ])->assertOk();
+
+        $this->getJson('/api/accounts')
+            ->assertOk()
+            ->assertJsonPath('data.0.current_balance', '-42.0000')
+            ->assertJsonPath('meta.total_current_balance', '-42.0000');
+
+        $route = $this->getJson('/api/financial-route?month='.now()->format('Y-m').'&months=1')->assertOk()->json('data');
+        $dayIndex = (int) now()->format('j') - 1;
+        $day = $route['months'][0]['days'][$dayIndex];
+        $this->assertSame('42.0000', $day['expenses']);
+        $this->assertContains($operationId, $day['operation_ids']);
+    }
+
+    #[Test]
+    public function confirmation_rejects_future_effective_date_and_leaves_pending_operation_unchanged(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta QA', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'QA gasto futuro', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $today = now()->toDateString();
+        $tomorrow = now()->addDay()->toDateString();
+        $pending = $this->postJson('/api/expenses', [
+            'amount' => '19.0000',
+            'category_id' => $category->id,
+            'state' => 'PENDING',
+            'planned_at' => $tomorrow,
+        ])->assertCreated();
+        $operationId = (int) $pending->json('data.id');
+
+        $this->postJson('/api/operations/'.$operationId.'/confirm', [
+            'account_id' => $account->id,
+            'effective_at' => $tomorrow,
+        ])->assertUnprocessable()->assertJsonValidationErrors('effective_at');
+
+        $this->assertDatabaseHas('operations', [
+            'id' => $operationId, 'state' => 'PENDING', 'account_id' => null,
+        ]);
+        $this->assertDatabaseMissing('financial_entries', ['operation_id' => $operationId]);
+        $this->getJson('/api/accounts')->assertOk()->assertJsonPath('data.0.current_balance', '0.0000');
     }
 
 
