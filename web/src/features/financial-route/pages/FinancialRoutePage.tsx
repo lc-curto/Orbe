@@ -162,6 +162,6 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
       </div>
     </> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }
