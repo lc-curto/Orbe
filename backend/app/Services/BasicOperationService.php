@@ -135,7 +135,9 @@ final class BasicOperationService
             $nature = $operation->operation_type;
             $state = $data['state'];
             $amount = (string) $data['amount'];
-            if (bccomp($amount, '0', 4) <= 0) throw new FinancialInvariantViolation('O valor deve ser positivo.');
+            if (bccomp($amount, '0', 4) <= 0) {
+                throw new FinancialInvariantViolation('O valor deve ser positivo.');
+            }
             if (($state === 'REALIZED' && empty($data['account_id'])) || ($state === 'PENDING' && ! empty($data['account_id']))) {
                 throw new FinancialInvariantViolation('A conta efetiva é obrigatória apenas para movimentos realizados.');
             }
@@ -149,7 +151,9 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('A conta não pertence ao utilizador ou não está ativa.');
             }
             if ($state === 'REALIZED') {
-                if (empty($data['effective_at'])) throw new FinancialInvariantViolation('Um movimento realizado exige data efetiva.');
+                if (empty($data['effective_at'])) {
+                    throw new FinancialInvariantViolation('Um movimento realizado exige data efetiva.');
+                }
                 $this->assertEffectiveDateIsNotFuture($data['effective_at']);
             } elseif (empty($data['planned_at'])) {
                 throw new FinancialInvariantViolation('Um movimento pendente exige data prevista.');
@@ -237,11 +241,11 @@ final class BasicOperationService
             return $operation->fresh()->load(['entries', 'plannedAccount']);
         });
     }
+
     private function assertEffectiveDateIsNotFuture(string $effectiveAt): void
     {
         if (Carbon::parse($effectiveAt)->toDateString() > now()->toDateString()) {
             throw new FinancialInvariantViolation('A data efetiva não pode ser posterior a hoje.');
         }
     }
-
 }
