@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchOperationsPage } from '../../../api/finance'
-import type { Account, CardInvoice, FinancialRouteOverdueItem, OperationPage } from '../../../api/types'
+import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, OperationPage } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatFullDate } from '../utils'
