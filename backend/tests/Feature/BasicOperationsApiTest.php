@@ -293,6 +293,7 @@ final class BasicOperationsApiTest extends TestCase
         $this->postJson('/api/expenses', ['amount' => '10.0000', 'account_id' => $account->id, 'category_id' => $category->id, 'state' => 'REALIZED', 'effective_at' => '2026-11-24 10:00:00'])->assertStatus(422)->assertJsonValidationErrors('financial');
         $this->assertDatabaseCount('operations', 0);
     }
+
     #[Test]
     public function operations_read_model_includes_transfer_source_and_destination_accounts(): void
     {
