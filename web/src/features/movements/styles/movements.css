@@ -376,3 +376,77 @@
   .movement-description { font-size: 12px; }
   .movement-amount { font-size: 12px; }
 }
+
+
+/* Compact shared movement rows: preserve one-line content and reveal overflow with ellipsis. */
+.movement-row-wrap .movement-title-line {
+  align-items: center;
+  gap: 8px;
+}
+.movement-row-wrap .movement-description,
+.movement-row-wrap .movement-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.movement-row-wrap .movement-status-line {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.movement-row-wrap .movement-status-line .movement-meta {
+  flex: 1 1 auto;
+}
+.movement-row-wrap .movement-confirm-icon {
+  margin-left: 0;
+}
+@media (max-width: 420px) {
+  .movement-row-wrap {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .movement-row-wrap .movement-date {
+    font-size: 11px;
+  }
+  .movement-row-wrap .movement-content {
+    align-items: center;
+    gap: 8px;
+  }
+  .movement-row-wrap .movement-content .movement-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  .movement-row-wrap .movement-content-main {
+    gap: 3px;
+  }
+  .movement-row-wrap .movement-title-line {
+    gap: 6px;
+  }
+  .movement-row-wrap .movement-description {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .movement-row-wrap .movement-amount {
+    font-size: 12px;
+  }
+  .movement-row-wrap .movement-status-line {
+    gap: 5px;
+    min-height: 20px;
+  }
+  .movement-row-wrap .state-badge {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+  .movement-row-wrap .movement-meta {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .movement-row-wrap .movement-confirm-icon {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+}
