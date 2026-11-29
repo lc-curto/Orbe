@@ -99,6 +99,7 @@ export default function App() {
   const [activeKey, setActiveKey] = useState('Início')
   const operationsData = useOperationsData(user, ['Cartões', 'Rota', 'Relatórios'].includes(activeKey))
   const [movementTab, setMovementTab] = useState<'movements' | 'schedules'>('movements')
+  const [movementRefreshVersion, setMovementRefreshVersion] = useState(0)
   const [periodMonth, setPeriodMonth] = useState(() => currentMonthKey())
   const dashboard = useDashboardReadModel(user, periodMonth)
   const [routeMonth, setRouteMonth] = useState(() => currentMonthKey())
@@ -277,6 +278,7 @@ export default function App() {
 
   async function confirmPendingOperation(operationId: number, accountId: number, effectiveAt: string) {
     await confirmOperation(operationId, { account_id: accountId, effective_at: effectiveAt })
+    setMovementRefreshVersion((version) => version + 1)
     finance.refresh()
     operationsData.refresh()
     dashboard.refresh()
@@ -404,7 +406,7 @@ export default function App() {
             {activeKey === 'Rota' ? <FinancialRoutePage operations={operationsData.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} loading={finance.loading || operationsData.loading} error={finance.error ?? operationsData.error} month={routeMonth} onMonthChange={changeRouteMonth} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage operations={operationsData.operations} loading={operationsData.loading} error={operationsData.error} month={reportsMonth} onMonthChange={setReportsMonth} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
-            {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} /> : null}
+            {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} refreshVersion={movementRefreshVersion} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} /> : null}
             {activeKey === 'Início' ? <DashboardPage period={period} userName={user.name} availableBalance={displayAvailableBalance} displayPeriod={displayPeriod} month={periodMonth} onMonthChange={changeMovementMonth} currencySymbol={currencySymbol} movements={movements} categories={dashboardCategories} loading={dashboardLoading} card={card} invoice={invoice} setActiveKey={navigateTo} authError={authError ?? dashboard.error} logoutError={logoutError} /> : null}
             </DesktopPageFrame>
           </Stack>
@@ -441,7 +443,7 @@ export default function App() {
         {!['Relatórios', 'Configurações'].includes(activeKey) ? <button className="app-add-fab" type="button" onClick={handleAddFabClick} aria-label={`Adicionar na página ${activeKey}`} aria-expanded={addMenuOpen} title={`Adicionar — ${activeKey}`}>
           <AppIcon name="plus" size={26} color="#ffffff" strokeWidth={2.2} />
         </button> : null}
-        {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); finance.refresh(); operationsData.refresh(); dashboard.refresh(); notify(message) }} /> : null}
+        {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); operationsData.refresh(); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); notify(message) }} /> : null}
     </AppShell>
   )
