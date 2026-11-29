@@ -1442,5 +1442,5 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 ### Confirmação de movimento — limite da data efetiva (2026-11-29)
 - O campo de data efetiva permite hoje ou datas anteriores (`max` calculado localmente); datas futuras não são elegíveis para marcar um movimento como pago/recebido.
 - A mesma restrição aplica-se aos campos de pagamento imediato/recebimento realizado e pagamento inicial de prestação no formulário de criação; datas previstas/vencimentos podem ser futuras.
-- A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra.
+- A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra. Atualmente o backend usa UTC como fallback porque a preferência de timezone por utilizador ainda não está no perfil; não considerar esta regra plenamente localizada até esse contrato ser implementado.
 - O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
