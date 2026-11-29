@@ -110,5 +110,4 @@ final class TransferApiTest extends TestCase
         $this->assertSame('90.0000', collect($accounts)->firstWhere('id', $newIn->id)['current_balance']);
     }
 
-
 }
