@@ -3,6 +3,7 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
+import type { Operation } from '../../../api/types'
 import { RouteMonthCard } from '../components/RouteMonthCard'
 import { useFinancialRouteData } from '../hooks/useFinancialRouteData'
 import type { RouteFlowFilter } from '../types'
@@ -25,11 +26,12 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
+export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, onEditOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
   operations: Operation[]
   invoices: CardInvoice[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onEditOperation: (operation: Operation) => void
   loading: boolean
   error: string | null
   month: string
@@ -161,6 +163,6 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
       </div>
     </> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }
