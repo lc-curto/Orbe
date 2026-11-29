@@ -70,4 +70,43 @@ final class TransferApiTest extends TestCase
     {
         return FinancialAccount::query()->create(['user_id' => $user->id, 'name' => $name, 'account_type' => 'BANK', 'status' => 'ACTIVE']);
     }
+
+    #[Test]
+    public function editing_realized_transfer_reverses_old_effects_and_creates_replacement_atomically(): void
+    {
+        $user = User::factory()->create();
+        $oldOut = $this->account($user, 'Banco antigo');
+        $oldIn = $this->account($user, 'Carteira antiga');
+        $newOut = $this->account($user, 'Banco novo');
+        $newIn = $this->account($user, 'Carteira nova');
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/transfers', ['amount' => '25.0000', 'description' => 'Transferência original', 'legs' => [
+            'out' => ['account_id' => $oldOut->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+            'in' => ['account_id' => $oldIn->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+        ]])->assertCreated();
+        $originalId = (int) $created->json('data.id');
+
+        $updated = $this->patchJson('/api/transfers/'.$originalId, ['amount' => '90.0000', 'description' => 'Transferência corrigida', 'legs' => [
+            'out' => ['account_id' => $newOut->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+            'in' => ['account_id' => $newIn->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+        ]])->assertOk()->assertJsonPath('data.amount', '90.0000')
+            ->assertJsonPath('data.source_operation_id', $originalId);
+        $replacementId = (int) $updated->json('data.id');
+
+        $this->assertNotSame($originalId, $replacementId);
+        $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'SUPERSEDED']);
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $originalId, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'REVERSED']);
+        $this->assertDatabaseCount('financial_entries', 4);
+        $this->getJson('/api/operations')->assertOk()->assertJsonMissing(['id' => $originalId])->assertJsonFragment(['id' => $replacementId]);
+
+        $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $oldOut->id)['current_balance']);
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $oldIn->id)['current_balance']);
+        $this->assertSame('-90.0000', collect($accounts)->firstWhere('id', $newOut->id)['current_balance']);
+        $this->assertSame('90.0000', collect($accounts)->firstWhere('id', $newIn->id)['current_balance']);
+    }
+
+
 }
