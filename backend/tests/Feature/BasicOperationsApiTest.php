@@ -435,5 +435,4 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
     }
-
 }
