@@ -6,8 +6,8 @@ import type { OrbeIconName } from '../../../design-system/Icon'
 import { orbe } from '../../../design-system/tokens'
 import { useCurrency } from '../../currency/useCurrency'
 import { ApiError } from '../../../api/client'
-import type { Account, Card, Category } from '../../../api/types'
-import { createExpense, createIncome, createRecurrence, createTransfer } from '../../../api/finance'
+import type { Account, Card, Category, Operation } from '../../../api/types'
+import { createExpense, createIncome, createRecurrence, createTransfer, updateOperation, updateTransfer } from '../../../api/finance'
 import './formStyles.css'
 
 type FormKind = 'expense' | 'income' | 'transfer'
@@ -552,6 +552,134 @@ export function MovementForm({
       </>}
       {blockedUntilBackend ? <p className="orbe-form-blocked-note" role="status">{unsupportedNotes ? 'As notas ainda não são guardadas pela API.' : 'Interface preparada. Esta modalidade só poderá ser guardada quando a API e o modelo financeiro forem implementados.'}</p> : null}
       <FormActions onCancel={onClose} loading={submitting} disabled={blockedUntilBackend} submitLabel={isRecurring ? 'Criar programação' : isTransfer ? 'Guardar transferência' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'} />
+    </form>
+  </ResponsiveFormContainer>
+}
+
+
+function editDate(value?: string | null): string {
+  return value ? value.slice(0, 10) : today()
+}
+
+export function EditMovementForm({ operation, accounts: accountRecords, categories: categoryRecords, onClose, onSuccess }: {
+  operation: Operation
+  accounts: Account[]
+  categories: Category[]
+  onClose: () => void
+  onSuccess: (message: string) => void
+}) {
+  const isTransfer = operation.operation_type === 'TRANSFER'
+  const nature = operation.operation_type === 'INCOME' ? 'INCOME' : 'EXPENSE'
+  const outgoing = operation.transfer_legs?.find((leg) => leg.direction === 'OUT')
+  const incoming = operation.transfer_legs?.find((leg) => leg.direction === 'IN')
+  const [description, setDescription] = useState(operation.description ?? '')
+  const [amount, setAmount] = useState(operation.amount)
+  const [category, setCategory] = useState(String(operation.category?.id ?? ''))
+  const [state, setState] = useState<'REALIZED' | 'PENDING'>(operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
+  const [account, setAccount] = useState(String(operation.account_id ?? operation.account?.id ?? ''))
+  const [date, setDate] = useState(editDate(operation.effective_at ?? operation.planned_at))
+  const [transactionDate, setTransactionDate] = useState(editDate(operation.transaction_at))
+  const [plannedAccount, setPlannedAccount] = useState(String(operation.planned_account_id ?? ''))
+  const [outAccount, setOutAccount] = useState(String(outgoing?.account_id ?? ''))
+  const [inAccount, setInAccount] = useState(String(incoming?.account_id ?? ''))
+  const [outState, setOutState] = useState<'REALIZED' | 'PENDING'>(outgoing?.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
+  const [inState, setInState] = useState<'REALIZED' | 'PENDING'>(incoming?.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
+  const [outDate, setOutDate] = useState(editDate(outgoing?.effective_at ?? outgoing?.planned_at))
+  const [inDate, setInDate] = useState(editDate(incoming?.effective_at ?? incoming?.planned_at))
+  const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const activeAccounts = accountRecords.filter((item) => item.status === 'ACTIVE')
+  const categoryOptions = categoryRecords.filter((item) => item.status === 'ACTIVE' && item.nature === nature).map((item) => ({ value: String(item.id), label: item.name }))
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (submitting) return
+    if (!validMoney(amount)) { setError('O valor deve ser superior a zero.'); return }
+    if (isTransfer && (!outAccount || !inAccount || outAccount === inAccount)) { setError('Seleciona contas de origem e destino diferentes.'); return }
+    if (!isTransfer && (!description.trim() || !category)) { setError('Preenche a descrição e a categoria.'); return }
+    if (!isTransfer && state === 'REALIZED' && !account) { setError('Seleciona a conta efetiva.'); return }
+    if (!isTransfer && !(state === 'REALIZED' ? date && date <= today() : date)) { setError('Introduz uma data válida.'); return }
+    if (isTransfer && ((outState === 'REALIZED' && (!outDate || outDate > today())) || (inState === 'REALIZED' && (!inDate || inDate > today())) || (outState === 'PENDING' && !outDate) || (inState === 'PENDING' && !inDate))) { setError('Confere as datas efetivas e previstas das duas pernas.'); return }
+
+    setSubmitting(true)
+    setError('')
+    try {
+      if (isTransfer) {
+        await updateTransfer(operation.id, {
+          amount: normalizeMoney(amount),
+          description: description.trim() || undefined,
+          legs: {
+            out: { account_id: Number(outAccount), state: outState, ...(outState === 'REALIZED' ? { effective_at: outDate } : { planned_at: outDate }) },
+            in: { account_id: Number(inAccount), state: inState, ...(inState === 'REALIZED' ? { effective_at: inDate } : { planned_at: inDate }) },
+          },
+        })
+        onSuccess('Transferência atualizada.')
+      } else {
+        await updateOperation(operation.id, {
+          amount: normalizeMoney(amount),
+          category_id: Number(category),
+          description: description.trim(),
+          state,
+          ...(state === 'REALIZED' ? { account_id: Number(account), effective_at: date } : { planned_at: date, ...(nature === 'EXPENSE' && plannedAccount ? { planned_account_id: Number(plannedAccount) } : {}) }),
+          ...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {}),
+        })
+        onSuccess('Movimento atualizado.')
+      }
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Não foi possível atualizar o movimento.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return <ResponsiveFormContainer open title="Editar movimento" description="Altera os dados e guarda a correção financeira." onClose={onClose} submitting={submitting}>
+    <form className="orbe-movement-form" onSubmit={submit} noValidate>
+      {error ? <p className="orbe-form-error" role="alert">{error}</p> : null}
+      <FormField label="Descrição" name="edit-description" required>
+        <TextInput id="edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
+      </FormField>
+      <FormField label="Valor" name="edit-amount" required>
+        <MoneyInput id="edit-amount" value={amount} onChange={setAmount} disabled={submitting} />
+      </FormField>
+      {isTransfer ? <>
+        <FormField label="Conta de origem" name="edit-out-account" required>
+          <SelectInput id="edit-out-account" value={outAccount} onChange={setOutAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+        </FormField>
+        <FormField label="Estado da saída" name="edit-out-state" required>
+          <SelectInput id="edit-out-state" value={outState} onChange={(value) => setOutState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
+        </FormField>
+        <FormField label={outState === 'REALIZED' ? 'Data efetiva da saída' : 'Data prevista da saída'} name="edit-out-date" required>
+          <DateInput id="edit-out-date" value={outDate} onChange={setOutDate} max={outState === 'REALIZED' ? today() : undefined} disabled={submitting} />
+        </FormField>
+        <FormField label="Conta de destino" name="edit-in-account" required>
+          <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+        </FormField>
+        <FormField label="Estado da entrada" name="edit-in-state" required>
+          <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
+        </FormField>
+        <FormField label={inState === 'REALIZED' ? 'Data efetiva da entrada' : 'Data prevista da entrada'} name="edit-in-date" required>
+          <DateInput id="edit-in-date" value={inDate} onChange={setInDate} max={inState === 'REALIZED' ? today() : undefined} disabled={submitting} />
+        </FormField>
+      </> : <>
+        <FormField label="Categoria" name="edit-category" required>
+          <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} disabled={submitting} />
+        </FormField>
+        <FormField label="Estado" name="edit-state" required>
+          <SelectInput id="edit-state" value={state} onChange={(value) => setState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizado' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
+        </FormField>
+        {state === 'REALIZED' ? <FormField label="Conta efetiva" name="edit-account" required>
+          <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+        </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
+          <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+        </FormField> : null}
+        <FormField label={state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="edit-date" required>
+          <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
+        </FormField>
+        {nature === 'EXPENSE' ? <FormField label="Data do gasto" name="edit-transaction-date" required>
+          <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
+        </FormField> : null}
+      </>}
+      <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
     </form>
   </ResponsiveFormContainer>
 }
