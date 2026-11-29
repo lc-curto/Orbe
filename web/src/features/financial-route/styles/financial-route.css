@@ -332,3 +332,27 @@
   outline: 2px solid var(--orbe-focus);
   outline-offset: -2px;
 }
+
+.route-detail-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 2px 2px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.route-detail-pagination button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 8px;
+  background: var(--orbe-surface);
+  color: var(--orbe-text);
+  cursor: pointer;
+}
+.route-detail-pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
