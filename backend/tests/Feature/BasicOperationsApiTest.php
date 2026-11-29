@@ -8,8 +8,8 @@ use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
-use App\Models\User;
 use App\Models\TransferLeg;
+use App\Models\User;
 use Database\Seeders\QaFinancialDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -34,7 +34,6 @@ final class BasicOperationsApiTest extends TestCase
         $response->assertCreated()->assertJsonPath('data.operation_type', 'EXPENSE')->assertJsonCount(1, 'data.entries');
         $this->assertDatabaseHas('financial_entries', ['account_id' => $account['id'], 'effect' => 'DECREASE', 'amount' => '12.5000']);
     }
-
 
     #[Test]
     public function account_read_model_calculates_current_balance_from_realized_entries_only(): void
@@ -439,6 +438,5 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
     }
-
 
 }
