@@ -94,7 +94,7 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
 
   return (
-    <article className="movement-row-wrap">
+    <article className="movement-row movement-row-wrap">
       <div className="movement-date-row">
         <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time>
         <div className="movement-more-wrap">
