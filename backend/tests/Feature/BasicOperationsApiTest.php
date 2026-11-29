@@ -427,7 +427,9 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'REVERSED']);
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $replacementId, 'account_id' => $newAccount->id, 'amount' => '75.0000', 'effect' => 'DECREASE', 'state' => 'REALIZED']);
 
-        $this->getJson('/api/operations')->assertOk()->assertJsonMissing(['id' => $originalId])->assertJsonFragment(['id' => $replacementId]);
+        $operationIds = collect($this->getJson('/api/operations')->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertNotContains($originalId, $operationIds);
+        $this->assertContains($replacementId, $operationIds);
         $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
         $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $oldAccount->id)['current_balance']);
         $this->assertSame('-75.0000', collect($accounts)->firstWhere('id', $newAccount->id)['current_balance']);
