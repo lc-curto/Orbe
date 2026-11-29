@@ -9,6 +9,7 @@ use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\TransferLeg;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -75,10 +76,22 @@ final class TransferService
             if ($original->user_id !== $userId || $original->operation_type !== 'TRANSFER' || $original->source_operation_id !== null || ! in_array($original->state, ['PENDING', 'PARTIAL', 'REALIZED'], true)) {
                 throw new FinancialInvariantViolation('Esta transferência não pode ser editada.');
             }
-            $realizedLegs = $original->transferLegs->where('state', 'REALIZED')->count();
-            $realizedEntries = $original->entries->where('state', 'REALIZED')->count();
-            if ($realizedLegs !== $realizedEntries) {
-                throw new FinancialInvariantViolation('As pernas realizadas não correspondem aos lançamentos financeiros da transferência.');
+            $realizedLegs = $original->transferLegs->where('state', 'REALIZED')->values();
+            $remainingEntries = $original->entries->where('state', 'REALIZED')->values();
+            foreach ($realizedLegs as $realizedLeg) {
+                $expectedEffect = $realizedLeg->direction === 'IN' ? 'INCREASE' : 'DECREASE';
+                $entryIndex = $remainingEntries->search(fn (FinancialEntry $entry): bool =>
+                    (int) $entry->account_id === (int) $realizedLeg->account_id
+                    && $entry->effect === $expectedEffect
+                    && bccomp((string) $entry->amount, (string) $realizedLeg->amount, 4) === 0
+                );
+                if ($entryIndex === false) {
+                    throw new FinancialInvariantViolation('As pernas realizadas não correspondem aos lançamentos financeiros da transferência.');
+                }
+                $remainingEntries->forget($entryIndex);
+            }
+            if ($remainingEntries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('A transferência possui lançamentos realizados sem perna correspondente.');
             }
             $original->update(['state' => 'SUPERSEDED']);
             $original->transferLegs()->update(['state' => 'CANCELLED']);
@@ -110,6 +123,7 @@ final class TransferService
     {
         if (! in_array($leg['state'], ['PENDING', 'REALIZED'], true)) throw new FinancialInvariantViolation('Estado de perna inválido.');
         if ($leg['state'] === 'REALIZED' && empty($leg['effective_at'])) throw new FinancialInvariantViolation('Perna realizada exige data efetiva.');
+        if ($leg['state'] === 'REALIZED' && Carbon::parse($leg['effective_at'])->toDateString() > now()->toDateString()) throw new FinancialInvariantViolation('A data efetiva da transferência não pode ser posterior a hoje.');
         if ($leg['state'] === 'PENDING' && empty($leg['planned_at'])) throw new FinancialInvariantViolation('Perna pendente exige data prevista.');
     }
 
