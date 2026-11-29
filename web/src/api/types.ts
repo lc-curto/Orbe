@@ -45,6 +45,7 @@ export type Operation = {
   effective_at?: string | null
   planned_at?: string | null
   transaction_at?: string | null
+  source_operation_id?: number | null
   category?: Category | null
   account?: Account | null
   account_id?: number | null
@@ -52,6 +53,18 @@ export type Operation = {
   planned_account?: Account | null
   entries?: FinancialEntry[]
   transfer_legs?: TransferLeg[]
+}
+
+export type OperationPage = {
+  items: Operation[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+    from: number | null
+    to: number | null
+  }
 }
 
 export type TransferLeg = {

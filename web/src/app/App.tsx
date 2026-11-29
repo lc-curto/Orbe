@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, Text, Row, Stack } from '../design-system/primitives'
-import { MovementForm } from '../features/movements/components/MovementForm'
+import { EditMovementForm, MovementForm } from '../features/movements/components/MovementForm'
 import { AppShell, DesktopPageFrame, MobilePageFrame } from './AppShell'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import { DashboardPage } from '../features/dashboard/pages/DashboardPage'
@@ -109,6 +109,7 @@ export default function App() {
   const [accountMenuPosition, setAccountMenuPosition] = useState({ top: 12, left: 84, width: 240 })
   const [feedback, setFeedback] = useState('')
   const [activeForm, setActiveForm] = useState<'expense' | 'income' | 'transfer' | null>(null)
+  const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
 
@@ -299,7 +300,13 @@ export default function App() {
   }
 
   function openForm(kind: 'expense' | 'income' | 'transfer') {
+    setEditingOperation(null)
     setActiveForm(kind)
+  }
+
+  function openEditOperation(operation: Operation) {
+    setActiveForm(null)
+    setEditingOperation(operation)
   }
 
   function handleAddFabClick() {
@@ -394,15 +401,15 @@ export default function App() {
             <DesktopPageFrame>
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
             {activeKey === 'Cartões' ? <CardsPage cards={finance.data.cards} operations={finance.data.operations} loading={finance.loading} error={finance.error} /> : null}
-            {activeKey === 'Rota' ? <FinancialRoutePage operations={finance.data.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} /> : null}
+            {activeKey === 'Rota' ? <FinancialRoutePage operations={finance.data.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage operations={finance.data.operations} loading={finance.loading} error={finance.error} month={reportsMonth} onMonthChange={setReportsMonth} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
-            {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} operations={finance.data.operations} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} /> : null}
+            {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} operations={finance.data.operations} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} /> : null}
             {activeKey === 'Início' ? <DashboardPage period={period} userName={user.name} availableBalance={displayAvailableBalance} displayPeriod={displayPeriod} month={periodMonth} onMonthChange={changeMovementMonth} currencySymbol={currencySymbol} movements={movements} categories={dashboardCategories} loading={finance.loading} card={card} invoice={invoice} setActiveKey={navigateTo} authError={authError} logoutError={logoutError} /> : null}
             </DesktopPageFrame>
           </Stack>
         </div>
-        {activeKey === 'Cartões' ? <MobilePageFrame className="cards-mobile-shell"><CardsPage cards={finance.data.cards} operations={finance.data.operations} loading={finance.loading} error={finance.error} /></MobilePageFrame> : activeKey === 'Contas' ? <MobilePageFrame className="accounts-mobile-shell"><AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /></MobilePageFrame> : activeKey === 'Movimentos' ? <MobilePageFrame><MovementsPage tab={movementTab} setTab={changeMovementTab} operations={finance.data.operations} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} /></MobilePageFrame> : activeKey === 'Rota' ? <MobilePageFrame className="route-mobile-shell"><FinancialRoutePage operations={finance.data.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} /></MobilePageFrame> : activeKey === 'Relatórios' ? <MobilePageFrame className="reports-mobile-shell"><ReportsPage operations={finance.data.operations} loading={finance.loading} error={finance.error} month={reportsMonth} onMonthChange={setReportsMonth} /></MobilePageFrame> : activeKey === 'Configurações' ? <MobilePageFrame><SettingsPage user={user} categories={finance.data.categories} /></MobilePageFrame> : <MobilePageFrame className="mobile-dashboard-shell"><MobileDashboard period={displayPeriod} availableBalance={displayAvailableBalance} month={periodMonth} onMonthChange={changeMovementMonth} card={card} invoice={invoice} setActiveKey={navigateTo} userName={user.name} authError={authError} logoutError={logoutError} currencySymbol={currencySymbol} movements={movements} categories={dashboardCategories} loading={finance.loading} /></MobilePageFrame>}
+        {activeKey === 'Cartões' ? <MobilePageFrame className="cards-mobile-shell"><CardsPage cards={finance.data.cards} operations={finance.data.operations} loading={finance.loading} error={finance.error} /></MobilePageFrame> : activeKey === 'Contas' ? <MobilePageFrame className="accounts-mobile-shell"><AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /></MobilePageFrame> : activeKey === 'Movimentos' ? <MobilePageFrame><MovementsPage tab={movementTab} setTab={changeMovementTab} operations={finance.data.operations} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} /></MobilePageFrame> : activeKey === 'Rota' ? <MobilePageFrame className="route-mobile-shell"><FinancialRoutePage operations={finance.data.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} /></MobilePageFrame> : activeKey === 'Relatórios' ? <MobilePageFrame className="reports-mobile-shell"><ReportsPage operations={finance.data.operations} loading={finance.loading} error={finance.error} month={reportsMonth} onMonthChange={setReportsMonth} /></MobilePageFrame> : activeKey === 'Configurações' ? <MobilePageFrame><SettingsPage user={user} categories={finance.data.categories} /></MobilePageFrame> : <MobilePageFrame className="mobile-dashboard-shell"><MobileDashboard period={displayPeriod} availableBalance={displayAvailableBalance} month={periodMonth} onMonthChange={changeMovementMonth} card={card} invoice={invoice} setActiveKey={navigateTo} userName={user.name} authError={authError} logoutError={logoutError} currencySymbol={currencySymbol} movements={movements} categories={dashboardCategories} loading={finance.loading} /></MobilePageFrame>}
         {feedback ? <Row className="feedback-toast" role="status" aria-live="polite"><Text color="#ffffff" fontWeight="600">{feedback}</Text></Row> : null}
         <div className="mobile-bottom-bar">
           {navigation.map((item) => {
@@ -435,6 +442,7 @@ export default function App() {
           <AppIcon name="plus" size={26} color="#ffffff" strokeWidth={2.2} />
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); finance.refresh(); notify(message) }} /> : null}
+        {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); notify(message) }} /> : null}
     </AppShell>
   )
 }

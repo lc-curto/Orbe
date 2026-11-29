@@ -37,6 +37,28 @@ final class TransferController extends Controller
         }
     }
 
+    public function update(Request $request, Operation $operation, TransferService $service): JsonResponse
+    {
+        abort_unless($operation->user_id === $request->user()->id, 404);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'legs.out.account_id' => ['required', 'integer'],
+            'legs.out.state' => ['required', 'in:PENDING,REALIZED'],
+            'legs.out.effective_at' => ['nullable', 'date', 'before_or_equal:today', 'required_if:legs.out.state,REALIZED'],
+            'legs.out.planned_at' => ['nullable', 'date', 'required_if:legs.out.state,PENDING'],
+            'legs.in.account_id' => ['required', 'integer'],
+            'legs.in.state' => ['required', 'in:PENDING,REALIZED'],
+            'legs.in.effective_at' => ['nullable', 'date', 'before_or_equal:today', 'required_if:legs.in.state,REALIZED'],
+            'legs.in.planned_at' => ['nullable', 'date', 'required_if:legs.in.state,PENDING'],
+        ]);
+        try {
+            return response()->json(['data' => $service->update((int) $request->user()->id, $operation, (string) $data['amount'], $data['legs'], $data['description'] ?? null)]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function confirm(Request $request, Operation $operation, TransferLeg $leg, TransferService $service): JsonResponse
     {
         $data = $request->validate(['effective_at' => ['required', 'date']]);

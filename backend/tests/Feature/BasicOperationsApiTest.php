@@ -8,8 +8,8 @@ use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
-use App\Models\User;
 use App\Models\TransferLeg;
+use App\Models\User;
 use Database\Seeders\QaFinancialDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -34,7 +34,6 @@ final class BasicOperationsApiTest extends TestCase
         $response->assertCreated()->assertJsonPath('data.operation_type', 'EXPENSE')->assertJsonCount(1, 'data.entries');
         $this->assertDatabaseHas('financial_entries', ['account_id' => $account['id'], 'effect' => 'DECREASE', 'amount' => '12.5000']);
     }
-
 
     #[Test]
     public function account_read_model_calculates_current_balance_from_realized_entries_only(): void
@@ -247,7 +246,6 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $pending->json('data.id'), 'account_id' => $account->id, 'effect' => 'DECREASE', 'state' => 'REALIZED']);
     }
 
-
     #[Test]
     public function confirming_a_pending_operation_twice_does_not_create_duplicate_entries(): void
     {
@@ -295,6 +293,7 @@ final class BasicOperationsApiTest extends TestCase
         $this->postJson('/api/expenses', ['amount' => '10.0000', 'account_id' => $account->id, 'category_id' => $category->id, 'state' => 'REALIZED', 'effective_at' => '2026-11-24 10:00:00'])->assertStatus(422)->assertJsonValidationErrors('financial');
         $this->assertDatabaseCount('operations', 0);
     }
+
     #[Test]
     public function operations_read_model_includes_transfer_source_and_destination_accounts(): void
     {
@@ -323,7 +322,6 @@ final class BasicOperationsApiTest extends TestCase
             ->assertJsonFragment(['name' => 'Conta origem'])
             ->assertJsonFragment(['name' => 'Conta destino']);
     }
-
 
     #[Test]
     public function confirming_pending_expense_updates_account_balance_and_financial_route_for_effective_date(): void
@@ -398,5 +396,43 @@ final class BasicOperationsApiTest extends TestCase
         $this->getJson('/api/accounts')->assertOk()->assertJsonPath('data.0.current_balance', '0.0000');
     }
 
+    #[Test]
+    public function editing_realized_expense_preserves_audit_and_replaces_balance_and_route_effect(): void
+    {
+        $user = User::factory()->create();
+        $oldAccount = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta antiga', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
+        $newAccount = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta nova', 'account_type' => 'CASH', 'status' => 'ACTIVE']);
+        $category = Category::query()->create(['user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
+        Sanctum::actingAs($user);
 
+        $created = $this->postJson('/api/expenses', [
+            'amount' => '10.0000', 'account_id' => $oldAccount->id, 'category_id' => $category->id,
+            'description' => 'Gasto original', 'state' => 'REALIZED', 'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+        $originalId = (int) $created->json('data.id');
+
+        $updated = $this->patchJson('/api/operations/'.$originalId, [
+            'amount' => '75.0000', 'account_id' => $newAccount->id, 'category_id' => $category->id,
+            'description' => 'Gasto corrigido', 'state' => 'REALIZED', 'effective_at' => now()->toDateString(),
+        ])->assertOk()->assertJsonPath('data.amount', '75.0000')
+            ->assertJsonPath('data.source_operation_id', $originalId);
+        $replacementId = (int) $updated->json('data.id');
+
+        $this->assertNotSame($originalId, $replacementId);
+        $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'SUPERSEDED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $replacementId, 'account_id' => $newAccount->id, 'amount' => '75.0000', 'effect' => 'DECREASE', 'state' => 'REALIZED']);
+
+        $operationIds = collect($this->getJson('/api/operations')->assertOk()->json('data'))->pluck('id')->all();
+        $this->assertNotContains($originalId, $operationIds);
+        $this->assertContains($replacementId, $operationIds);
+        $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $oldAccount->id)['current_balance']);
+        $this->assertSame('-75.0000', collect($accounts)->firstWhere('id', $newAccount->id)['current_balance']);
+        $route = $this->getJson('/api/financial-route?month='.now()->format('Y-m').'&months=1')->assertOk()->json('data');
+        $day = $route['months'][0]['days'][(int) now()->format('j') - 1];
+        $this->assertSame('75.0000', $day['expenses']);
+        $this->assertContains($replacementId, $day['operation_ids']);
+        $this->assertNotContains($originalId, $day['operation_ids']);
+    }
 }
