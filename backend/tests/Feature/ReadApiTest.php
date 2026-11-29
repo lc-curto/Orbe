@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
@@ -202,12 +203,13 @@ final class ReadApiTest extends TestCase
             ->assertJsonPath('data.summary.used_amount', '700.0000')
             ->assertJsonPath('data.summary.available_amount', '4300.0000');
     }
+
     #[Test]
     public function dashboard_read_model_returns_month_totals_top_categories_and_four_recent_operations_for_user(): void
     {
         $owner = User::factory()->create();
         $other = User::factory()->create();
-        $category = \App\Models\Category::query()->create([
+        $category = Category::query()->create([
             'user_id' => $owner->id,
             'name' => 'Alimentação',
             'nature' => 'EXPENSE',
