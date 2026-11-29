@@ -82,7 +82,7 @@ final class TransferService
             }
             $original->update(['state' => 'SUPERSEDED']);
             $original->transferLegs()->update(['state' => 'CANCELLED']);
-            $original->entries()->where('state', 'REALIZED')->update(['state' => 'REVERSED']);
+            $original->entries()->where('state', 'REALIZED')->update(['state' => 'CANCELLED']);
 
             $replacement = $this->create($userId, $amount, $legs, $description, null);
             $replacement->update(['source_operation_id' => $original->id]);
