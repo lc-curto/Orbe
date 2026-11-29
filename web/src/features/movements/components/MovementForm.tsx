@@ -655,7 +655,7 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de destino" disabled={submitting} />
         </FormField>
         <FormField label="Estado da entrada" name="edit-in-state" required>
-          <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
+          <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
         </FormField>
         <FormField label={inState === 'REALIZED' ? 'Data efetiva da entrada' : 'Data prevista da entrada'} name="edit-in-date" required>
           <DateInput id="edit-in-date" value={inDate} onChange={setInDate} max={inState === 'REALIZED' ? today() : undefined} disabled={submitting} />
