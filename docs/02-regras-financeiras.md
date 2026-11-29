@@ -224,9 +224,10 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - `AccountBalanceService` é a fonte de cálculo partilhada pela API de Contas e pelo saldo de referência da Rota. Não duplicar fórmulas de saldo nos controllers ou componentes frontend.
 - O total apresentado em Contas soma todas as contas do utilizador, incluindo contas encerradas; o filtro de estado altera apenas a lista, não o total patrimonial.
 
-### Data efetiva e calendário financeiro — 2026-11-29
+### Datas financeiras e timezone — 2026-11-29
 
-- A data efetiva de um movimento realizado só pode ser hoje ou uma data passada no timezone financeiro da aplicação; uma data futura é uma previsão e deve permanecer `PENDING`.
-- O backend valida o limite no controller e no serviço de domínio. A UI aplica `max` no campo date, mas a validação de servidor é a autoridade.
-- `APP_TIMEZONE` configura o calendário local da aplicação (default `Europe/Lisbon` no Orbe). O saldo atual considera lançamentos realizados até ao fim desse dia local; a Rota agrega os efeitos na data efetiva dentro do período solicitado.
-- Um lançamento realizado com data efetiva futura é dado inválido legado: não deve ser silenciosamente contado como saldo atual nem desaparecer sem diagnóstico. Corrigir a data para a data real do pagamento através de fluxo de correção auditável; não alterar a data automaticamente.
+- A aplicação/backend e os instantes persistidos usam UTC como referência técnica. Não configurar o timezone global do servidor para Lisboa nem para um utilizador específico.
+- Timestamps (instantes) são armazenados em UTC e apresentados no frontend no timezone configurado pelo utilizador.
+- Datas de negócio como `effective_at` são valores de calendário (`YYYY-MM-DD`), não instantes UTC; não devem sofrer conversão de fuso ao gravar ou exibir.
+- A regra “não posterior a hoje” depende do timezone do utilizador. O timezone deve vir de uma preferência de utilizador persistida ou contexto autenticado validado; o backend deve aplicar essa zona à validação sem mudar o timezone global. Até existir essa preferência, UTC é o fallback técnico, não uma afirmação de que todos os utilizadores vivem em UTC.
+- Movimentos realizados com data futura legada não são alterados automaticamente; corrigir a data real por fluxo auditável.
