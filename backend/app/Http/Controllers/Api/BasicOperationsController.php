@@ -128,6 +128,27 @@ final class BasicOperationsController extends Controller
         }
     }
 
+    public function update(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
+    {
+        abort_unless($operation->user_id === $request->user()->id, 404);
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'category_id' => ['required', 'integer'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'state' => ['required', 'in:REALIZED,PENDING'],
+            'account_id' => ['nullable', 'integer', 'required_if:state,REALIZED', 'prohibited_if:state,PENDING'],
+            'effective_at' => ['nullable', 'date', 'before_or_equal:today', 'required_if:state,REALIZED'],
+            'planned_at' => ['nullable', 'date', 'required_if:state,PENDING'],
+            'planned_account_id' => ['nullable', 'integer', 'prohibited_if:state,REALIZED'],
+            'transaction_at' => ['nullable', 'date'],
+        ]);
+        try {
+            return response()->json(['data' => $service->update((int) $request->user()->id, $operation, $data)]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function confirm(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
     {
         abort_unless($operation->user_id === $request->user()->id, 404);
