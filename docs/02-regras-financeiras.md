@@ -151,6 +151,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 
 ## Correções e conferência
 - Operações com efeitos confirmados não são apagadas.
+- Na edição de um movimento realizado, a operação original passa a `SUPERSEDED`; os lançamentos antigos passam a `CANCELLED` (estado permitido pelo CHECK da base) e uma operação substituta, ligada por `source_operation_id`, contém os efeitos corrigidos. A leitura normal omite a operação substituída e os lançamentos cancelados não integram saldo nem projeção.
 - Alterações financeiras relevantes exigem correção rastreável.
 - A ação chama-se **Reverter**: preserva original e cria efeito contrário associado.
 - Cancelamento preserva motivo e data.
