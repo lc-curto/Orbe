@@ -89,7 +89,11 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 
 **Contrato de saldo inicial de conta definido:** ao criar uma conta, informar o saldo existente no início da utilização no Orbe. O valor é reconhecido por operação `ACCOUNT_OPENING_BALANCE` e lançamento realizado dirigido à conta; não é receita/despesa. Saldo zero não gera lançamento; saldo negativo só é permitido quando compatível com o tipo de conta. Existe uma única abertura original por conta, não editável diretamente; correções preservam a origem e são rastreáveis. O saldo atual deriva dos lançamentos válidos.
 
-## PR #16 — implementação de edição de movimentos (2026-11-29)\n\n- Backend: endpoints PATCH de operação comum e transferência; correções transacionais preservam operação de origem e ligam cada correção por `source_operation_id`; correções sucessivas formam uma cadeia. Operações substituídas são excluídas da leitura normal; efeitos antigos são marcados `CANCELLED`.\n- Frontend: formulário de edição reutiliza os componentes do formulário existente; ação contextual disponível em Movimentos e no detalhe diário da Rota.\n- Observações/notas continuam sem persistência e não são apresentadas como guardadas.\n- Cobertura adicionada para correção de despesa realizada e transferência realizada, incluindo saldo, read model da Rota e ocultação da operação substituída.\n- CI: Backend CI passou (incluindo Pint nos PHP alterados e testes Laravel); Web CI passou (testes, lint, TypeScript e build de produção) no head `5a985dc5851c3e2ea8ae4e512a272d115aa024e0` (Backend CI, Web CI e PR Quality Gate passaram).\n- QA visual/manual: pendente no checkout local do utilizador; PR permanece Draft e não está pronta para merge.\n\n## Trabalho funcional pendente
+## PR #16 — edição de movimentos (2026-11-29)
+
+**Estado: integrada na main.** A PR concluiu os fluxos de edição de operações comuns e transferências, correções transacionais rastreáveis por `source_operation_id`, edição compartilhada em Movimentos/Rota e paginação da lista/detalhe diário. Notas continuam sem persistência. QA manual foi aprovado pelo utilizador e todos os checks CI passaram no head final. Merge commit: `eb62aa458c493812076797e54f517b6fbb597e60`.
+
+## Trabalho funcional pendente
 - Read model de saldo/projeção da Rota implementado nesta PR; testes de integração e CI passaram no estado validado do PR. A classificação fixa/variável e a estimativa variável continuam pendentes.
 - Formulários de escrita — estado verificado em 2026-11-28: gasto por conta imediato e rendimento pendente/recebido usam `POST /expenses`/`POST /incomes`, com validação, transação e testes API. Nesta branch, gasto por conta com data futura também foi integrado: `planned_account_id` referencia a conta ativa prevista, `transaction_at` separa a data do gasto de `planned_at` (vencimento) e `effective_at` (pagamento), e a conta efetiva permanece nula até confirmação. Migration, read model, frontend e testes foram acrescentados; aguardar CI. Prestações, compra de cartão e notas continuam explicitamente bloqueadas até os contratos correspondentes serem implementados.
 - Dívidas/obrigações: não existe página principal autónoma. O código da página foi removido pelo PR #7, integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`). Obrigações associadas a gastos permanecem no modelo financeiro e são consultadas/liquidadas a partir dos movimentos/faturas relacionados. Financiamentos ou obrigações preexistentes exigem fluxo específico ainda por definir; isso não autoriza reintroduzir uma página autónoma. Nenhum valor é simulado.
@@ -817,52 +821,50 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 
 ## PR #16 — Fase 2: concluir fluxos de escrita de Movimentos (2026-11-29)
 
-**Estado:** em implementação, branch `feat/movements-write-flows`. Escopo aprovado pelo utilizador antes de iniciar.
-
-### Incluído
-- Auditoria e conclusão dos fluxos de criação e edição de gasto, rendimento e transferência.
-- Persistência de observações apenas após confirmar o contrato e garantir suporte backend.
-- Validação de domínio/autorização no backend, transações para efeitos financeiros e idempotência onde aplicável.
-- Atualização do read model após escrita; Movimentos e Rota devem refletir o mesmo efeito financeiro sem duplicação.
-- Testes de regressão backend/frontend e documentação conferida contra implementação na mesma branch.
-
-### Fora do escopo
-- Cartões/faturas, compras parceladas e prestações.
-- Gestão de recorrências/programações além da criação já existente.
-- Modal de detalhes, refatoração ampla do motor financeiro e redesign das páginas.
-
-### Reutilização aprovada
-- Manter o `MovementForm` existente; não criar formulário paralelo.
-- Reutilizar FAB, abertura global, cliente API e read model existentes.
-- Reutilizar `MovementRow` e ações compartilhadas entre Movimentos e Rota.
-- Antes de qualquer implementação adicional que possa ser compartilhada entre Movimentos e Rota, confirmar a proposta com o utilizador.
-
-### Critério de fechamento
-- Fluxos incluídos funcionam ponta a ponta; validações e autorização são impostas pelo backend.
-- Escritas são transacionais, idempotentes quando necessário e não duplicam lançamentos.
-- Saldos, Movimentos e Rota permanecem consistentes.
-- CI, testes e QA manual aprovados; documentação revisada no head final.
-
-### Sequência
-1. Auditar endpoints, modelo e campos já existentes; não duplicar capacidades.
-2. Fechar criação/edição de gasto e rendimento.
-3. Fechar criação/edição de transferência.
-4. Tratar observações apenas se o contrato existente suportar uma implementação segura neste PR.
-5. Testes, atualização documental e QA final.
+**Estado: integrada na main.** O utilizador aprovou QA manual e CI no head final passou. Correções de despesa/rendimento e transferência preservam a origem e a cadeia de auditoria; observações permanecem fora do contrato.
 
 ## PR #16 — paginação de Movimentos e detalhe diário (2026-11-29)
 
-- `GET /api/operations/page` implementa filtros no backend e paginação numerada Laravel: 25 itens por página em Movimentos e 20 no detalhe diário da Rota.
-- A consulta diária usa `date=YYYY-MM-DD` diretamente; a página não depende do array completo de operações recebido pelo modal.
-- A página efetiva é derivada da chave dos filtros; mudar critérios regressa à página 1 sem sincronização de estado por efeito. Pedidos anteriores são cancelados com `AbortController`.
-- A documentação do contrato foi acrescentada em `docs/06-contratos-api.md`.
-- Limitação ainda existente: `GET /api/operations` e o loader financeiro partilhado continuam a carregar o conjunto completo para a projeção global. A paginação das listas não resolve, por si só, a escalabilidade do loader; cursor pagination/read models por ecrã permanecem numa etapa própria.
-- Não fazer merge até Web CI, Backend CI, Quality Gate e QA manual desktop/mobile estarem verdes no head final.
+- `GET /api/operations/page` implementa filtros SQL e paginação numerada: 25 itens em Movimentos e 20 no detalhe diário da Rota.
+- O detalhe diário consulta a data diretamente; não depende do array global.
+- A página é derivada dos filtros, pedidos são canceláveis e mudar filtros regressa à página 1.
+- Contrato atualizado em `docs/06-contratos-api.md`.
+- Limitação anterior: Dashboard e Movimentos ainda dependiam do loader global completo. PR #17 trata esse acoplamento.
 
 ## Atualização de encerramento — PR #16 (2026-11-29)
 
-- O utilizador confirmou que o QA manual dos fluxos incluídos na PR #16 foi executado e aprovado.
-- Backend CI, Web CI e PR Quality Gate passaram no head de código `4cb632cc658fc5095e1a99668dee6d0f59020111`.
-- A documentação de contrato da paginação permanece em `docs/06-contratos-api.md`; as limitações de escala do loader global continuam registadas acima e não fazem parte do critério para esta integração.
-- PR #16 está autorizada para integração após a validação dos checks no commit final de documentação.
-- Próxima etapa após integrar: PR #17 — reduzir carregamento global do read model financeiro, começando por definir e implementar consultas/read models por ecrã (Dashboard e Movimentos), sem alterar a semântica dos saldos; detalhar o escopo antes de codificar e manter uma única fase ativa.
+- QA manual dos fluxos incluídos foi executado e aprovado pelo utilizador.
+- CI verde no head final `1b03ed937b8620e5cd3a2fd5feebab4c3238224e`.
+- PR #16 integrada na `main`, merge commit `eb62aa458c493812076797e54f517b6fbb597e60`.
+- A migração do loader global para consultas por ecrã é a etapa seguinte, sem alterar os contratos de saldo nem duplicar regras financeiras.
+
+## PR #17 — read models por ecrã (2026-11-30)
+
+**Estado: em implementação**, branch `feat/screen-specific-read-models`.
+
+### Objetivo
+Reduzir o volume e o acoplamento do carregamento de operações, começando por Dashboard e Movimentos.
+
+### Escopo
+- Dashboard: resumo mensal agregado no servidor, top 5 categorias e quatro movimentos recentes.
+- Movimentos: resumo mensal agregado e lista paginada; não depende do array global de operações.
+- O array completo de operações só é carregado quando Cartões, Rota ou Relatórios estão ativos, pois esses ecrãs ainda dependem dele.
+- Preservar precisão decimal, isolamento por utilizador e semântica de data já aprovada.
+- Não introduzir cache persistente de saldos, snapshots, Redis, migrations ou alteração do motor financeiro nesta PR.
+
+### Critérios de aceitação
+- Dashboard e Movimentos não requisitam `GET /api/operations`.
+- Dashboard usa `effective_at` para totais do mês e mantém os quatro movimentos recentes com a ordenação atual.
+- KPI de Movimentos usa `COALESCE(transaction_at, effective_at, planned_at)`, conforme a semântica anterior.
+- Resumos são agregados no SQL; montantes continuam strings DECIMAL.
+- API respeita Sanctum e o utilizador autenticado.
+- Testes backend, Web CI, lint, TypeScript/build, Quality Gate e QA desktop/mobile aprovados antes do merge.
+
+### Refatoração oportuna — Gate A
+- Remover a dependência redundante do array completo nas páginas que já têm endpoint paginado.
+- Manter um hook de operações completo para páginas que realmente precisam de relações históricas.
+- Reutilizar a API client e AbortController; sem nova dependência ou camada genérica.
+
+### Findings adiados
+- Cartões, Rota e Relatórios ainda requerem a leitura completa enquanto os seus contratos específicos não forem migrados. Critério: cada página passa a consultar os dados necessários com read model próprio; isso será fase posterior.
+- Cursor pagination não é introduzida nesta PR; a lista atual já usa paginação numerada no servidor e o foco aqui é eliminar dependências globais desnecessárias.
