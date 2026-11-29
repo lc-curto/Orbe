@@ -118,7 +118,7 @@ final class BasicOperationService
     {
         return DB::transaction(function () use ($userId, $operation, $data): Operation {
             $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
-            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true) || $operation->source_operation_id !== null) {
+            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
                 throw new FinancialInvariantViolation('Este movimento não pode ser editado.');
             }
             if (! in_array($operation->state, ['PENDING', 'REALIZED'], true)) {
