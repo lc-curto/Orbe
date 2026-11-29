@@ -28,7 +28,9 @@ final class TransferService
             if ($idempotencyKey !== null) {
                 $existing = Operation::query()->where('user_id', $userId)->where('idempotency_key', $idempotencyKey)->first();
                 if ($existing !== null) {
-                    if ($existing->operation_type !== 'TRANSFER') throw new FinancialInvariantViolation('A chave de idempotência já foi usada por outra natureza de operação.');
+                    if ($existing->operation_type !== 'TRANSFER') {
+                        throw new FinancialInvariantViolation('A chave de idempotência já foi usada por outra natureza de operação.');
+                    }
                     return $existing->load('transferLegs', 'entries');
                 }
             }
@@ -62,7 +64,9 @@ final class TransferService
                     'direction' => $direction, 'state' => $leg['state'], 'amount' => $amount,
                     'effective_at' => $leg['effective_at'] ?? null, 'planned_at' => $leg['planned_at'] ?? null,
                 ]);
-                if ($leg['state'] === 'REALIZED') $this->postLeg($userId, $operation, $transferLeg);
+                if ($leg['state'] === 'REALIZED') {
+                    $this->postLeg($userId, $operation, $transferLeg);
+                }
             }
 
             return $operation->fresh()->load('transferLegs', 'entries');
@@ -80,8 +84,7 @@ final class TransferService
             $remainingEntries = $original->entries->where('state', 'REALIZED')->values();
             foreach ($realizedLegs as $realizedLeg) {
                 $expectedEffect = $realizedLeg->direction === 'IN' ? 'INCREASE' : 'DECREASE';
-                $entryIndex = $remainingEntries->search(fn (FinancialEntry $entry): bool =>
-                    (int) $entry->account_id === (int) $realizedLeg->account_id
+                $entryIndex = $remainingEntries->search(fn (FinancialEntry $entry): bool => (int) $entry->account_id === (int) $realizedLeg->account_id
                     && $entry->effect === $expectedEffect
                     && bccomp((string) $entry->amount, (string) $realizedLeg->amount, 4) === 0
                 );
@@ -99,6 +102,7 @@ final class TransferService
 
             $replacement = $this->create($userId, $amount, $legs, $description, null);
             $replacement->update(['source_operation_id' => $original->id]);
+            
             return $replacement->fresh()->load('transferLegs.account', 'entries.account');
         });
     }
@@ -109,9 +113,13 @@ final class TransferService
             $operation = Operation::query()->lockForUpdate()->findOrFail($operation->id);
             $leg = TransferLeg::query()->lockForUpdate()->findOrFail($leg->id);
             $this->assertOwnership($userId, $operation, $leg);
-            if ($leg->state !== 'PENDING') throw new FinancialInvariantViolation('Apenas uma perna pendente pode ser confirmada.');
+            if ($leg->state !== 'PENDING') {
+                throw new FinancialInvariantViolation('Apenas uma perna pendente pode ser confirmada.');
+            }
             $account = FinancialAccount::query()->lockForUpdate()->find($leg->account_id);
-            if ($account === null || $account->status !== 'ACTIVE') throw new FinancialInvariantViolation('A conta da perna não está ativa.');
+            if ($account === null || $account->status !== 'ACTIVE') {
+                throw new FinancialInvariantViolation('A conta da perna não está ativa.');
+            }
             $leg->update(['state' => 'REALIZED', 'effective_at' => $effectiveAt]);
             $this->postLeg($userId, $operation, $leg);
             $this->refreshOperationState($operation);
@@ -121,15 +129,25 @@ final class TransferService
 
     private function validateLeg(array $leg): void
     {
-        if (! in_array($leg['state'], ['PENDING', 'REALIZED'], true)) throw new FinancialInvariantViolation('Estado de perna inválido.');
-        if ($leg['state'] === 'REALIZED' && empty($leg['effective_at'])) throw new FinancialInvariantViolation('Perna realizada exige data efetiva.');
-        if ($leg['state'] === 'REALIZED' && Carbon::parse($leg['effective_at'])->toDateString() > now()->toDateString()) throw new FinancialInvariantViolation('A data efetiva da transferência não pode ser posterior a hoje.');
-        if ($leg['state'] === 'PENDING' && empty($leg['planned_at'])) throw new FinancialInvariantViolation('Perna pendente exige data prevista.');
+        if (! in_array($leg['state'], ['PENDING', 'REALIZED'], true)) {
+            throw new FinancialInvariantViolation('Estado de perna inválido.');
+        }
+        if ($leg['state'] === 'REALIZED' && empty($leg['effective_at'])) {
+            throw new FinancialInvariantViolation('Perna realizada exige data efetiva.');
+        }
+        if ($leg['state'] === 'REALIZED' && Carbon::parse($leg['effective_at'])->toDateString() > now()->toDateString()) {
+            throw new FinancialInvariantViolation('A data efetiva da transferência não pode ser posterior a hoje.');
+        }
+        if ($leg['state'] === 'PENDING' && empty($leg['planned_at'])) {
+            throw new FinancialInvariantViolation('Perna pendente exige data prevista.');
+        }
     }
 
     private function postLeg(int $userId, Operation $operation, TransferLeg $leg): void
     {
-        if (FinancialEntry::query()->where('operation_id', $operation->id)->where('account_id', $leg->account_id)->exists()) return;
+        if (FinancialEntry::query()->where('operation_id', $operation->id)->where('account_id', $leg->account_id)->exists()) {
+            return;
+        }
         FinancialEntry::query()->create([
             'user_id' => $userId, 'operation_id' => $operation->id, 'account_id' => $leg->account_id,
             'amount' => $leg->amount, 'effect' => $leg->direction === 'IN' ? 'INCREASE' : 'DECREASE',
@@ -152,9 +170,15 @@ final class TransferService
 
     private function operationState(string $out, string $in): string
     {
-        if ($out === 'REALIZED' && $in === 'REALIZED') return 'REALIZED';
-        if ($out === 'CANCELLED' && $in === 'CANCELLED') return 'CANCELLED';
-        if ($out === 'PENDING' && $in === 'PENDING') return 'PENDING';
+        if ($out === 'REALIZED' && $in === 'REALIZED') {
+            return 'REALIZED';
+        }
+        if ($out === 'CANCELLED' && $in === 'CANCELLED') {
+            return 'CANCELLED';
+        }
+        if ($out === 'PENDING' && $in === 'PENDING') {
+            return 'PENDING';
+        }
         return 'PARTIAL';
     }
 }
