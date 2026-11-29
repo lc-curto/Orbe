@@ -121,7 +121,11 @@ final class ReadController extends Controller
             $search = '%'.trim($filters['search']).'%';
             $query->where(function ($searchQuery) use ($search): void {
                 $searchQuery->where('description', 'like', $search)
-                    ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', $search));
+                    ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', $search))
+                    ->orWhereHas('account', fn ($accountQuery) => $accountQuery->where('name', 'like', $search))
+                    ->orWhereHas('plannedAccount', fn ($accountQuery) => $accountQuery->where('name', 'like', $search))
+                    ->orWhereHas('entries.account', fn ($accountQuery) => $accountQuery->where('name', 'like', $search))
+                    ->orWhereHas('transferLegs.account', fn ($accountQuery) => $accountQuery->where('name', 'like', $search));
             });
         }
 
