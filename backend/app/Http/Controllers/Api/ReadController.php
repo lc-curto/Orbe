@@ -132,14 +132,16 @@ final class ReadController extends Controller
             ->withQueryString();
 
         return response()->json([
-            'data' => ['items' => $page->items()],
-            'meta' => [
-                'current_page' => $page->currentPage(),
-                'last_page' => $page->lastPage(),
-                'per_page' => $page->perPage(),
-                'total' => $page->total(),
-                'from' => $page->firstItem(),
-                'to' => $page->lastItem(),
+            'data' => [
+                'items' => $page->items(),
+                'meta' => [
+                    'current_page' => $page->currentPage(),
+                    'last_page' => $page->lastPage(),
+                    'per_page' => $page->perPage(),
+                    'total' => $page->total(),
+                    'from' => $page->firstItem(),
+                    'to' => $page->lastItem(),
+                ],
             ],
         ]);
     }
