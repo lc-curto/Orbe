@@ -9,7 +9,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../components/MovementRow'
-import { movementAccount, movementName, stateLabel, typeLabel } from '../utils'
+import { stateLabel, typeLabel } from '../utils'
 
 type Tab = 'movements' | 'schedules'
 type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
