@@ -97,7 +97,7 @@ final class TransferApiTest extends TestCase
         $this->assertNotSame($originalId, $replacementId);
         $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'SUPERSEDED']);
         $this->assertDatabaseHas('transfer_legs', ['operation_id' => $originalId, 'state' => 'CANCELLED']);
-        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'REVERSED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'CANCELLED']);
         $this->assertDatabaseCount('financial_entries', 4);
         $operationIds = collect($this->getJson('/api/operations')->assertOk()->json('data'))->pluck('id')->all();
         $this->assertNotContains($originalId, $operationIds);
