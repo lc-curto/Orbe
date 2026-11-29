@@ -181,6 +181,7 @@ final class TransferService
         if ($out === 'PENDING' && $in === 'PENDING') {
             return 'PENDING';
         }
+
         return 'PARTIAL';
     }
 }
