@@ -9,8 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\Operation;
-use App\Services\BasicOperationService;
 use App\Services\AccountBalanceService;
+use App\Services\BasicOperationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +32,7 @@ final class BasicOperationsController extends Controller
                 $payload['current_balance'] = array_key_exists($account->id, $snapshot['accounts'])
                     ? $snapshot['accounts'][$account->id]
                     : '0.0000';
+
                 return $payload;
             })->values()->all(),
             'meta' => [
