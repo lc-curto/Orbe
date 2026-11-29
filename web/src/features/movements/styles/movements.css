@@ -244,3 +244,87 @@
     grid-column: auto;
   }
 }
+
+
+/* Ação principal discreta para movimentos pendentes. */
+.movement-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.movement-pay-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, #16a34a 30%, var(--orbe-border));
+  border-radius: 9px;
+  padding: 0 10px;
+  background: color-mix(in srgb, #16a34a 7%, var(--orbe-surface));
+  color: #269653;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.movement-pay-trigger:hover:not(:disabled) {
+  background: color-mix(in srgb, #16a34a 12%, var(--orbe-surface));
+  border-color: color-mix(in srgb, #16a34a 48%, var(--orbe-border));
+}
+.movement-pay-trigger:disabled,
+.movement-more-trigger:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.movement-more-wrap { position: relative; }
+.movement-more-trigger {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--orbe-muted);
+  cursor: pointer;
+}
+.movement-more-trigger:hover:not(:disabled),
+.movement-more-trigger[aria-expanded="true"] {
+  border-color: var(--orbe-border);
+  background: color-mix(in srgb, var(--orbe-muted) 7%, var(--orbe-surface));
+}
+.movement-more-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 170px;
+  padding: 5px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.movement-more-menu button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 10px;
+  background: transparent;
+  color: var(--orbe-text);
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.movement-more-menu button:hover { background: color-mix(in srgb, var(--orbe-muted) 8%, var(--orbe-surface)); }
+@media (max-width: 1024px) {
+  .movement-row-actions { gap: 2px; }
+  .movement-pay-trigger { min-height: 30px; padding: 0 8px; font-size: 10px; }
+  .movement-more-trigger { width: 28px; height: 30px; }
+}
