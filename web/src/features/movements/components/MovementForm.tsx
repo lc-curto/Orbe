@@ -643,7 +643,7 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
       </FormField>
       {isTransfer ? <>
         <FormField label="Conta de origem" name="edit-out-account" required>
-          <SelectInput id="edit-out-account" value={outAccount} onChange={setOutAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+          <SelectInput id="edit-out-account" value={outAccount} onChange={setOutAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de origem" disabled={submitting} />
         </FormField>
         <FormField label="Estado da saída" name="edit-out-state" required>
           <SelectInput id="edit-out-state" value={outState} onChange={(value) => setOutState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
@@ -652,7 +652,7 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           <DateInput id="edit-out-date" value={outDate} onChange={setOutDate} max={outState === 'REALIZED' ? today() : undefined} disabled={submitting} />
         </FormField>
         <FormField label="Conta de destino" name="edit-in-account" required>
-          <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+          <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de destino" disabled={submitting} />
         </FormField>
         <FormField label="Estado da entrada" name="edit-in-state" required>
           <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
@@ -662,15 +662,15 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
         </FormField>
       </> : <>
         <FormField label="Categoria" name="edit-category" required>
-          <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} disabled={submitting} />
+          <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
         </FormField>
         <FormField label="Estado" name="edit-state" required>
           <SelectInput id="edit-state" value={state} onChange={(value) => setState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizado' }, { value: 'PENDING', label: 'Pendente' }]} disabled={submitting} />
         </FormField>
         {state === 'REALIZED' ? <FormField label="Conta efetiva" name="edit-account" required>
-          <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+          <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta efetiva" disabled={submitting} />
         </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
-          <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} disabled={submitting} />
+          <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
         </FormField> : null}
         <FormField label={state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="edit-date" required>
           <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
