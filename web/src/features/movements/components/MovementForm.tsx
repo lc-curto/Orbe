@@ -641,52 +641,75 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
     }
   }
 
-  return <ResponsiveFormContainer open title="Editar movimento" description="Altera os dados e guarda a correção financeira." onClose={onClose} submitting={submitting}>
-    <form className="orbe-movement-form" onSubmit={submit} noValidate>
+  return <ResponsiveFormContainer open title="Editar movimento" description={isTransfer ? "Atualiza os dados da transferência." : nature === "EXPENSE" ? "Atualiza os dados da despesa." : "Atualiza os dados do rendimento."} onClose={onClose} submitting={submitting}>
+    <form className="orbe-movement-form orbe-edit-movement-form" onSubmit={submit} noValidate>
       {error ? <p className="orbe-form-error" role="alert">{error}</p> : null}
-      <FormField label="Descrição" name="edit-description" required>
-        <TextInput id="edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
-      </FormField>
-      <FormField label="Valor" name="edit-amount" required>
+      {!isTransfer ? <section className={`orbe-edit-value-card ${nature === 'INCOME' ? 'is-income' : 'is-expense'}`} aria-label="Resumo do movimento">
+        <div className="orbe-edit-value-meta"><span className="orbe-edit-value-dot" aria-hidden="true" /><span>{nature === 'EXPENSE' ? 'DESPESA' : 'RENDIMENTO'}</span></div>
+        <FormField label="Valor" name="edit-amount" required>
+          <MoneyInput id="edit-amount" value={amount} onChange={setAmount} disabled={submitting} />
+        </FormField>
+      </section> : <FormField label="Valor" name="edit-amount" required>
         <MoneyInput id="edit-amount" value={amount} onChange={setAmount} disabled={submitting} />
-      </FormField>
+      </FormField>}
       {isTransfer ? <>
-        <FormField label="Conta de origem" name="edit-out-account" required>
-          <SelectInput id="edit-out-account" value={outAccount} onChange={setOutAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de origem" disabled={submitting} />
-        </FormField>
-        <FormField label="Estado da saída" name="edit-out-state" required>
-          <SelectInput id="edit-out-state" value={outState} onChange={(value) => setOutState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
-        </FormField>
-        <FormField label={outState === 'REALIZED' ? 'Data efetiva da saída' : 'Data prevista da saída'} name="edit-out-date" required>
-          <DateInput id="edit-out-date" value={outDate} onChange={setOutDate} max={outState === 'REALIZED' ? today() : undefined} disabled={submitting} />
-        </FormField>
-        <FormField label="Conta de destino" name="edit-in-account" required>
-          <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de destino" disabled={submitting} />
-        </FormField>
-        <FormField label="Estado da entrada" name="edit-in-state" required>
-          <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
-        </FormField>
-        <FormField label={inState === 'REALIZED' ? 'Data efetiva da entrada' : 'Data prevista da entrada'} name="edit-in-date" required>
-          <DateInput id="edit-in-date" value={inDate} onChange={setInDate} max={inState === 'REALIZED' ? today() : undefined} disabled={submitting} />
-        </FormField>
+        <div className="orbe-edit-section">
+          <h3>Detalhes da transferência</h3>
+          <FormField label="Descrição" name="edit-description">
+            <TextInput id="edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
+          </FormField>
+          <FormField label="Conta de origem" name="edit-out-account" required>
+            <SelectInput id="edit-out-account" value={outAccount} onChange={setOutAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de origem" disabled={submitting} />
+          </FormField>
+          <FormField label="Estado da saída" name="edit-out-state" required>
+            <SelectInput id="edit-out-state" value={outState} onChange={(value) => setOutState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
+          </FormField>
+          <FormField label={outState === 'REALIZED' ? 'Data da saída' : 'Saída prevista para'} name="edit-out-date" required>
+            <DateInput id="edit-out-date" value={outDate} onChange={setOutDate} max={outState === 'REALIZED' ? today() : undefined} disabled={submitting} />
+          </FormField>
+          <FormField label="Conta de destino" name="edit-in-account" required>
+            <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de destino" disabled={submitting} />
+          </FormField>
+          <FormField label="Estado da entrada" name="edit-in-state" required>
+            <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
+          </FormField>
+          <FormField label={inState === 'REALIZED' ? 'Data da entrada' : 'Entrada prevista para'} name="edit-in-date" required>
+            <DateInput id="edit-in-date" value={inDate} onChange={setInDate} max={inState === 'REALIZED' ? today() : undefined} disabled={submitting} />
+          </FormField>
+        </div>
       </> : <>
-        <FormField label="Categoria" name="edit-category" required>
-          <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
-        </FormField>
-        <FormField label="Estado" name="edit-state" required>
-          <SelectInput id="edit-state" value={state} onChange={(value) => setState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizado' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
-        </FormField>
-        {state === 'REALIZED' ? <FormField label="Conta efetiva" name="edit-account" required>
-          <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta efetiva" disabled={submitting} />
-        </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
-          <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
-        </FormField> : null}
-        <FormField label={state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="edit-date" required>
-          <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
-        </FormField>
-        {nature === 'EXPENSE' ? <FormField label="Data do gasto" name="edit-transaction-date" required>
-          <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
-        </FormField> : null}
+        <div className="orbe-edit-section">
+          <h3>Informação</h3>
+          <FormField label="Descrição" name="edit-description" required>
+            <TextInput id="edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
+          </FormField>
+          <FormField label="Categoria" name="edit-category" required>
+            <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
+          </FormField>
+        </div>
+        <div className="orbe-edit-section">
+          <h3>Estado e conta</h3>
+          <FormField label="Estado" name="edit-state" required>
+            <div className="orbe-edit-state-switch" role="group" aria-label="Estado do movimento">
+              <button type="button" className={state === 'PENDING' ? 'is-selected' : ''} aria-pressed={state === 'PENDING'} onClick={() => setState('PENDING')} disabled={submitting}>Pendente</button>
+              <button type="button" className={state === 'REALIZED' ? 'is-selected' : ''} aria-pressed={state === 'REALIZED'} onClick={() => setState('REALIZED')} disabled={submitting}>Realizado</button>
+            </div>
+          </FormField>
+          {state === 'REALIZED' ? <FormField label="Conta" name="edit-account" required>
+            <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta" disabled={submitting} />
+          </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
+            <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
+          </FormField> : null}
+        </div>
+        <div className="orbe-edit-section">
+          <h3>Datas</h3>
+          <FormField label={state === 'REALIZED' ? 'Data do movimento' : 'Previsto para'} name="edit-date" required>
+            <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
+          </FormField>
+          {nature === 'EXPENSE' ? <FormField label="Data da despesa" name="edit-transaction-date" required>
+            <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
+          </FormField> : null}
+        </div>
       </>}
       <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
     </form>
