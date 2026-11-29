@@ -114,6 +114,88 @@ final class BasicOperationService
         });
     }
 
+    public function update(int $userId, Operation $operation, array $data): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation, $data): Operation {
+            $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
+            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true) || $operation->source_operation_id !== null) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser editado.');
+            }
+            if (! in_array($operation->state, ['PENDING', 'REALIZED'], true)) {
+                throw new FinancialInvariantViolation('Só movimentos pendentes ou realizados podem ser editados.');
+            }
+
+            $nature = $operation->operation_type;
+            $state = $data['state'];
+            $amount = (string) $data['amount'];
+            if (bccomp($amount, '0', 4) <= 0) throw new FinancialInvariantViolation('O valor deve ser positivo.');
+            if (($state === 'REALIZED' && empty($data['account_id'])) || ($state === 'PENDING' && ! empty($data['account_id']))) {
+                throw new FinancialInvariantViolation('A conta efetiva é obrigatória apenas para movimentos realizados.');
+            }
+            $category = Category::query()->find($data['category_id']);
+            if ($category === null || $category->user_id !== $userId || $category->status !== 'ACTIVE' || $category->nature !== $nature) {
+                throw new FinancialInvariantViolation('A categoria não pertence ao utilizador, não está ativa ou tem natureza incompatível.');
+            }
+            $accountId = isset($data['account_id']) ? (int) $data['account_id'] : null;
+            $account = $accountId !== null ? FinancialAccount::query()->lockForUpdate()->find($accountId) : null;
+            if ($state === 'REALIZED' && ($account === null || $account->user_id !== $userId || $account->status !== 'ACTIVE')) {
+                throw new FinancialInvariantViolation('A conta não pertence ao utilizador ou não está ativa.');
+            }
+            if ($state === 'REALIZED') {
+                if (empty($data['effective_at'])) throw new FinancialInvariantViolation('Um movimento realizado exige data efetiva.');
+                $this->assertEffectiveDateIsNotFuture($data['effective_at']);
+            } elseif (empty($data['planned_at'])) {
+                throw new FinancialInvariantViolation('Um movimento pendente exige data prevista.');
+            }
+
+            $values = [
+                'category_id' => (int) $category->id,
+                'account_id' => $accountId,
+                'planned_account_id' => isset($data['planned_account_id']) ? (int) $data['planned_account_id'] : null,
+                'description' => $data['description'] ?? null,
+                'state' => $state,
+                'amount' => $amount,
+                'effective_at' => $state === 'REALIZED' ? $data['effective_at'] : null,
+                'planned_at' => $state === 'PENDING' ? $data['planned_at'] : null,
+                'transaction_at' => $data['transaction_at'] ?? null,
+            ];
+            if ($values['planned_account_id'] !== null) {
+                $planned = FinancialAccount::query()->lockForUpdate()->find($values['planned_account_id']);
+                if ($state !== 'PENDING' || $nature !== 'EXPENSE' || $planned === null || $planned->user_id !== $userId || $planned->status !== 'ACTIVE') {
+                    throw new FinancialInvariantViolation('A conta prevista não é válida para este gasto pendente.');
+                }
+            }
+
+            if ($operation->state === 'REALIZED') {
+                // Keep the original operation and entries as an internal audit record.
+                $operation->update(['state' => 'SUPERSEDED']);
+                $operation->entries()->where('state', 'REALIZED')->update(['state' => 'REVERSED']);
+                $operation = Operation::query()->create(array_merge($values, [
+                    'user_id' => $userId,
+                    'operation_type' => $nature,
+                    'source_operation_id' => $operation->id,
+                    'idempotency_key' => null,
+                ]));
+            } else {
+                $operation->update($values);
+            }
+
+            if ($state === 'REALIZED') {
+                FinancialEntry::query()->create([
+                    'user_id' => $userId,
+                    'operation_id' => $operation->id,
+                    'account_id' => $accountId,
+                    'amount' => $amount,
+                    'effect' => $nature === 'INCOME' ? 'INCREASE' : 'DECREASE',
+                    'state' => 'REALIZED',
+                    'effective_at' => $data['effective_at'],
+                ]);
+            }
+
+            return $operation->fresh()->load(['entries', 'plannedAccount', 'category', 'account']);
+        });
+    }
+
     public function confirm(int $userId, Operation $operation, int $accountId, string $effectiveAt): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $accountId, $effectiveAt): Operation {
