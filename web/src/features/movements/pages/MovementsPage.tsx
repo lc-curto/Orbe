@@ -1,5 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { fetchOperationsPage } from '../../../api/finance'
+import type { OperationPage } from '../../../api/types'
 import { fetchRecurrenceOccurrences } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
@@ -70,9 +72,45 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
   const [expandedSchedule, setExpandedSchedule] = useState<number | null>(null)
   const [occurrence, setOccurrence] = useState<RecurrenceOccurrence | undefined>()
   const [occurrenceLoading, setOccurrenceLoading] = useState(false)
+  const [page, setPage] = useState(1)
+  const [operationsPage, setOperationsPage] = useState<OperationPage | null>(null)
+  const [pageLoading, setPageLoading] = useState(false)
+  const [pageError, setPageError] = useState<string | null>(null)
+  const [debouncedSearch, setDebouncedSearch] = useState(search)
+  useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(search), 300)
+    return () => window.clearTimeout(timeout)
+  }, [search])
+  useEffect(() => {
+    setPage(1)
+  }, [month, filter, typeFilter, accountFilter, categoryFilter, search])
+  useEffect(() => {
+    if (tab !== 'movements') return
+    const controller = new AbortController()
+    setPageLoading(true)
+    setPageError(null)
+    void fetchOperationsPage({
+      month,
+      page,
+      perPage: 25,
+      state: filter === 'ALL' ? undefined : filter,
+      type: typeFilter === 'ALL' ? undefined : typeFilter,
+      accountId: accountFilter === 'ALL' ? undefined : accountFilter,
+      categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter,
+      search: debouncedSearch,
+    }, controller.signal)
+      .then((response) => setOperationsPage(response))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setPageError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setPageLoading(false)
+      })
+    return () => controller.abort()
+  }, [tab, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
   const monthOperations = useMemo(() => operations.filter((operation) => monthValue(operationDateValue(operation)) === month), [operations, month])
   const kpis = useMemo(() => monthOperations.reduce((summary, operation) => { if (operation.state !== 'REALIZED' || operation.operation_type === 'TRANSFER') return summary; if (operation.operation_type === 'INCOME') summary.income += Number(operation.amount); if (operation.operation_type === 'EXPENSE') summary.expenses += Number(operation.amount); return summary }, { income: 0, expenses: 0 }), [monthOperations])
-  const visibleOperations = useMemo(() => monthOperations.filter((operation) => (filter === 'ALL' || operation.state === filter) && (typeFilter === 'ALL' || operation.operation_type === typeFilter) && (accountFilter === 'ALL' || String(operation.account?.id ?? operation.entries?.find((entry) => entry.account)?.account?.id) === accountFilter) && (categoryFilter === 'ALL' || String(operation.category?.id) === categoryFilter) && `${movementName(operation)} ${operation.category?.name ?? ''} ${movementAccount(operation)}`.toLowerCase().includes(search.toLowerCase())).sort((a, b) => Date.parse(operationDateValue(b) ?? '') - Date.parse(operationDateValue(a) ?? '') || b.id - a.id), [monthOperations, filter, search, typeFilter, accountFilter, categoryFilter])
+  const visibleOperations = operationsPage?.items ?? []
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
 
   async function toggleSchedule(id: number) {
@@ -89,7 +127,15 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar movimentos" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar movimentos por descrição ou conta…" /></label></div>
       <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([['ALL', 'Todos'], ['PENDING', 'Pendentes'], ['REALIZED', 'Realizados'], ['CANCELLED', 'Cancelados']] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
       {showFilters ? <div className="filter-panel"><label>Tipo<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Todos</option><option value="EXPENSE">Gastos</option><option value="INCOME">Ganhos</option><option value="TRANSFER">Transferências</option></select></label><label>Conta<select value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Categoria<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div> : null}
-      <div className="movement-list">{visibleOperations.length === 0 ? <div className="empty-state">Não existem movimentos para os critérios selecionados.</div> : visibleOperations.map((operation) => <MovementRow operation={operation} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} key={operation.id} />)}</div>
+      <div className="movement-list">{pageLoading ? <div className="empty-state">A carregar movimentos…</div> : pageError ? <div className="empty-state" role="alert">{pageError}</div> : visibleOperations.length === 0 ? <div className="empty-state">Não existem movimentos para os critérios selecionados.</div> : visibleOperations.map((operation) => <MovementRow operation={operation} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} key={operation.id} />)}</div>
+      {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
+        <span>{operationsPage.meta.from ?? 0}–{operationsPage.meta.to ?? 0} de {operationsPage.meta.total}</span>
+        <div>
+          <button type="button" className="secondary-button" disabled={pageLoading || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Anterior</button>
+          <span>Página {operationsPage.meta.current_page} de {operationsPage.meta.last_page}</span>
+          <button type="button" className="secondary-button" disabled={pageLoading || page >= operationsPage.meta.last_page} onClick={() => setPage((current) => Math.min(operationsPage.meta.last_page, current + 1))}>Seguinte</button>
+        </div>
+      </nav> : null}
     </> : <>
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar programações" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar programações por descrição ou frequência…" /></label></div>
       <div className="movement-filter-row schedule-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de programações" title="Filtros" aria-expanded={showScheduleFilters} onClick={() => setShowScheduleFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([["ALL", "Todas"], ["ACTIVE", "Ativas"], ["PAUSED", "Pausadas"], ["ENDED", "Terminadas"]] as const).map(([value, label]) => <button key={value} type="button" className={scheduleStatus === value ? "selected" : ""} onClick={() => setScheduleStatus(value)}>{label}</button>)}</div>
