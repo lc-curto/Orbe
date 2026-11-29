@@ -18,6 +18,7 @@ type MovementRowProps = {
 export function MovementRow({ operation, accounts = [], onConfirm }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [accountId, setAccountId] = useState('')
   const [effectiveAt, setEffectiveAt] = useState(todayValue)
   const [submitting, setSubmitting] = useState(false)
@@ -60,7 +61,20 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
           </div>
         </div>
         <strong className="movement-amount" style={{ color: tone }}>{sign}{formatCurrency(operation.amount, symbol)}</strong>
-        {canConfirm ? <button className="movement-confirm-trigger" type="button" onClick={() => { setConfirmOpen((open) => !open); setError(null) }} aria-expanded={confirmOpen} aria-label={`Confirmar ${movementName(operation)} como realizado`} disabled={submitting}>Confirmar</button> : null}
+        {canConfirm ? <div className="movement-row-actions">
+          <button className="movement-pay-trigger" type="button" onClick={() => { setConfirmOpen((open) => !open); setError(null); setMenuOpen(false) }} aria-expanded={confirmOpen} aria-label={`Pagar ${movementName(operation)}`} disabled={submitting}>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <span>Pagar</span>
+          </button>
+          <div className="movement-more-wrap">
+            <button className="movement-more-trigger" type="button" onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label={`Mais opções para ${movementName(operation)}`} disabled={submitting}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
+            </button>
+            {menuOpen ? <div className="movement-more-menu" role="menu">
+              <button type="button" role="menuitem" onClick={() => { setConfirmOpen(true); setMenuOpen(false); setError(null) }}>Confirmar pagamento</button>
+            </div> : null}
+          </div>
+        </div> : null}
       </div>
       {confirmOpen && canConfirm ? <form className="movement-confirm-panel" onSubmit={submitConfirmation}>
         <label>Conta efetiva
