@@ -131,9 +131,24 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel }
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            <strong className={`movement-amount ${amountClass}`}>
-              {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}
-            </strong>
+            <div className="movement-amount-column">
+              <strong className={`movement-amount ${amountClass}`}>
+                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}
+              </strong>
+              {canConfirm ? <button
+                className="movement-confirm-icon"
+                type="button"
+                onClick={openConfirmation}
+                aria-label={confirmationLabel}
+                title={confirmationLabel}
+                aria-expanded={confirmOpen}
+                disabled={submitting}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+              </button> : null}
+            </div>
           </div>
           <div className="movement-status-line">
             <em className={`state-badge ${stateClass}`}>{stateText}</em>
@@ -146,19 +161,6 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel }
                   : plannedAccountLabel
                     ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
                     : null}
-            {canConfirm ? <button
-              className="movement-confirm-icon"
-              type="button"
-              onClick={openConfirmation}
-              aria-label={confirmationLabel}
-              title={confirmationLabel}
-              aria-expanded={confirmOpen}
-              disabled={submitting}
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="m5 12 4 4L19 6" />
-              </svg>
-            </button> : null}
           </div>
         </div>
       </div>
