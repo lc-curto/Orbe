@@ -12,7 +12,7 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
-export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
   accounts: Account[]
@@ -25,34 +25,30 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
   onClose: () => void
 }) {
   const { symbol } = useCurrency()
-  const [page, setPage] = useState(1)
-  const [pageData, setPageData] = useState<OperationPage>(() => ({
-    items: operations,
-    meta: { current_page: 1, last_page: 1, per_page: 20, total: operations.length, from: operations.length ? 1 : null, to: operations.length || null },
-  }))
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState<string | null>(null)
-  useEffect(() => setPage(1), [date, filter])
+  const [pageState, setPageState] = useState({ key: '', page: 1 })
+  const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
+  const filtersKey = JSON.stringify([date, filter])
+  const page = pageState.key === filtersKey ? pageState.page : 1
+  const queryKey = JSON.stringify([filtersKey, page])
+  const emptyPage: OperationPage = { items: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } }
+  const pageData = pageResult.key === queryKey ? pageResult.data ?? emptyPage : emptyPage
+  const detailError = pageResult.key === queryKey ? pageResult.error ?? null : null
+  const detailLoading = filter !== 'FIXED' && filter !== 'VARIABLE' && pageResult.key !== queryKey
   useEffect(() => {
     if (filter === 'FIXED' || filter === 'VARIABLE') return
     const controller = new AbortController()
-    setDetailLoading(true)
-    setDetailError(null)
     void fetchOperationsPage({
       date,
       page,
       perPage: 20,
       type: filter === 'INCOME' ? 'INCOME' : undefined,
     }, controller.signal)
-      .then(setPageData)
+      .then((response) => setPageResult({ key: queryKey, data: response }))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setDetailError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos do dia.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setDetailLoading(false)
+        if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos do dia.' })
       })
     return () => controller.abort()
-  }, [date, page, filter, operations])
+  }, [date, page, filter, queryKey])
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
   const detailOperations = pageData.items.filter((operation) => filter !== 'INCOME' || operation.operation_type === 'INCOME')
   const detailInvoices = page === 1 && filter !== 'INCOME' && filter !== 'FIXED' && filter !== 'VARIABLE' ? invoices : []
@@ -81,9 +77,9 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
         </div>
         {pageData.meta.total > 0 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
           <span>{pageData.meta.from ?? 0}–{pageData.meta.to ?? 0} de {pageData.meta.total}</span>
-          <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Anterior</button>
+          <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
           <span>Página {pageData.meta.current_page} de {pageData.meta.last_page}</span>
-          <button type="button" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPage((current) => Math.min(pageData.meta.last_page, current + 1))}>Seguinte</button>
+          <button type="button" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>Seguinte</button>
         </nav> : null}
       </> : <div className="route-detail-empty">Não existem movimentos para este filtro.</div>}
     </section>
