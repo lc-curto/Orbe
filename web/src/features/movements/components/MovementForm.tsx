@@ -172,9 +172,9 @@ function dateFromOffset(offset: number) {
   return date.toISOString().slice(0, 10)
 }
 
-export function DateInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
+export function DateInput({ id, value, onChange, disabled, max }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; max?: string }) {
   const shortcuts = [{ label: 'Hoje', value: dateFromOffset(0) }, { label: 'Ontem', value: dateFromOffset(-1) }]
-  return <div className="orbe-date-control"><input id={id} name={id} className="orbe-input" type="date" value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled} /><div className="orbe-date-shortcuts" aria-label="Atalhos de data">{shortcuts.map((shortcut) => <button key={shortcut.label} type="button" className={`orbe-shortcut ${value === shortcut.value ? 'is-selected' : ''}`} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</button>)}</div></div>
+  return <div className="orbe-date-control"><input id={id} name={id} className="orbe-input" type="date" value={value} max={max} onChange={(event) => onChange(event.target.value)} disabled={disabled} /><div className="orbe-date-shortcuts" aria-label="Atalhos de data">{shortcuts.map((shortcut) => <button key={shortcut.label} type="button" className={`orbe-shortcut ${value === shortcut.value ? 'is-selected' : ''}`} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</button>)}</div></div>
 }
 
 function OptionList({ id, value, onChange, options, emptyMessage }: { id: string; value: string; onChange: (value: string) => void; options: SelectOption[]; emptyMessage: string }) {
@@ -492,9 +492,9 @@ export function MovementForm({
         <FormField label="Categoria" name="category" required error={errors.category}>
           <SelectInput id="category" value={category} onChange={setCategory} options={categories} placeholder={categories.length ? "Selecionar categoria" : `Não existem categorias ativas de ${kind === "income" ? "rendimento" : "gasto"}.`} disabled={submitting} />
         </FormField>
-        {kind === 'expense' && !isRecurring ? <FormField label="Data do gasto" name="expenseDate" required error={errors.expenseDate}><DateInput id="expenseDate" value={expenseDate} onChange={setExpenseDate} disabled={submitting} /></FormField> : null}
+        {kind === 'expense' && !isRecurring ? <FormField label="Data do gasto" name="expenseDate" required error={errors.expenseDate}><DateInput id="expenseDate" value={expenseDate} onChange={setExpenseDate} max={today()} disabled={submitting} /></FormField> : null}
         {(kind === 'income' || isRecurring) ? <FormField label={isRecurring ? 'Primeira ocorrência' : operationState === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="date" required error={errors.date}>
-          <DateInput id="date" value={date} onChange={setDate} disabled={submitting} />
+          <DateInput id="date" value={date} onChange={setDate} max={kind === 'income' && !isRecurring && operationState === 'REALIZED' ? today() : undefined} disabled={submitting} />
         </FormField> : null}
         {!isRecurring && kind === 'expense' ? <section className="orbe-expense-payment" aria-label="Forma de pagamento">
           <div className="orbe-form-section-title">Como será pago?</div>
@@ -508,7 +508,7 @@ export function MovementForm({
             </div>
             {accountMode === 'immediate' ? <>
               <FormField label="Conta usada para pagar" name="account" required error={errors.account}><SelectInput id="account" value={account} onChange={setAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
-              <FormField label="Data do pagamento" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
+              <FormField label="Data do pagamento" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} max={today()} disabled={submitting} /></FormField>
             </> : accountMode === 'future' ? <>
               <FormField label="Conta prevista para pagar" name="plannedAccount" required error={errors.plannedAccount}><SelectInput id="plannedAccount" value={plannedAccount} onChange={setPlannedAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta prevista' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
               <FormField label="Data prevista de pagamento" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
@@ -519,7 +519,7 @@ export function MovementForm({
               <OrbeFormToggle id="firstInstallmentPaid" label="Já paguei a primeira prestação" description="Regista também o pagamento efetivo da primeira prestação." checked={firstInstallmentPaid} onChange={(checked) => { setFirstInstallmentPaid(checked); setFirstPaidAccount('') }} disabled={submitting} />
               {firstInstallmentPaid ? <>
                 <FormField label="Conta usada no pagamento" name="firstPaidAccount" required error={errors.firstPaidAccount}><SelectInput id="firstPaidAccount" value={firstPaidAccount} onChange={setFirstPaidAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta usada' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
-                <FormField label="Data efetiva do pagamento" name="firstPaidDate" required error={errors.firstPaidDate}><DateInput id="firstPaidDate" value={firstPaidDate} onChange={setFirstPaidDate} disabled={submitting} /></FormField>
+                <FormField label="Data efetiva do pagamento" name="firstPaidDate" required error={errors.firstPaidDate}><DateInput id="firstPaidDate" value={firstPaidDate} onChange={setFirstPaidDate} max={today()} disabled={submitting} /></FormField>
               </> : null}
             </>}
           </> : <>
