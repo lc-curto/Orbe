@@ -782,4 +782,4 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - Read model de operações passa a incluir as contas das duas pernas de transferência para mostrar origem → destino. A transferência continua separada de receita/despesa e de modalidades de pagamento.
 - Adicionados tipos TypeScript para pernas de transferência e teste de regressão do read model.
 - `PURCHASE` é apresentado como «Cartão» porque é o tipo de operação de compra no cartão definido no domínio. O contrato ainda não expõe plano/número de prestações; «Parcelado» não é inferido e permanece dependente de evolução do read model/API.
-- Validação automática: aguardando CI da branch após os commits desta alteração. QA visual manual em desktop/mobile, 320px e light/dark continua obrigatório; não fazer merge sem aprovação explícita.
+- Validação automática passou no commit `dd7ea012cc459818117435242a498ec688d6417c`: Web CI (run 46297074547), Backend CI (run 46297074511) e PR Quality Gate (run 46297074601). QA visual manual em desktop/mobile, 320px e light/dark continua obrigatório; não fazer merge sem aprovação explícita.
