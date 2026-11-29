@@ -1,10 +1,8 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useMemo, useState } from 'react'
-import { fetchOperationsPage } from '../../../api/finance'
-import type { OperationPage } from '../../../api/types'
-import { fetchRecurrenceOccurrences } from '../../../api/finance'
+import { fetchOperationsPage, fetchRecurrenceOccurrences } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
-import type { Account, Category, Operation, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
+import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -107,7 +105,7 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
         if (!controller.signal.aborted) setPageLoading(false)
       })
     return () => controller.abort()
-  }, [tab, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
+  }, [tab, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, operations])
   const monthOperations = useMemo(() => operations.filter((operation) => monthValue(operationDateValue(operation)) === month), [operations, month])
   const kpis = useMemo(() => monthOperations.reduce((summary, operation) => { if (operation.state !== 'REALIZED' || operation.operation_type === 'TRANSFER') return summary; if (operation.operation_type === 'INCOME') summary.income += Number(operation.amount); if (operation.operation_type === 'EXPENSE') summary.expenses += Number(operation.amount); return summary }, { income: 0, expenses: 0 }), [monthOperations])
   const visibleOperations = operationsPage?.items ?? []
