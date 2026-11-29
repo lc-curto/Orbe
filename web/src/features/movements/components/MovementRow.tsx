@@ -26,6 +26,8 @@ type MovementRowProps = {
   operation: Operation
   accounts?: Account[]
   onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  /** Contextual label used by views such as the Financial Route (e.g. overdue). */
+  statusLabel?: string
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -37,7 +39,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -59,7 +61,7 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
-  const stateText = operation.state === 'REALIZED'
+  const defaultStateText = operation.state === 'REALIZED'
     ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
@@ -68,6 +70,7 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
         : operation.state === 'CANCELLED'
           ? 'Cancelado'
           : operation.state
+  const stateText = statusLabel ?? defaultStateText
   const stateClass = operation.state.toLowerCase()
   const amountClass = isOutgoing ? 'expense' : isIncome ? 'income' : 'transfer'
 
