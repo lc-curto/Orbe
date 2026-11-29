@@ -10,6 +10,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { confirmOperation } from '../api/finance'
+import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
 import { CardsPage } from '../features/cards/pages/CardsPage'
