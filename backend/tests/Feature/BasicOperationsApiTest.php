@@ -399,4 +399,44 @@ final class BasicOperationsApiTest extends TestCase
     }
 
 
+
+    #[Test]
+    public function editing_realized_expense_preserves_audit_and_replaces_balance_and_route_effect(): void
+    {
+        $user = User::factory()->create();
+        $oldAccount = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta antiga', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
+        $newAccount = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta nova', 'account_type' => 'CASH', 'status' => 'ACTIVE']);
+        $category = Category::query()->create(['user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/expenses', [
+            'amount' => '10.0000', 'account_id' => $oldAccount->id, 'category_id' => $category->id,
+            'description' => 'Gasto original', 'state' => 'REALIZED', 'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+        $originalId = (int) $created->json('data.id');
+
+        $updated = $this->patchJson('/api/operations/'.$originalId, [
+            'amount' => '75.0000', 'account_id' => $newAccount->id, 'category_id' => $category->id,
+            'description' => 'Gasto corrigido', 'state' => 'REALIZED', 'effective_at' => now()->toDateString(),
+        ])->assertOk()->assertJsonPath('data.amount', '75.0000')
+            ->assertJsonPath('data.source_operation_id', $originalId);
+        $replacementId = (int) $updated->json('data.id');
+
+        $this->assertNotSame($originalId, $replacementId);
+        $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'SUPERSEDED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalId, 'state' => 'REVERSED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $replacementId, 'account_id' => $newAccount->id, 'amount' => '75.0000', 'effect' => 'DECREASE', 'state' => 'REALIZED']);
+
+        $this->getJson('/api/operations')->assertOk()->assertJsonMissing(['id' => $originalId])->assertJsonFragment(['id' => $replacementId]);
+        $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $oldAccount->id)['current_balance']);
+        $this->assertSame('-75.0000', collect($accounts)->firstWhere('id', $newAccount->id)['current_balance']);
+        $route = $this->getJson('/api/financial-route?month='.now()->format('Y-m').'&months=1')->assertOk()->json('data');
+        $day = $route['months'][0]['days'][(int) now()->format('j') - 1];
+        $this->assertSame('75.0000', $day['expenses']);
+        $this->assertContains($replacementId, $day['operation_ids']);
+        $this->assertNotContains($originalId, $day['operation_ids']);
+    }
+
+
 }
