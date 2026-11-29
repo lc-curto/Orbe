@@ -24,14 +24,6 @@ export function useDashboardReadModel(user: AuthUser | null, month: string): Das
   useEffect(() => {
     if (!user) return
     const controller = new AbortController()
-    setState((current) => ({
-      data: current.userId === user.id && current.month === month ? current.data : null,
-      loading: true,
-      error: null,
-      userId: user.id,
-      month,
-    }))
-
     void fetchDashboardReadModel(month, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setState({ data, loading: false, error: null, userId: user.id, month })
