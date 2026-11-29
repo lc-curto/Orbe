@@ -1437,3 +1437,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Transferência é um tipo próprio entre contas do utilizador. O cartão mostra origem → destino quando as duas pernas e contas estão presentes no read model; não mostra «Transferência» como modalidade de pagamento.
 - Mostrar apenas metadados que existam no read model. `PURCHASE` identifica uma compra de cartão e pode ser apresentada como «Cartão»; não inferir modalidade a partir de categoria/descrição. A operação não expõe plano/número de prestações, portanto não mostrar «Parcelado» sem esse dado no contrato.
 - O menu de três pontos aparece em todos os cartões. Só oferece confirmação quando a operação é elegível; não expõe edição/cancelamento sem contratos próprios.
+
+
+### Confirmação de movimento — limite da data efetiva (2026-11-29)
+- O campo de data efetiva permite hoje ou datas anteriores (`max` calculado localmente); datas futuras não são elegíveis para marcar um movimento como pago/recebido.
+- A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra.
+- O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
