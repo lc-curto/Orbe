@@ -1,5 +1,5 @@
 import { apiRequest } from './client'
-import type { Account, ApiEnvelope, Card, CardInvoice, Category, FinancialRouteReadModel, Operation, RecurrenceOccurrence, RecurrenceSchedule } from './types'
+import type { Account, ApiEnvelope, Card, CardInvoice, Category, FinancialRouteReadModel, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
@@ -15,6 +15,31 @@ export async function fetchInvoices(): Promise<CardInvoice[]> {
 
 export async function fetchOperations(): Promise<Operation[]> {
   return apiRequest<Operation[]>('/operations')
+}
+
+export type OperationsPageQuery = {
+  month: string
+  page: number
+  perPage?: number
+  state?: string
+  type?: string
+  accountId?: string
+  categoryId?: string
+  search?: string
+}
+
+export async function fetchOperationsPage(query: OperationsPageQuery, signal?: AbortSignal): Promise<OperationPage> {
+  const params = new URLSearchParams({
+    month: query.month,
+    page: String(query.page),
+    per_page: String(query.perPage ?? 25),
+  })
+  if (query.state) params.set('state', query.state)
+  if (query.type) params.set('type', query.type)
+  if (query.accountId) params.set('account_id', query.accountId)
+  if (query.categoryId) params.set('category_id', query.categoryId)
+  if (query.search?.trim()) params.set('search', query.search.trim())
+  return apiRequest<OperationPage>(`/operations/page?${params.toString()}`, { signal })
 }
 
 export async function fetchFinancialRouteReadModel(month: string, signal?: AbortSignal, months = 24): Promise<FinancialRouteReadModel> {
