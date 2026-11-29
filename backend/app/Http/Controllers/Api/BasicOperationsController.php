@@ -99,7 +99,7 @@ final class BasicOperationsController extends Controller
             'category_id' => ['required', 'integer'],
             'description' => ['nullable', 'string', 'max:500'],
             'state' => ['required', 'in:REALIZED,PENDING'],
-            'effective_at' => ['nullable', 'date'],
+            'effective_at' => ['nullable', 'date', 'before_or_equal:today'],
             'planned_at' => ['nullable', 'date'],
             'planned_account_id' => ['nullable', 'integer', 'prohibited_if:state,REALIZED'],
             'transaction_at' => ['nullable', 'date'],
@@ -134,7 +134,7 @@ final class BasicOperationsController extends Controller
 
         $data = $request->validate([
             'account_id' => ['required', 'integer'],
-            'effective_at' => ['required', 'date'],
+            'effective_at' => ['required', 'date', 'before_or_equal:today'],
         ]);
 
         try {
