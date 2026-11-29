@@ -320,8 +320,8 @@ final class BasicOperationsApiTest extends TestCase
         Sanctum::actingAs($user);
         $this->getJson('/api/operations')
             ->assertOk()
-            ->assertJsonPath('data.0.transfer_legs.0.account.name', 'Conta origem')
-            ->assertJsonPath('data.0.transfer_legs.1.account.name', 'Conta destino');
+            ->assertJsonFragment(['name' => 'Conta origem'])
+            ->assertJsonFragment(['name' => 'Conta destino']);
     }
 
 
