@@ -60,11 +60,11 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const stateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
-        ? isTransfer ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
+        ? isTransfer || isPurchase ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
         : operation.state === 'CANCELLED'
           ? 'Cancelado'
           : operation.state
@@ -136,11 +136,13 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
             <em className={`state-badge ${stateClass}`}>{stateText}</em>
             {isTransfer
               ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
-              : accountLabel
-                ? <span className="movement-meta">{accountLabel}</span>
-                : plannedAccountLabel
-                  ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
-                  : null}
+              : isPurchase
+                ? <span className="movement-meta">Cartão</span>
+                : accountLabel
+                  ? <span className="movement-meta">{accountLabel}</span>
+                  : plannedAccountLabel
+                    ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
+                    : null}
             {canConfirm ? <button
               className="movement-confirm-icon"
               type="button"
