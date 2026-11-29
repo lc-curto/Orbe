@@ -9,11 +9,30 @@ use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\Operation;
 use App\Services\CardInvoiceSummaryService;
+use App\Services\DashboardReadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class ReadController extends Controller
 {
+    public function dashboard(Request $request, DashboardReadService $readModel): JsonResponse
+    {
+        $filters = $request->validate(['month' => ['required', 'date_format:Y-m']]);
+
+        return response()->json([
+            'data' => $readModel->dashboard((int) $request->user()->id, $filters['month']),
+        ]);
+    }
+
+    public function operationsSummary(Request $request, DashboardReadService $readModel): JsonResponse
+    {
+        $filters = $request->validate(['month' => ['required', 'date_format:Y-m']]);
+
+        return response()->json([
+            'data' => $readModel->operationsSummary((int) $request->user()->id, $filters['month']),
+        ]);
+    }
+
     public function cards(Request $request, CardInvoiceSummaryService $invoiceSummaries): JsonResponse
     {
         $cards = Card::query()
