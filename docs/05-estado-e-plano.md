@@ -805,3 +805,9 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - CSS compartilhado de `MovementRow` evita quebra de linha no título/valor e no status/metadado; textos secundários longos são truncados com reticências em telas estreitas.
 - O valor monetário e o estado permanecem visíveis; o botão de confirmação mantém dimensão fixa e acessível.
 - Próxima etapa deliberadamente futura: modal de detalhes compartilhado entre Movimentos e Rota, sem duplicar ações ou camada de dados. Definir acessibilidade e testes na etapa própria.
+
+
+## Posição da ação de confirmação — 29/11/2026
+- A ação de check para receita/despesa pendente foi movida da linha status/metadados para uma coluna alinhada à direita, diretamente abaixo do valor.
+- Alteração feita no `MovementRow` compartilhado, válida em Movimentos e Rota; handlers e regra de confirmação permanecem os mesmos.
+- Documentar/validar visualmente em larguras móveis e desktop; garantir valor e check alinhados, sem quebra horizontal, e status/conta sem interferência.
