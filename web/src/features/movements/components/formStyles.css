@@ -423,9 +423,10 @@
   z-index: 1200;
   max-width: min(560px, calc(100vw - 32px));
   padding: 12px 16px;
-  color: white;
+  color: var(--orbe-form-text);
   text-align: center;
-  background: var(--orbe-form-text);
+  background: var(--orbe-form-surface);
+  border: 1px solid var(--orbe-form-border);
   border-radius: var(--orbe-form-radius-control, 12px);
   box-shadow: 0 12px 30px color-mix(in srgb, var(--orbe-form-text) 20%, transparent);
   transform: translateX(-50%);
@@ -433,7 +434,9 @@
 }
 
 .orbe-form-toast.error {
-  background: var(--orbe-form-danger);
+  color: var(--orbe-form-danger);
+  background: var(--orbe-form-danger-soft);
+  border-color: var(--orbe-form-danger);
 }
 
 .orbe-sheet-handle {
