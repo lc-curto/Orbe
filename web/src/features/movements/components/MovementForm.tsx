@@ -235,7 +235,7 @@ export function Toast({ message, type = 'info' }: { message: string; type?: 'inf
 }
 
 function today() { return dateFromOffset(0) }
-function normalizeMoney(value: string) {
+function parseMoney(value: string) {
   const clean = value.trim().replace(/[€$£]/g, '').replace(/CHF/g, '').replace(/\s/g, '')
   if (!clean || /^-/.test(clean) || /[^\d.,]/.test(clean)) return ''
   if (/^\d{1,3}\.\d{3},\d{1,4}$/.test(clean)) return clean.replace(/\./g, '').replace(',', '.')
@@ -244,6 +244,15 @@ function normalizeMoney(value: string) {
   if (/^\d+\.\d{1,4}$/.test(clean)) return clean
   if (/^\d+$/.test(clean)) return `${clean}.00`
   return ''
+}
+
+function normalizeMoney(value: string) {
+  const parsed = parseMoney(value)
+  if (!parsed) return ''
+  const [whole, fraction = ''] = parsed.split('.')
+  let minorUnits = BigInt(whole) * 100n + BigInt((fraction + '00').slice(0, 2))
+  if ((fraction[2] ?? '0') >= '5') minorUnits += 1n
+  return `${minorUnits / 100n}.${String(minorUnits % 100n).padStart(2, '0')}`
 }
 
 function validMoney(value: string) {
@@ -573,7 +582,7 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
   const outgoing = operation.transfer_legs?.find((leg) => leg.direction === 'OUT')
   const incoming = operation.transfer_legs?.find((leg) => leg.direction === 'IN')
   const [description, setDescription] = useState(operation.description ?? '')
-  const [amount, setAmount] = useState(operation.amount)
+  const [amount, setAmount] = useState(normalizeMoney(String(operation.amount)))
   const [category, setCategory] = useState(String(operation.category?.id ?? ''))
   const [state, setState] = useState<'REALIZED' | 'PENDING'>(operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
   const [account, setAccount] = useState(String(operation.account_id ?? operation.account?.id ?? ''))
