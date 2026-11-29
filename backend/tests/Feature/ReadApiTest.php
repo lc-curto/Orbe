@@ -75,6 +75,43 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
+    public function operations_page_is_filtered_and_paginated_for_the_authenticated_user(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $created = [];
+
+        for ($index = 0; $index < 31; $index++) {
+            $created[] = Operation::query()->create([
+                'user_id' => $owner->id,
+                'operation_type' => 'EXPENSE',
+                'state' => 'REALIZED',
+                'amount' => '10.0000',
+                'description' => 'Gasto '.$index,
+                'effective_at' => '2026-11-15 12:00:00',
+            ]);
+        }
+
+        Operation::query()->create([
+            'user_id' => $other->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '99.0000',
+            'effective_at' => '2026-11-15 12:00:00',
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson('/api/operations/page?date=2026-11-15&page=2&per_page=10')
+            ->assertOk()
+            ->assertJsonCount(10, 'data.items')
+            ->assertJsonPath('data.meta.current_page', 2)
+            ->assertJsonPath('data.meta.last_page', 4)
+            ->assertJsonPath('data.meta.total', 31)
+            ->assertJsonPath('data.items.0.id', $created[20]->id);
+    }
+
+    #[Test]
     public function user_cannot_read_another_users_card(): void
     {
         $owner = User::factory()->create();
