@@ -176,7 +176,7 @@ final class BasicOperationService
             if ($operation->state === 'REALIZED') {
                 // Keep the original operation and entries as an internal audit record.
                 $operation->update(['state' => 'SUPERSEDED']);
-                $operation->entries()->where('state', 'REALIZED')->update(['state' => 'REVERSED']);
+                $operation->entries()->where('state', 'REALIZED')->update(['state' => 'CANCELLED']);
                 $operation = Operation::query()->create(array_merge($values, [
                     'user_id' => $userId,
                     'operation_type' => $nature,
