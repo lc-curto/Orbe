@@ -70,23 +70,22 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
   const [expandedSchedule, setExpandedSchedule] = useState<number | null>(null)
   const [occurrence, setOccurrence] = useState<RecurrenceOccurrence | undefined>()
   const [occurrenceLoading, setOccurrenceLoading] = useState(false)
-  const [page, setPage] = useState(1)
-  const [operationsPage, setOperationsPage] = useState<OperationPage | null>(null)
-  const [pageLoading, setPageLoading] = useState(false)
-  const [pageError, setPageError] = useState<string | null>(null)
+  const [pageState, setPageState] = useState({ key: '', page: 1 })
+  const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search), 300)
     return () => window.clearTimeout(timeout)
   }, [search])
-  useEffect(() => {
-    setPage(1)
-  }, [month, filter, typeFilter, accountFilter, categoryFilter, search])
+  const filtersKey = JSON.stringify([month, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
+  const page = pageState.key === filtersKey ? pageState.page : 1
+  const queryKey = JSON.stringify([filtersKey, page])
+  const operationsPage = pageResult.key === queryKey ? pageResult.data ?? null : null
+  const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
+  const pageLoading = tab === 'movements' && pageResult.key !== queryKey
   useEffect(() => {
     if (tab !== 'movements') return
     const controller = new AbortController()
-    setPageLoading(true)
-    setPageError(null)
     void fetchOperationsPage({
       month,
       page,
@@ -97,15 +96,12 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
       categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter,
       search: debouncedSearch,
     }, controller.signal)
-      .then((response) => setOperationsPage(response))
+      .then((response) => setPageResult({ key: queryKey, data: response }))
       .catch((error: unknown) => {
-        if (!controller.signal.aborted) setPageError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setPageLoading(false)
+        if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
       })
     return () => controller.abort()
-  }, [tab, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, operations])
+  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
   const monthOperations = useMemo(() => operations.filter((operation) => monthValue(operationDateValue(operation)) === month), [operations, month])
   const kpis = useMemo(() => monthOperations.reduce((summary, operation) => { if (operation.state !== 'REALIZED' || operation.operation_type === 'TRANSFER') return summary; if (operation.operation_type === 'INCOME') summary.income += Number(operation.amount); if (operation.operation_type === 'EXPENSE') summary.expenses += Number(operation.amount); return summary }, { income: 0, expenses: 0 }), [monthOperations])
   const visibleOperations = operationsPage?.items ?? []
@@ -129,9 +125,9 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
         <span>{operationsPage.meta.from ?? 0}–{operationsPage.meta.to ?? 0} de {operationsPage.meta.total}</span>
         <div>
-          <button type="button" className="secondary-button" disabled={pageLoading || page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>Anterior</button>
+          <button type="button" className="secondary-button" disabled={pageLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
           <span>Página {operationsPage.meta.current_page} de {operationsPage.meta.last_page}</span>
-          <button type="button" className="secondary-button" disabled={pageLoading || page >= operationsPage.meta.last_page} onClick={() => setPage((current) => Math.min(operationsPage.meta.last_page, current + 1))}>Seguinte</button>
+          <button type="button" className="secondary-button" disabled={pageLoading || page >= operationsPage.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(operationsPage.meta.last_page, page + 1) })}>Seguinte</button>
         </div>
       </nav> : null}
     </> : <>
