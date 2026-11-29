@@ -838,7 +838,7 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - PR #16 integrada na `main`, merge commit `eb62aa458c493812076797e54f517b6fbb597e60`.
 - A migração do loader global para consultas por ecrã é a etapa seguinte, sem alterar os contratos de saldo nem duplicar regras financeiras.
 
-## PR #17 — read models por ecrã (2026-11-30)
+## PR #17 — read models por ecrã (2026-11-29)
 
 **Estado: em implementação**, branch `feat/screen-specific-read-models`.
 
