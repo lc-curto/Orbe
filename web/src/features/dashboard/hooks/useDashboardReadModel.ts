@@ -56,5 +56,6 @@ export function useDashboardReadModel(user: AuthUser | null, month: string): Das
     error: current ? state.error : null,
     userId: current ? state.userId : null,
     month: current ? state.month : null,
+    refresh,
   }
 }
