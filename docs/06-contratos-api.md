@@ -251,9 +251,10 @@ A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O tot
 A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes, incluindo vencidos, afetam o saldo projetado na data planeada, mas não o saldo atual de Contas nem o estado real da operação.
 
 
-### Datas financeiras e timezone da aplicação — 2026-11-29
+### Datas financeiras e timezone — 2026-11-29
 
-- `APP_TIMEZONE` define o calendário financeiro local da aplicação; o exemplo de ambiente usa `Europe/Lisbon`. `config/app.php` lê a variável e mantém `Europe/Lisbon` como default do Orbe.
-- Datas efetivas são datas de negócio: não podem ser posteriores ao dia local da aplicação. Não usar a data UTC do servidor como referência de calendário quando difere do timezone financeiro.
-- Em deployments, definir `APP_TIMEZONE` de forma explícita e limpar/recriar o cache de configuração após alterar o ambiente.
-- O produto ainda não tem timezone configurável por utilizador. Se o Orbe passar a suportar utilizadores em zonas horárias diferentes, o timezone deverá ser persistido no perfil e aplicado consistentemente em validação, saldo, Rota e datas da UI; não resolver isso com timezone por componente.
+- Backend e instantes técnicos usam UTC. Não definir timezone global da aplicação como `Europe/Lisbon`; timezone é uma preferência por utilizador, não uma configuração global.
+- Timestamps são persistidos em UTC e formatados pelo frontend com o timezone do utilizador.
+- `effective_at` é uma data de calendário (`YYYY-MM-DD`), sem conversão UTC/local. A validação “hoje ou passado” deve usar o timezone associado ao utilizador autenticado; a API não deve depender do timezone global PHP.
+- O perfil do utilizador ainda não expõe timezone. Até existir essa preferência, UTC é fallback para validação server-side; não representa o timezone de apresentação do utilizador. Não aceitar um timezone arbitrário para alterar regras financeiras sem validação/normalização.
+- Depois de adicionar a preferência de timezone ao perfil, aplicá-la uniformemente no limite de data, resumo de saldos, Rota Financeira e formatação frontend.
