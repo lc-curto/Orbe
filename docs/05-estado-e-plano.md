@@ -136,9 +136,9 @@ Implementado na branch `fix/route-overdue-qa-seed-data`:
 
 PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a37e83a2194570c14e2e90`. Web CI, Backend CI e PR Quality Gate passaram no head final `9df107bb47164a4e19d12e67b74d9149d9d72ac6`. **QA visual manual aprovado pelo utilizador após a integração**: Dashboard, Contas, Rota e sidebar validados em desktop/tablet/mobile, incluindo scroll da sidebar, filtros, vencidos e equivalência de saldos. Não foram reportados defeitos bloqueantes.
 
-## Execução atual — confirmação de movimentos pendentes (atualizado em 2026-11-29)
+## PR #15 — confirmação de movimentos pendentes (2026-11-29)
 
-**Implementação concluída na branch `feat/confirm-pending-movements` ([PR #15](https://github.com/lc-curto/Orbe/pull/15)); aguardando integração.**
+**Estado: integrada na main**, merge commit `3db8add402b38d3a5947584eb73b31b0c0da5558`. QA manual aprovado pelo utilizador.
 
 - O frontend usa `POST /api/operations/{operation}/confirm` para operações comuns de gasto/receita pendentes.
 - A confirmação solicita conta ativa e data efetiva; bloqueia submissão repetida, apresenta erros e atualiza o read model após sucesso.
