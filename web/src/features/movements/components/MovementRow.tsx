@@ -19,7 +19,7 @@ function formatMovementDate(value: string | null) {
   if (!year || !month || !day) return 'Sem data'
   return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
     .format(new Date(year, month - 1, day))
-    .replace(/\\sde\\s/g, ' ')
+    .replace(/ de /g, ' ')
 }
 
 type MovementRowProps = {
