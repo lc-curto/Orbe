@@ -168,7 +168,7 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
           </select>
         </label>
         <label>Data efetiva
-          <input type="date" value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} required disabled={submitting} />
+          <input type="date" value={effectiveAt} max={todayValue()} onChange={(event) => setEffectiveAt(event.target.value)} required disabled={submitting} />
         </label>
         {error ? <p className="movement-confirm-error" role="alert">{error}</p> : null}
         <div className="movement-confirm-actions">
