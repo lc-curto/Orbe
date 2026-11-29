@@ -16,7 +16,7 @@ function messageFor(error: unknown): string {
   return error instanceof Error ? error.message : 'Não foi possível carregar o Dashboard.'
 }
 
-export function useDashboardReadModel(user: AuthUser | null, month: string): DashboardState {
+export function useDashboardReadModel(user: AuthUser | null, month: string): DashboardState & { refresh: () => void } {
   const [state, setState] = useState<DashboardState>({ data: null, loading: false, error: null, userId: null, month: null })
   const [refreshVersion, setRefreshVersion] = useState(0)
   const refresh = useCallback(() => setRefreshVersion((version) => version + 1), [])
