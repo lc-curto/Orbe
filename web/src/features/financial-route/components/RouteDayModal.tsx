@@ -1,6 +1,5 @@
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
-import type { Operation } from '../../../api/types'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatFullDate } from '../utils'
 import { formatMoneyUnits, parseMoneyUnits } from '../projection'
