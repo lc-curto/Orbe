@@ -1462,3 +1462,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O comportamento deve ser consistente em Movimentos e no detalhe da Rota Financeira, pois ambos reutilizam `MovementRow` e o mesmo CSS.
 - QA responsivo: testar modal da Rota e lista de Movimentos a 320, 360, 390 e 420 px; confirmar sem quebra horizontal, valor/status legíveis, menu e confirmação acessíveis, desktop e temas claro/escuro.
 - Modal de detalhes do movimento foi deliberadamente adiado. Futuramente será um componente único reutilizado nas duas páginas, acionado pelo cartão; não duplicar modais nem regras de negócio. Planejar contrato, acessibilidade (foco/teclado/escape), carregamento/erro e testes antes da implementação.
+
+
+## Ação de confirmação sob o valor — Movimentos e Rota (2026-11-29)
+- O check verde de confirmar pagamento/recebimento fica alinhado abaixo do valor monetário, no mesmo eixo direito.
+- A ação não aparece na linha de status/conta; status e metadados permanecem à esquerda, sem deslocamento.
+- Implementado dentro do componente compartilhado `MovementRow`, portanto a posição é idêntica na página Movimentos e no detalhe diário da Rota Financeira.
+- O botão mantém área de interação, nome acessível, tooltip, estado expandido e comportamento existente; não altera regra de elegibilidade nem fluxo de confirmação.
