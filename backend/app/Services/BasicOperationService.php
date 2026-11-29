@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -75,6 +76,9 @@ final class BasicOperationService
             if ($state === 'REALIZED' && $effectiveAt === null) {
                 throw new FinancialInvariantViolation('Uma operação realizada exige data efetiva.');
             }
+            if ($state === 'REALIZED' && $effectiveAt !== null) {
+                $this->assertEffectiveDateIsNotFuture($effectiveAt);
+            }
             if ($state === 'PENDING' && $plannedAt === null) {
                 throw new FinancialInvariantViolation('Uma operação pendente exige data prevista.');
             }
@@ -120,6 +124,7 @@ final class BasicOperationService
             if ($operation->state !== 'PENDING' || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
                 throw new FinancialInvariantViolation('Apenas despesas e receitas pendentes podem ser confirmadas.');
             }
+            $this->assertEffectiveDateIsNotFuture($effectiveAt);
             if ($operation->entries->isNotEmpty()) {
                 throw new FinancialInvariantViolation('A operação já possui efeitos financeiros.');
             }
@@ -143,4 +148,11 @@ final class BasicOperationService
             return $operation->fresh()->load(['entries', 'plannedAccount']);
         });
     }
+    private function assertEffectiveDateIsNotFuture(string $effectiveAt): void
+    {
+        if (Carbon::parse($effectiveAt)->toDateString() > now()->toDateString()) {
+            throw new FinancialInvariantViolation('A data efetiva não pode ser posterior a hoje.');
+        }
+    }
+
 }
