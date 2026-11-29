@@ -686,9 +686,12 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           <FormField label="Categoria" name="edit-category" required>
             <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
           </FormField>
+          {nature === 'EXPENSE' ? <FormField label="Data da despesa" name="edit-transaction-date" required>
+            <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
+          </FormField> : null}
         </div>
         <div className="orbe-edit-section">
-          <h3>Estado e conta</h3>
+          <h3>Estado, conta e data</h3>
           <FormField label="Estado" name="edit-state" required>
             <div className="orbe-edit-state-switch" role="group" aria-label="Estado do movimento">
               <button type="button" className={state === 'PENDING' ? 'is-selected' : ''} aria-pressed={state === 'PENDING'} onClick={() => setState('PENDING')} disabled={submitting}>Pendente</button>
@@ -700,15 +703,9 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
             <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
           </FormField> : null}
-        </div>
-        <div className="orbe-edit-section">
-          <h3>Datas</h3>
           <FormField label={state === 'REALIZED' ? 'Data do movimento' : 'Previsto para'} name="edit-date" required>
             <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
           </FormField>
-          {nature === 'EXPENSE' ? <FormField label="Data da despesa" name="edit-transaction-date" required>
-            <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
-          </FormField> : null}
         </div>
       </>}
       <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
