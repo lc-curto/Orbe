@@ -54,7 +54,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isIncome = operation.operation_type === 'INCOME'
   const isOutgoing = isExpense || isPurchase
-  const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME', 'TRANSFER'].includes(operation.operation_type) && ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state)
+  const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
   const date = operationDate(operation)
