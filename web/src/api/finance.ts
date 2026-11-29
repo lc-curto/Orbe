@@ -77,7 +77,6 @@ export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<Re
 export type FinanceReadResult = {
   cards: Card[]
   invoices: CardInvoice[]
-  operations: Operation[]
   accounts: Account[]
   categories: Category[]
   recurrences: RecurrenceSchedule[]
@@ -91,7 +90,7 @@ export async function fetchFinanceReadModel(): Promise<FinanceReadResult> {
     fetchCategories(),
     fetchRecurrences(),
   ])
-  return { cards, invoices, operations: [], accounts, categories, recurrences }
+  return { cards, invoices, accounts, categories, recurrences }
 }
 
 export type FinanceApiContract = ApiEnvelope<FinanceReadResult>
