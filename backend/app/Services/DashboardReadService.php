@@ -10,7 +10,7 @@ use DateTimeImmutable;
 final class DashboardReadService
 {
     /**
-     * @return array{income:string,expenses:string,categories:array<int,array{name:string,amount:string,percentage:int}>,recent_operations:\\Illuminate\\Database\\Eloquent\\Collection<int,Operation>}
+     * @return array{income:string,expenses:string,categories:array<int,array{name:string,amount:string,percentage:int}>,recent_operations:mixed}
      */
     public function dashboard(int $userId, string $month): array
     {
@@ -31,7 +31,7 @@ final class DashboardReadService
         $expenses = (string) ($totals->get('EXPENSE')?->total ?? '0.0000');
 
         $categoryRows = Operation::query()
-            ->join('categories', function ($join): void {
+            ->leftJoin('categories', function ($join): void {
                 $join->on('categories.id', '=', 'operations.category_id')
                     ->on('categories.user_id', '=', 'operations.user_id');
             })
@@ -40,10 +40,10 @@ final class DashboardReadService
             ->where('operations.operation_type', 'EXPENSE')
             ->where('operations.effective_at', '>=', $start)
             ->where('operations.effective_at', '<', $end)
-            ->selectRaw('categories.name as name, SUM(operations.amount) as amount')
-            ->groupBy('categories.name')
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(operations.amount) as amount")
+            ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
             ->orderByRaw('SUM(operations.amount) DESC')
-            ->orderBy('categories.name')
+            ->orderBy('name')
             ->limit(5)
             ->get();
 
