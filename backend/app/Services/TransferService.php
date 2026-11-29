@@ -78,7 +78,7 @@ final class TransferService
     {
         return DB::transaction(function () use ($userId, $operation, $amount, $legs, $description): Operation {
             $original = Operation::query()->lockForUpdate()->with('transferLegs', 'entries')->findOrFail($operation->id);
-            if ($original->user_id !== $userId || $original->operation_type !== 'TRANSFER' || $original->source_operation_id !== null || ! in_array($original->state, ['PENDING', 'PARTIAL', 'REALIZED'], true)) {
+            if ($original->user_id !== $userId || $original->operation_type !== 'TRANSFER' || ! in_array($original->state, ['PENDING', 'PARTIAL', 'REALIZED'], true)) {
                 throw new FinancialInvariantViolation('Esta transferência não pode ser editada.');
             }
             $realizedLegs = $original->transferLegs->where('state', 'REALIZED')->values();
