@@ -132,20 +132,23 @@ Implementado na branch `fix/route-overdue-qa-seed-data`:
 
 PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a37e83a2194570c14e2e90`. Web CI, Backend CI e PR Quality Gate passaram no head final `9df107bb47164a4e19d12e67b74d9149d9d72ac6`. **QA visual manual aprovado pelo utilizador após a integração**: Dashboard, Contas, Rota e sidebar validados em desktop/tablet/mobile, incluindo scroll da sidebar, filtros, vencidos e equivalência de saldos. Não foram reportados defeitos bloqueantes.
 
-## Execução atual — confirmação de movimentos pendentes (2026-11-28)
+## Execução atual — confirmação de movimentos pendentes (atualizado em 2026-11-29)
 
-**Etapa 1 em implementação na branch `feat/confirm-pending-movements` ([PR #15](https://github.com/lc-curto/Orbe/pull/15)); ainda não integrada.**
+**Implementação concluída na branch `feat/confirm-pending-movements` ([PR #15](https://github.com/lc-curto/Orbe/pull/15)); aguardando integração.**
 
-- Adicionada chamada frontend ao endpoint existente `POST /api/operations/{operation}/confirm`.
-- A linha de movimento pendente de gasto/rendimento oferece ação contextual; pede conta ativa e data efetiva.
-- A ação bloqueia submissão repetida enquanto está em curso, apresenta erro e atualiza o read model após sucesso.
+- O frontend usa `POST /api/operations/{operation}/confirm` para operações comuns de gasto/receita pendentes.
+- A confirmação solicita conta ativa e data efetiva; bloqueia submissão repetida, apresenta erros e atualiza o read model após sucesso.
+- A data efetiva aceita hoje ou passado; data futura é rejeitada pela interface, API e serviço de domínio.
 - Transferências e operações com destinos de cartão/fatura não usam este fluxo genérico.
-- Teste backend acrescentado para garantir que uma segunda confirmação não cria lançamento duplicado.
-- Estado: aguarda CI, revisão e QA manual. Não declarar concluído até todos passarem.
+- Testes de regressão cobrem confirmação idempotente, saldo da conta, presença na Rota e rejeição de data futura sem efeitos.
+- QA manual do utilizador: confirmação de despesa pendente, bloqueio de data futura, confirmação de receita pendente e confirmação em conta diferente — todos aprovados.
+- Ajustes visuais do `MovementRow` compartilhado foram validados pelo utilizador: linha compacta sem quebra, check abaixo do valor e ações iguais em Movimentos e detalhe diário da Rota.
+- Documentação da interface, regras financeiras e contrato API foi revista; a revisão identificou e corrigiu uma especificação antiga da linha de Movimentos que ainda indicava categoria no cartão e não descrevia a posição do check.
+- Estado final: aguarda CI no head atualizado, revisão final e merge. Não marcar como integrada antes do merge confirmado.
 
 ## Próxima sequência recomendada (sem avançar sobre dependências ausentes)
-1. QA visual pós-merge da PR #14 aprovado pelo utilizador; não há defeitos bloqueantes reportados.
-2. Completar e validar o fluxo frontend de pendente→realizado apenas onde o formulário e endpoint de confirmação já existem; confirmar primeiro a cobertura real e não criar UI para destinos de cartão/fatura sem contrato específico.
+1. Finalizar revisão e integrar a PR #15 após todos os checks no head final estarem verdes e sem comentários/revisões bloqueantes.
+2. Manter o modal completo de detalhes do movimento como etapa futura, em PR própria, compartilhado entre Movimentos e Rota e com contrato, acessibilidade e testes definidos.
 3. Especificar e implementar detalhes/liquidação de obrigações, planos de pagamento e recorrências projetadas após fechar os contratos de domínio/API necessários.
 4. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
 5. **Deixar QA e correções de Relatórios/Configurações para a fase final do desenvolvimento**, depois de concluídos e validados os fluxos financeiros principais.
@@ -161,7 +164,7 @@ Ao fechar uma decisão, atualizar o documento de origem, o estado nesta lista e 
 
 ---
 
- > Documento de controlo do projeto. Atualizado em 2026-11-28.
+ > Documento de controlo do projeto. Atualizado em 2026-11-29.
 >
 > Este documento regista o estado conhecido no repositório e orienta a sequência de trabalho. Um item marcado como concluído significa que existe implementação ou decisão versionada; não significa que todos os fluxos relacionados estejam completos ou que a auditoria final tenha sido concluída.
 
