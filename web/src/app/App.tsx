@@ -399,7 +399,7 @@ export default function App() {
 
           <Stack className={`main-content ${activeKey === 'Movimentos' ? 'movements-mode' : ''} ${activeKey === 'Rota' ? 'route-mode' : ''} ${activeKey === 'Contas' ? 'accounts-mode' : ''} ${activeKey === 'Cartões' ? 'cards-mode' : ''} ${activeKey === 'Relatórios' ? 'reports-mode' : ''} ${activeKey === 'Configurações' ? 'settings-mode' : ''}`} flex={1}>
             <DesktopPageFrame>
-            {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading || operationsData.loading} error={finance.error ?? operationsData.error} /> : null}
+            {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
             {activeKey === 'Cartões' ? <CardsPage cards={finance.data.cards} operations={operationsData.operations} loading={finance.loading || operationsData.loading} error={finance.error ?? operationsData.error} /> : null}
             {activeKey === 'Rota' ? <FinancialRoutePage operations={operationsData.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} loading={finance.loading || operationsData.loading} error={finance.error ?? operationsData.error} month={routeMonth} onMonthChange={changeRouteMonth} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage operations={operationsData.operations} loading={operationsData.loading} error={operationsData.error} month={reportsMonth} onMonthChange={setReportsMonth} /> : null}
