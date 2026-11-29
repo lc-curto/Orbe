@@ -1444,3 +1444,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A mesma restrição aplica-se aos campos de pagamento imediato/recebimento realizado e pagamento inicial de prestação no formulário de criação; datas previstas/vencimentos podem ser futuras.
 - A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra. Atualmente o backend usa UTC como fallback porque a preferência de timezone por utilizador ainda não está no perfil; não considerar esta regra plenamente localizada até esse contrato ser implementado.
 - O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
+
+
+## Rota Financeira — detalhe diário reutiliza Movimentos (2026-11-29)
+- O detalhe de um dia deve renderizar o componente compartilhado `MovementRow` da página Movimentos; não manter uma segunda marcação/estilo para operações.
+- Cada operação mantém a mesma estrutura, menu contextual e ações elegíveis da lista Movimentos. A confirmação de receita/despesa pendente usa o mesmo callback da aplicação, cliente API e fluxo transacional; após sucesso, o read model financeiro é atualizado e a Rota recalcula.
+- A Rota fornece contas ativas para o formulário de confirmação e pode fornecer um rótulo contextual de estado (por exemplo, «Vencido») sem duplicar a lógica do componente.
+- Faturas de cartão continuam em linha específica de projeção: são obrigações consolidadas e não usam o fluxo genérico de confirmação de operação.
+- Os filtros diários e o agrupamento por data permanecem próprios da Rota; a apresentação e as ações das operações são compartilhadas.
+- QA: verificar operação pendente e realizada, menu contextual, confirmação com conta/data, saldo atualizado, operação única no detalhe após refresh, fatura sem ação genérica, desktop/mobile e light/dark.
