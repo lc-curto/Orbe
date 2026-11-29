@@ -799,3 +799,9 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - A data selecionada na Rota continua sendo contexto de consulta; confirmação usa a data efetiva escolhida no formulário da operação, respeitando as validações atuais.
 - Faturas projetadas mantêm apresentação específica e não são confirmadas pelo endpoint genérico de operações.
 - A alteração é frontend/documentação, sem mudança de contrato ou regra financeira. CI deve validar Web e PR Quality Gate; QA visual e funcional manual permanece necessário antes do merge.
+
+
+## Ajuste de compactação dos cartões — 29/11/2026
+- CSS compartilhado de `MovementRow` evita quebra de linha no título/valor e no status/metadado; textos secundários longos são truncados com reticências em telas estreitas.
+- O valor monetário e o estado permanecem visíveis; o botão de confirmação mantém dimensão fixa e acessível.
+- Próxima etapa deliberadamente futura: modal de detalhes compartilhado entre Movimentos e Rota, sem duplicar ações ou camada de dados. Definir acessibilidade e testes na etapa própria.
