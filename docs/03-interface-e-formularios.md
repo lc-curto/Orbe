@@ -1428,7 +1428,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Confirmar que as modalidades não suportadas permanecem bloqueadas e não criam operações parciais.
 
 
-## Ação de pagamento em Movimentos — 2026-11-29
-- Para movimentos pendentes de receita/despesa, a ação principal usa o rótulo «Pagar» com check verde discreto, sem preenchimento forte.
-- O menu de três pontos oferece acesso secundário à confirmação; ambos abrem o mesmo fluxo de seleção de conta e data efetiva.
-- O menu contém apenas ações já suportadas pelo fluxo; editar/cancelar não são expostos como opções sem contratos próprios.
+## Lista de Movimentos — cartões compactos aprovados (2026-11-29)
+- Cada movimento é apresentado num cartão independente, mantendo a linguagem visual já usada na aplicação.
+- Estrutura fixa: primeira linha com data e menu de três pontos; segunda linha com descrição e valor; terceira linha com estado e ação contextual discreta.
+- A categoria não aparece no cartão principal. Continua disponível nos filtros e na pesquisa.
+- O estado é sempre visível: realizado como «Pago» para receita/despesa; «Pendente»; «Parcialmente pago» para despesa parcial; cancelado quando aplicável. Para transferências, usar «Realizada», «Pendente» ou «Parcial», sem as classificar como pagamento/recebimento.
+- O check verde, sem rótulo nem botão destacado, aparece apenas em receita/despesa pendente e abre o fluxo existente de seleção de conta efetiva e data.
+- Transferência é um tipo próprio entre contas do utilizador. O cartão mostra origem → destino quando as duas pernas e contas estão presentes no read model; não mostra «Transferência» como modalidade de pagamento.
+- Mostrar apenas metadados que existam no read model. A operação atualmente não expõe um campo de modalidade de pagamento nem plano de prestações; não inferir «Cartão» ou «Parcelado» a partir de categoria/descrição. A extensão desses dados permanece dependente do contrato financeiro aprovado.
+- O menu de três pontos aparece em todos os cartões. Só oferece confirmação quando a operação é elegível; não expõe edição/cancelamento sem contratos próprios.
