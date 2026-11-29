@@ -478,3 +478,32 @@
     flex-basis: 20px;
   }
 }
+
+
+.movement-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 2px 4px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-pagination > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.movement-pagination button {
+  min-height: 34px;
+}
+@media (max-width: 520px) {
+  .movement-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .movement-pagination > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
