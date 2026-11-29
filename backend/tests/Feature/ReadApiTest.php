@@ -313,3 +313,4 @@ final class ReadApiTest extends TestCase
             ->assertJsonPath('data.income', '120.0000')
             ->assertJsonPath('data.expenses', '0.0000');
   }
+}
