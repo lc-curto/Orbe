@@ -57,6 +57,7 @@ final class ReadController extends Controller
     {
         $operations = Operation::query()
             ->where('user_id', $request->user()->id)
+            ->where('state', '!=', 'SUPERSEDED')
             ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
