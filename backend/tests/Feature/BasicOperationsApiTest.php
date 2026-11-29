@@ -246,7 +246,6 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $pending->json('data.id'), 'account_id' => $account->id, 'effect' => 'DECREASE', 'state' => 'REALIZED']);
     }
 
-
     #[Test]
     public function confirming_a_pending_operation_twice_does_not_create_duplicate_entries(): void
     {
@@ -323,7 +322,6 @@ final class BasicOperationsApiTest extends TestCase
             ->assertJsonFragment(['name' => 'Conta destino']);
     }
 
-
     #[Test]
     public function confirming_pending_expense_updates_account_balance_and_financial_route_for_effective_date(): void
     {
@@ -396,8 +394,6 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseMissing('financial_entries', ['operation_id' => $operationId]);
         $this->getJson('/api/accounts')->assertOk()->assertJsonPath('data.0.current_balance', '0.0000');
     }
-
-
 
     #[Test]
     public function editing_realized_expense_preserves_audit_and_replaces_balance_and_route_effect(): void
