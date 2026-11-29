@@ -18,7 +18,8 @@ export async function fetchOperations(): Promise<Operation[]> {
 }
 
 export type OperationsPageQuery = {
-  month: string
+  month?: string
+  date?: string
   page: number
   perPage?: number
   state?: string
@@ -30,10 +31,11 @@ export type OperationsPageQuery = {
 
 export async function fetchOperationsPage(query: OperationsPageQuery, signal?: AbortSignal): Promise<OperationPage> {
   const params = new URLSearchParams({
-    month: query.month,
     page: String(query.page),
     per_page: String(query.perPage ?? 25),
   })
+  if (query.month) params.set('month', query.month)
+  if (query.date) params.set('date', query.date)
   if (query.state) params.set('state', query.state)
   if (query.type) params.set('type', query.type)
   if (query.accountId) params.set('account_id', query.accountId)
