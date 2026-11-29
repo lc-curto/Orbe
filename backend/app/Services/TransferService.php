@@ -68,6 +68,23 @@ final class TransferService
         });
     }
 
+    public function update(int $userId, Operation $operation, string $amount, array $legs, ?string $description): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation, $amount, $legs, $description): Operation {
+            $original = Operation::query()->lockForUpdate()->with('transferLegs', 'entries')->findOrFail($operation->id);
+            if ($original->user_id !== $userId || $original->operation_type !== 'TRANSFER' || $original->source_operation_id !== null || ! in_array($original->state, ['PENDING', 'PARTIAL', 'REALIZED'], true)) {
+                throw new FinancialInvariantViolation('Esta transferência não pode ser editada.');
+            }
+            $original->update(['state' => 'SUPERSEDED']);
+            $original->transferLegs()->update(['state' => 'CANCELLED']);
+            $original->entries()->where('state', 'REALIZED')->update(['state' => 'REVERSED']);
+
+            $replacement = $this->create($userId, $amount, $legs, $description, null);
+            $replacement->update(['source_operation_id' => $original->id]);
+            return $replacement->fresh()->load('transferLegs.account', 'entries.account');
+        });
+    }
+
     public function confirm(int $userId, Operation $operation, TransferLeg $leg, string $effectiveAt): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $leg, $effectiveAt): Operation {
