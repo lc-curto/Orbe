@@ -15,6 +15,7 @@ type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
 type Props = {
   tab: Tab
   setTab: (tab: Tab) => void
+  refreshVersion: number
   recurrences: RecurrenceSchedule[]
   accounts: Account[]
   categories: Category[]
@@ -53,7 +54,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loa
   </div>
 }
 
-export function MovementsPage({ tab, setTab, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation }: Props) {
+export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
@@ -91,7 +92,7 @@ export function MovementsPage({ tab, setTab, recurrences, accounts, categories, 
         if (!controller.signal.aborted) setSummaryState({ month, error: error instanceof Error ? error.message : 'Não foi possível carregar o resumo.' })
       })
     return () => controller.abort()
-  }, [tab, month])
+  }, [tab, month, refreshVersion])
   useEffect(() => {
     if (tab !== 'movements') return
     const controller = new AbortController()
@@ -110,7 +111,7 @@ export function MovementsPage({ tab, setTab, recurrences, accounts, categories, 
         if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
       })
     return () => controller.abort()
-  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
+  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
   const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = operationsPage?.items ?? []
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
