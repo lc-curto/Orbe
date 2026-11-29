@@ -27,8 +27,8 @@ final class DashboardReadService
             ->get()
             ->keyBy('operation_type');
 
-        $income = (string) ($totals->get('INCOME')?->total ?? '0.0000');
-        $expenses = (string) ($totals->get('EXPENSE')?->total ?? '0.0000');
+        $income = bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4);
+        $expenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), '0.0000', 4);
 
         $categoryRows = Operation::query()
             ->leftJoin('categories', function ($join): void {
@@ -48,7 +48,7 @@ final class DashboardReadService
             ->get();
 
         $categories = $categoryRows->map(function ($row) use ($expenses): array {
-            $amount = (string) $row->amount;
+            $amount = bcadd((string) $row->amount, '0.0000', 4);
             $percentage = bccomp($expenses, '0.0000', 4) > 0
                 ? (int) bcdiv(
                     bcadd(bcmul($amount, '100', 4), bcdiv($expenses, '2', 4), 4),
@@ -95,8 +95,8 @@ final class DashboardReadService
             ->keyBy('operation_type');
 
         return [
-            'income' => (string) ($totals->get('INCOME')?->total ?? '0.0000'),
-            'expenses' => (string) ($totals->get('EXPENSE')?->total ?? '0.0000'),
+            'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
+            'expenses' => bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), '0.0000', 4),
         ];
     }
 
