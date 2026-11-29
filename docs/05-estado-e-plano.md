@@ -791,3 +791,11 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - Testes adicionados para rejeição de data futura sem mutação, atualização do saldo e presença do ID/valor na Rota após confirmação na data atual. Testes existentes ajustados para confirmar em data válida, mantendo datas previstas futuras onde aplicável.
 - Dados já gravados como `REALIZED` com data futura não são alterados automaticamente, pois isso mudaria o histórico financeiro sem autorização. Se houver um registo legado assim, corrigir a data real de forma auditável; a preferência de timezone por utilizador ainda não está implementada; verificar a data efetiva do registo legado.
 - CI passou no commit de código `52a9eb17cb9b34ced0db7769292d3171c0144f5c`, antes da correção posterior de timezone global para UTC. Reexecutar Backend CI, Web CI e PR Quality Gate no head atual antes do merge. QA funcional do utilizador continua pendente; não integrar antes da confirmação.
+
+
+## Rota Financeira — ações do detalhe diário compartilhadas (2026-11-29)
+- O modal de detalhe diário reutiliza `MovementRow` de Movimentos, incluindo a mesma aparência e ações contextualizadas; não existe componente financeiro paralelo para operações.
+- A confirmação de gasto/ganho pendente recebe as contas do read model e usa o handler comum de `App`; sucesso chama o refresh financeiro e notificação existente.
+- A data selecionada na Rota continua sendo contexto de consulta; confirmação usa a data efetiva escolhida no formulário da operação, respeitando as validações atuais.
+- Faturas projetadas mantêm apresentação específica e não são confirmadas pelo endpoint genérico de operações.
+- A alteração é frontend/documentação, sem mudança de contrato ou regra financeira. CI deve validar Web e PR Quality Gate; QA visual e funcional manual permanece necessário antes do merge.
