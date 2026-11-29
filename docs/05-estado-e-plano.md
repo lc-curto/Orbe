@@ -786,7 +786,7 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 
 ## Correção — data efetiva, saldo e Rota Financeira (2026-11-29)
 - A data efetiva de confirmação passa a aceitar apenas hoje ou passado no timezone financeiro da aplicação: `max` no date input, validação `before_or_equal:today` na API e guarda equivalente no serviço de domínio.
-- `APP_TIMEZONE` foi configurado com default `Europe/Lisbon` para alinhar o dia financeiro local (incluindo corte do saldo e janela de lançamentos da Rota) com o calendário de Portugal; deployments devem configurar a variável e limpar o cache de configuração.
+- Correção de arquitetura após revisão: backend voltou a UTC global. Timestamps permanecem UTC; `effective_at` é date-only e não deve ser convertido. A validação “hoje” por timezone do utilizador ainda exige preferência de timezone no perfil; UTC fica como fallback até esse contrato existir.
 - A confirmação permanece transacional: atualiza operação, cria uma única `financial_entry` na conta selecionada; `AccountBalanceService` reconstrói saldo dessa entrada e `FinancialRouteReadService` agrega o efeito na data efetiva dentro da janela pedida.
 - Testes adicionados para rejeição de data futura sem mutação, atualização do saldo e presença do ID/valor na Rota após confirmação na data atual. Testes existentes ajustados para confirmar em data válida, mantendo datas previstas futuras onde aplicável.
 - Dados já gravados como `REALIZED` com data futura não são alterados automaticamente, pois isso mudaria o histórico financeiro sem autorização. Se houver um registo legado assim, corrigir a data real de forma auditável; a alteração de timezone pode fazer um lançamento que já corresponde ao dia local passar a ser reconhecido no corte correto.
