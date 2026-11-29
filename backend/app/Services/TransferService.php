@@ -31,6 +31,7 @@ final class TransferService
                     if ($existing->operation_type !== 'TRANSFER') {
                         throw new FinancialInvariantViolation('A chave de idempotência já foi usada por outra natureza de operação.');
                     }
+
                     return $existing->load('transferLegs', 'entries');
                 }
             }
@@ -102,7 +103,7 @@ final class TransferService
 
             $replacement = $this->create($userId, $amount, $legs, $description, null);
             $replacement->update(['source_operation_id' => $original->id]);
-            
+
             return $replacement->fresh()->load('transferLegs.account', 'entries.account');
         });
     }
@@ -123,6 +124,7 @@ final class TransferService
             $leg->update(['state' => 'REALIZED', 'effective_at' => $effectiveAt]);
             $this->postLeg($userId, $operation, $leg);
             $this->refreshOperationState($operation);
+
             return $operation->fresh()->load('transferLegs', 'entries');
         });
     }
