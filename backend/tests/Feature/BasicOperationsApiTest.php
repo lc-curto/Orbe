@@ -9,6 +9,7 @@ use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\User;
+use App\Models\TransferLeg;
 use Database\Seeders\QaFinancialDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -294,4 +295,34 @@ final class BasicOperationsApiTest extends TestCase
         $this->postJson('/api/expenses', ['amount' => '10.0000', 'account_id' => $account->id, 'category_id' => $category->id, 'state' => 'REALIZED', 'effective_at' => '2026-11-24 10:00:00'])->assertStatus(422)->assertJsonValidationErrors('financial');
         $this->assertDatabaseCount('operations', 0);
     }
+    #[Test]
+    public function operations_read_model_includes_transfer_source_and_destination_accounts(): void
+    {
+        $user = User::factory()->create();
+        $source = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta origem', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $destination = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta destino', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $operation = Operation::query()->create([
+            'user_id' => $user->id, 'operation_type' => 'TRANSFER', 'state' => 'REALIZED',
+            'amount' => '50.0000', 'description' => 'Transferência QA',
+        ]);
+        foreach ([['OUT', $source], ['IN', $destination]] as [$direction, $account]) {
+            TransferLeg::query()->create([
+                'user_id' => $user->id, 'operation_id' => $operation->id, 'account_id' => $account->id,
+                'direction' => $direction, 'state' => 'REALIZED', 'amount' => '50.0000',
+                'effective_at' => now(),
+            ]);
+        }
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations')
+            ->assertOk()
+            ->assertJsonPath('data.0.transfer_legs.0.account.name', 'Conta origem')
+            ->assertJsonPath('data.0.transfer_legs.1.account.name', 'Conta destino');
+    }
+
+
 }
