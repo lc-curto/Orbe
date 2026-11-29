@@ -134,6 +134,8 @@ final class ReadApiTest extends TestCase
         $this->getJson('/api/cards')->assertUnauthorized();
         $this->getJson('/api/invoices')->assertUnauthorized();
         $this->getJson('/api/operations')->assertUnauthorized();
+        $this->getJson('/api/dashboard?month=2026-11')->assertUnauthorized();
+        $this->getJson('/api/operations/summary?month=2026-11')->assertUnauthorized();
     }
 
     #[Test]
@@ -261,6 +263,7 @@ final class ReadApiTest extends TestCase
             ->assertJsonPath('data.expenses', '46.0000')
             ->assertJsonPath('data.categories.0.name', 'Alimentação')
             ->assertJsonPath('data.categories.0.amount', '40.0000')
+            ->assertJsonPath('data.categories.0.percentage', 87)
             ->assertJsonCount(4, 'data.recent_operations');
     }
 
