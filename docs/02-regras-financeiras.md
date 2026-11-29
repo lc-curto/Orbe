@@ -223,3 +223,11 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - A conta é apresentada como indisponível, não como zero, se existir lançamento realizado sem data efetiva ou com valor/efeito inválido. O total consolidado também fica indisponível se algum saldo de conta necessário não puder ser determinado.
 - `AccountBalanceService` é a fonte de cálculo partilhada pela API de Contas e pelo saldo de referência da Rota. Não duplicar fórmulas de saldo nos controllers ou componentes frontend.
 - O total apresentado em Contas soma todas as contas do utilizador, incluindo contas encerradas; o filtro de estado altera apenas a lista, não o total patrimonial.
+
+### Datas financeiras e timezone — 2026-11-29
+
+- A aplicação/backend e os instantes persistidos usam UTC como referência técnica. Não configurar o timezone global do servidor para Lisboa nem para um utilizador específico.
+- Timestamps (instantes) são armazenados em UTC e apresentados no frontend no timezone configurado pelo utilizador.
+- Datas de negócio como `effective_at` são valores de calendário (`YYYY-MM-DD`), não instantes UTC; não devem sofrer conversão de fuso ao gravar ou exibir.
+- A regra “não posterior a hoje” depende do timezone do utilizador. O timezone deve vir de uma preferência de utilizador persistida ou contexto autenticado validado; o backend deve aplicar essa zona à validação sem mudar o timezone global. Até existir essa preferência, UTC é o fallback técnico, não uma afirmação de que todos os utilizadores vivem em UTC.
+- Movimentos realizados com data futura legada não são alterados automaticamente; corrigir a data real por fluxo auditável.

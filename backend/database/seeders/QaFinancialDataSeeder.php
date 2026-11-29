@@ -107,10 +107,34 @@ final class QaFinancialDataSeeder extends Seeder
             ]);
             $this->upsertEntry($user->id, $fuel->id, $bank->id, '45.0000', 'DECREASE', $fuel->effective_at);
 
+            // Current-month operations reserved for repeatable confirmation QA.
+            // Pending operations have no effective account or financial entry.
+            $this->upsertOperation($user->id, 'qa:pending:confirm-expense', [
+                'category_id' => $food->id,
+                'account_id' => null,
+                'operation_type' => 'EXPENSE',
+                'state' => 'PENDING',
+                'amount' => '25.0000',
+                'description' => 'QA — Despesa pendente para confirmar',
+                'effective_at' => null,
+                'planned_at' => now()->startOfDay()->setTime(17, 0),
+            ]);
+
+            $this->upsertOperation($user->id, 'qa:pending:confirm-income', [
+                'category_id' => $salary->id,
+                'account_id' => null,
+                'operation_type' => 'INCOME',
+                'state' => 'PENDING',
+                'amount' => '75.0000',
+                'description' => 'QA — Rendimento pendente para confirmar',
+                'effective_at' => null,
+                'planned_at' => now()->startOfDay()->setTime(17, 30),
+            ]);
+
             $overdueDate = now()->subDay()->setTime(12, 0);
             $this->upsertOperation($user->id, 'qa:pending:supermarket-overdue', [
                 'category_id' => $food->id,
-                'account_id' => $bank->id,
+                'account_id' => null,
                 'operation_type' => 'EXPENSE',
                 'state' => 'PENDING',
                 'amount' => '100.0000',
@@ -121,7 +145,7 @@ final class QaFinancialDataSeeder extends Seeder
 
             $this->upsertOperation($user->id, 'qa:pending:rent-future', [
                 'category_id' => $categoryModels['QA — Habitação']->id,
-                'account_id' => $bank->id,
+                'account_id' => null,
                 'operation_type' => 'EXPENSE',
                 'state' => 'PENDING',
                 'amount' => '850.0000',
@@ -132,7 +156,7 @@ final class QaFinancialDataSeeder extends Seeder
 
             $this->upsertOperation($user->id, 'qa:pending:salary-future', [
                 'category_id' => $salary->id,
-                'account_id' => $bank->id,
+                'account_id' => null,
                 'operation_type' => 'INCOME',
                 'state' => 'PENDING',
                 'amount' => '2200.0000',
@@ -158,7 +182,7 @@ final class QaFinancialDataSeeder extends Seeder
             foreach ($nextQuarter as [$date, $key, $type, $amount, $description, $categoryId]) {
                 $this->upsertOperation($user->id, $key, [
                     'category_id' => $categoryId,
-                    'account_id' => $bank->id,
+                    'account_id' => null,
                     'operation_type' => $type,
                     'state' => 'PENDING',
                     'amount' => $amount,
@@ -175,18 +199,14 @@ final class QaFinancialDataSeeder extends Seeder
     {
         $operation = Operation::query()->where('user_id', $userId)->where('idempotency_key', $key)->first();
 
-        if ($operation === null && $attributes['description'] === 'Supermercado') {
-            $operation = Operation::query()
-                ->where('user_id', $userId)
-                ->where('operation_type', 'EXPENSE')
-                ->where('state', 'PENDING')
-                ->where('description', 'Supermercado')
-                ->whereDate('planned_at', now()->subDay()->toDateString())
-                ->first();
-        }
-
         if ($operation === null) {
             $operation = new Operation(['user_id' => $userId]);
+        }
+
+        // Re-running the QA seeder resets only its keyed pending fixtures.
+        // Remove effects created when a confirmation case was manually completed.
+        if (($attributes['state'] ?? null) === 'PENDING') {
+            $operation->entries()->delete();
         }
 
         $operation->fill(array_merge($attributes, ['user_id' => $userId, 'idempotency_key' => $key]));

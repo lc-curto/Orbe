@@ -83,7 +83,7 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 - Crédito/estorno segue o extrato e as regras reais do emissor: o Orbe regista o crédito na fatura/ciclo ou conta em que o emissor efetivamente o liquidou, sem abatimento automático à fatura mais antiga nem transferência fictícia para conta.
 - Pagamento realizado só pode ter data de hoje ou passada. A Rota considera a data efetiva real; efeitos anteriores à data de referência já estão incluídos no saldo atual e não são reaplicados na projeção.
 
-**Resolvido nesta revisão:** definição do saldo inicial, fórmula acumulada diária, continuidade entre dias/períodos e read model comum. A implementação do PR #13 acrescenta o endpoint Laravel `/api/financial-route`, calculado em transação de leitura a partir de lançamentos de conta realizados, operações pendentes e saldos em aberto das faturas. O read model é derivado do núcleo financeiro; não é uma fonte financeira paralela.
+**Resolvido nesta revisão:** definição do saldo inicial, fórmula acumulada diária, continuidade entre dias/períodos e read model comum. A implementação integrada do PR #13 acrescenta o endpoint Laravel `/api/financial-route`, calculado em transação de leitura a partir de lançamentos de conta realizados, operações pendentes e saldos em aberto das faturas. O read model é derivado do núcleo financeiro; não é uma fonte financeira paralela.
 
 **Contrato de saldo inicial de cartão definido:** saldo inicial positivo é integralmente distribuído por faturas; não existe parcela por distribuir, obrigação especial em dívidas ou novo destino financeiro. A operação original é única por cartão. Distribuições históricas são imutáveis; correções e reversões são rastreáveis. A obrigação em aberto deriva exclusivamente de `financial_entries`.
 
@@ -91,7 +91,7 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 
 ## Trabalho funcional pendente
 - Read model de saldo/projeção da Rota implementado nesta PR; testes de integração e CI passaram no estado validado do PR. A classificação fixa/variável e a estimativa variável continuam pendentes.
-- Formulários de escrita ainda não estão todos integrados; implementar apenas os fluxos cobertos por contratos aprovados.
+- Formulários de escrita — estado verificado em 2026-11-28: gasto por conta imediato e rendimento pendente/recebido usam `POST /expenses`/`POST /incomes`, com validação, transação e testes API. Nesta branch, gasto por conta com data futura também foi integrado: `planned_account_id` referencia a conta ativa prevista, `transaction_at` separa a data do gasto de `planned_at` (vencimento) e `effective_at` (pagamento), e a conta efetiva permanece nula até confirmação. Migration, read model, frontend e testes foram acrescentados; aguardar CI. Prestações, compra de cartão e notas continuam explicitamente bloqueadas até os contratos correspondentes serem implementados.
 - Dívidas/obrigações: não existe página principal autónoma. O código da página foi removido pelo PR #7, integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`). Obrigações associadas a gastos permanecem no modelo financeiro e são consultadas/liquidadas a partir dos movimentos/faturas relacionados. Financiamentos ou obrigações preexistentes exigem fluxo específico ainda por definir; isso não autoriza reintroduzir uma página autónoma. Nenhum valor é simulado.
 - Definir subpáginas e modais das páginas primárias, sem inventar campos ou regras funcionais.
 - Auditar/refatorar gradualmente páginas existentes com problemas de arquitetura React, começando por Movimentos e responsabilidades excessivas em `App.tsx`; não fazer refatoração global.
@@ -107,7 +107,7 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 - Faturas são agregadas em lote pelo serviço comum `CardInvoiceSummaryService`, reutilizado pelos endpoints de cartões/faturas, evitando cálculos duplicados e consultas por fatura.
 - Faturas e operações pendentes vencidas permanecem no resumo de vencidos; não são reagendadas automaticamente nem descontadas como nova saída futura.
 - O frontend apenas apresenta o read model e resolve IDs para detalhes existentes; não recalcula saldos nem introduz uma fonte financeira local.
-- Testes de integração cobrem transição de mês, não duplicação de realizados, fatura única no vencimento, vencidos, neutralidade de transferências e saldo indisponível quando os efeitos têm dados inválidos. Backend CI passou com 59 testes/250 assertions e Pint; Web CI passou com 3 testes, lint e build de produção. QA visual manual no browser permanece por executar.
+- Testes de integração cobrem transição de mês, não duplicação de realizados, fatura única no vencimento, vencidos, neutralidade de transferências e saldo indisponível quando os efeitos têm dados inválidos. Backend CI passou com 59 testes/250 assertions e Pint; Web CI passou com 3 testes, lint e build de produção. QA visual manual foi aprovado pelo utilizador após a integração da PR #14 (2026-11-28).
 - Pendências delimitadas: contratos de planos de pagamento parcelados e projeção de recorrências ainda não materializadas não fazem parte do read model atual; classificação fixa/variável permanece fora desta implementação.
 
 - PR #3: página Contas em modo de leitura publicada na `main`.
@@ -132,9 +132,23 @@ Implementado na branch `fix/route-overdue-qa-seed-data`:
 
 PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a37e83a2194570c14e2e90`. Web CI, Backend CI e PR Quality Gate passaram no head final `9df107bb47164a4e19d12e67b74d9149d9d72ac6`. **QA visual manual aprovado pelo utilizador após a integração**: Dashboard, Contas, Rota e sidebar validados em desktop/tablet/mobile, incluindo scroll da sidebar, filtros, vencidos e equivalência de saldos. Não foram reportados defeitos bloqueantes.
 
+## Execução atual — confirmação de movimentos pendentes (atualizado em 2026-11-29)
+
+**Implementação concluída na branch `feat/confirm-pending-movements` ([PR #15](https://github.com/lc-curto/Orbe/pull/15)); aguardando integração.**
+
+- O frontend usa `POST /api/operations/{operation}/confirm` para operações comuns de gasto/receita pendentes.
+- A confirmação solicita conta ativa e data efetiva; bloqueia submissão repetida, apresenta erros e atualiza o read model após sucesso.
+- A data efetiva aceita hoje ou passado; data futura é rejeitada pela interface, API e serviço de domínio.
+- Transferências e operações com destinos de cartão/fatura não usam este fluxo genérico.
+- Testes de regressão cobrem confirmação idempotente, saldo da conta, presença na Rota e rejeição de data futura sem efeitos.
+- QA manual do utilizador: confirmação de despesa pendente, bloqueio de data futura, confirmação de receita pendente e confirmação em conta diferente — todos aprovados.
+- Ajustes visuais do `MovementRow` compartilhado foram validados pelo utilizador: linha compacta sem quebra, check abaixo do valor e ações iguais em Movimentos e detalhe diário da Rota.
+- Documentação da interface, regras financeiras e contrato API foi revista; a revisão identificou e corrigiu uma especificação antiga da linha de Movimentos que ainda indicava categoria no cartão e não descrevia a posição do check.
+- Estado final: aguarda CI no head atualizado, revisão final e merge. Não marcar como integrada antes do merge confirmado.
+
 ## Próxima sequência recomendada (sem avançar sobre dependências ausentes)
-1. QA visual pós-merge da PR #14 aprovado pelo utilizador; não há defeitos bloqueantes reportados.
-2. Completar e validar o fluxo frontend de pendente→realizado apenas onde o formulário e endpoint de confirmação já existem; confirmar primeiro a cobertura real e não criar UI para destinos de cartão/fatura sem contrato específico.
+1. Finalizar revisão e integrar a PR #15 após todos os checks no head final estarem verdes e sem comentários/revisões bloqueantes.
+2. Manter o modal completo de detalhes do movimento como etapa futura, em PR própria, compartilhado entre Movimentos e Rota e com contrato, acessibilidade e testes definidos.
 3. Especificar e implementar detalhes/liquidação de obrigações, planos de pagamento e recorrências projetadas após fechar os contratos de domínio/API necessários.
 4. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
 5. **Deixar QA e correções de Relatórios/Configurações para a fase final do desenvolvimento**, depois de concluídos e validados os fluxos financeiros principais.
@@ -150,7 +164,7 @@ Ao fechar uma decisão, atualizar o documento de origem, o estado nesta lista e 
 
 ---
 
- > Documento de controlo do projeto. Atualizado em 2026-11-28.
+ > Documento de controlo do projeto. Atualizado em 2026-11-29.
 >
 > Este documento regista o estado conhecido no repositório e orienta a sequência de trabalho. Um item marcado como concluído significa que existe implementação ou decisão versionada; não significa que todos os fluxos relacionados estejam completos ou que a auditoria final tenha sido concluída.
 
@@ -364,7 +378,7 @@ A sequência de páginas/subpáginas é: Movimentos/Programações, Contas, Cart
 ## 12. Subpáginas
 
 - [x] Implementar Movimentos e a aba Programações em modo de leitura.
-- [x] Implementar a interface da Rota Financeira no PR #13 (ainda aberto, não integrado na `main`): desktop com 24 meses em grelha de três colunas e mobile com mês selecionado. Saldo diário/final e projeção são fornecidos pelo read model; classificação fixa/variável e estimativa variável continuam pendentes.
+- [x] Implementar a interface da Rota Financeira no PR #13 (integrado na `main`): desktop com 24 meses em grelha de três colunas e mobile com mês selecionado. Saldo diário/final e projeção são fornecidos pelo read model; classificação fixa/variável e estimativa variável continuam pendentes.
 - [x] Implementar e validar localmente a página Contas em modo de leitura (hierarquia do saldo total, secção As minhas contas e menu contextual por conta). Os saldos apresentados continuam condicionados aos dados/read model disponíveis.
 - [x] Implementar Cartões e detalhe de faturas em modo de leitura (lista reutiliza hierarquia de Contas; faturas consultadas dentro do cartão selecionado; detalhe da fatura lista os movimentos associados, agrupados por dia e reutilizando a linha de Movimentos, sem filtros de estado).
 - [x] Decisão de produto: descontinuar a página autónoma de Dívidas.
@@ -738,7 +752,7 @@ Modelo e migrations → serviços transacionais/testes → API e read models →
 
 ## Rota Financeira — janela progressiva e otimização de leitura (27/11/2026)
 
-Implementado no PR #13, branch `docs/financial-route-projection-rules` (PR aberto, não integrado na `main`):
+Implementado no PR #13, branch `docs/financial-route-projection-rules` (integrado na `main`):
 
 - Desktop apresenta 3 meses e avança a janela em blocos de 3; pré-carrega os 3 meses seguintes.
 - Mobile apresenta 1 mês e pré-carrega o mês seguinte.
@@ -751,4 +765,52 @@ Implementado no PR #13, branch `docs/financial-route-projection-rules` (PR abert
 
 **Limitação de escala explicitamente registada:** o agregado de saldo de referência ainda percorre os lançamentos históricos elegíveis dentro do MySQL, embora não os hidrate individualmente em PHP. Para latência previsível com históricos muito grandes, falta implementar snapshots/checkpoints transacionais de saldo, com atualização atómica em todos os fluxos de escrita e reconciliação. Não usar cache persistente de saldo antes dessa garantia. O loader financeiro partilhado também continua a carregar todas as operações através de `GET /api/operations`, e a Rota resolve os IDs de detalhe a partir desse conjunto. Portanto, a leitura do endpoint da Rota está limitada por período, mas o carregamento inicial global ainda não está paginado. Próxima etapa recomendada: paginação por cursor e filtros SQL em Movimentos, seguida de read models agregados para Dashboard/Relatórios e detalhe de operações por IDs.
 
-Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram no commit `631aa2e83246ebae3df93691b5593416773f6f31` (Backend CI `46062138308`, Web CI `46062138305`, PR Quality Gate `46062138314`). Este registo não substitui o estado atual acima. Para a PR #14, os checks automáticos passaram no commit `9f85f63887d2285517c5b64f499c6b9677b86a10`; os commits de documentação posteriores estão a ser revalidados. A integração da PR #14 continua condicionada ao QA visual manual registado na secção atual.
+Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram no commit `631aa2e83246ebae3df93691b5593416773f6f31` (Backend CI `46062138308`, Web CI `46062138305`, PR Quality Gate `46062138314`). Este registo não substitui o estado atual acima. Para a PR #14, os checks automáticos passaram no commit `9f85f63887d2285517c5b64f499c6b9677b86a10`; os commits de documentação posteriores estão a ser revalidados. A PR #14 foi integrada e o QA visual manual foi aprovado pelo utilizador, conforme secção atual.
+
+
+## QA de confirmação de movimentos — 2026-11-28
+
+- `QaFinancialDataSeeder` é chamado por `DatabaseSeeder` e cria dados idempotentes para `test@example.com`.
+- O seeder foi corrigido para que operações `PENDING` não tenham `account_id` nem `financial_entries` realizados. O fallback que reaproveitava um movimento chamado “Supermercado” foi removido; fixtures são localizadas apenas por chave de idempotência QA.
+- Reexecutar o seeder repõe os casos QA como pendentes e remove os efeitos criados pela confirmação manual dessas fixtures, sem tocar em operações não QA.
+- Foram adicionados dois movimentos de confirmação no mês corrente: `qa:pending:confirm-expense` e `qa:pending:confirm-income`, ambos sem destino efetivo e sem lançamento.
+- Teste de regressão adicionado para garantir esses invariantes.
+- Para repor os casos de QA localmente: executar `php artisan db:seed --class=DatabaseSeeder` dentro de `backend`. O seeder repõe os casos de confirmação como pendentes; não o executar em base de produção.
+- QA de criação pela interface pode incluir gasto pendente em data futura com conta prevista, além de rendimento pendente; a conta prevista não deve alterar o saldo efetivo. Cartão/prestações/notas permanecem bloqueados.
+
+## Movimentos — cartões compactos (2026-11-29)
+- Implementada na branch do PR #15 a apresentação por cartão individual: data/menu na primeira linha, descrição/valor na segunda e estado/ação contextual na terceira.
+- Removida a categoria da linha principal; os filtros de categoria permanecem disponíveis.
+- A ação de confirmação foi reduzida a um check verde sem texto, apenas para receita/despesa pendente; o formulário contextual existente continua a exigir conta efetiva e data.
+- Read model de operações passa a incluir as contas das duas pernas de transferência para mostrar origem → destino. A transferência continua separada de receita/despesa e de modalidades de pagamento.
+- Adicionados tipos TypeScript para pernas de transferência e teste de regressão do read model.
+- `PURCHASE` é apresentado como «Cartão» porque é o tipo de operação de compra no cartão definido no domínio. O contrato ainda não expõe plano/número de prestações; «Parcelado» não é inferido e permanece dependente de evolução do read model/API.
+- Validação automática passou no commit `dd7ea012cc459818117435242a498ec688d6417c`: Web CI (run 46297074547), Backend CI (run 46297074511) e PR Quality Gate (run 46297074601). QA visual manual em desktop/mobile, 320px e light/dark continua obrigatório; não fazer merge sem aprovação explícita.
+
+## Correção — data efetiva, saldo e Rota Financeira (2026-11-29)
+- A data efetiva de confirmação aceita hoje ou passado segundo o calendário usado pela validação atual: `max` no date input, `before_or_equal:today` na API e guarda equivalente no serviço de domínio. O timezone por utilizador ainda não está implementado; não afirmar que a validação já usa a zona local do utilizador.
+- Correção de arquitetura após revisão: backend voltou a UTC global. Timestamps permanecem UTC; `effective_at` é date-only e não deve ser convertido. A validação “hoje” por timezone do utilizador ainda exige preferência de timezone no perfil; UTC fica como fallback até esse contrato existir.
+- A confirmação permanece transacional: atualiza operação, cria uma única `financial_entry` na conta selecionada; `AccountBalanceService` reconstrói saldo dessa entrada e `FinancialRouteReadService` agrega o efeito na data efetiva dentro da janela pedida.
+- Testes adicionados para rejeição de data futura sem mutação, atualização do saldo e presença do ID/valor na Rota após confirmação na data atual. Testes existentes ajustados para confirmar em data válida, mantendo datas previstas futuras onde aplicável.
+- Dados já gravados como `REALIZED` com data futura não são alterados automaticamente, pois isso mudaria o histórico financeiro sem autorização. Se houver um registo legado assim, corrigir a data real de forma auditável; a preferência de timezone por utilizador ainda não está implementada; verificar a data efetiva do registo legado.
+- CI passou no commit de código `52a9eb17cb9b34ced0db7769292d3171c0144f5c`, antes da correção posterior de timezone global para UTC. Reexecutar Backend CI, Web CI e PR Quality Gate no head atual antes do merge. QA funcional do utilizador continua pendente; não integrar antes da confirmação.
+
+
+## Rota Financeira — ações do detalhe diário compartilhadas (2026-11-29)
+- O modal de detalhe diário reutiliza `MovementRow` de Movimentos, incluindo a mesma aparência e ações contextualizadas; não existe componente financeiro paralelo para operações.
+- A confirmação de gasto/ganho pendente recebe as contas do read model e usa o handler comum de `App`; sucesso chama o refresh financeiro e notificação existente.
+- A data selecionada na Rota continua sendo contexto de consulta; confirmação usa a data efetiva escolhida no formulário da operação, respeitando as validações atuais.
+- Faturas projetadas mantêm apresentação específica e não são confirmadas pelo endpoint genérico de operações.
+- A alteração é frontend/documentação, sem mudança de contrato ou regra financeira. CI deve validar Web e PR Quality Gate; QA visual e funcional manual permanece necessário antes do merge.
+
+
+## Ajuste de compactação dos cartões — 29/11/2026
+- CSS compartilhado de `MovementRow` evita quebra de linha no título/valor e no status/metadado; textos secundários longos são truncados com reticências em telas estreitas.
+- O valor monetário e o estado permanecem visíveis; o botão de confirmação mantém dimensão fixa e acessível.
+- Próxima etapa deliberadamente futura: modal de detalhes compartilhado entre Movimentos e Rota, sem duplicar ações ou camada de dados. Definir acessibilidade e testes na etapa própria.
+
+
+## Posição da ação de confirmação — 29/11/2026
+- A ação de check para receita/despesa pendente foi movida da linha status/metadados para uma coluna alinhada à direita, diretamente abaixo do valor.
+- Alteração feita no `MovementRow` compartilhado, válida em Movimentos e Rota; handlers e regra de confirmação permanecem os mesmos.
+- Documentar/validar visualmente em larguras móveis e desktop; garantir valor e check alinhados, sem quebra horizontal, e status/conta sem interferência.

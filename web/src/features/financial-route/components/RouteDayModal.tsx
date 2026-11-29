@@ -1,6 +1,7 @@
-import type { CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
+import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
+import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
-import { formatFullDate, operationLabel } from '../utils'
+import { formatFullDate } from '../utils'
 import { formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
 
@@ -9,9 +10,11 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
-export function RouteDayModal({ date, operations, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, onConfirmOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
+  accounts: Account[]
+  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   invoices?: CardInvoice[]
   overdueItems?: FinancialRouteOverdueItem[]
   filter: RouteFilter
@@ -34,22 +37,13 @@ export function RouteDayModal({ date, operations, invoices = [], overdueItems = 
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
       {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailOperations.length || detailInvoices.length ? <div className="route-detail-list">
-        {detailOperations.map((operation) => {
-          const isIncome = operation.operation_type === 'INCOME'
-          const isTransfer = operation.operation_type === 'TRANSFER'
-          const isOverdue = overdueOperationIds.has(operation.id)
-          const status = isOverdue ? 'Vencido' : operation.state === 'PENDING' ? 'Pendente' : 'Realizado'
-          const meta = isTransfer
-            ? 'Transferência entre contas'
-            : operation.category?.name
-              ? operation.category.name + ' · ' + (operation.account?.name ?? 'Conta não identificada') + ' · ' + status
-              : (operation.account?.name ?? 'Movimento de conta') + ' · ' + status
-          return <article className={`route-detail-row ${isOverdue ? 'route-detail-row-overdue' : ''}`} key={'operation-' + operation.id}>
-            <div className={`route-detail-icon ${isIncome ? 'income' : isTransfer ? 'transfer' : 'expense'}`}>{isIncome ? '↑' : isTransfer ? '↔' : '↓'}</div>
-            <div className="route-detail-description"><strong>{operationLabel(operation)}</strong><span>{meta}</span></div>
-            <strong className={isIncome ? 'route-detail-income' : isTransfer ? 'route-detail-transfer' : 'route-detail-expense'}>{isTransfer ? '' : isIncome ? '+' : '−'} {displayAmount(operation.amount, symbol)}</strong>
-          </article>
-        })}
+        {detailOperations.map((operation) => <MovementRow
+          key={'operation-' + operation.id}
+          operation={operation}
+          accounts={accounts}
+          onConfirm={onConfirmOperation}
+          statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
+        />)}
         {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
           <div className="route-detail-icon expense" aria-hidden="true">↓</div>
           <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fatura</strong><span>Vencimento {formatFullDate(invoice.due_date)} · Projeção consolidada</span></div>

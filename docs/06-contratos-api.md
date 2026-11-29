@@ -34,6 +34,8 @@ Uma operação de despesa ou receita mantém:
 - `operation_type`: `EXPENSE` ou `INCOME`;
 - `amount`: positivo e persistido em `DECIMAL(19,4)`;
 - `account_id`: destino da operação quando `REALIZED`; omitido/nulo enquanto `PENDING`. Nesta Fase 1, a realização de gasto/ganho comum exige uma conta ativa. Cartão/fatura e outros destinos só podem ser usados quando existir contrato próprio para o fluxo;
+- `planned_account_id`: referência opcional de conta prevista, permitida apenas em gasto `PENDING`; nunca cria lançamento nem altera saldo. A conta efetiva continua em `account_id` após confirmação;
+- `transaction_at`: data do gasto/compra, distinta de `planned_at` (data prevista) e `effective_at` (data de liquidação/realização);
 - `category_id`: categoria da mesma natureza e utilizador;
 - `description`: opcional, até 500 caracteres;
 - `state`: `REALIZED` ou `PENDING` nesta fase;
@@ -55,7 +57,7 @@ Todos exigem Sanctum e isolamento pelo utilizador autenticado:
 - `POST /api/incomes`
 - `POST /api/operations/{operation}/confirm`
 
-O payload de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description` e `idempotency_key`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED` nesta Fase 1. O formulário de pendente não envia nem apresenta destino financeiro. O endpoint de confirmação de operação pendente recebe `account_id` e valida que a conta está ativa antes de criar o lançamento. Cartões/faturas não estão cobertos por este contrato comum.
+O payload de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description`, `idempotency_key`, `transaction_at` e `planned_account_id`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED`. `planned_account_id` só é permitido em gasto pendente, deve pertencer ao utilizador e estar ativo, e não é destino efetivo. O endpoint de confirmação recebe `account_id` e `effective_at`, valida a conta ativa e cria o lançamento uma única vez, preservando `planned_account_id` e `transaction_at`. Cartões/faturas não estão cobertos por este contrato comum.
 
 ## Limites desta fase
 
@@ -159,19 +161,28 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 ---
 
 
-## Extensão necessária — formulários de gastos e ganhos (interface implementada, contrato por implementar)
+## Extensões dos formulários de gastos e ganhos (interface implementada; implementação parcial)
 
-Esta secção especifica o trabalho backend/API que falta para tornar funcionais as opções já desenhadas no formulário. É uma especificação de implementação; não afirma que os endpoints/campos já existem.
+### Estado de implementação verificado em 2026-11-28
+- `POST /expenses` e `POST /incomes` já suportam criação base `REALIZED` ou `PENDING`; operação pendente exige `planned_at`, não aceita `account_id` e não cria lançamento realizado. Cobertura em `BasicOperationsApiTest`.
+- O formulário web integra gasto imediato e rendimento pendente/recebido. Nesta branch, gasto por conta em data futura também passa a enviar `planned_account_id` e `transaction_at`; a migration, validação de conta prevista e read model foram acrescentados. `account_id` efetivo permanece nulo até confirmação.
+- Prestações, compras de cartão e persistência de notas continuam pendentes conforme a especificação abaixo; a interface mostra bloqueio explícito.
+- Dados de QA são preparados por `DatabaseSeeder` → `QaFinancialDataSeeder`. Os casos `qa:pending:confirm-expense` e `qa:pending:confirm-income` são operações pendentes sem `account_id` e sem `financial_entries`; o seeder usa somente chaves idempotentes QA, não reutiliza movimentos comuns por descrição e, ao reexecutar, limpa apenas efeitos das fixtures pendentes para as repor. Teste de regressão verifica criação e reset.
+
+
+Esta secção separa o que já foi implementado do que permanece pendente para tornar funcionais todas as opções desenhadas no formulário.
 
 ### 1. Gasto por Conta — imediato
 - Reutilizar o contrato existente de `POST /expenses` com `state=REALIZED`, `account_id` e `effective_at`.
 - Conta ativa e pertencente ao utilizador; criação da operação e lançamento na mesma transação.
 - O formulário não deve enviar uma conta prevista neste caso.
 
-### 2. Gasto por Conta — data futura
-- Estender `POST /expenses` para aceitar `planned_account_id` e `planned_at` com `state=PENDING`.
-- `planned_account_id` é referência de previsão, não destino efetivo: não cria `financial_entries` realizados nem altera saldo.
-- Manter `account_id`/lançamento efetivo ausente até confirmação do pagamento.
+### 2. Gasto por Conta — data futura — implementado nesta branch
+- `POST /expenses` aceita `planned_account_id`, `planned_at` e `transaction_at` com `state=PENDING`.
+- `planned_account_id` é uma FK para conta ativa do mesmo utilizador e referência de previsão, não destino efetivo: não cria `financial_entries` realizados nem altera saldo.
+- `account_id`/lançamento efetivo permanece ausente até confirmação do pagamento.
+- `transaction_at` guarda a data do gasto separada de `planned_at` (vencimento previsto) e `effective_at` (pagamento real).
+- O endpoint de leitura de operações devolve `planned_account` carregada; o frontend mostra essa conta no movimento pendente.
 - A confirmação futura recebe conta efetiva e `effective_at`; não deve inferir conta efetiva a partir da prevista.
 
 ### 3. Gasto por Conta — prestações
@@ -208,7 +219,7 @@ Contrato proposto para criação atómica:
 
 ## Rota Financeira — read model diário
 
-**Implementado no PR #13 (branch aberta; ainda não integrado na `main`).** O endpoint é somente de leitura, exige autenticação Sanctum e aplica isolamento pelo utilizador autenticado.
+**Implementado e integrado na `main` pelo PR #13.** O endpoint é somente de leitura, exige autenticação Sanctum e aplica isolamento pelo utilizador autenticado.
 
 - `GET /api/financial-route?month=YYYY-MM&months=N`
 - `month` é opcional; por omissão usa o mês atual do backend. Quando informado, deve respeitar `YYYY-MM`; valor inválido retorna `422`.
@@ -226,10 +237,24 @@ Campos da resposta `data`:
 A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Pendentes vencidas permanecem no resumo de vencidos; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez.
 
 
+
+### Confirmação de operação pendente — integração frontend (2026-11-28)
+
+O contrato `POST /api/operations/{operation}/confirm` recebe `account_id` e `effective_at`. A interface oferece a ação apenas para operações comuns `EXPENSE`/`INCOME` em estado `PENDING`; a confirmação exige conta ativa e data efetiva **hoje ou anterior**. A API valida `before_or_equal:today` e o serviço de domínio repete a invariável para chamadas internas; o frontend limita o date input com `max` à data local atual. Uma data futura é rejeitada com 422 sem alterar operação, conta ou lançamentos. A confirmação é transacional e cria um único `financial_entry`; o saldo é reconstruído a partir desse lançamento e a Rota Financeira materializa o efeito na data efetiva dentro da janela pedida. Não reutilizar este endpoint genérico para transferências ou destinos de cartão/fatura.
+
 ## Contas — read model de saldos atuais
 
-`GET /api/accounts` devolve cada conta com `current_balance` (`DECIMAL` como string ou `null`) calculado pelo `AccountBalanceService`. O saldo inclui apenas lançamentos `REALIZED` dirigidos à conta, com `effective_at` até ao fim do dia local atual. O lançamento de saldo inicial está incluído pela sua data efetiva. Pendentes/vencidos não entram neste saldo.
+`GET /api/accounts` devolve cada conta com `current_balance` (`DECIMAL` como string ou `null`) calculado pelo `AccountBalanceService`. O saldo inclui apenas lançamentos `REALIZED` dirigidos à conta, com `effective_at` até ao dia atual do calendário aplicado pelo backend. Atualmente a preferência de timezone por utilizador ainda não está implementada; UTC é fallback técnico. O lançamento de saldo inicial está incluído pela sua data efetiva. Pendentes/vencidos não entram neste saldo.
 
 A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O total agrega todas as contas do utilizador, ativas e encerradas; o filtro da interface não altera o total. Se algum lançamento realizado impedir um cálculo seguro, o saldo afetado e o total são `null` (indisponível), nunca zero presumido.
 
 A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes, incluindo vencidos, afetam o saldo projetado na data planeada, mas não o saldo atual de Contas nem o estado real da operação.
+
+
+### Datas financeiras e timezone — 2026-11-29
+
+- Backend e instantes técnicos usam UTC. Não definir timezone global da aplicação como `Europe/Lisbon`; timezone é uma preferência por utilizador, não uma configuração global.
+- Timestamps são persistidos em UTC e formatados pelo frontend com o timezone do utilizador.
+- `effective_at` é uma data de calendário (`YYYY-MM-DD`), sem conversão UTC/local. A validação “hoje ou passado” deve usar o timezone associado ao utilizador autenticado; a API não deve depender do timezone global PHP.
+- O perfil do utilizador ainda não expõe timezone. Até existir essa preferência, UTC é fallback para validação server-side; não representa o timezone de apresentação do utilizador. Não aceitar um timezone arbitrário para alterar regras financeiras sem validação/normalização.
+- Depois de adicionar a preferência de timezone ao perfil, aplicá-la uniformemente no limite de data, resumo de saldos, Rota Financeira e formatação frontend.

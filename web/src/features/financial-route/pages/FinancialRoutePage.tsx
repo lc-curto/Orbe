@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
-import type { CardInvoice, Operation } from '../../../api/types'
+import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
 import { RouteMonthCard } from '../components/RouteMonthCard'
@@ -25,9 +25,11 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ operations, invoices, loading: financeLoading, error: financeError, month, onMonthChange }: {
+export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
   operations: Operation[]
   invoices: CardInvoice[]
+  accounts: Account[]
+  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   loading: boolean
   error: string | null
   month: string
@@ -159,6 +161,6 @@ export function FinancialRoutePage({ operations, invoices, loading: financeLoadi
       </div>
     </> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }

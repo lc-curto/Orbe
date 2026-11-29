@@ -69,6 +69,8 @@ export type OperationWriteInput = {
   account_id?: number
   effective_at?: string
   planned_at?: string
+  planned_account_id?: number
+  transaction_at?: string
   idempotency_key?: string
 }
 
@@ -87,6 +89,15 @@ export type TransferWriteInput = {
     out: TransferLegWriteInput
     in: TransferLegWriteInput
   }
+}
+
+export type ConfirmOperationInput = {
+  account_id: number
+  effective_at: string
+}
+
+export async function confirmOperation(operationId: number, input: ConfirmOperationInput): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/confirm`, { method: 'POST', body: JSON.stringify(input) })
 }
 
 export async function createExpense(input: OperationWriteInput): Promise<Operation> {

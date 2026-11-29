@@ -80,14 +80,17 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Lista única, uma linha por operação.
 - Filtros horizontais: Todos, Pendentes, Realizados, Cancelados; acessos a Filtros e ordenação/Recentes.
 - Pesquisa e filtros por tipo, estado, período, conta e categoria.
-- Linha 1: nome à esquerda, valor à direita.
-- Linha 2: categoria à esquerda, conta à direita, abaixo do valor.
-- Estado compacto abaixo quando necessário.
-- Parcial aparece apenas como badge, sem valores detalhados na lista.
+- Cartão compacto compartilhado `MovementRow`, usado em Movimentos e no detalhe diário da Rota Financeira.
+- Primeira linha: data à esquerda e menu contextual `⋮` à direita.
+- Segunda linha: descrição à esquerda e valor monetário completo à direita.
+- O check de confirmar pagamento/recebimento, quando elegível, fica diretamente abaixo do valor, alinhado à direita; não fica na linha de status/conta.
+- Linha inferior: estado e conta/metadado à esquerda. O estado é sempre visível; parcial aparece como badge, sem valores detalhados na lista.
+- A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
+- Não quebrar linhas no título/valor nem no estado/metadado. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar valor ou estado.
 - O botão flutuante global (+) é o ponto de entrada para ações de criação na página; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- Operação com vários lançamentos não pode aparecer duplicada; detalhes completos na vista/modal de detalhes.
+- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes completo foi adiado e será compartilhado entre Movimentos e Rota; até essa etapa, não documentar nem implementar uma vista de detalhe paralela.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
-- Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto na listagem e só aparece ao abrir o detalhe. A indicação de prestações pagas é secundária e discreta.
+- Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
 - A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
 - As ocorrências de uma programação são consultadas numa área de detalhe própria; uma ocorrência materializada também aparece em Movimentos como operação única, sem duplicação.
 - A edição e as ações sobre programações/ocorrências usam botões dedicados e não permitem edição inline.
@@ -1426,3 +1429,46 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Executar ESLint, TypeScript/build e QA visual/funcional local.
 - Validar larguras 320, 360, 768, 1024 e desktop, temas claro/escuro, teclado/foco, validação e estados sem contas/cartões.
 - Confirmar que as modalidades não suportadas permanecem bloqueadas e não criam operações parciais.
+
+
+## Lista de Movimentos — cartões compactos aprovados (2026-11-29)
+- Cada movimento é apresentado num cartão independente, mantendo a linguagem visual já usada na aplicação.
+- Estrutura fixa: primeira linha com data e menu de três pontos; segunda linha com descrição e valor; terceira linha com estado e ação contextual discreta.
+- A categoria não aparece no cartão principal. Continua disponível nos filtros e na pesquisa.
+- O estado é sempre visível: realizado como «Pago» para receita/despesa; «Pendente»; «Parcialmente pago» para despesa parcial; cancelado quando aplicável. Para transferências, usar «Realizada», «Pendente» ou «Parcial», sem as classificar como pagamento/recebimento.
+- O check verde, sem rótulo nem botão destacado, aparece apenas em receita/despesa pendente e abre o fluxo existente de seleção de conta efetiva e data.
+- Transferência é um tipo próprio entre contas do utilizador. O cartão mostra origem → destino quando as duas pernas e contas estão presentes no read model; não mostra «Transferência» como modalidade de pagamento.
+- Mostrar apenas metadados que existam no read model. `PURCHASE` identifica uma compra de cartão e pode ser apresentada como «Cartão»; não inferir modalidade a partir de categoria/descrição. A operação não expõe plano/número de prestações, portanto não mostrar «Parcelado» sem esse dado no contrato.
+- O menu de três pontos aparece em todos os cartões. Só oferece confirmação quando a operação é elegível; não expõe edição/cancelamento sem contratos próprios.
+
+
+### Confirmação de movimento — limite da data efetiva (2026-11-29)
+- O campo de data efetiva permite hoje ou datas anteriores (`max` calculado localmente); datas futuras não são elegíveis para marcar um movimento como pago/recebido.
+- A mesma restrição aplica-se aos campos de pagamento imediato/recebimento realizado e pagamento inicial de prestação no formulário de criação; datas previstas/vencimentos podem ser futuras.
+- A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra. Atualmente o backend usa UTC como fallback porque a preferência de timezone por utilizador ainda não está no perfil; não considerar esta regra plenamente localizada até esse contrato ser implementado.
+- O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
+
+
+## Rota Financeira — detalhe diário reutiliza Movimentos (2026-11-29)
+- O detalhe de um dia deve renderizar o componente compartilhado `MovementRow` da página Movimentos; não manter uma segunda marcação/estilo para operações.
+- Cada operação mantém a mesma estrutura, menu contextual e ações elegíveis da lista Movimentos. A confirmação de receita/despesa pendente usa o mesmo callback da aplicação, cliente API e fluxo transacional; após sucesso, o read model financeiro é atualizado e a Rota recalcula.
+- A Rota fornece contas ativas para o formulário de confirmação e pode fornecer um rótulo contextual de estado (por exemplo, «Vencido») sem duplicar a lógica do componente.
+- Faturas de cartão continuam em linha específica de projeção: são obrigações consolidadas e não usam o fluxo genérico de confirmação de operação.
+- Os filtros diários e o agrupamento por data permanecem próprios da Rota; a apresentação e as ações das operações são compartilhadas.
+- QA: verificar operação pendente e realizada, menu contextual, confirmação com conta/data, saldo atualizado, operação única no detalhe após refresh, fatura sem ação genérica, desktop/mobile e light/dark.
+
+
+## Movimentos e Rota — conteúdo compacto sem quebra (2026-11-29)
+- O cartão compartilhado de movimento mantém descrição + valor em uma única linha; status + conta/metadado também não quebram linha.
+- Em espaços estreitos, reduzir discretamente tipografia, ícone e espaçamento; usar truncamento com reticências para descrição/metadados longos. Nunca truncar o valor monetário nem o status.
+- O check de confirmação mantém tamanho fixo e não empurra o texto para uma segunda linha.
+- O comportamento deve ser consistente em Movimentos e no detalhe da Rota Financeira, pois ambos reutilizam `MovementRow` e o mesmo CSS.
+- QA responsivo: testar modal da Rota e lista de Movimentos a 320, 360, 390 e 420 px; confirmar sem quebra horizontal, valor/status legíveis, menu e confirmação acessíveis, desktop e temas claro/escuro.
+- Modal de detalhes do movimento foi deliberadamente adiado. Futuramente será um componente único reutilizado nas duas páginas, acionado pelo cartão; não duplicar modais nem regras de negócio. Planejar contrato, acessibilidade (foco/teclado/escape), carregamento/erro e testes antes da implementação.
+
+
+## Ação de confirmação sob o valor — Movimentos e Rota (2026-11-29)
+- O check verde de confirmar pagamento/recebimento fica alinhado abaixo do valor monetário, no mesmo eixo direito.
+- A ação não aparece na linha de status/conta; status e metadados permanecem à esquerda, sem deslocamento.
+- Implementado dentro do componente compartilhado `MovementRow`, portanto a posição é idêntica na página Movimentos e no detalhe diário da Rota Financeira.
+- O botão mantém área de interação, nome acessível, tooltip, estado expandido e comportamento existente; não altera regra de elegibilidade nem fluxo de confirmação.

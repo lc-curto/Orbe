@@ -23,10 +23,9 @@
 .sort-button { margin-left: auto; }
 .primary-button { min-height: 44px; border: 0; border-radius: 10px; background: var(--orbe-primary); color: var(--orbe-primary-button-text, #fff); cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; padding: 0 16px; }
 .primary-button:hover:not(:disabled) { background: #1249aa; }
-.movement-list, .schedule-list { border: 1px solid var(--orbe-border); border-radius: 18px; background: var(--orbe-surface); overflow: hidden; }
-.movement-group h2 { margin: 0; background: #fbfcfe; border-bottom: 1px solid #f0f2f5; color: var(--orbe-muted); font-size: 12px; font-weight: 800; padding: 14px 20px 10px; }
-.movement-row { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #f0f2f5; padding: 16px 20px; }
-.movement-row:last-child { border-bottom: 0; }
+.movement-list { display: grid; gap: 12px; border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.schedule-list { border: 1px solid var(--orbe-border); border-radius: 18px; background: var(--orbe-surface); overflow: hidden; }
+.movement-row { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--orbe-border); border-radius: 16px; padding: 14px 16px; background: var(--orbe-surface); }
 .movement-icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border-radius: 13px; font-size: 20px; font-weight: 800; }
 .movement-icon.expense { background: color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface)); color: var(--orbe-danger); }
 .movement-icon.income { background: #ecfdf3; color: #16805b; }
@@ -116,9 +115,8 @@
   .filter-chips::-webkit-scrollbar { display: none; }
   .filter-chips button { min-height: 29px; flex: 0 0 auto; border-radius: 999px; padding: 0 10px; font-size: 9px; }
   .movement-filter-row .sort-button { display: none; }
-  .movement-list, .schedule-list { border-radius: 10px; }
-  .movement-group h2 { padding: 9px 10px 6px; font-size: 10px; }
-  .movement-row { gap: 8px; padding: 9px 10px; }
+  .schedule-list { border-radius: 10px; }
+  .movement-row { gap: 8px; padding: 12px; }
   .movement-icon { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; font-size: 15px; }
   .movement-main { gap: 2px; }
   .movement-main strong { font-size: 11px; }
@@ -139,3 +137,344 @@
   .schedules-intro .primary-button { min-height: 34px; align-self: flex-end; border-radius: 8px; font-size: 11px; }
 }
 
+/* Individual movement cards: date/menu, description/amount, state/action. */
+.movement-date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 22px;
+}
+.movement-date {
+  color: var(--orbe-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.movement-more-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.movement-more-trigger {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--orbe-muted);
+  cursor: pointer;
+}
+.movement-more-trigger:hover,
+.movement-more-trigger[aria-expanded="true"] {
+  border-color: var(--orbe-border);
+  background: color-mix(in srgb, var(--orbe-muted) 7%, var(--orbe-surface));
+}
+.movement-more-trigger:disabled,
+.movement-confirm-icon:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.movement-more-menu {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 174px;
+  padding: 5px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+  color: var(--orbe-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+}
+.movement-more-menu button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  padding: 9px 10px;
+  background: transparent;
+  color: var(--orbe-text);
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.movement-more-menu button:hover {
+  background: color-mix(in srgb, var(--orbe-muted) 8%, var(--orbe-surface));
+}
+.movement-more-empty {
+  display: block;
+  padding: 9px 10px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.movement-content .movement-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 11px;
+  font-size: 17px;
+}
+.movement-content-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.movement-title-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-description {
+  min-width: 0;
+  color: var(--orbe-text);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.movement-amount {
+  min-width: 0;
+  flex: 0 0 auto;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.movement-amount.expense { color: var(--orbe-danger); }
+.movement-amount.income { color: var(--orbe-success, #16805b); }
+.movement-amount.transfer { color: var(--orbe-text); }
+.movement-status-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 22px;
+}
+.movement-status-line .state-badge { flex: 0 0 auto; }
+.movement-meta {
+  color: var(--orbe-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.movement-transfer-meta {
+  flex: 1 1 auto;
+}
+.movement-confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  margin-left: auto;
+  border: 0;
+  border-radius: 7px;
+  padding: 0;
+  background: transparent;
+  color: #16805b;
+  cursor: pointer;
+}
+.movement-confirm-icon:hover:not(:disabled) {
+  background: color-mix(in srgb, #16805b 9%, var(--orbe-surface));
+}
+.movement-confirm-icon:focus-visible,
+.movement-more-trigger:focus-visible,
+.movement-more-menu button:focus-visible {
+  outline: 2px solid var(--orbe-primary);
+  outline-offset: 2px;
+}
+.movement-confirm-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--orbe-border);
+  background: transparent;
+}
+.movement-confirm-panel label {
+  display: grid;
+  gap: 6px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.movement-confirm-panel select,
+.movement-confirm-panel input {
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 8px;
+  padding: 7px 9px;
+  background: var(--orbe-bg);
+  color: var(--orbe-text);
+  font: inherit;
+  font-size: 13px;
+}
+.movement-confirm-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.movement-confirm-cancel,
+.movement-confirm-submit {
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.movement-confirm-cancel {
+  border: 1px solid var(--orbe-border);
+  background: transparent;
+  color: var(--orbe-text);
+}
+.movement-confirm-submit {
+  border: 1px solid var(--orbe-teal);
+  background: var(--orbe-teal);
+  color: var(--orbe-primary-button-text, #fff);
+}
+.movement-confirm-cancel:disabled,
+.movement-confirm-submit:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+.movement-confirm-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--orbe-danger);
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .movement-row { padding: 12px; }
+  .movement-description { font-size: 13px; }
+  .movement-amount { font-size: 13px; }
+  .movement-date { font-size: 11px; }
+  .movement-meta { font-size: 11px; }
+  .movement-confirm-panel { grid-template-columns: 1fr; }
+  .movement-confirm-actions { grid-column: auto; }
+}
+@media (max-width: 360px) {
+  .movement-title-line { align-items: flex-start; gap: 8px; }
+  .movement-description { font-size: 12px; }
+  .movement-amount { font-size: 12px; }
+}
+
+
+/* Compact shared movement rows: preserve one-line content and reveal overflow with ellipsis. */
+.movement-row-wrap .movement-title-line {
+  align-items: center;
+  gap: 8px;
+}
+.movement-row-wrap .movement-description,
+.movement-row-wrap .movement-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.movement-row-wrap .movement-status-line {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.movement-row-wrap .movement-status-line .movement-meta {
+  flex: 1 1 auto;
+}
+.movement-row-wrap .movement-confirm-icon {
+  margin-left: 0;
+}
+@media (max-width: 420px) {
+  .movement-row-wrap {
+    gap: 7px;
+    padding: 10px 12px;
+  }
+  .movement-row-wrap .movement-date {
+    font-size: 11px;
+  }
+  .movement-row-wrap .movement-content {
+    align-items: center;
+    gap: 8px;
+  }
+  .movement-row-wrap .movement-content .movement-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+    border-radius: 10px;
+    font-size: 16px;
+  }
+  .movement-row-wrap .movement-content-main {
+    gap: 3px;
+  }
+  .movement-row-wrap .movement-title-line {
+    gap: 6px;
+  }
+  .movement-row-wrap .movement-description {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+  .movement-row-wrap .movement-amount {
+    font-size: 12px;
+  }
+  .movement-row-wrap .movement-status-line {
+    gap: 5px;
+    min-height: 20px;
+  }
+  .movement-row-wrap .state-badge {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+  .movement-row-wrap .movement-meta {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  .movement-row-wrap .movement-confirm-icon {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+}
+
+
+/* Confirmation action is visually grouped under the amount on every MovementRow surface. */
+.movement-amount-column {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+.movement-amount-column .movement-confirm-icon {
+  align-self: flex-end;
+  margin: 0;
+  width: 24px;
+  height: 22px;
+  flex-basis: 22px;
+}
+@media (max-width: 420px) {
+  .movement-amount-column {
+    gap: 1px;
+  }
+  .movement-amount-column .movement-confirm-icon {
+    width: 22px;
+    height: 20px;
+    flex-basis: 20px;
+  }
+}

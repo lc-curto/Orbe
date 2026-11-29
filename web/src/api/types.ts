@@ -44,10 +44,25 @@ export type Operation = {
   description?: string | null
   effective_at?: string | null
   planned_at?: string | null
+  transaction_at?: string | null
   category?: Category | null
   account?: Account | null
   account_id?: number | null
+  planned_account_id?: number | null
+  planned_account?: Account | null
   entries?: FinancialEntry[]
+  transfer_legs?: TransferLeg[]
+}
+
+export type TransferLeg = {
+  id: number
+  account_id: number
+  direction: 'OUT' | 'IN'
+  state: 'REALIZED' | 'PENDING' | 'CANCELLED' | string
+  amount: string
+  effective_at?: string | null
+  planned_at?: string | null
+  account?: Account | null
 }
 
 export type FinancialEntry = {
