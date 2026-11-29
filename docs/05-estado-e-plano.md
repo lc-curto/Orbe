@@ -814,3 +814,39 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - A ação de check para receita/despesa pendente foi movida da linha status/metadados para uma coluna alinhada à direita, diretamente abaixo do valor.
 - Alteração feita no `MovementRow` compartilhado, válida em Movimentos e Rota; handlers e regra de confirmação permanecem os mesmos.
 - Documentar/validar visualmente em larguras móveis e desktop; garantir valor e check alinhados, sem quebra horizontal, e status/conta sem interferência.
+
+## PR #16 — Fase 2: concluir fluxos de escrita de Movimentos (2026-11-29)
+
+**Estado:** em implementação, branch `feat/movements-write-flows`. Escopo aprovado pelo utilizador antes de iniciar.
+
+### Incluído
+- Auditoria e conclusão dos fluxos de criação e edição de gasto, rendimento e transferência.
+- Persistência de observações apenas após confirmar o contrato e garantir suporte backend.
+- Validação de domínio/autorização no backend, transações para efeitos financeiros e idempotência onde aplicável.
+- Atualização do read model após escrita; Movimentos e Rota devem refletir o mesmo efeito financeiro sem duplicação.
+- Testes de regressão backend/frontend e documentação conferida contra implementação na mesma branch.
+
+### Fora do escopo
+- Cartões/faturas, compras parceladas e prestações.
+- Gestão de recorrências/programações além da criação já existente.
+- Modal de detalhes, refatoração ampla do motor financeiro e redesign das páginas.
+
+### Reutilização aprovada
+- Manter o `MovementForm` existente; não criar formulário paralelo.
+- Reutilizar FAB, abertura global, cliente API e read model existentes.
+- Reutilizar `MovementRow` e ações compartilhadas entre Movimentos e Rota.
+- Antes de qualquer implementação adicional que possa ser compartilhada entre Movimentos e Rota, confirmar a proposta com o utilizador.
+
+### Critério de fechamento
+- Fluxos incluídos funcionam ponta a ponta; validações e autorização são impostas pelo backend.
+- Escritas são transacionais, idempotentes quando necessário e não duplicam lançamentos.
+- Saldos, Movimentos e Rota permanecem consistentes.
+- CI, testes e QA manual aprovados; documentação revisada no head final.
+
+### Sequência
+1. Auditar endpoints, modelo e campos já existentes; não duplicar capacidades.
+2. Fechar criação/edição de gasto e rendimento.
+3. Fechar criação/edição de transferência.
+4. Tratar observações apenas se o contrato existente suportar uma implementação segura neste PR.
+5. Testes, atualização documental e QA final.
+
