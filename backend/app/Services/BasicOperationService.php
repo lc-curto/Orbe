@@ -125,6 +125,13 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('Só movimentos pendentes ou realizados podem ser editados.');
             }
 
+            if ($operation->state === 'REALIZED' && ($operation->entries->count() !== 1 || $operation->entries->first()->state !== 'REALIZED')) {
+                throw new FinancialInvariantViolation('O movimento realizado não tem exatamente um lançamento válido para correção.');
+            }
+            if ($operation->state === 'PENDING' && $operation->entries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('O movimento pendente já possui efeitos financeiros e não pode ser editado.');
+            }
+
             $nature = $operation->operation_type;
             $state = $data['state'];
             $amount = (string) $data['amount'];
