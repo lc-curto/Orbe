@@ -75,6 +75,11 @@ final class TransferService
             if ($original->user_id !== $userId || $original->operation_type !== 'TRANSFER' || $original->source_operation_id !== null || ! in_array($original->state, ['PENDING', 'PARTIAL', 'REALIZED'], true)) {
                 throw new FinancialInvariantViolation('Esta transferência não pode ser editada.');
             }
+            $realizedLegs = $original->transferLegs->where('state', 'REALIZED')->count();
+            $realizedEntries = $original->entries->where('state', 'REALIZED')->count();
+            if ($realizedLegs !== $realizedEntries) {
+                throw new FinancialInvariantViolation('As pernas realizadas não correspondem aos lançamentos financeiros da transferência.');
+            }
             $original->update(['state' => 'SUPERSEDED']);
             $original->transferLegs()->update(['state' => 'CANCELLED']);
             $original->entries()->where('state', 'REALIZED')->update(['state' => 'REVERSED']);
