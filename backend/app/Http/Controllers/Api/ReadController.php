@@ -67,6 +67,83 @@ final class ReadController extends Controller
         return response()->json(['data' => $operations]);
     }
 
+    public function operationsPage(Request $request): JsonResponse
+    {
+        $filters = $request->validate([
+            'month' => ['sometimes', 'required', 'date_format:Y-m'],
+            'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'state' => ['sometimes', 'required', 'in:PENDING,REALIZED,CANCELLED'],
+            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER'],
+            'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'search' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'per_page' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
+            'page' => ['sometimes', 'required', 'integer', 'min:1'],
+        ]);
+
+        abort_if(isset($filters['month'], $filters['date']), 422, 'Escolha mês ou data, não ambos.');
+
+        $query = Operation::query()
+            ->where('user_id', $request->user()->id)
+            ->where('state', '!=', 'SUPERSEDED')
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account']);
+
+        if (isset($filters['month'])) {
+            $start = $filters['month'].'-01';
+            $end = (new DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+            $query->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
+                ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
+        }
+
+        if (isset($filters['date'])) {
+            $query->whereRaw('DATE(COALESCE(transaction_at, effective_at, planned_at)) = ?', [$filters['date']]);
+        }
+
+        if (isset($filters['state'])) {
+            $query->where('state', $filters['state']);
+        }
+        if (isset($filters['type'])) {
+            $query->where('operation_type', $filters['type']);
+        }
+        if (isset($filters['category_id'])) {
+            $query->where('category_id', $filters['category_id']);
+        }
+        if (isset($filters['account_id'])) {
+            $accountId = (int) $filters['account_id'];
+            $query->where(function ($accountQuery) use ($accountId): void {
+                $accountQuery->where('account_id', $accountId)
+                    ->orWhere('planned_account_id', $accountId)
+                    ->orWhereHas('entries', fn ($entries) => $entries->where('account_id', $accountId))
+                    ->orWhereHas('transferLegs', fn ($legs) => $legs->where('account_id', $accountId));
+            });
+        }
+        if (isset($filters['search']) && trim($filters['search']) !== '') {
+            $search = '%'.trim($filters['search']).'%';
+            $query->where(function ($searchQuery) use ($search): void {
+                $searchQuery->where('description', 'like', $search)
+                    ->orWhereHas('category', fn ($categoryQuery) => $categoryQuery->where('name', 'like', $search));
+            });
+        }
+
+        $page = $query
+            ->orderByRaw('COALESCE(transaction_at, effective_at, planned_at) DESC')
+            ->orderByDesc('id')
+            ->paginate((int) ($filters['per_page'] ?? 25))
+            ->withQueryString();
+
+        return response()->json([
+            'data' => ['items' => $page->items()],
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+                'from' => $page->firstItem(),
+                'to' => $page->lastItem(),
+            ],
+        ]);
+    }
+
     /** @param array<int, array{obligation_amount:string,paid_amount:string,open_amount:string}> $summaries
      * @return array<string, mixed>
      */
