@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { fetchDashboardReadModel } from '../../../api/finance'
 import type { AuthUser, DashboardReadModel } from '../../../api/types'
@@ -18,6 +18,8 @@ function messageFor(error: unknown): string {
 
 export function useDashboardReadModel(user: AuthUser | null, month: string): DashboardState {
   const [state, setState] = useState<DashboardState>({ data: null, loading: false, error: null, userId: null, month: null })
+  const [refreshVersion, setRefreshVersion] = useState(0)
+  const refresh = useCallback(() => setRefreshVersion((version) => version + 1), [])
 
   useEffect(() => {
     if (!user) return
@@ -45,7 +47,7 @@ export function useDashboardReadModel(user: AuthUser | null, month: string): Das
       })
 
     return () => controller.abort()
-  }, [user, month])
+  }, [user, month, refreshVersion])
 
   const current = user !== null && state.userId === user.id && state.month === month
   return {
