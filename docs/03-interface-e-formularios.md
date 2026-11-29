@@ -1453,3 +1453,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Faturas de cartão continuam em linha específica de projeção: são obrigações consolidadas e não usam o fluxo genérico de confirmação de operação.
 - Os filtros diários e o agrupamento por data permanecem próprios da Rota; a apresentação e as ações das operações são compartilhadas.
 - QA: verificar operação pendente e realizada, menu contextual, confirmação com conta/data, saldo atualizado, operação única no detalhe após refresh, fatura sem ação genérica, desktop/mobile e light/dark.
+
+
+## Movimentos e Rota — conteúdo compacto sem quebra (2026-11-29)
+- O cartão compartilhado de movimento mantém descrição + valor em uma única linha; status + conta/metadado também não quebram linha.
+- Em espaços estreitos, reduzir discretamente tipografia, ícone e espaçamento; usar truncamento com reticências para descrição/metadados longos. Nunca truncar o valor monetário nem o status.
+- O check de confirmação mantém tamanho fixo e não empurra o texto para uma segunda linha.
+- O comportamento deve ser consistente em Movimentos e no detalhe da Rota Financeira, pois ambos reutilizam `MovementRow` e o mesmo CSS.
+- QA responsivo: testar modal da Rota e lista de Movimentos a 320, 360, 390 e 420 px; confirmar sem quebra horizontal, valor/status legíveis, menu e confirmação acessíveis, desktop e temas claro/escuro.
+- Modal de detalhes do movimento foi deliberadamente adiado. Futuramente será um componente único reutilizado nas duas páginas, acionado pelo cartão; não duplicar modais nem regras de negócio. Planejar contrato, acessibilidade (foco/teclado/escape), carregamento/erro e testes antes da implementação.
