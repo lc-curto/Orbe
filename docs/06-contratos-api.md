@@ -240,7 +240,7 @@ A projeção começa no saldo de referência e não reaplica efeitos realizados 
 
 ### Confirmação de operação pendente — integração frontend (2026-11-28)
 
-O contrato existente `POST /api/operations/{operation}/confirm` recebe `account_id` e `effective_at`. A interface de Movimentos oferece a ação apenas para operações comuns `EXPENSE`/`INCOME` em estado `PENDING`; a confirmação pede conta ativa e data efetiva. Não reutilizar este endpoint genérico para transferências ou destinos de cartão/fatura. A integração está na branch `feat/confirm-pending-movements` e aguarda CI/QA antes do merge.
+O contrato `POST /api/operations/{operation}/confirm` recebe `account_id` e `effective_at`. A interface oferece a ação apenas para operações comuns `EXPENSE`/`INCOME` em estado `PENDING`; a confirmação exige conta ativa e data efetiva **hoje ou anterior**. A API valida `before_or_equal:today` e o serviço de domínio repete a invariável para chamadas internas; o frontend limita o date input com `max` à data local atual. Uma data futura é rejeitada com 422 sem alterar operação, conta ou lançamentos. A confirmação é transacional e cria um único `financial_entry`; o saldo é reconstruído a partir desse lançamento e a Rota Financeira materializa o efeito na data efetiva dentro da janela pedida. Não reutilizar este endpoint genérico para transferências ou destinos de cartão/fatura.
 
 ## Contas — read model de saldos atuais
 
@@ -249,3 +249,11 @@ O contrato existente `POST /api/operations/{operation}/confirm` recebe `account_
 A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O total agrega todas as contas do utilizador, ativas e encerradas; o filtro da interface não altera o total. Se algum lançamento realizado impedir um cálculo seguro, o saldo afetado e o total são `null` (indisponível), nunca zero presumido.
 
 A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes, incluindo vencidos, afetam o saldo projetado na data planeada, mas não o saldo atual de Contas nem o estado real da operação.
+
+
+### Datas financeiras e timezone da aplicação — 2026-11-29
+
+- `APP_TIMEZONE` define o calendário financeiro local da aplicação; o exemplo de ambiente usa `Europe/Lisbon`. `config/app.php` lê a variável e mantém `Europe/Lisbon` como default do Orbe.
+- Datas efetivas são datas de negócio: não podem ser posteriores ao dia local da aplicação. Não usar a data UTC do servidor como referência de calendário quando difere do timezone financeiro.
+- Em deployments, definir `APP_TIMEZONE` de forma explícita e limpar/recriar o cache de configuração após alterar o ambiente.
+- O produto ainda não tem timezone configurável por utilizador. Se o Orbe passar a suportar utilizadores em zonas horárias diferentes, o timezone deverá ser persistido no perfil e aplicado consistentemente em validação, saldo, Rota e datas da UI; não resolver isso com timezone por componente.
