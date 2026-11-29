@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchOperationsPage } from '../../../api/finance'
-import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, OperationPage } from '../../../api/types'
+import type { Account, CardInvoice, FinancialRouteOverdueItem, OperationPage } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatFullDate } from '../utils'
@@ -14,7 +14,6 @@ function displayAmount(value: string, symbol: string): string {
 
 export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
-  operations: Operation[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
