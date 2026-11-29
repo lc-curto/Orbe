@@ -80,14 +80,17 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Lista única, uma linha por operação.
 - Filtros horizontais: Todos, Pendentes, Realizados, Cancelados; acessos a Filtros e ordenação/Recentes.
 - Pesquisa e filtros por tipo, estado, período, conta e categoria.
-- Linha 1: nome à esquerda, valor à direita.
-- Linha 2: categoria à esquerda, conta à direita, abaixo do valor.
-- Estado compacto abaixo quando necessário.
-- Parcial aparece apenas como badge, sem valores detalhados na lista.
+- Cartão compacto compartilhado `MovementRow`, usado em Movimentos e no detalhe diário da Rota Financeira.
+- Primeira linha: data à esquerda e menu contextual `⋮` à direita.
+- Segunda linha: descrição à esquerda e valor monetário completo à direita.
+- O check de confirmar pagamento/recebimento, quando elegível, fica diretamente abaixo do valor, alinhado à direita; não fica na linha de status/conta.
+- Linha inferior: estado e conta/metadado à esquerda. O estado é sempre visível; parcial aparece como badge, sem valores detalhados na lista.
+- A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
+- Não quebrar linhas no título/valor nem no estado/metadado. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar valor ou estado.
 - O botão flutuante global (+) é o ponto de entrada para ações de criação na página; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- Operação com vários lançamentos não pode aparecer duplicada; detalhes completos na vista/modal de detalhes.
+- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes completo foi adiado e será compartilhado entre Movimentos e Rota; até essa etapa, não documentar nem implementar uma vista de detalhe paralela.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
-- Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto na listagem e só aparece ao abrir o detalhe. A indicação de prestações pagas é secundária e discreta.
+- Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
 - A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
 - As ocorrências de uma programação são consultadas numa área de detalhe própria; uma ocorrência materializada também aparece em Movimentos como operação única, sem duplicação.
 - A edição e as ações sobre programações/ocorrências usam botões dedicados e não permitem edição inline.
