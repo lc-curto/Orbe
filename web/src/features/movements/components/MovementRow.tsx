@@ -47,8 +47,10 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
   const [error, setError] = useState<string | null>(null)
 
   const isTransfer = operation.operation_type === 'TRANSFER'
-  const isExpense = operation.operation_type === 'EXPENSE' || operation.operation_type === 'PURCHASE'
+  const isExpense = operation.operation_type === 'EXPENSE'
+  const isPurchase = operation.operation_type === 'PURCHASE'
   const isIncome = operation.operation_type === 'INCOME'
+  const isOutgoing = isExpense || isPurchase
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
   const date = operationDate(operation)
@@ -62,12 +64,12 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
-        ? isTransfer ? 'Parcial' : isIncome ? 'Parcialmente recebido' : 'Parcialmente pago'
+        ? isTransfer ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
         : operation.state === 'CANCELLED'
           ? 'Cancelado'
           : operation.state
   const stateClass = operation.state.toLowerCase()
-  const amountClass = isExpense ? 'expense' : isIncome ? 'income' : 'transfer'
+  const amountClass = isOutgoing ? 'expense' : isIncome ? 'income' : 'transfer'
 
   async function submitConfirmation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -127,7 +129,7 @@ export function MovementRow({ operation, accounts = [], onConfirm }: MovementRow
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
             <strong className={`movement-amount ${amountClass}`}>
-              {isExpense ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}
+              {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}
             </strong>
           </div>
           <div className="movement-status-line">
