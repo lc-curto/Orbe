@@ -112,6 +112,14 @@ export async function createTransfer(input: TransferWriteInput): Promise<Operati
   return apiRequest<Operation>('/transfers', { method: 'POST', body: JSON.stringify(input) })
 }
 
+export async function updateOperation(operationId: number, input: OperationWriteInput): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export async function updateTransfer(operationId: number, input: TransferWriteInput): Promise<Operation> {
+  return apiRequest<Operation>(`/transfers/${operationId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
 
 export type RecurrenceWriteInput = {
   nature: 'EXPENSE' | 'INCOME'
