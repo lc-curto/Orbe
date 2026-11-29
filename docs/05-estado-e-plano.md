@@ -850,3 +850,11 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 4. Tratar observações apenas se o contrato existente suportar uma implementação segura neste PR.
 5. Testes, atualização documental e QA final.
 
+## PR #16 — paginação de Movimentos e detalhe diário (2026-11-29)
+
+- `GET /api/operations/page` implementa filtros no backend e paginação numerada Laravel: 25 itens por página em Movimentos e 20 no detalhe diário da Rota.
+- A consulta diária usa `date=YYYY-MM-DD` diretamente; a página não depende do array completo de operações recebido pelo modal.
+- A página efetiva é derivada da chave dos filtros; mudar critérios regressa à página 1 sem sincronização de estado por efeito. Pedidos anteriores são cancelados com `AbortController`.
+- A documentação do contrato foi acrescentada em `docs/06-contratos-api.md`.
+- Limitação ainda existente: `GET /api/operations` e o loader financeiro partilhado continuam a carregar o conjunto completo para a projeção global. A paginação das listas não resolve, por si só, a escalabilidade do loader; cursor pagination/read models por ecrã permanecem numa etapa própria.
+- Não fazer merge até Web CI, Backend CI, Quality Gate e QA manual desktop/mobile estarem verdes no head final.
