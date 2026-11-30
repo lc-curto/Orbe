@@ -7,7 +7,7 @@ import { orbe } from '../../../design-system/tokens'
 import { useCurrency } from '../../currency/useCurrency'
 import { ApiError } from '../../../api/client'
 import type { Account, Card, Category, Operation } from '../../../api/types'
-import { createExpense, createIncome, createRecurrence, createTransfer, updateOperation, updateTransfer } from '../../../api/finance'
+import { createCardPurchase, createExpense, createIncome, createRecurrence, createTransfer, updateOperation, updateTransfer } from '../../../api/finance'
 import './formStyles.css'
 
 type FormKind = 'expense' | 'income' | 'transfer'
@@ -255,6 +255,28 @@ function normalizeMoney(value: string) {
   return `${minorUnits / 100n}.${String(minorUnits % 100n).padStart(2, '0')}`
 }
 
+function installmentSummary(amount: string, count: string, symbol: string): string | null {
+  const normalized = normalizeMoney(amount)
+  const installmentCount = Number(count)
+  if (!normalized || !Number.isSafeInteger(installmentCount) || installmentCount < 2) return null
+
+  const [whole, fraction = '00'] = normalized.split('.')
+  const totalCents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0').slice(0, 2))
+  const countBigInt = BigInt(installmentCount)
+  if (totalCents < countBigInt) return null
+
+  const average = (Number(totalCents) / installmentCount / 100).toLocaleString('pt-PT', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+  const total = Number(normalized).toLocaleString('pt-PT', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+
+  return `Total ${total} ${symbol} · ${installmentCount} prestações · média aproximada ${average} ${symbol}`
+}
+
 function validMoney(value: string) {
   const normalized = normalizeMoney(value)
   if (!normalized) return false
@@ -325,8 +347,8 @@ export function MovementForm({
     })),
     [categoryRecords, nature],
   )
-  const unsupportedExpenseFlow = kind === 'expense' && !isRecurring && (paymentMethod === 'card' || accountMode === 'installments')
-  const unsupportedNotes = !isTransfer && Boolean(notes.trim())
+  const unsupportedExpenseFlow = kind === 'expense' && !isRecurring && paymentMethod === 'account' && accountMode === 'installments'
+  const unsupportedNotes = !isTransfer && Boolean(notes.trim()) && !(kind === 'expense' && !isRecurring && paymentMethod === 'card')
   const blockedUntilBackend = unsupportedExpenseFlow || unsupportedNotes
   const dirty = Boolean(description || notes || amount || category || account || plannedAccount || selectedCard || destination || endAt
     || entryMode !== 'single' || frequency !== 'MONTHLY' || paymentMethod !== 'account' || accountMode !== 'immediate'
@@ -371,12 +393,12 @@ export function MovementForm({
           if (paymentMethod === 'account' && accountMode === 'future' && !plannedAccount) next.plannedAccount = 'Seleciona a conta prevista para o pagamento.'
           if (paymentMethod === 'account' && accountMode === 'installments') {
             if (!plannedAccount) next.plannedAccount = 'Seleciona a conta prevista para as prestações.'
-            if (!/^\d+$/.test(installmentCount) || Number(installmentCount) < 2 || Number(installmentCount) > 120) next.installmentCount = 'Escolhe entre 2 e 120 prestações.'
+            if (!/^\d+$/.test(installmentCount) || !Number.isSafeInteger(Number(installmentCount)) || Number(installmentCount) < 2) next.installmentCount = 'Introduz um número inteiro de prestações igual ou superior a 2.'
             if (firstInstallmentPaid && !firstPaidAccount) next.firstPaidAccount = 'Seleciona a conta usada para pagar a primeira prestação.'
             if (firstInstallmentPaid && !firstPaidDate) next.firstPaidDate = 'Introduz a data efetiva do pagamento.'
           }
           if (paymentMethod === 'card' && !selectedCard) next.selectedCard = 'Seleciona um cartão ativo.'
-          if (paymentMethod === 'card' && purchaseType === 'installments' && (!/^\d+$/.test(installmentCount) || Number(installmentCount) < 2 || Number(installmentCount) > 120)) next.installmentCount = 'Escolhe entre 2 e 120 prestações.'
+          if (paymentMethod === 'card' && purchaseType === 'installments' && (!/^\d+$/.test(installmentCount) || !Number.isSafeInteger(Number(installmentCount)) || Number(installmentCount) < 2)) next.installmentCount = 'Introduz um número inteiro de prestações igual ou superior a 2.'
         } else if (operationState === 'REALIZED' && !account) next.account = 'Seleciona uma conta para o rendimento recebido.'
         if (!date) next.date = 'Introduz uma data válida.'
       }
@@ -422,6 +444,18 @@ export function MovementForm({
           },
         })
         onSuccess('Transferência registada com sucesso.')
+      } else if (kind === 'expense' && paymentMethod === 'card') {
+        await createCardPurchase({
+          card_id: Number(selectedCard),
+          amount: normalizedAmount,
+          purchased_at: expenseDate,
+          installments_count: purchaseType === 'single' ? 1 : Number(installmentCount),
+          category_id: Number(category),
+          description: description.trim(),
+          notes: notes.trim() || undefined,
+          idempotency_key: idempotencyKey.current,
+        })
+        onSuccess('Compra no cartão registada com sucesso.')
       } else {
         const input = {
           amount: normalizedAmount,
@@ -523,7 +557,7 @@ export function MovementForm({
               <FormField label="Data prevista de pagamento" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
             </> : <>
               <FormField label="Conta prevista para as prestações" name="plannedAccount" required error={errors.plannedAccount}><SelectInput id="plannedAccount" value={plannedAccount} onChange={setPlannedAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta prevista' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
-              <FormField label="Número de prestações" name="installmentCount" required error={errors.installmentCount}><SelectInput id="installmentCount" value={installmentCount} onChange={setInstallmentCount} options={[3,4,6,8,10,12,18,24,36,48,60,120].map((n) => ({ value: String(n), label: String(n) }))} placeholder="Selecionar número" disabled={submitting} /></FormField>
+              <FormField label="Quantidade de prestações" name="installmentCount" required error={errors.installmentCount}><input id="installmentCount" name="installmentCount" className="orbe-input" type="number" inputMode="numeric" min={2} step={1} value={installmentCount} onChange={(event) => setInstallmentCount(event.target.value)} placeholder="Ex.: 12" disabled={submitting} /></FormField>
               <FormField label="Vencimento da primeira prestação" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
               <OrbeFormToggle id="firstInstallmentPaid" label="Já paguei a primeira prestação" description="Regista também o pagamento efetivo da primeira prestação." checked={firstInstallmentPaid} onChange={(checked) => { setFirstInstallmentPaid(checked); setFirstPaidAccount('') }} disabled={submitting} />
               {firstInstallmentPaid ? <>
@@ -536,7 +570,7 @@ export function MovementForm({
             <div className="orbe-choice-grid orbe-choice-grid-two" role="radiogroup" aria-label="Tipo de compra">
               {([{ value: 'single', label: 'Compra única' }, { value: 'installments', label: 'Compra parcelada' }] as const).map((option) => <button key={option.value} type="button" role="radio" aria-checked={purchaseType === option.value} className={`orbe-choice-card ${purchaseType === option.value ? 'is-selected' : ''}`} onClick={() => setPurchaseType(option.value)} disabled={submitting}><strong>{option.label}</strong></button>)}
             </div>
-            {purchaseType === 'installments' ? <FormField label="Número de prestações" name="installmentCount" required error={errors.installmentCount}><SelectInput id="cardInstallmentCount" value={installmentCount} onChange={setInstallmentCount} options={[2,3,4,5,6,8,10,12,18,24,36,48].map((n) => ({ value: String(n), label: String(n) }))} placeholder="Selecionar número" disabled={submitting} /></FormField> : null}
+            {purchaseType === 'installments' ? <><FormField label="Quantidade de prestações" name="installmentCount" required error={errors.installmentCount}><input id="cardInstallmentCount" name="installmentCount" className="orbe-input" type="number" inputMode="numeric" min={2} step={1} value={installmentCount} onChange={(event) => setInstallmentCount(event.target.value)} placeholder="Ex.: 12" disabled={submitting} /></FormField><p className="orbe-form-helper" aria-live="polite">{installmentSummary(amount, installmentCount, symbol) ?? 'Introduz a quantidade de prestações para ver o resumo da compra.'}.</p></> : null}
             <p className="orbe-form-helper">O Orbe deverá distribuir a compra pelas faturas conforme o ciclo do cartão. Não é necessário escolher faturas ou vencimentos.</p>
           </>}
         </section> : null}
