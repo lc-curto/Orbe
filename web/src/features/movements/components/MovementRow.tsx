@@ -139,7 +139,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             {isTransfer
               ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
               : isPurchase
-                ? <span className="movement-meta">Cartão</span>
+                ? <span className="movement-meta">Cartão{operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>
                 : accountLabel
                   ? <span className="movement-meta">{accountLabel}</span>
                   : plannedAccountLabel
