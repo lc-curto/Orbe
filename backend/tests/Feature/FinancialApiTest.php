@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\Category;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -105,7 +106,7 @@ final class FinancialApiTest extends TestCase
     }
 
     #[Test]
-    public function invoice_due_day_after_close_is_in_same_month_and_close_day_is_clamped_at_month_end(): void
+    public function invoice_due_date_is_next_occurrence_after_clamped_month_end_close(): void
     {
         CarbonImmutable::setTestNow('2027-01-15 12:00:00');
 
@@ -135,6 +136,40 @@ final class FinancialApiTest extends TestCase
             self::assertSame('2027-01-31', $invoice->period_end->toDateString());
             self::assertSame('2027-02-20', $invoice->due_date->toDateString());
             self::assertSame('OPEN', $invoice->cycle_state);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function due_day_after_closing_day_is_in_the_same_month(): void
+    {
+        CarbonImmutable::setTestNow('2027-01-01 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            $card = Card::query()->create([
+                'user_id' => $user->id,
+                'name' => 'Cartão vencimento no mês',
+                'credit_limit' => '10000.0000',
+                'closing_day' => 10,
+                'due_day' => 20,
+                'status' => 'ACTIVE',
+            ]);
+
+            Sanctum::actingAs($user);
+            $response = $this->postJson('/api/purchases', [
+                'card_id' => $card->id,
+                'amount' => '10.00',
+                'purchased_at' => '2027-01-10',
+                'installments_count' => 1,
+                'category_id' => $this->category($user->id)->id,
+            ])->assertCreated();
+
+            $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+            $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+            self::assertSame('2027-01-10', $invoice->period_end->toDateString());
+            self::assertSame('2027-01-20', $invoice->due_date->toDateString());
         } finally {
             CarbonImmutable::setTestNow();
         }
