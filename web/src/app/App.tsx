@@ -103,7 +103,7 @@ export default function App() {
   const [morePagesOpen, setMorePagesOpen] = useState(false)
 
   function confirmDiscardOpenOverlay(): boolean {
-    const hasOpenOverlay = Boolean(activeForm || editingOperation || selectedMovement)
+    const hasOpenOverlay = Boolean(activeForm || editingOperation || selectedMovement || document.querySelector('[role="dialog"][aria-modal="true"]'))
     if (!hasOpenOverlay) return true
     const accepted = window.confirm('Existe um formulário ou detalhe aberto. Ao mudar de página, será fechado. Se houver alterações por guardar, serão descartadas. Continuar?')
     if (!accepted) return false
