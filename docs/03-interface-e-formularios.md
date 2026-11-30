@@ -1573,3 +1573,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Rodapé da página Movimentos: a paginação reserva uma área à direita para o botão flutuante «+», incluindo safe area; em mobile, os controlos ficam dentro da largura útil e não são cobertos pelo FAB.
 
 - Paginação de Movimentos: removido o contador de intervalo «X–Y de Z»; manter apenas «Página X de Y» entre os controlos «Anterior» e «Seguinte», inclusive quando há apenas uma página.
+
+## Compra de cartão parcelada — apresentação e fluxo (contrato aprovado)
+
+- O formulário de compra recebe cartão, data da compra, valor total, descrição, categoria/notas e quantidade de prestações. Compra única é quantidade 1.
+- A interface não escolhe fatura, vencimento ou valor de cada prestação; esses valores são calculados pelo backend e apresentados como resultado informativo.
+- A compra aparece como uma operação única em Movimentos, mostrando o valor total e que é parcelada; a lista de Cartões/Faturas apresenta as prestações em cada fatura.
+- Não permitir editar diretamente compra parcelada já criada. A alteração segue fluxo de reversão/cancelamento e nova compra, com confirmação e histórico preservado.
+- Pagamento de fatura é ação separada da compra; pagamentos parciais são permitidos, excedentes rejeitados pelo backend. A compra não pode ser lançada novamente como despesa no pagamento.
+- Listas de prestações usam paginação server-side, ordenação estável e filtros adequados. A UI não calcula totais financeiros a partir da página atual.
+- A Rota Financeira apresenta a obrigação em aberto da fatura uma única vez; nunca somar compra, prestações e total da fatura simultaneamente.
+- A regra de fecho é inclusiva: compra antes ou no dia do fecho → fatura atual; após o fecho → fatura seguinte.
+
