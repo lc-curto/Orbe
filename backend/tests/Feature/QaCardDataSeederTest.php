@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\QaCardDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -44,6 +45,15 @@ final class QaCardDataSeederTest extends TestCase
         $invoices = CardInvoice::query()->where('card_id', $card->id)->get();
         self::assertCount(1, $invoices);
         self::assertSame('OPEN', $invoices->first()->cycle_state);
+        $today = CarbonImmutable::today()->toDateString();
+        self::assertLessThanOrEqual(
+            $today,
+            $invoices->first()->period_start->toDateString(),
+        );
+        self::assertGreaterThanOrEqual(
+            $invoices->first()->period_end->toDateString(),
+            $today,
+        );
         self::assertGreaterThan(
             $invoices->first()->period_end->toDateString(),
             $invoices->first()->due_date->toDateString(),
