@@ -27,3 +27,19 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsStyles, /scrollbar-width: none/)
   assert.match(cardsStyles, /cards-invoice-status\.is-forecast/)
 })
+
+test('card list expands details inline, shows utilization, and opens current invoice centered', () => {
+  assert.match(cardsPage, /cards-row-details/)
+  assert.match(cardsPage, /cards-row-expanded-details/)
+  assert.match(cardsPage, /cards-row-edit/)
+  assert.match(cardsPage, /cards-usage-track/)
+  assert.match(cardsPage, /initialInvoice/)
+  assert.match(cardsPage, /scrollIntoView\(\{ block: 'nearest', inline: 'center'/)
+  assert.match(cardsStyles, /cards-row-usage-track/)
+})
+
+test('invoice actions are equal touch targets in a two-column layout', () => {
+  assert.match(cardsPage, /cards-invoice-actions/)
+  assert.match(cardsStyles, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
+  assert.match(cardsStyles, /cards-invoice-actions > button \{[^}]*height: 46px/)
+})
