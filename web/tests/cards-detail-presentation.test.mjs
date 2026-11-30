@@ -8,6 +8,7 @@ const movementForm = await readFile(new URL('../src/features/movements/component
 const movementsPage = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
 const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
 const movementRow = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
+const movementStyles = await readFile(new URL('../src/features/movements/styles/movements.css', import.meta.url), 'utf8')
 const movementsUtils = await readFile(new URL('../src/features/movements/utils.ts', import.meta.url), 'utf8')
 
 test('card invoices use cycle end month and independent themed cards', () => {
@@ -82,4 +83,20 @@ test('monthly installments use purchase-day date and compact row actions', () =>
   assert.match(movementRow, /movement-more-wrap/)
   assert.doesNotMatch(movementRow, /Compra original:/)
   assert.doesNotMatch(movementRow, /Fatura \$\{invoiceMonthLabel/)
+})
+
+
+test('shared movement row places description and overflow menu on first line, status and amount on second', () => {
+  const titleStart = movementRow.indexOf('className="movement-title-line"')
+  const statusStart = movementRow.indexOf('className="movement-status-line"')
+  const titleBlock = movementRow.slice(titleStart, statusStart)
+  const statusBlock = movementRow.slice(statusStart, movementRow.indexOf('</div>\n        </div>\n      </div>', statusStart))
+  assert.ok(titleStart >= 0 && statusStart > titleStart)
+  assert.match(titleBlock, /movement-description/)
+  assert.match(titleBlock, /movement-more-wrap/)
+  assert.doesNotMatch(titleBlock, /movement-amount/)
+  assert.match(statusBlock, /state-badge/)
+  assert.match(statusBlock, /movement-confirm-icon/)
+  assert.match(statusBlock, /movement-amount/)
+  assert.match(movementStyles, /movement-status-actions/)
 })
