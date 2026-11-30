@@ -431,10 +431,11 @@ Qualquer endpoint que liste prestações deve usar paginação server-side:
 
 ### Consistência entre módulos
 
-- Movimentos: mostrar a compra como uma operação única, com valor total e informação de parcelamento.
-- Cartões/Faturas: mostrar cada prestação na fatura correspondente.
+- Movimentos: mostrar a compra como uma operação única na data da compra, com descrição e informação de parcelamento; no valor da linha/resumo mensal mostrar apenas a primeira alocação (prestação inicial) e manter o valor total original no detalhe.
+- Cartões/Faturas: mostrar cada prestação na fatura correspondente; os movimentos dentro de uma fatura exibem o valor alocado àquela fatura, não o total original da compra.
+- Detalhe da compra: total original, quantidade e alocações por fatura paginadas (5 por página); não renderizar uma lista ilimitada de prestações.
 - Contas: mostrar apenas pagamentos efetivamente realizados.
-- Rota Financeira: projetar a obrigação em aberto das faturas uma única vez.
+- Rota Financeira: projetar a obrigação em aberto das faturas uma única vez; no detalhe diário da Rota, não repetir a compra no dia da compra, apenas a fatura na data de vencimento.
 - Nunca somar simultaneamente compra individual, prestações futuras e total da fatura.
 - Quando a fatura é paga, substituir a projeção da obrigação pelo efeito realizado na conta, sem duplicação.
 - Paginação não altera totais nem projeção; a Rota não pode depender da página carregada.
