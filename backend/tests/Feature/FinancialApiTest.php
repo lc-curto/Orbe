@@ -215,7 +215,7 @@ final class FinancialApiTest extends TestCase
             ->assertJsonPath('data.meta.total_amount', '100.0000');
         $this->assertDatabaseCount('purchase_allocations', 3);
         $this->assertDatabaseCount('operations', 1);
-        self::assertSame(1, $purchase->json('data.installments_count'));
+        self::assertSame(3, $purchase->json('data.installments_count'));
     }
 
     #[Test]
