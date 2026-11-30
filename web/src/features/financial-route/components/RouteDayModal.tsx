@@ -77,11 +77,10 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
           </article>)}
         </div>
         {pageData.meta.total > 0 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
+          <span>{pageData.meta.from ?? 0}–{pageData.meta.to ?? 0} de {pageData.meta.total}</span>
+          <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
           <span>Página {pageData.meta.current_page} de {pageData.meta.last_page}</span>
-          {pageData.meta.last_page > 1 ? <>
-            <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
-            <button type="button" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>Seguinte</button>
-          </> : null}
+          <button type="button" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>Seguinte</button>
         </nav> : null}
       </> : <div className="route-detail-empty">Não existem movimentos para este filtro.</div>}
     </section>

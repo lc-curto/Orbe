@@ -345,48 +345,60 @@
 .route-detail-pagination {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  flex-wrap: nowrap;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 12px 0 4px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 2px 16px;
   border-top: 1px solid var(--orbe-border);
   color: var(--orbe-muted);
   font-size: 12px;
 }
-.route-detail-pagination > span {
+.route-detail-pagination > span:first-child {
   flex: 1 1 auto;
-  min-width: 0;
+  min-width: 56px;
+}
+.route-detail-pagination > span:nth-child(3) {
+  flex: 1 1 100%;
+  order: 4;
   text-align: center;
-  white-space: nowrap;
 }
 .route-detail-pagination button {
-  flex: 0 1 auto;
-  min-width: 68px;
+  min-width: 72px;
+}
+@media (max-width: 480px) {
+  .route-detail-pagination {
+    gap: 8px;
+    padding: 12px 0 18px;
+  }
+  .route-detail-pagination > span:first-child {
+    flex: 1 1 calc(50% - 8px);
+  }
+  .route-detail-pagination > span:nth-child(3) {
+    order: 0;
+    flex: 1 1 100%;
+    text-align: center;
+  }
+  .route-detail-pagination button {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
+}
+.route-detail-pagination button {
   min-height: 32px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--orbe-border);
   border-radius: 8px;
   background: var(--orbe-surface);
   color: var(--orbe-text);
   cursor: pointer;
-  white-space: nowrap;
 }
 .route-detail-pagination button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-@media (max-width: 480px) {
-  .route-detail-pagination {
-    gap: 6px;
-    padding: 10px 0 4px;
-  }
-  .route-detail-pagination button {
-    min-width: 0;
-    padding: 6px 8px;
-    font-size: 11px;
-  }
-}
+
+
 /* Day-detail confirmation: scoped, responsive action layout. */
 .route-detail-list .movement-confirm-panel {
   gap: 12px;
