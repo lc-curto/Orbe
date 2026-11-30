@@ -10,6 +10,7 @@ type DashboardPageProps = {
   userName: string
   availableBalance: string | null
   displayPeriod: { label: string; income: string; expenses: string }
+  month: string
   currencySymbol: CurrencySymbol
   movements: Operation[]
   accounts: Account[]
