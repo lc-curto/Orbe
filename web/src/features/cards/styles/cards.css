@@ -136,7 +136,9 @@
   .cards-invoice-payment-panel { padding: 13px 11px 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cards-invoice-carousel-item, 
+  .cards-invoice-carousel-item {
+    transition: none;
+  }
 }
 
 /* Card overview and expanded detail panel */
