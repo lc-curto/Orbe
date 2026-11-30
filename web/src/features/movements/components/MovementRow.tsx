@@ -89,29 +89,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         onClick={() => onViewDetails(operation)}
         aria-label={`Ver detalhes de ${movementName(operation) || typeLabel(operation.operation_type)}`}
       /> : null}
-      {showDate || showMoreActions ? <div className={`movement-date-row movement-row-toolbar${showDate ? '' : ' movement-row-toolbar-actions-only'}`}>
-        {showDate ? <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time> : null}
-        {showMoreActions ? <div className="movement-more-wrap">
-          <button
-            className="movement-more-trigger"
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            aria-label={`Mais opções para ${movementName(operation)}`}
-            disabled={submitting}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
-            </svg>
-          </button>
-          {menuOpen ? <div className="movement-more-menu" role="menu">
-            {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
-            {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
-            {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
-          </div> : null}
-        </div> : null}
-      </div> : null}
+      {showDate ? <div className="movement-date-row movement-row-toolbar"><time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time></div> : null}
 
       <div className="movement-content">
         <div className={`movement-icon ${isTransfer ? 'transfer' : isIncome ? 'income' : 'expense'}`} aria-hidden="true">
@@ -138,6 +116,26 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
                 </svg>
               </button> : null}
             </div>
+            {showMoreActions ? <div className="movement-more-wrap">
+              <button
+                className="movement-more-trigger"
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                aria-label={`Mais opções para ${movementName(operation)}`}
+                disabled={submitting}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                </svg>
+              </button>
+              {menuOpen ? <div className="movement-more-menu" role="menu">
+                {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
+                {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
+                {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
+              </div> : null}
+            </div> : null}
           </div>
           <div className="movement-status-line">
             <em className={`state-badge ${stateClass}`}>{stateText}</em>
