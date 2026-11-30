@@ -1511,3 +1511,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Foi adicionada uma camada de contenção para viewports mobile estreitos (320–445 CSS px): largura do shell e conteúdo limitada ao viewport, redução de min-width intrínseco em itens flex/grid e filtros de movimentos com scroll horizontal dentro da própria área.
 - Itens de movimento devem adaptar descrição/valor sem expandir a página. Não usar `overflow-x: hidden` no body como correção genérica; corrigir o elemento que causa overflow e manter scroll local quando necessário.
 - QA responsivo obrigatório: 320, 334, 375 e 445 px; tablet e desktop; verificar Movimentos, Rota, Contas, Cartões, Relatórios, Configurações e Dashboard.
+
+
+## Filtros de Movimentos em viewport estreito — ajuste (2026-11-30)
+- Em larguras até 445 CSS px, os chips de filtro devem quebrar em linhas e permanecer todos visíveis; não usar faixa horizontal com scrollbar ocultada que deixe filtros parcialmente cortados sem indicação.
+- O botão de filtros permanece na primeira linha; os chips ocupam o espaço restante e fazem wrap. Manter dimensões tocáveis e texto sem quebra dentro de cada chip.
+- Scroll horizontal local só deve ser usado se for explicitamente desenhado/indicado e todos os filtros continuarem acessíveis; o comportamento aprovado para o mobile estreito é wrap.
