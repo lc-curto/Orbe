@@ -36,12 +36,19 @@ function invoiceMonth(value: string): string {
 function invoiceState(invoice: CardInvoice): string {
   const state = invoice.cycle_state.toUpperCase()
   if (state.includes('PAID') || state.includes('PAGA')) return 'Paga'
+  if (state.includes('CLOSED') || state.includes('FECH')) return 'Fechada'
   if (state.includes('CANCEL')) return 'Cancelada'
   if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
-  if (Number(invoice.summary.paid_amount) > 0) return 'Aberta'
-  const due = new Date(invoice.due_date.length === 10 ? `${invoice.due_date}T00:00:00` : invoice.due_date)
-  if (!Number.isNaN(due.getTime()) && due.getTime() > Date.now()) return 'Previsão'
   return 'Aberta'
+}
+
+function invoiceKind(invoice: CardInvoice): string {
+  const state = invoiceState(invoice)
+  if (state !== 'Aberta') return state
+  const periodStart = new Date(invoice.period_start.length === 10 ? `${invoice.period_start}T00:00:00` : invoice.period_start)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return !Number.isNaN(periodStart.getTime()) && periodStart > today ? 'Previsão' : 'Aberta'
 }
 
 function CardIcon() {
@@ -66,7 +73,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => `${operation.description ?? ''} ${operation.category?.name ?? ''} ${operation.account?.name ?? ''} ${operation.entries?.map((entry) => entry.account?.name ?? '').join(' ') ?? ''}`.toLowerCase().includes(invoiceSearch.toLowerCase()) && (invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1))
   const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => { const dateValue = operation.effective_at ?? operation.planned_at; const key = dateValue ? dateValue.slice(0, 10) : 'sem-data'; (groups[key] ??= []).push(operation); return groups }, {})
-  const totalDebt = activeCards.reduce((total, card) => total + Number(card.summary.used_amount || 0), 0)
+  const totalDebt = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Number(invoice.summary.open_amount || 0))), 0), 0)
 
   useEffect(() => {
     if (openMenuId === null) return
@@ -90,14 +97,14 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   }
 
   function renderInvoice(invoice: CardInvoice) {
-    const state = invoiceState(invoice)
+    const state = invoiceKind(invoice)
     return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id); setInvoiceSearch('') }}>
       <div className="cards-invoice-heading">
         <div>
           <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
-        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{state}</span>
+        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : state === 'Fechada' ? 'is-closed' : state === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{state}</span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
