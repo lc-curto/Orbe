@@ -1070,3 +1070,9 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - Não renderizar paginação quando o resultado cabe numa única página.
 - Quando houver várias páginas, paginação numa única linha: intervalo, página atual/total e controlos compactos anterior/seguinte.
 - Modal com cabeçalho e filtros fixos no topo; lista ocupa a área rolável. Filtros ativos seguem a cor de tema.
+
+## Menu de ações no modal da Rota — 2026-11-30
+- Ao abrir o menu de ações de um movimento, elevar o movimento e o menu acima dos movimentos adjacentes.
+- O menu deve ficar acima do ícone de confirmação de pagamento/recebimento, sem sobreposição visual.
+- Fechar o menu ao clicar/tocar fora da área do menu ou ao pressionar Escape.
+- A regra de clique externo é reutilizável no componente de movimento, não exclusiva da Rota.
