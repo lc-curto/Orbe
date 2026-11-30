@@ -118,18 +118,19 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         >{label}</button>)}
       </nav>
       <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
-        <div className="movement-details-stats">
-          <div><span>Valor do movimento</span><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
-          <div><span>Estado</span><strong>{operationStateName(operation)}</strong></div>
-          <div><span>Tipo</span><strong>{typeName}</strong></div>
-          {isPurchase ? <div><span>Prestações</span><strong>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'}x`}</strong></div> : null}
+        <div className="movement-details-overview">
+          <div className="movement-details-amount">
+            <span>Valor do movimento</span>
+            <strong>{formatCurrency(operation.amount, symbol)}</strong>
+          </div>
+          <div className="movement-details-overview-meta">
+            <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span>
+            <span className="movement-details-type">{typeName}</span>
+          </div>
         </div>
-        {isPurchase && (operation.installments_count ?? 0) > 1 ? <div className="movement-details-related movement-details-installment-summary">
-          <h3>Parcelamento</h3>
-          <p><span>{operation.installments_count} prestações distribuídas pelas faturas. Consulte cada prestação na fatura do respetivo mês.</span></p>
-        </div> : null}
         <dl className="movement-details-fields">
-          <div><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
+          <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
+          {isPurchase ? <div><dt>Prestações</dt><dd>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'}x`}{(operation.installments_count ?? 0) > 1 ? <small>Consultar cada prestação na fatura mensal</small> : null}</dd></div> : null}
           <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
           <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
           {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
