@@ -57,6 +57,20 @@ O `DatabaseSeeder` também chama este seeder, por isso `php artisan db:seed` pre
 
 O seeder usa chaves de idempotência e atualiza os registos QA existentes; pode ser executado repetidamente sem duplicar os exemplos. Usa apenas em base de dados local/de desenvolvimento.
 
+## Dados de QA para Cartões e compra parcelada
+
+A criação/gestão de cartões ainda não está disponível na interface. Para validar localmente o fluxo de compra por cartão implementado na PR #22, executa o seeder específico:
+
+```powershell
+php artisan db:seed --class=QaCardDataSeeder
+```
+
+O seeder cria ou atualiza, sem apagar histórico:
+- cartão ativo `QA — Cartão Crédito`, limite 2.000 €, fecho dia 30 e vencimento dia 10;
+- uma fatura aberta para o ciclo atual, com período e vencimento calculados a partir do calendário do cartão.
+
+É idempotente. Se existir uma fatura QA aberta de ciclo antigo com compras associadas, interrompe em vez de deslocar ou apagar essa história. Executa apenas em base de dados local/de desenvolvimento. Este fixture não implementa endpoint nem formulário de gestão de cartões; apenas prepara dados para QA.
+
 ## Refatoração e boas práticas — obrigatórias
 
 Aplicar os Gates A/B/C de [AGENTS.md](../AGENTS.md) em toda alteração backend. Antes de editar, inspecionar o padrão do módulo e os contratos existentes; durante a implementação, corrigir problemas locais seguros em vez de perpetuá-los; antes de concluir, rever diff, testes e findings adiados.
