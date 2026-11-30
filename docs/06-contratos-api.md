@@ -300,13 +300,13 @@ Parâmetros opcionais:
 - `month=YYYY-MM`: restringe a mês civil.
 - `date=YYYY-MM-DD`: restringe a um dia civil. Não pode ser usado junto com `month`.
 - `state`: `PENDING|REALIZED|CANCELLED`.
-- `type`: `EXPENSE|INCOME|TRANSFER`.
+- `type`: `EXPENSE|INCOME|TRANSFER|PURCHASE|PURCHASE_REFUND|PURCHASE_REVERSAL`.
 - `account_id`, `category_id`: IDs para filtrar por conta/categoria.
 - `search`: pesquisa por descrição, categoria ou conta, incluindo contas de lançamentos e pernas de transferência.
 - `page`: página 1 por omissão; inteiro >= 1.
 - `per_page`: 25 por omissão, máximo 100.
 
-`month` e `date` são mutuamente exclusivos. Filtros e pesquisa são aplicados na query SQL antes da paginação. A ordenação é determinística por data financeira descendente e ID descendente.
+`month` e `date` são mutuamente exclusivos. Filtros e pesquisa são aplicados na query SQL antes da paginação. A ordenação é determinística por data financeira descendente e ID descendente. Para `month`, compras de cartão entram somente quando existe uma alocação cuja fatura tem `period_end` dentro do mês solicitado; a data original da compra não determina o mês de apresentação. Uma compra continua a ser uma única operação e não é duplicada por prestação.
 
 A resposta segue o envelope `data` e contém `items` e `meta`: `current_page`, `last_page`, `per_page`, `total`, `from` e `to`. A implementação usa paginação numerada Laravel (`paginate()`), não cursor pagination.
 
@@ -328,7 +328,7 @@ Todos os endpoints exigem Sanctum e isolam os dados pelo utilizador autenticado.
 Devolve:
 - `income` e `expenses`: soma de operações `REALIZED` de tipo `INCOME`/`EXPENSE`, filtradas por `effective_at` no mês civil solicitado.
 - `categories`: até cinco categorias de despesa, agregadas por nome e ordenadas pelo valor descendente; operações sem categoria são agrupadas em `Sem categoria`. `percentage` é inteiro arredondado half-up para apresentação.
-- `recent_operations`: quatro operações não `SUPERSEDED`, ordenadas por `effective_at` descendente, `planned_at` descendente e ID descendente, com as relações necessárias para a apresentação.
+- `recent_operations`: até quatro operações não `SUPERSEDED`, com as relações necessárias para a apresentação. Compras com prestação alocada ao mês solicitado têm prioridade; dentro de cada grupo, ordena por `effective_at`, `planned_at` e ID descendentes. O Dashboard apresenta o valor da alocação desse mês e a posição cronológica da prestação (ex.: `2/3`), não o total original.
 
 O Dashboard não calcula totais ou categorias a partir de `GET /api/operations`.
 
@@ -336,7 +336,7 @@ O Dashboard não calcula totais ou categorias a partir de `GET /api/operations`.
 
 `GET /api/operations/summary?month=YYYY-MM`
 
-Devolve `income` e `expenses` agregados no SQL, apenas para operações `REALIZED` de tipo `INCOME`/`EXPENSE`. O mês é determinado por `COALESCE(transaction_at, effective_at, planned_at)`, preservando a semântica do KPI de Movimentos. Transferências e pendentes são excluídas.
+Devolve `income` e `expenses` agregados no SQL para operações `REALIZED` de tipo `INCOME`/`EXPENSE` e alocações de compras de cartão do mês. O mês das compras é determinado por `card_invoices.period_end`; para operações regulares mantém-se `COALESCE(transaction_at, effective_at, planned_at)`. Transferências e pendentes são excluídas.
 
 A lista continua a usar `GET /api/operations/page`; o resumo não é calculado a partir dos itens da página.
 
