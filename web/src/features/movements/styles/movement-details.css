@@ -59,5 +59,3 @@
 
 .movement-details-related > p { align-items: flex-start; }
 .movement-details-related > p > span { min-width: 0; overflow-wrap: anywhere; }
-@media (max-width: 520px) {
-}
