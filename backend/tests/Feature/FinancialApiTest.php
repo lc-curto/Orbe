@@ -373,14 +373,14 @@ final class FinancialApiTest extends TestCase
             ->assertJsonPath('data.meta.total', 1)
             ->assertJsonPath('data.items.0.id', $purchase->json('data.id'))
             ->assertJsonPath('data.items.0.entries.1.amount', '33.3300')
-            ->assertJsonPath('data.items.0.entries.1.invoice.period_end', '2027-03-20');
+            ->assertJsonPath('data.items.0.entries.1.invoice.period_end', '2027-03-20T00:00:00.000000Z');
 
         Sanctum::actingAs($user);
         $this->getJson('/api/operations/page?month=2027-04&type=PURCHASE&per_page=25&page=1')
             ->assertOk()
             ->assertJsonPath('data.meta.total', 1)
             ->assertJsonPath('data.items.0.entries.2.amount', '33.3300')
-            ->assertJsonPath('data.items.0.entries.2.invoice.period_end', '2027-04-20');
+            ->assertJsonPath('data.items.0.entries.2.invoice.period_end', '2027-04-20T00:00:00.000000Z');
 
         Sanctum::actingAs($user);
         $this->getJson('/api/operations/page?month=2027-01&type=PURCHASE&per_page=25&page=1')
