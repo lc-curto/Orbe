@@ -22,15 +22,18 @@ test('movement detail modal shares existing edit and confirmation flows', () => 
   assert.ok(row.includes('OperationConfirmationForm open={confirmOpen}'))
 })
 
-test('detail modal adapts by operation type without fabricating card installment or audit data', () => {
+test('detail modal uses persisted card installment and notes data without fabricating audit history', () => {
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /operation.transfer_legs/)
   assert.match(modal, /purchaseEntries/)
   assert.match(modal, /Alocações por fatura/)
   assert.match(modal, /invoices\.find/)
-  assert.match(modal, /não é apresentado como número de prestações/)
+  assert.match(modal, /operation\\.installments_count/)
+  assert.match(row, /operation\\.installments_count/)
   assert.match(modal, /não disponibiliza o histórico de eventos/)
-  assert.match(modal, /notas ainda não têm persistência/)
+  assert.match(modal, /operation\\.notes/)
+  assert.match(modal, /Não existem observações registadas/)
+  assert.match(styles, /movement-details-notes/)
 })
 
 test('Movements and Financial Route use the same operation detail callback', () => {
