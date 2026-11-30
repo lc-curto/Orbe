@@ -959,3 +959,5 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Bottom bar permanece visível no mobile durante scroll e sobre modais; modal sheet/dialog fica acima da área da navegação.
 - QA manual após CI continua obrigatório; não integrar PR #19 antes da aprovação do utilizador.
 - QA visual: compactar cartões da lista com menu contextual em posição absoluta, evitando altura excessiva e preservando espaço do valor.
+- Corrigido seletor de refinamento de cartões que aplicava sombra/radius a elementos internos do cartão «Gastos por categoria» (título, subtítulo e botão de relatório).
+- Variante compacta de MovementRow aplicada também ao Dashboard; menu contextual permanece oculto e as ações aprovadas não mudam.

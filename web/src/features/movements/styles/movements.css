@@ -577,11 +577,13 @@
 }
 
 
-/* Compact list rows: keep the contextual menu out of the content flow. */
+/* Compact rows shared by Movements and Dashboard; actions stay independent. */
+.movement-row-wrap.movement-row-compact {
+  gap: 0;
+  padding: 10px 14px;
+}
 .movement-row-wrap.movement-row-has-actions {
   position: relative;
-  gap: 0;
-  padding: 12px 14px 12px 16px;
 }
 .movement-row-wrap.movement-row-has-actions .movement-row-toolbar-actions-only {
   position: absolute;

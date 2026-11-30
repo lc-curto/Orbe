@@ -1558,3 +1558,5 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A descrição é truncada no espaço disponível e nunca pode invadir/encobrir o valor, que permanece alinhado à direita.
 - A bottom bar mobile permanece fixa e visível também com modais abertos; os sheets e diálogos são posicionados acima da barra.
 - Ajuste visual de QA: nas linhas sem data individual, o menu fica posicionado no canto superior sem ocupar uma linha extra; cartão compacto com alvo aproximado de 76–84 px, mantendo descrição, valor e estado legíveis.
+- Correção de fundos no Dashboard: excluir título, subtítulo e botão «Ver relatório» do seletor global de estilos de cartões, que lhes aplicava sombra/borda arredondada indevidamente.
+- A linha compacta passou a ser uma variante partilhada independente da presença do menu; Dashboard usa a mesma altura compacta sem adicionar ações.
