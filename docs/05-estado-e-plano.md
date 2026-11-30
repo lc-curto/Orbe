@@ -903,3 +903,10 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - **Ainda pendente:** implementar a aplicação efetiva das cores no saldo diário. Antes disso, localizar a classificação existente de gastos fixos/variáveis ou aprovar alteração de modelo/contrato. Não inferir cobertura apenas pelo sinal do saldo.
 - A futura implementação não deve adicionar fundo de célula/linha, badges, filtros ou legenda fixa. Preservar a zebra atual.
 - O modal contextual das outras páginas permanece pendente; escrever conteúdo específico por ecrã antes de o ligar ao ícone «i».
+
+
+## Correção transversal de responsividade (2026-11-30)
+- Adicionada contenção responsiva para telas de 320–445 CSS px, incluindo shell/conteúdo, cabeçalhos, filtros e linhas de movimento.
+- Ícone de ajuda do `PageHeader` oculto quando não há conteúdo/ação contextual; a Rota mantém o ícone porque abre o modal aprovado.
+- Validar em viewport real/emulação 320, 334, 375 e 445 px, além de tablet/desktop, antes de considerar QA concluído. Confirmar ausência de overflow horizontal da página e preservar scroll horizontal local dos filtros.
+- A correção foi incluída na PR #18; CI e QA visual desta nova atualização ainda devem ser verificados.
