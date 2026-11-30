@@ -148,19 +148,27 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - API de leitura deve expor estado e vencimento por prestação, incluindo prestações futuras, sem duplicar o gasto original.
 
 ### Cartão — compra única/parcelada (implementado na PR #22)
-- `POST /api/purchases` recebe `card_id`, `amount`, `transaction_at` (data `Y-m-d`), `installment_count` (inteiro positivo), e opcionalmente `description` e `idempotency_key`.
-- O cliente não envia `allocations`, `invoice_id`, vencimento manual nem fatura escolhida. O backend valida cartão ativo e propriedade do utilizador, calcula o ciclo e cria as faturas necessárias.
+- `POST /api/purchases` recebe `card_id`, `amount` (valor em euros com precisão de cêntimos), `purchased_at` (`Y-m-d`), `installments_count` (inteiro positivo), `category_id`, e opcionalmente `description`, `notes` e `idempotency_key`.
+- O cliente não envia `allocations`, `invoice_id`, vencimentos nem valores individuais das prestações. O backend valida cartão ativo, categoria ativa de despesa e propriedade do utilizador, calcula o ciclo e cria as faturas necessárias.
 - O dia de fecho é inclusivo: compra no dia de fecho entra na fatura desse ciclo; compra no dia seguinte entra no ciclo seguinte.
-- A prestação 1 é atribuída ao ciclo calculado pela data da compra; cada prestação seguinte usa o ciclo mensal seguinte. Dia de fecho/vencimento inexistente no mês é ajustado para o último dia desse mês.
+- A primeira prestação é atribuída ao ciclo calculado pela data da compra; cada prestação seguinte usa o ciclo mensal seguinte. Dia de fecho/vencimento inexistente no mês é ajustado para o último dia desse mês.
 - O vencimento é a próxima ocorrência do dia de vencimento estritamente posterior ao fecho. Sem ajuste de fim de semana/feriado.
-- `installment_count = 1` representa compra única. A divisão usa aritmética decimal exata `DECIMAL(19,4)`; o resto de precisão é distribuído pelas primeiras prestações e a soma permanece igual ao total. O sistema rejeita prestações que resultariam em valor zero.
+- `installments_count = 1` representa compra única. O cálculo é feito em cêntimos inteiros; o resto é distribuído deterministicamente pelas primeiras prestações e a soma é exatamente igual ao valor original. Valores com fração de cêntimo e prestações de valor zero são rejeitados. O total é persistido no núcleo financeiro `DECIMAL(19,4)`.
+- Sem limite comercial fixo; existe limite operacional de 600 prestações por pedido para proteger tempo de execução e recursos da transação. Este limite é técnico, não uma regra de produto.
 - A compra e todas as alocações/lançamentos de obrigação são atómicos. Não criam lançamento de caixa nem liquidam a fatura.
 - A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
+
+### Consulta paginada de prestações (implementado na PR #22)
+- `GET /api/installments?card_id=&invoice_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
+- Paginação server-side por `page`/`per_page`; `per_page` default 25, máximo 100.
+- Ordenação determinística por vencimento da fatura e ID da alocação.
+- Eager loading de operação/categoria e fatura/cartão; sem consultas N+1.
+- `meta.total_amount` e `meta.total_items` são agregados sobre todos os resultados filtrados, independentemente da página. A paginação nunca limita os totais financeiros.
 
 ### Erros e validação
 - Rejeitar conta/cartão de outro utilizador ou inativo, modalidade incompatível com método, número de prestações inválido, datas impossíveis e payload com destino previsto confundido com destino efetivo.
 - Respostas de leitura devem permitir distinguir explicitamente `planned_account` de `effective_account`/lançamento, e `transaction_at`, `due_at` e `effective_at`.
-- A compra por cartão é reconhecida como operação única em Movimentos; cada prestação é uma alocação de obrigação à fatura correspondente. Pagamentos continuam separados e são tratados no contrato de liquidação de faturas.
+- A compra por cartão é reconhecida como operação única em Movimentos; cada prestação é uma alocação de obrigação à fatura correspondente. Pagamentos continuam separados e são tratados no contrato de liquidação de faturas. A consulta de prestações deve usar o endpoint paginado; totais financeiros nunca são calculados no cliente a partir da página visível.
 
 ---
 
