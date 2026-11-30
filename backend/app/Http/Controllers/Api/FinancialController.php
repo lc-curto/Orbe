@@ -44,16 +44,25 @@ final class FinancialController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
         $data = $request->validate([
+            'card_id' => ['required', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'gt:0'],
+            'transaction_at' => ['required', 'date_format:Y-m-d'],
+            'installment_count' => ['required', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:500'],
             'idempotency_key' => ['nullable', 'string', 'max:191'],
-            'allocations' => ['required', 'array', 'min:1'],
-            'allocations.*.invoice_id' => ['required', 'integer', 'distinct'],
-            'allocations.*.amount' => ['required', 'numeric', 'gt:0'],
         ]);
 
         try {
-            $operation = $service->create((int) $user->id, (string) $data['amount'], $data['allocations'], $data['idempotency_key'] ?? null);
-            return response()->json(['data' => $operation->load('entries')], 201);
+            $operation = $service->createForCard(
+                (int) $user->id,
+                (int) $data['card_id'],
+                (string) $data['amount'],
+                $data['transaction_at'],
+                (int) $data['installment_count'],
+                $data['idempotency_key'] ?? null,
+                $data['description'] ?? null,
+            );
+            return response()->json(['data' => $operation->load('entries.invoice')], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
