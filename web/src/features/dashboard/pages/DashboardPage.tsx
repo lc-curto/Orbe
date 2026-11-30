@@ -2,9 +2,8 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card, Text, Row, Stack } from '../../../design-system/primitives'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { CurrencySymbol } from '../../currency/types'
-import type { Card as FinancialCard, CardInvoice } from '../../../api/types'
+import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
 import { DashboardSections } from '../components/DashboardSections'
-import type { DashboardMovement } from '../components/DashboardSections'
 
 
 type DashboardPageProps = {
@@ -15,7 +14,10 @@ type DashboardPageProps = {
   month: string
   onMonthChange: (month: string) => void
   currencySymbol: CurrencySymbol
-  movements: DashboardMovement[]
+  movements: Operation[]
+  accounts: Account[]
+  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onViewReport: () => void
   card?: FinancialCard
   invoice?: CardInvoice
   setActiveKey: (value: string) => void
@@ -41,7 +43,7 @@ function SummaryCard({ label, amount, detail, tone }: { label: string; amount: s
 
 
 
-export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, onMonthChange, currencySymbol, movements, categories, loading, card, invoice, setActiveKey, authError, logoutError }: DashboardPageProps) {
+export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, onMonthChange, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError }: DashboardPageProps) {
   return <>
 <PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" actions={<MonthSelector month={month} onMonthChange={onMonthChange} className="desktop-month-selector" />} />
 
@@ -59,7 +61,7 @@ export function DashboardPage({ period, userName, availableBalance, displayPerio
               <SummaryCard label="Gastos" amount={displayPeriod.expenses} detail={`Realizadas em ${period.label}`} tone="#c2415d" />
             </Row>
 
-            <DashboardSections periodLabel={period.label} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} setActiveKey={setActiveKey} />
+            <DashboardSections periodLabel={period.label} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} accounts={accounts} onConfirmOperation={onConfirmOperation} onViewReport={onViewReport} setActiveKey={setActiveKey} />
 
   </>
 }
