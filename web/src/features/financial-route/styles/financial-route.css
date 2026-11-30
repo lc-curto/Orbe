@@ -132,8 +132,17 @@
   .route-month-card-mobile .route-table td { height: 38px; padding: 7px 8px; font-size: 11px; }
   .route-month-card-mobile .route-table th:first-child, .route-month-card-mobile .route-table td:first-child { width: 25%; }
   .route-month-card-mobile .route-day-button { font-size: 11px; }
-  .route-mobile-shell .route-modal-backdrop { align-items: flex-end; padding: 0; }
-  .route-mobile-shell .route-day-modal { width: 100%; max-height: min(86vh, 760px); border-radius: 22px 22px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .route-mobile-shell .route-modal-backdrop {
+    align-items: flex-end;
+    padding: 12px 8px calc(12px + var(--orbe-nav-height) + env(safe-area-inset-bottom));
+  }
+  .route-mobile-shell .route-day-modal {
+    width: 100%;
+    max-height: calc(100dvh - var(--orbe-nav-height) - env(safe-area-inset-bottom) - 24px);
+    border-radius: 22px;
+    padding-bottom: 12px;
+    scroll-padding-bottom: 12px;
+  }
 }
 @media (max-width: 480px) {
   .route-mobile-shell .financial-route-page { padding-left: 14px; padding-right: 14px; }

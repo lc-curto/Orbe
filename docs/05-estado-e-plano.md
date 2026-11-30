@@ -963,3 +963,4 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Variante compacta de MovementRow aplicada também ao Dashboard; menu contextual permanece oculto e as ações aprovadas não mudam.
 - Corrigidos tokens de formulário para respeitar a paleta ativa (foreground de botão, superfície de input e hover derivado da primária).
 - Modal de detalhes aplica explicitamente os tokens de superfície/texto/borda em claro e escuro; rodapé com 16 px de respiro inferior.
+- QA visual Rota: corrigir o sheet «Movimentos do dia» em mobile para não ficar sobre/colado à bottom bar. Margem de 12 px acima da barra, 8 px laterais, cantos arredondados completos e altura máxima considerando nav e safe area.

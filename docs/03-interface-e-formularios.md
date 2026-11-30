@@ -1563,3 +1563,5 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Modal de detalhes: alinhar superfície, texto, bordas e botões com os tokens dinâmicos da paleta e do modo claro/escuro, inclusive em portal fora de #root.
 - Tokens de formulário passam a usar fallback para cores de foreground/superfície definidas pelas paletas; hover primário é derivado da cor primária selecionada.
 - Adicionado espaçamento inferior de 16 px ao rodapé do modal de detalhes, evitando botão colado ao limite inferior.
+- Detalhe diário da Rota em mobile: sheet flutuante com margem lateral de 8 px, cantos arredondados em todos os lados e espaço inferior de 12 px acima da bottom bar.
+- O backdrop e a altura máxima respeitam a altura da navegação inferior e safe area; a lista fica rolável dentro do sheet sem conteúdo encoberto pela bottom bar.
