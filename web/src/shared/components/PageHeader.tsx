@@ -29,7 +29,7 @@ export function PageHeader({ title, titleId, className = '', actions, period, mo
         <h1 id={titleId}>{title}</h1>
         {onHelpClick ? <button className="orbe-page-header-info" type="button" aria-label={`Ajuda: ${title}`} onClick={onHelpClick}>
           <AppIcon name="info" size={16} />
-        </button> : <span className="orbe-page-header-info" aria-hidden="true"><AppIcon name="info" size={16} /></span>}
+        </button> : null}
       </div>
     </div>
     <div className="orbe-page-header-actions">
