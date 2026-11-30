@@ -1012,5 +1012,20 @@ Correções aplicadas na branch da PR #22: valor de alocação por mês/fatura e
 ## Ajuste visual Cartões/Faturas — PR #22
 - Cartão na listagem: toque no corpo abre diretamente Faturas; «Detalhes» expande o resumo no próprio cartão. A barra indica proporção utilizada do limite e apresenta valores de utilizado/limite.
 - Faturas: ao entrar, selecionar preferencialmente a fatura «Aberta»; se não existir, usar «Fechada», depois «Previsão» ou a primeira disponível. Centralizar a seleção inicial no carrossel e deixar visíveis partes das faturas adjacentes como affordance de swipe.
-- Ações da fatura: «Opções de pagamento» e «Consultar movimentos» em duas colunas, mesma altura/largura; consultar movimentos navega para Movimentos. As ações efetivas de liquidação continuam dependentes da API/fluxo de pagamento.
+- Ações da fatura dependem do estado: fatura fechada mostra «Pagar fatura»; fatura aberta mostra «Adiantar pagamento»; fatura prevista não mostra ação de pagamento. Os botões permanecem desativados até existir o fluxo/API de liquidação; não simular pagamento.
+- O painel de fatura apresenta os movimentos nas abas «Compras a pronto» e «Parcelamentos», sem ação redundante «Consultar movimentos» nem menu «Opções de pagamento».
+- Ordenação do carrossel por `period_end` crescente: faturas anteriores à esquerda e futuras à direita. Centralização feita no próprio container horizontal, sem deslocar o scroll vertical da página. Os três pontos do cartão permanecem ancorados no canto superior direito ao expandir detalhes.
 - Desktop: carrossel adaptado para espaço maior, mantendo a fatura selecionada centrada e navegação horizontal.
+
+
+## QA reprovado — ajustes finais Dashboard/Cartões (2026-11-30)
+
+Findings do utilizador após validação visual:
+1. Dashboard deve apresentar a alocação da prestação correspondente ao mês/fatura, nunca o valor total da compra; a correção deve abranger resumo mensal, categorias e últimos movimentos.
+2. Menu de três pontos no cartão permanece fixo ao expandir detalhes.
+3. Carrossel ordenado cronologicamente, mês futuro à direita; scroll horizontal não pode bloquear o scroll vertical.
+4. Remover ações redundantes de consulta de movimentos e opções de pagamento.
+5. «Pagar fatura» para fechadas, «Adiantar pagamento» para abertas e nenhuma ação para previsão; enquanto API de liquidação não existir, ação desativada e explicitamente indicada.
+6. Rever contraste e superfícies do tema escuro.
+
+Correções em andamento na PR #22; integração bloqueada até CI e QA visual aprovados.
