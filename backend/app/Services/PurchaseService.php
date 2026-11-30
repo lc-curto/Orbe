@@ -17,6 +17,8 @@ use InvalidArgumentException;
 
 final class PurchaseService
 {
+    private const MAX_INSTALLMENTS_PER_PURCHASE = 600;
+
     /**
      * Create a card purchase and allocate its installments to invoices on the server.
      */
@@ -31,7 +33,7 @@ final class PurchaseService
         ?string $description = null,
         ?string $notes = null,
     ): Operation {
-        if (bccomp($amount, '0', 4) <= 0 || $installmentsCount < 1) {
+        if (bccomp($amount, '0', 4) <= 0 || $installmentsCount < 1 || $installmentsCount > self::MAX_INSTALLMENTS_PER_PURCHASE) {
             throw new FinancialInvariantViolation('Compra e número de prestações devem ser positivos.');
         }
 
