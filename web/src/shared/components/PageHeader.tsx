@@ -24,7 +24,12 @@ export function PageHeader({ title, titleId, className = '', actions, period, mo
 
   return <header className={`orbe-page-header ${className}`}>
     <div className="orbe-page-header-copy">
-      <h1 id={titleId}>{title}</h1>
+      <div className="orbe-page-header-title-row">
+        <h1 id={titleId}>{title}</h1>
+        <span className="orbe-page-header-info" aria-label="Ajuda contextual a disponibilizar numa etapa futura" title="Ajuda contextual será disponibilizada numa etapa futura">
+          <AppIcon name="info" size={16} />
+        </span>
+      </div>
     </div>
     <div className="orbe-page-header-actions">
       <button
