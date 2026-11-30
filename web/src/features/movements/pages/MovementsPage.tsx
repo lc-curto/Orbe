@@ -7,7 +7,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../components/MovementRow'
-import { groupOperationsByDate, purchaseAllocationForMonth, stateLabel, typeLabel } from '../utils'
+import { groupOperationsByDate, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth, stateLabel, typeLabel } from '../utils'
 
 type Tab = 'movements' | 'schedules'
 type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
@@ -136,7 +136,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
           <time className="movement-day-title" dateTime={group.key === 'undated' ? undefined : group.key}>{group.label}</time>
           <span className="movement-day-count">{group.operations.length} {group.operations.length === 1 ? 'movimento' : 'movimentos'}</span>
         </header>
-        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
+        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
       </section>)}</div>
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
         <div className="movement-pagination-controls">
