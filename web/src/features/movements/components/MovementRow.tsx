@@ -82,7 +82,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
 
   return (
-    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${showMoreActions && !showDate ? ' movement-row-has-actions' : ''}`}>
+    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}`}>
       {onViewDetails ? <button
         className="movement-row-details-overlay"
         type="button"
