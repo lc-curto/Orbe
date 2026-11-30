@@ -245,7 +245,7 @@
 .cards-row .accounts-row-actions { position: absolute; z-index: 6; top: 8px; right: 8px; bottom: auto; flex: 0 0 auto; }
 .cards-row .accounts-row-actions .accounts-menu-button { position: relative; }
 .cards-row.is-expanded .cards-row-open { padding-right: 42px; }
-.cards-invoices-carousel { touch-action: pan-x pan-y; overscroll-behavior-y: auto; scroll-snap-type: x proximity; }
+.cards-invoices-carousel { touch-action: pan-x pan-y; overscroll-behavior-y: auto; scroll-snap-type: x mandatory; }
 .cards-invoice-carousel-item.is-selected { border-color: var(--orbe-primary); background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 0 0 1px var(--orbe-primary); }
 .cards-invoice-carousel-amount, .cards-invoice-carousel-arrow { color: var(--orbe-text) !important; }
 .cards-invoice-tabs { background: var(--orbe-bg); border: 1px solid var(--orbe-border); }
@@ -254,3 +254,6 @@
 .cards-invoice-button:hover { background: var(--orbe-bg); }
 .cards-advance-payment { width: 100%; min-height: 46px; }
 .cards-advance-payment:disabled { opacity: .58; }
+
+.cards-carousel-position > div { background: var(--orbe-bg); border: 1px solid var(--orbe-border); }
+.cards-carousel-position > div > i { background: var(--orbe-muted); }
