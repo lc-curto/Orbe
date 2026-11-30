@@ -928,3 +928,9 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Após nova captura, o comportamento foi ajustado para uma faixa horizontal com scroll táctil e scrollbar visível, evitando que chips seguintes pareçam simplesmente cortados.
 - Tipografia compacta: 10 px até 360 px; 11 px de 361 a 445 px, mantendo área de toque mínima de 34/36 px.
 - Teste de responsividade atualizado para validar scroll visível e escala tipográfica. QA visual em dispositivos/emulação continua necessário.
+
+
+## Modal da Rota — revisão visual (2026-11-30)
+- Modal atualizado para remover o botão «Fechar» e manter apenas o «×».
+- A legenda agora explicita «cores do saldo (coluna Saldo)» e declara que a cor é aplicada ao número dessa coluna, não ao fundo da célula nem à zebra.
+- Teste de contrato do modal atualizado.
