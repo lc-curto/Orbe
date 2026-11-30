@@ -50,7 +50,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
     return () => controller.abort()
   }, [date, page, filter, queryKey])
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
-  const detailOperations = pageData.items.filter((operation) => filter !== 'INCOME' || operation.operation_type === 'INCOME')
+  const detailOperations = pageData.items.filter((operation) => !['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type) && (filter !== 'INCOME' || operation.operation_type === 'INCOME'))
   const detailInvoices = page === 1 && filter !== 'INCOME' && filter !== 'FIXED' && filter !== 'VARIABLE' ? invoices : []
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
