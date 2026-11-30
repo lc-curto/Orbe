@@ -62,11 +62,13 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [invoiceTab, setInvoiceTab] = useState<'cash' | 'installments'>('cash')
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
+  const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
 
   const activeCards = cards.filter((card) => card.status === 'ACTIVE')
   const closedCards = cards.filter((card) => card.status !== 'ACTIVE')
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
+  const expandedCard = visibleCards.find((card) => card.id === expandedCardId) ?? visibleCards[0] ?? null
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
@@ -179,9 +181,9 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     </> : <>
       <PageHeader title="Cartões" titleId="cards-page-title" className="accounts-page-header" />
       <div className="accounts-total-card cards-total-card orbe-financial-highlight-card">
-        <span className="accounts-total-label">TOTAL EM DÍVIDA</span>
+        <span className="accounts-total-label">FATURAS EM ABERTO</span>
         <strong className="accounts-total-value">{money(totalDebt, symbol)}</strong>
-        <p className="accounts-readonly-note">{cards.length} {cards.length === 1 ? 'cartão' : 'cartões'}</p>
+        <p className="accounts-readonly-note">{totalDebt > 0 ? 'Valor total por pagar' : 'Sem valores por pagar'}</p>
       </div>
       <div className="accounts-filter-row">
         <label className="accounts-filter-label" htmlFor="cards-status-filter">Mostrar:</label>
@@ -202,7 +204,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           const menuId = `cards-menu-${card.id}`
           return <article className="accounts-row cards-row" key={card.id}>
             <CardIcon />
-            <button className="cards-row-open" type="button" onClick={() => { setSelectedCardId(card.id); setOpenMenuId(null) }} aria-label={`Abrir detalhes de ${card.name}`}>
+            <button className="cards-row-open" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={expandedCard?.id === card.id} aria-label={`Selecionar ${card.name}`}>
               <div className="cards-row-top">
                 <strong>{card.name}</strong>
                 <span className={`accounts-status-badge ${isActive ? 'is-active' : 'is-closed'}`}>{isActive ? 'Ativo' : 'Encerrado'}</span>
@@ -222,6 +224,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           </article>
         }) : null}
       </div>
+      {expandedCard ? <section className="cards-home-detail-panel"><div className="cards-home-detail-heading"><strong>{expandedCard.name}</strong><span className={expandedCard.status === 'ACTIVE' ? 'is-active' : 'is-closed'}>{expandedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</span></div><div className="cards-home-balance-row"><span>Utilizado</span><strong>{money(expandedCard.summary.used_amount, symbol)}</strong></div><div className="cards-usage-track"><span style={{ width: `${cardUsage(expandedCard)}%` }} /></div><div className="cards-home-balance-row"><span>Disponível</span><strong>{money(expandedCard.summary.available_amount, symbol)}</strong></div><button className="cards-view-invoices-button" type="button" onClick={() => selectCard(expandedCard)}>Ver cartão e faturas →</button></section> : null}
     </>}
   </section>
 }
