@@ -866,6 +866,7 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Corrigido o namespace de `DateTimeImmutable` no filtro mensal de `GET /api/operations/page`.
 - Edição de operação: datas futuras são permitidas quando o estado é `PENDING`; `REALIZED` mantém a validação de não permitir data futura. Mensagens de validação são genéricas, sem datas fixas no código.
 - Detalhe diário da Rota: ação principal nomeada por natureza (`Confirmar recebimento`/`Confirmar pagamento`); botões Cancelar/Confirmar alinhados à direita, com responsividade e foco visível.
+- CSS de confirmação consolidado após o QA: removidos overrides móveis redundantes; mantidos estilos escopados ao detalhe, alinhamento à direita e layout adaptativo.
 - QA manual do utilizador aprovado para Dashboard, Movimentos, edição/confirmar movimento e detalhe diário da Rota, incluindo mobile/desktop.
 - Refatoração localizada: estilos de confirmação ficam escopados ao detalhe da Rota; sem alterar handlers, contrato financeiro ou introduzir dependências.
 
