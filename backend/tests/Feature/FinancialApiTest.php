@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Card;
-use App\Models\CardInvoice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -17,57 +16,72 @@ final class FinancialApiTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function authenticated_user_can_create_a_parcelled_purchase(): void
+    public function authenticated_user_can_create_a_parcelled_card_purchase_and_server_allocates_exact_amounts(): void
     {
         $user = User::factory()->create();
         $card = $this->card($user->id, 'Cartão API');
-        $first = $this->invoice($user->id, $card->id, '2027-02-01', '2027-02-28', 'OPEN');
-        $second = $this->invoice($user->id, $card->id, '2027-03-01', '2027-03-31', 'PLANNED');
 
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
-            'amount' => '1200.0000',
+            'card_id' => $card->id,
+            'amount' => '100.0001',
+            'transaction_at' => '2027-02-20',
+            'installment_count' => 3,
             'idempotency_key' => 'api-purchase-001',
-            'allocations' => [
-                ['invoice_id' => $first->id, 'amount' => '300.0000'],
-                ['invoice_id' => $second->id, 'amount' => '900.0000'],
-            ],
         ]);
 
-        $response->assertCreated()->assertJsonStructure(['data' => ['id', 'amount', 'entries']]);
+        $response->assertCreated()->assertJsonStructure(['data' => ['id', 'amount', 'transaction_at', 'entries']]);
         $this->assertDatabaseCount('operations', 1);
-        $this->assertDatabaseCount('financial_entries', 2);
+        $this->assertDatabaseCount('purchase_allocations', 3);
+        $this->assertDatabaseCount('financial_entries', 3);
+
+        $allocations = \DB::table('purchase_allocations')
+            ->where('purchase_operation_id', $response->json('data.id'))
+            ->orderBy('id')
+            ->get();
+        self::assertSame(['33.3334', '33.3334', '33.3333'], $allocations->pluck('amount')->all());
+
+        $firstInvoice = \App\Models\CardInvoice::query()->findOrFail($allocations[0]->invoice_id);
+        self::assertSame('2027-01-21', $firstInvoice->period_start->toDateString());
+        self::assertSame('2027-02-20', $firstInvoice->period_end->toDateString());
+        self::assertSame('2027-03-05', $firstInvoice->due_date->toDateString());
     }
 
     #[Test]
-    public function api_rejects_purchase_when_allocations_do_not_total_the_amount(): void
+    public function purchase_on_day_after_close_is_allocated_to_next_invoice_cycle(): void
     {
         $user = User::factory()->create();
-        $card = $this->card($user->id, 'Cartão API inválido');
-        $invoice = $this->invoice($user->id, $card->id, '2027-04-01', '2027-04-30', 'OPEN');
+        $card = $this->card($user->id, 'Cartão fecho');
 
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
-            'amount' => '1000.0000',
-            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '999.0000']],
+            'card_id' => $card->id,
+            'amount' => '50.0000',
+            'transaction_at' => '2027-02-21',
+            'installment_count' => 1,
         ]);
 
-        $response->assertStatus(422)->assertJsonValidationErrors('financial');
-        $this->assertDatabaseCount('operations', 0);
+        $response->assertCreated();
+        $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+        $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+        self::assertSame('2027-03-21', $invoice->period_start->toDateString());
+        self::assertSame('2027-03-20', $invoice->period_end->toDateString());
+        self::assertSame('2027-04-05', $invoice->due_date->toDateString());
     }
 
     #[Test]
-    public function api_does_not_allow_a_user_to_create_a_purchase_on_another_users_invoice(): void
+    public function api_rejects_purchase_on_another_users_card(): void
     {
         $user = User::factory()->create();
         $other = User::factory()->create();
-        $otherCard = $this->card($other->id, 'Cartão privado');
-        $otherInvoice = $this->invoice($other->id, $otherCard->id, '2027-05-01', '2027-05-31', 'OPEN');
+        $foreignCard = $this->card($other->id, 'Cartão privado');
 
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
+            'card_id' => $foreignCard->id,
             'amount' => '100.0000',
-            'allocations' => [['invoice_id' => $otherInvoice->id, 'amount' => '100.0000']],
+            'transaction_at' => '2027-05-10',
+            'installment_count' => 1,
         ]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('financial');
@@ -75,15 +89,16 @@ final class FinancialApiTest extends TestCase
     }
 
     #[Test]
-    public function repeating_api_purchase_with_same_idempotency_key_returns_same_operation(): void
+    public function repeating_purchase_with_same_idempotency_key_returns_original_and_rejects_changed_payload(): void
     {
         $user = User::factory()->create();
-        $card = $this->card($user->id, 'Cartão idempotência API');
-        $invoice = $this->invoice($user->id, $card->id, '2027-06-01', '2027-06-30', 'OPEN');
+        $card = $this->card($user->id, 'Cartão idempotência');
         $payload = [
+            'card_id' => $card->id,
             'amount' => '100.0000',
+            'transaction_at' => '2027-06-10',
+            'installment_count' => 2,
             'idempotency_key' => 'api-purchase-002',
-            'allocations' => [['invoice_id' => $invoice->id, 'amount' => '100.0000']],
         ];
 
         Sanctum::actingAs($user);
@@ -93,16 +108,46 @@ final class FinancialApiTest extends TestCase
 
         self::assertSame($first->json('data.id'), $second->json('data.id'));
         $this->assertDatabaseCount('operations', 1);
-        $this->assertDatabaseCount('purchase_allocations', 1);
+        $this->assertDatabaseCount('purchase_allocations', 2);
+
+        Sanctum::actingAs($user);
+        $changed = $this->postJson('/api/purchases', array_merge($payload, ['amount' => '101.0000']));
+        $changed->assertStatus(422)->assertJsonValidationErrors('financial');
+        $this->assertDatabaseCount('operations', 1);
+    }
+
+    #[Test]
+    public function purchase_requires_configured_card_cycle_days(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Cartão sem ciclo',
+            'credit_limit' => '10000.0000',
+            'status' => 'ACTIVE',
+        ]);
+
+        Sanctum::actingAs($user);
+        $response = $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '10.0000',
+            'transaction_at' => '2027-06-10',
+            'installment_count' => 1,
+        ]);
+
+        $response->assertStatus(422)->assertJsonValidationErrors('financial');
+        $this->assertDatabaseCount('operations', 0);
     }
 
     private function card(int $userId, string $name): Card
     {
-        return Card::query()->create(['user_id' => $userId, 'name' => $name, 'credit_limit' => '10000.0000', 'status' => 'ACTIVE']);
-    }
-
-    private function invoice(int $userId, int $cardId, string $start, string $end, string $state): CardInvoice
-    {
-        return CardInvoice::query()->create(['user_id' => $userId, 'card_id' => $cardId, 'period_start' => $start, 'period_end' => $end, 'due_date' => date('Y-m-d', strtotime($end.' +10 days')), 'cycle_state' => $state]);
+        return Card::query()->create([
+            'user_id' => $userId,
+            'name' => $name,
+            'credit_limit' => '10000.0000',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'status' => 'ACTIVE',
+        ]);
     }
 }
