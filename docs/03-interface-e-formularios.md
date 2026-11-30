@@ -1560,3 +1560,6 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Ajuste visual de QA: nas linhas sem data individual, o menu fica posicionado no canto superior sem ocupar uma linha extra; cartão compacto com alvo aproximado de 76–84 px, mantendo descrição, valor e estado legíveis.
 - Correção de fundos no Dashboard: excluir título, subtítulo e botão «Ver relatório» do seletor global de estilos de cartões, que lhes aplicava sombra/borda arredondada indevidamente.
 - A linha compacta passou a ser uma variante partilhada independente da presença do menu; Dashboard usa a mesma altura compacta sem adicionar ações.
+- Modal de detalhes: alinhar superfície, texto, bordas e botões com os tokens dinâmicos da paleta e do modo claro/escuro, inclusive em portal fora de #root.
+- Tokens de formulário passam a usar fallback para cores de foreground/superfície definidas pelas paletas; hover primário é derivado da cor primária selecionada.
+- Adicionado espaçamento inferior de 16 px ao rodapé do modal de detalhes, evitando botão colado ao limite inferior.

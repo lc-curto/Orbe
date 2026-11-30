@@ -17,7 +17,7 @@
 .movement-details-related strong { color: var(--orbe-text); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
 .movement-details-info, .movement-details-empty { margin: 16px 0 0; color: var(--orbe-muted); font-size: 13px; line-height: 1.55; }
 .movement-details-empty p { margin: 0 0 10px; }
-.movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--orbe-border); }
+.movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--orbe-border); }
 .movement-details-actions button { min-height: 42px; }
 .movement-details-content .movement-confirm-panel { margin-top: 16px; }
 @media (max-width: 520px) {
@@ -26,4 +26,32 @@
   .movement-details-fields { grid-template-columns: minmax(0, 1fr); }
   .movement-details-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .movement-details-actions button { width: 100%; }
+}
+
+
+/* Explicit theme surfaces for the details dialog, including the portal outside #root. */
+:root[data-color-theme] .orbe-form-container {
+  color: var(--orbe-text);
+  background-color: var(--orbe-surface);
+  border-color: var(--orbe-border);
+}
+:root[data-color-theme] .orbe-form-header {
+  background-color: var(--orbe-surface);
+  border-bottom-color: var(--orbe-border);
+}
+:root[data-color-theme] .movement-details-content {
+  color: var(--orbe-text);
+}
+:root[data-color-theme] .movement-details-stats > div {
+  background-color: var(--orbe-surface);
+  border-color: var(--orbe-border);
+}
+:root[data-color-theme] .movement-details-actions {
+  background-color: var(--orbe-surface);
+  border-top-color: var(--orbe-border);
+}
+:root[data-color-theme] .movement-details-actions .orbe-button-secondary {
+  color: var(--orbe-text);
+  background-color: var(--orbe-surface);
+  border-color: var(--orbe-border);
 }

@@ -34,12 +34,12 @@ type SelectOption = {
 
 const formTokens = {
   '--orbe-form-primary': 'var(--orbe-primary)',
-  '--orbe-form-primary-dark': 'var(--orbe-primary-dark)',
-  '--orbe-form-primary-soft': 'var(--orbe-primary-soft)',
+  '--orbe-form-primary-dark': 'color-mix(in srgb, var(--orbe-primary) 82%, var(--orbe-text))',
+  '--orbe-form-primary-soft': 'var(--orbe-primary-soft, color-mix(in srgb, var(--orbe-primary) 12%, var(--orbe-surface)))',
   '--orbe-form-background': 'var(--orbe-bg)',
   '--orbe-form-surface': 'var(--orbe-surface)',
-  '--orbe-form-input': 'var(--orbe-input-surface)',
-  '--orbe-form-primary-button-text': 'var(--orbe-primary-button-text)',
+  '--orbe-form-input': 'var(--orbe-input-surface, var(--orbe-surface))',
+  '--orbe-form-primary-button-text': 'var(--orbe-primary-button-text, var(--orbe-primary-foreground, white))',
   '--orbe-form-text': 'var(--orbe-text)',
   '--orbe-form-muted': 'var(--orbe-muted)',
   '--orbe-form-border': 'var(--orbe-border)',

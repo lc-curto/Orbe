@@ -961,3 +961,5 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - QA visual: compactar cartões da lista com menu contextual em posição absoluta, evitando altura excessiva e preservando espaço do valor.
 - Corrigido seletor de refinamento de cartões que aplicava sombra/radius a elementos internos do cartão «Gastos por categoria» (título, subtítulo e botão de relatório).
 - Variante compacta de MovementRow aplicada também ao Dashboard; menu contextual permanece oculto e as ações aprovadas não mudam.
+- Corrigidos tokens de formulário para respeitar a paleta ativa (foreground de botão, superfície de input e hover derivado da primária).
+- Modal de detalhes aplica explicitamente os tokens de superfície/texto/borda em claro e escuro; rodapé com 16 px de respiro inferior.
