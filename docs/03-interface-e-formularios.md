@@ -1503,3 +1503,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O modal é responsivo e fecha pelo botão «Fechar», pelo «×» interno, por clique no backdrop ou pela tecla Esc. Mantém foco acessível e bloqueia o scroll do fundo enquanto está aberto.
 - O modal apresenta a especificação visual/semântica das cores. A aplicação efetiva dessas cores ao número do saldo continua pendente e não deve ser considerada implementada por esta entrega.
 - A ajuda de outras páginas permanece sem modal até serem definidos e aprovados os respetivos textos contextuais.
+
+
+## Correção responsiva e visibilidade da ajuda (2026-11-30)
+- Em `PageHeader`, o ícone «i» só é renderizado quando a página fornece uma ação/conteúdo de ajuda contextual (`onHelpClick`). Sem ajuda definida, o ícone e o seu espaço são omitidos.
+- A Rota Financeira mantém o «i» porque abre o modal contextual aprovado. Os demais cabeçalhos não mostram ícone até existir conteúdo específico aprovado.
+- Foi adicionada uma camada de contenção para viewports mobile estreitos (320–445 CSS px): largura do shell e conteúdo limitada ao viewport, redução de min-width intrínseco em itens flex/grid e filtros de movimentos com scroll horizontal dentro da própria área.
+- Itens de movimento devem adaptar descrição/valor sem expandir a página. Não usar `overflow-x: hidden` no body como correção genérica; corrigir o elemento que causa overflow e manter scroll local quando necessário.
+- QA responsivo obrigatório: 320, 334, 375 e 445 px; tablet e desktop; verificar Movimentos, Rota, Contas, Cartões, Relatórios, Configurações e Dashboard.
