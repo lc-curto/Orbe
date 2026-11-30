@@ -118,6 +118,9 @@ final class DashboardReadService
             throw new \InvalidArgumentException('Unsupported operation date column.');
         }
 
+        $monthStart = substr($start, 0, 10);
+        $monthEnd = substr($end, 0, 10);
+
         $total = DB::table('operations')
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
