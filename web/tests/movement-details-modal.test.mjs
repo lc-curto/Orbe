@@ -26,6 +26,9 @@ test('detail modal uses persisted card installment and notes data without fabric
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /operation.transfer_legs/)
   assert.match(modal, /purchaseEntries/)
+  assert.match(modal, /visiblePurchaseEntries/)
+  assert.match(modal, /allocationPageSize = 5/)
+  assert.match(modal, /movement-details-allocation-pagination/)
   assert.match(modal, /Alocações por fatura/)
   assert.match(modal, /invoices\.find/)
   assert.match(modal, /operation\.installments_count/)
@@ -37,6 +40,9 @@ test('detail modal uses persisted card installment and notes data without fabric
 })
 
 test('Movements and Financial Route use the same operation detail callback', () => {
+  assert.match(routeDay, /!\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'\]\.includes\(operation\.operation_type\)/)
+  assert.match(app, /confirmDiscardOpenOverlay/)
+  assert.match(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
   assert.match(movements, /onViewDetails={onViewOperation}/)
   assert.match(routeDay, /onViewDetails={onViewOperation}/)
   assert.match(routePage, /onViewOperation={onViewOperation}/)
