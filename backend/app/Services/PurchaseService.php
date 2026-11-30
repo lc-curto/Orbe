@@ -6,8 +6,8 @@ namespace App\Services;
 
 use App\Exceptions\FinancialInvariantViolation;
 use App\Models\Card;
-use App\Models\Category;
 use App\Models\CardInvoice;
+use App\Models\Category;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PurchaseAllocation;
@@ -268,13 +268,14 @@ final class PurchaseService
 
     private function amountToCents(string $amount): string
     {
-        if (! preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', $amount)) {
+        if (!preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', $amount)) {
             throw new FinancialInvariantViolation('O valor deve ser expresso em cêntimos, com no máximo duas casas decimais.');
         }
 
         [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
         $whole = ltrim($whole, '0') ?: '0';
         $fraction = str_pad($fraction, 2, '0');
+
         return bcadd(bcmul($whole, '100', 0), $fraction, 0);
     }
 
@@ -296,6 +297,7 @@ final class PurchaseService
     private function dateForDay(CarbonImmutable $month, int $day): CarbonImmutable
     {
         $monthStart = $month->startOfMonth();
+
         return $monthStart->setDay(min($day, $monthStart->daysInMonth));
     }
 }
