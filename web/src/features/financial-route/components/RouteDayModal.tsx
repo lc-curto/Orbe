@@ -12,6 +12,13 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
+function formatDayModalTitle(value: string): string {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  if (!year || !month || !day) return value
+  const title = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(year, month - 1, day))
+  return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
+}
+
 export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   accounts: Account[]
@@ -55,7 +62,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="route-day-modal" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
-      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatFullDate(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
+      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatDayModalTitle(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
