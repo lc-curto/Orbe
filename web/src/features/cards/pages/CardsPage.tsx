@@ -5,7 +5,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../../movements/components/MovementRow'
-import { purchaseAllocationForInvoice } from '../../movements/utils'
+import { purchaseAllocationForInvoice, purchaseInstallmentLabelForInvoice } from '../../movements/utils'
 
 type Props = {
   cards: Card[]
@@ -178,7 +178,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
           <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} />)}</div>
+          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)} />)}</div>
         </section>) : null}
       </div>
         {paymentAction ? <><button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">{paymentAction}</button><p className="cards-payment-note" role="status">A ação de pagamento será habilitada quando a liquidação estiver implementada.</p></> : null}
