@@ -999,12 +999,12 @@ O utilizador validou a criação de uma compra de cartão de 100 € em 3 presta
 
 1. Precisão/formatagem monetária: valores de cartão apresentados com escala decimal bruta (ex. `2000.0000`) devem ser formatados pela moeda ativa; cálculo de alocações usa unidades decimais exatas, sem aritmética de ponto flutuante.
 2. Rota Financeira: excluir operação `PURCHASE` e créditos de cartão do detalhe diário; a Rota apresenta a fatura no respetivo vencimento, evitando duplicar a compra.
-3. Movimentos: uma compra continua sendo uma operação única na data da compra, mas o valor apresentado na linha e no resumo mensal é a prestação inicial/alocação correspondente, não o total da compra. O total original permanece no detalhe.
+3. Movimentos e Dashboard: uma compra continua sendo uma operação única na data da compra, mas o valor apresentado na linha, resumo mensal, categorias e últimos movimentos deve ser a alocação da fatura correspondente ao mês selecionado, não o total da compra nem sempre a primeira prestação. O total original permanece no detalhe.
 4. Detalhe da compra: alocações paginadas em 5 itens por página, sem renderização ilimitada (ex. 120 prestações).
 5. Navegação: mudar de página pela sidebar ou bottom bar com diálogo aberto pede confirmação; cancelar mantém página e diálogo; confirmar fecha os overlays e descarta alterações não guardadas.
 6. Cartões: faturas apresentadas como cards independentes, sem estilos nativos de botão, e mês da fatura determinado por `period_end`.
 
-Correções aplicadas na branch da PR #22: valor de alocação por mês/fatura em unidades decimais, resumo de Movimentos com primeira prestação, filtro de compra no detalhe da Rota, paginação de alocações no detalhe, confirmação de descarte na navegação e revisão de estilos/labels de faturas. Testes automatizados adicionados/atualizados; CI do head `3eedd69` verde (Laravel tests, Pint, Web lint/build e checklist de refatoração). QA visual do utilizador ainda por repetir.
+Correções aplicadas na branch da PR #22: valor de alocação por mês/fatura em unidades decimais, resumo mensal por período da fatura, filtro de compra no detalhe da Rota, paginação de alocações no detalhe, confirmação de descarte na navegação e revisão de estilos/labels de faturas. Testes automatizados adicionados/atualizados; CI do head `3eedd69` verde (Laravel tests, Pint, Web lint/build e checklist de refatoração). QA visual do utilizador ainda por repetir.
 
 - Requisito explícito adicional de QA: não impor máximo fixo de prestações. A PR #22 removeu o limite 600 do controller/service, calcula a divisão em cêntimos incrementalmente e mantém a paginação na leitura/detalhe. Cada prestação tem de ser positiva; teste de regressão criado para 601 prestações.
 
