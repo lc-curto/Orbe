@@ -13,7 +13,7 @@ test('card invoices use cycle end month and independent themed cards', () => {
 })
 
 test('reduced-motion media query keeps the invoice carousel stylesheet valid and disables transitions', () => {
-  assert.ok(cardsStyles.includes('@media (prefers-reduced-motion: reduce) {\\n  .cards-invoice-carousel-item {\\n    transition: none;\\n  }\\n}'))
+  assert.ok(cardsStyles.includes(`@media (prefers-reduced-motion: reduce) {\n  .cards-invoice-carousel-item {\n    transition: none;\n  }\n}`))
   assert.doesNotMatch(cardsStyles, /\.cards-invoice-carousel-item,\s*\}/)
 })
 
