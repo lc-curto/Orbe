@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { AppIcon } from '../../../shared/components/AppIcon'
 
 const coverageStates = [
   { color: 'risk', title: 'Risco', description: 'Saldo negativo ou obrigações sem cobertura.' },
