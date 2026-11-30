@@ -104,11 +104,17 @@ export function CardsPage({ cards, operations, loading, error, onNavigateToMovem
   function selectCard(card: Card) {
     const invoices = card.invoices ?? []
     const initialInvoice = invoices.find((invoice) => invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Previsão') ?? invoices[0]
-    setSelectedCardId(card.id)
-    setSelectedInvoiceId(initialInvoice?.id ?? null)
-    setExpandedCardId(null)
     setOpenMenuId(null)
     setPaymentOptionsOpen(false)
+    if (!initialInvoice) {
+      setExpandedCardId(card.id)
+      setSelectedCardId(null)
+      setSelectedInvoiceId(null)
+      return
+    }
+    setExpandedCardId(null)
+    setSelectedCardId(card.id)
+    setSelectedInvoiceId(initialInvoice.id)
   }
 
   useEffect(() => {
