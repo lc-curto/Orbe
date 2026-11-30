@@ -8,7 +8,8 @@ const shell = await readFile(new URL('../src/styles/app-shell.css', import.meta.
 test('PageHeader hides the help indicator when no contextual action/content is supplied', () => {
   assert.match(header, /\{onHelpClick \? <button[\s\S]*?onClick=\{onHelpClick\}/)
   assert.match(header, /<\/button> : null\}/)
-  assert.doesNotMatch(header, /aria-hidden="true"><AppIcon name="info"/|aria-label="Ajuda contextual a disponibilizar/)
+  assert.doesNotMatch(header, /aria-hidden="true"/)
+  assert.doesNotMatch(header, /Ajuda contextual a disponibilizar/)
 })
 
 test('narrow mobile layout constrains page width and keeps movement filters locally scrollable', () => {
