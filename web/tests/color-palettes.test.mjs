@@ -32,9 +32,17 @@ test('six palette/mode combinations maintain readable text and primary controls'
     for (const name of ['--orbe-bg','--orbe-surface','--orbe-border','--orbe-text','--orbe-muted','--orbe-primary','--orbe-primary-foreground','--orbe-focus']) token(block, name)
     assert.ok(contrast(token(block,'--orbe-text'),token(block,'--orbe-bg')) >= 4.5, `text/background contrast: ${palette} ${mode}`)
     assert.ok(contrast(token(block,'--orbe-text'),token(block,'--orbe-surface')) >= 4.5, `text/surface contrast: ${palette} ${mode}`)
+    assert.ok(contrast(token(block,'--orbe-muted'),token(block,'--orbe-bg')) >= 4.5, `muted/background contrast: ${palette} ${mode}`)
+    assert.ok(contrast(token(block,'--orbe-muted'),token(block,'--orbe-surface')) >= 4.5, `muted/surface contrast: ${palette} ${mode}`)
     assert.ok(contrast(token(block,'--orbe-primary-foreground'),token(block,'--orbe-primary')) >= 4.5, `primary contrast: ${palette} ${mode}`)
   }
 })
 test('palette cards contain the approved swatches', () => {
   for (const hex of ['#172D4D','#F4F1EA','#B58A45','#CFE8E1','#002941','#FD6E6E','#F5E8D9','#3F5228','#D8492E']) assert.ok(paletteConfig.includes(hex), `missing swatch ${hex}`)
+})
+
+test('financial route zebra is applied to complete rows, not individual cells', async () => {
+  const refinement = await readFile(join(dir, '../../styles/palette-refinement.css'), 'utf8')
+  assert.match(refinement, /\.route-table tbody tr:nth-child\(even\)[\s\S]*?background:/)
+  assert.match(refinement, /\.route-table tbody tr > td[\s\S]*?background: transparent !important/)
 })
