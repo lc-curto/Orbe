@@ -7,7 +7,7 @@
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
 - PR funcional aberta: nenhuma no momento desta atualização; esta branch/PR é exclusivamente documental.
 - Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; compra de cartão única/parcelada e gastos por conta em prestações ainda não implementados.
-- Próxima entrega: fechar e aprovar o contrato de compra de cartão/prestações. Regra exata de atribuição da compra no dia do fecho é decisão bloqueante para a implementação.
+- Próxima entrega funcional após integrar esta PR documental: PR #22 — domínio/API para compra de cartão única/parcelada, geração e alocação de prestações, vencimentos, validações, idempotência e paginação server-side. Regra de fecho aprovada: dia de fecho incluído na fatura atual.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
 
 
@@ -164,11 +164,11 @@ PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a
 
 As PRs #19 (modal de detalhe) e #20 (paginação/rodapé) estão integradas na `main`. Não há PR aberta. O modal de detalhes já não é o próximo item.
 
-1. **PR seguinte — fechar o contrato de compra de cartão única/parcelada**, incluindo input de domínio, distribuição de prestações pelas faturas, idempotência, leitura e invariantes Movimentos/Cartões/Rota. Não implementar regra financeira enquanto o contrato e os casos de ciclo não estiverem aprovados.
-2. Decisão bloqueante a formalizar: comportamento de compra realizada no dia do fecho do cartão, incluindo data/cutoff e fatura atribuída pelo ciclo configurado. A regra de alto nível existente diz que a compra segue o ciclo e a fatura efetivamente atribuída pelo sistema; o caso de fronteira ainda precisa de critério testável.
-3. Depois do contrato aprovado, implementar compra de cartão única/parcelada ponta a ponta; separar criação da compra de liquidação de fatura.
-4. Concluir gastos por conta em prestações e os read models/efeitos de obrigações, após contratos de domínio/API.
-5. Recorrências: concluir edição/cancelamento/materialização e integração de projeção, sem criar destinos financeiros para ocorrências pendentes.
+1. **PR #22 — domínio/API de compra de cartão única/parcelada:** input, geração atómica das prestações, atribuição às faturas, vencimentos, validações, idempotência, proteção de concorrência e paginação server-side. Contrato consolidado em `docs/06-contratos-api.md`; regra do dia de fecho aprovada (inclusiva).
+2. **PR seguinte — liquidação de faturas:** pagamentos parciais, saldo em aberto, estados e reversão idempotente.
+3. **PR seguinte — integração dos read models:** consistência entre Movimentos, Cartões/Faturas, Contas e Rota Financeira, sem duplicação da obrigação.
+4. **PR seguinte — devoluções/cancelamentos avançados:** créditos associados à compra original, reversões e compras já liquidadas.
+5. Concluir gastos por conta em prestações e recorrências (edição/cancelamento/materialização/projeção) conforme contratos de domínio/API e dependências verificadas antes de cada PR.
 6. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
 7. **Relatórios e Configurações ficam para a fase final**, seguidos pela auditoria de consistência entre documentação, API, frontend e modelo ER.
 
