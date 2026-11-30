@@ -63,6 +63,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [submitting, setSubmitting] = useState(false)
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
   const canEdit = isTransfer
@@ -134,14 +135,16 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <p><span>Estado da saída</span><strong>{outgoing ? stateLabel(outgoing.state) : 'Não disponível'}</strong></p>
           <p><span>Estado da entrada</span><strong>{incoming ? stateLabel(incoming.state) : 'Não disponível'}</strong></p>
         </div> : null}
-        {isPurchase ? purchaseEntries.length ? <div className="movement-details-related">
-          <h3>Alocações por fatura {purchaseEntries.length > 1 ? `(${purchaseEntries.length})` : ''}</h3>
+        {isPurchase || isPurchaseCredit ? purchaseEntries.length ? <div className="movement-details-related">
+          <h3>{isPurchaseCredit ? 'Crédito associado à fatura' : 'Alocações por fatura'} {purchaseEntries.length > 1 ? `(${purchaseEntries.length})` : ''}</h3>
           {purchaseEntries.map((entry, index) => {
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
             return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{purchaseEntries.length > 1 ? ` · ${index + 1}/${purchaseEntries.length}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
-          <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`}. O valor total é apresentado no movimento; cada prestação corresponde à alocação da respetiva fatura.</p>
-        </div> : <p className="movement-details-info">Compra de cartão. Não foram devolvidas alocações de fatura para esta operação.</p> : null}
+          {isPurchaseCredit
+            ? <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
+            : <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`}. O valor total é apresentado no movimento; cada prestação corresponde à alocação da respetiva fatura.</p>}
+        </div> : <p className="movement-details-info">{isPurchaseCredit ? 'Não foram devolvidas alocações de crédito para esta operação.' : 'Compra de cartão. Não foram devolvidas alocações de fatura para esta operação.'}</p> : null}
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
           accounts={accounts}
