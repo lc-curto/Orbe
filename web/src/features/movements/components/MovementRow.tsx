@@ -98,24 +98,6 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            <div className="movement-amount-column">
-              <strong className={`movement-amount ${amountClass}`}>
-                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}
-              </strong>
-              {canConfirm ? <button
-                className="movement-confirm-icon"
-                type="button"
-                onClick={openConfirmation}
-                aria-label={confirmationLabel}
-                title={confirmationLabel}
-                aria-expanded={confirmOpen}
-                disabled={submitting}
-              >
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="m5 12 4 4L19 6" />
-                </svg>
-              </button> : null}
-            </div>
             {showMoreActions ? <div className="movement-more-wrap">
               <button
                 className="movement-more-trigger"
@@ -138,18 +120,38 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             </div> : null}
           </div>
           <div className="movement-status-line">
-            <em className={`state-badge ${stateClass}`}>{stateText}</em>
-            {isTransfer
-              ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
-              : isPurchase
-                ? <span className="movement-meta">{installmentLabel ? `Prestação ${installmentLabel}` : `Cartão${operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}`}</span>
-                : isPurchaseCredit
-                  ? <span className="movement-meta">Crédito cartão</span>
-                  : accountLabel
-                  ? <span className="movement-meta">{accountLabel}</span>
-                  : plannedAccountLabel
-                    ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
-                    : null}
+            <div className="movement-status-left">
+              <em className={`state-badge ${stateClass}`}>{stateText}</em>
+              {isTransfer
+                ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
+                : isPurchase
+                  ? <span className="movement-meta">{installmentLabel ? `Prestação ${installmentLabel}` : `Cartão${operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}`}</span>
+                  : isPurchaseCredit
+                    ? <span className="movement-meta">Crédito cartão</span>
+                    : accountLabel
+                      ? <span className="movement-meta">{accountLabel}</span>
+                      : plannedAccountLabel
+                        ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
+                        : null}
+            </div>
+            <div className="movement-status-actions">
+              {canConfirm ? <button
+                className="movement-confirm-icon"
+                type="button"
+                onClick={openConfirmation}
+                aria-label={confirmationLabel}
+                title={confirmationLabel}
+                aria-expanded={confirmOpen}
+                disabled={submitting}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m5 12 4 4L19 6" />
+                </svg>
+              </button> : null}
+              <strong className={`movement-amount ${amountClass}`}>
+                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}
+              </strong>
+            </div>
           </div>
         </div>
       </div>
