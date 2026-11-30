@@ -24,13 +24,15 @@ final class FinancialApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
             'card_id' => $card->id,
-            'amount' => '100.0001',
-            'transaction_at' => '2027-02-20',
-            'installment_count' => 3,
+            'amount' => '100.00',
+            'purchased_at' => '2027-02-20',
+            'installments_count' => 3,
+            'category_id' => $this->category($user->id)->id,
+            'notes' => 'Compra de teste',
             'idempotency_key' => 'api-purchase-001',
         ]);
 
-        $response->assertCreated()->assertJsonStructure(['data' => ['id', 'amount', 'transaction_at', 'entries']]);
+        $response->assertCreated()->assertJsonStructure(['data' => ['id', 'amount', 'transaction_at', 'purchased_at', 'installments_count', 'entries']]);
         $this->assertDatabaseCount('operations', 1);
         $this->assertDatabaseCount('purchase_allocations', 3);
         $this->assertDatabaseCount('financial_entries', 3);
@@ -39,7 +41,7 @@ final class FinancialApiTest extends TestCase
             ->where('purchase_operation_id', $response->json('data.id'))
             ->orderBy('id')
             ->get();
-        self::assertSame(['33.3334', '33.3334', '33.3333'], $allocations->pluck('amount')->all());
+        self::assertSame(['33.3400', '33.3300', '33.3300'], $allocations->pluck('amount')->all());
 
         $firstInvoice = \App\Models\CardInvoice::query()->findOrFail($allocations[0]->invoice_id);
         self::assertSame('2027-01-21', $firstInvoice->period_start->toDateString());
@@ -56,9 +58,10 @@ final class FinancialApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
             'card_id' => $card->id,
-            'amount' => '50.0000',
-            'transaction_at' => '2027-02-21',
-            'installment_count' => 1,
+            'amount' => '50.00',
+            'purchased_at' => '2027-02-21',
+            'installments_count' => 1,
+            'category_id' => $this->category($user->id)->id,
         ]);
 
         $response->assertCreated();
@@ -79,9 +82,10 @@ final class FinancialApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
             'card_id' => $foreignCard->id,
-            'amount' => '100.0000',
-            'transaction_at' => '2027-05-10',
-            'installment_count' => 1,
+            'amount' => '100.00',
+            'purchased_at' => '2027-05-10',
+            'installments_count' => 1,
+            'category_id' => $this->category($user->id)->id,
         ]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('financial');
@@ -95,9 +99,10 @@ final class FinancialApiTest extends TestCase
         $card = $this->card($user->id, 'Cartão idempotência');
         $payload = [
             'card_id' => $card->id,
-            'amount' => '100.0000',
-            'transaction_at' => '2027-06-10',
-            'installment_count' => 2,
+            'amount' => '100.00',
+            'purchased_at' => '2027-06-10',
+            'installments_count' => 2,
+            'category_id' => $this->category($user->id)->id,
             'idempotency_key' => 'api-purchase-002',
         ];
 
@@ -111,7 +116,7 @@ final class FinancialApiTest extends TestCase
         $this->assertDatabaseCount('purchase_allocations', 2);
 
         Sanctum::actingAs($user);
-        $changed = $this->postJson('/api/purchases', array_merge($payload, ['amount' => '101.0000']));
+        $changed = $this->postJson('/api/purchases', array_merge($payload, ['amount' => '101.00']));
         $changed->assertStatus(422)->assertJsonValidationErrors('financial');
         $this->assertDatabaseCount('operations', 1);
     }
@@ -130,9 +135,10 @@ final class FinancialApiTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson('/api/purchases', [
             'card_id' => $card->id,
-            'amount' => '10.0000',
-            'transaction_at' => '2027-06-10',
-            'installment_count' => 1,
+            'amount' => '10.00',
+            'purchased_at' => '2027-06-10',
+            'installments_count' => 1,
+            'category_id' => $this->category($user->id)->id,
         ]);
 
         $response->assertStatus(422)->assertJsonValidationErrors('financial');
@@ -148,9 +154,10 @@ final class FinancialApiTest extends TestCase
         Sanctum::actingAs($user);
         $purchase = $this->postJson('/api/purchases', [
             'card_id' => $card->id,
-            'amount' => '42.5000',
-            'transaction_at' => '2027-02-10',
-            'installment_count' => 1,
+            'amount' => '42.50',
+            'purchased_at' => '2027-02-10',
+            'installments_count' => 1,
+            'category_id' => $this->category($user->id)->id,
         ])->assertCreated();
 
         Sanctum::actingAs($user);
@@ -168,6 +175,16 @@ final class FinancialApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.items.0.id', $purchase->json('data.id'))
             ->assertJsonPath('data.meta.total', 1);
+    }
+
+    private function category(int $userId): Category
+    {
+        return Category::query()->create([
+            'user_id' => $userId,
+            'name' => 'Categoria compra',
+            'nature' => 'EXPENSE',
+            'status' => 'ACTIVE',
+        ]);
     }
 
     private function card(int $userId, string $name): Card
