@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Exceptions\FinancialInvariantViolation;
 use App\Models\Card;
+use App\Models\Category;
 use App\Models\CardInvoice;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
