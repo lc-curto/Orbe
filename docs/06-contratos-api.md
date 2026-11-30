@@ -204,6 +204,26 @@ Contrato proposto para criação atómica:
 - Não aceitar `first_installment_paid` neste formulário. Liquidação de fatura é comando separado com conta e data efetiva.
 - Compra reconhecida uma vez em Movimentos; Rota Financeira projeta o total de cada fatura uma única vez, sem projetar simultaneamente compras individuais dessa fatura.
 
+### Estado do contrato de compra de cartão — próxima entrega da Fase 2 (2026-11-30)
+
+**Estado: especificação a fechar; não implementar até aprovação explícita das regras de ciclo.** Os requisitos de domínio acima são a base existente, não um contrato de API já implementado.
+
+Decisões/requisitos a fechar na especificação:
+- A compra é criada com cartão, data de compra, valor total, descrição/categoria/notas e quantidade de prestações; a compra única usa `installments_count=1`.
+- O backend determina as faturas de destino de cada prestação usando o ciclo/configuração do cartão. O cliente não escolhe manualmente fatura, vencimento nem valor de alocação.
+- A compra e todas as alocações são persistidas atomicamente e com idempotência. A distribuição decimal segue ARC-003; a soma das prestações deve corresponder exatamente ao total, com resíduo de arredondamento atribuído de forma determinística.
+- A compra aparece uma vez em Movimentos. A Rota projeta apenas o total em aberto de cada fatura na respetiva data, sem duplicar a compra individual.
+- Liquidação de fatura é um fluxo separado da criação da compra, com conta efetiva e data de pagamento; não aceitar `first_installment_paid` no formulário da compra.
+
+**Decisão bloqueante — compra no dia de fecho:** a regra de alto nível aprovada diz que a compra segue o ciclo do cartão e a fatura efetivamente atribuída pelo sistema, mas falta um critério de fronteira testável para uma compra cuja data coincide com o dia de fecho. Definir, antes da implementação, se a data de fecho é inclusiva/exclusiva para o ciclo que encerra e qual a referência de data/timezone usada. Não inferir a regra no frontend nem permitir que o cliente envie `invoice_id` para contornar o cálculo.
+
+Casos mínimos de aceitação para a decisão:
+- Compra no dia anterior, no dia e no dia seguinte ao fecho.
+- Compra no último dia do mês, fevereiro/ano bissexto e ciclos que atravessam o ano.
+- Compra parcelada que atravessa vários ciclos, verificando fatura e vencimento de cada prestação.
+- Repetição idempotente do pedido, sem compra/alocação duplicada.
+- Soma exata das prestações e invariantes de Movimentos, Cartões/Faturas, Contas e Rota.
+
 ### 5. Notas e ganhos
 - Adicionar campo opcional `notes` ao contrato de gasto e rendimento e persistir no modelo/read model, com limite validado e sanitização adequada.
 - Ganhos mantêm o fluxo atual: pendente sem conta efetiva; recebido exige conta + `effective_at`. Não adicionar método Conta/Cartão.
