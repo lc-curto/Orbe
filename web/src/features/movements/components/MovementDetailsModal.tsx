@@ -117,6 +117,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <div><span>Valor do movimento</span><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
           <div><span>Estado</span><strong>{operationStateName(operation)}</strong></div>
           <div><span>Tipo</span><strong>{typeName}</strong></div>
+          {isPurchase ? <div><span>Prestações</span><strong>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'}x`}</strong></div> : null}
         </div>
         <dl className="movement-details-fields">
           <div><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
@@ -139,7 +140,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
             return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{purchaseEntries.length > 1 ? ` · ${index + 1}/${purchaseEntries.length}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
-          <p className="movement-details-info">A distribuição reflete as alocações de compra devolvidas pela API. O número de alocações não é apresentado como número de prestações quando o contrato não o identifica explicitamente.</p>
+          <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`. O valor total é apresentado no movimento; cada prestação corresponde à alocação da respetiva fatura.</p>
         </div> : <p className="movement-details-info">Compra de cartão. Não foram devolvidas alocações de fatura para esta operação.</p> : null}
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
@@ -155,8 +156,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         {operation.source_operation_id ? <p>Este movimento está relacionado com a operação de origem #{operation.source_operation_id}.</p> : null}
         <p>O read model atual não disponibiliza o histórico de eventos e alterações deste movimento.</p>
       </section>
-      <section id="movement-details-panel-notes" role="tabpanel" aria-labelledby="movement-details-tab-notes" hidden={activeTab !== 'notes'} className="movement-details-empty">
-        <p>As notas ainda não têm persistência no contrato atual. Não é possível guardar observações nesta versão.</p>
+      <section id="movement-details-panel-notes" role="tabpanel" aria-labelledby="movement-details-tab-notes" hidden={activeTab !== 'notes'} className={operation.notes ? 'movement-details-notes' : 'movement-details-empty'}>
+        {operation.notes ? <p>{operation.notes}</p> : <p>Não existem observações registadas para este movimento.</p>}
       </section>
       <footer className="movement-details-actions">
         {canEdit ? <button type="button" className="orbe-button orbe-button-secondary" onClick={editOperation}>Editar movimento</button> : null}
