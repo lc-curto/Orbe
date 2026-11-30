@@ -139,6 +139,37 @@ final class FinancialApiTest extends TestCase
         $this->assertDatabaseCount('operations', 0);
     }
 
+    #[Test]
+    public function card_purchase_is_counted_as_expense_and_available_in_server_pagination(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->card($user->id, 'Cartão resumo');
+
+        Sanctum::actingAs($user);
+        $purchase = $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '42.5000',
+            'transaction_at' => '2027-02-10',
+            'installment_count' => 1,
+        ])->assertCreated();
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations/summary?month=2027-02')
+            ->assertOk()
+            ->assertJsonPath('data.expenses', '42.5000');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/dashboard?month=2027-02')
+            ->assertOk()
+            ->assertJsonPath('data.expenses', '42.5000');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations/page?month=2027-02&type=PURCHASE&per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.items.0.id', $purchase->json('data.id'))
+            ->assertJsonPath('data.meta.total', 1);
+    }
+
     private function card(int $userId, string $name): Card
     {
         return Card::query()->create([
