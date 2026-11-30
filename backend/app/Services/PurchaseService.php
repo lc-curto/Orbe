@@ -77,7 +77,6 @@ final class PurchaseService
             if ($purchaseDate->day > $closingDay) {
                 $firstMonth = $firstMonth->addMonthNoOverflow();
             }
-            $firstClosing = $this->dateForDay($firstMonth, $closingDay);
             $periodStart = $this->dateForDay($firstMonth->subMonthNoOverflow(), $closingDay)->addDay();
             $installmentAmounts = $this->splitAmount($normalizedAmount, $installmentCount);
 
@@ -117,11 +116,19 @@ final class PurchaseService
                         ->lockForUpdate()
                         ->first();
 
+                    $currentCycleMonth = $today->startOfMonth();
+                    if ($today->day > $closingDay) {
+                        $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
+                    }
+                    $currentCycleEnd = $this->dateForDay($currentCycleMonth, $closingDay);
+
+                    if ($openInvoice !== null && $openInvoice->period_end->toDateString() !== $currentCycleEnd->toDateString()) {
+                        throw new FinancialInvariantViolation('Existe uma fatura aberta incompatível com o ciclo configurado do cartão.');
+                    }
+
                     $cycleState = $closingDate->lessThan($today)
                         ? 'CLOSED'
-                        : (($openInvoice === null || $openInvoice->period_end->toDateString() === $closingDate->toDateString()) && $index === 0
-                            ? 'OPEN'
-                            : 'PLANNED');
+                        : ($closingDate->toDateString() === $currentCycleEnd->toDateString() ? 'OPEN' : 'PLANNED');
 
                     $invoice = CardInvoice::query()->create([
                         'user_id' => $userId,
