@@ -25,8 +25,11 @@ test('movement detail modal shares existing edit and confirmation flows', () => 
 test('detail modal keeps card installment summary compact and does not fabricate audit history', () => {
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /operation.transfer_legs/)
-  assert.match(modal, /Parcelamento/)
-  assert.match(modal, /Consulte cada prestação na fatura do respetivo mês/)
+  assert.match(modal, /movement-details-overview/)
+  assert.match(modal, /movement-details-amount/)
+  assert.match(modal, /movement-details-field-description/)
+  assert.match(modal, /Consultar cada prestação na fatura mensal/)
+  assert.doesNotMatch(modal, /movement-details-installment-summary/)
   assert.doesNotMatch(modal, /fetchPurchaseInstallments/)
   assert.doesNotMatch(modal, /movement-details-panel-installments/)
   assert.match(modal, /invoices\.find/)
@@ -36,6 +39,8 @@ test('detail modal keeps card installment summary compact and does not fabricate
   assert.match(modal, /operation\.notes/)
   assert.match(modal, /Não existem observações registadas/)
   assert.match(styles, /movement-details-notes/)
+  assert.match(styles, /movement-details-overview-meta/)
+  assert.match(styles, /movement-details-fields \.movement-details-field-description/)
 })
 
 test('Movements and Financial Route use the same operation detail callback', () => {
