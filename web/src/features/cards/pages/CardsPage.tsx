@@ -229,7 +229,7 @@ export function CardsPage({ cards, operations, loading, error, onNavigateToMovem
           const menuId = `cards-menu-${card.id}`
           return <article className="accounts-row cards-row" key={card.id}>
             <CardIcon />
-            <button className="cards-row-open" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={expandedCard?.id === card.id} aria-label={`Selecionar ${card.name}`}>
+            <button className="cards-row-open" type="button" onClick={() => selectCard(card)} aria-label={`Abrir faturas de ${card.name}`}>
               <div className="cards-row-top">
                 <strong>{card.name}</strong>
                 <span className={`accounts-status-badge ${isActive ? 'is-active' : 'is-closed'}`}>{isActive ? 'Ativo' : 'Encerrado'}</span>
@@ -240,16 +240,21 @@ export function CardsPage({ cards, operations, loading, error, onNavigateToMovem
               <div className="cards-row-available-line"><span>Disponível {money(card.summary.available_amount, symbol)}</span><span>{usage.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}% utilizado</span></div>
               <div className="cards-cycle-line"><span>Fecho {card.closing_day ?? '—'} · Vence {card.due_day ?? '—'}</span></div>
             </button>
+            <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(expandedCardId === card.id ? null : card.id); setOpenMenuId(null) }} aria-expanded={expandedCardId === card.id}>Detalhes {expandedCardId === card.id ? '⌃' : '⌄'}</button>
+            {expandedCardId === card.id ? <div className="cards-row-expanded-details">
+              <h3>Detalhes do cartão</h3>
+              <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
+              <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
+            </div> : null}
             <div className="accounts-row-actions">
               <button className="accounts-menu-button" type="button" aria-label={`Ações do cartão ${card.name}`} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setOpenMenuId(menuOpen ? null : card.id)}>⋮</button>
               {menuOpen ? <div className="accounts-menu-panel" id={menuId} role="menu">
-                <button className="accounts-menu-item" type="button" role="menuitem" onClick={() => { setSelectedCardId(card.id); setOpenMenuId(null) }}><span aria-hidden="true">▣</span><span>Ver detalhes</span></button>
+                <button className="accounts-menu-item" type="button" role="menuitem" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }}><span aria-hidden="true">▣</span><span>Detalhes</span></button>
               </div> : null}
             </div>
           </article>
         }) : null}
       </div>
-      {expandedCard ? <section className="cards-home-detail-panel"><div className="cards-home-detail-heading"><strong>{expandedCard.name}</strong><span className={expandedCard.status === 'ACTIVE' ? 'is-active' : 'is-closed'}>{expandedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</span></div><div className="cards-home-balance-row"><span>Utilizado</span><strong>{money(expandedCard.summary.used_amount, symbol)}</strong></div><div className="cards-usage-track"><span style={{ width: `${cardUsage(expandedCard)}%` }} /></div><div className="cards-home-balance-row"><span>Disponível</span><strong>{money(expandedCard.summary.available_amount, symbol)}</strong></div><button className="cards-view-invoices-button" type="button" onClick={() => selectCard(expandedCard)}>Ver cartão e faturas →</button></section> : null}
     </>}
   </section>
 }
