@@ -607,7 +607,8 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
     if (isTransfer && (!outAccount || !inAccount || outAccount === inAccount)) { setError('Seleciona contas de origem e destino diferentes.'); return }
     if (!isTransfer && (!description.trim() || !category)) { setError('Preenche a descrição e a categoria.'); return }
     if (!isTransfer && state === 'REALIZED' && !account) { setError('Seleciona a conta efetiva.'); return }
-    if (!isTransfer && !(state === 'REALIZED' ? date && date <= today() : date)) { setError('Introduz uma data válida.'); return }
+    if (!isTransfer && state === 'REALIZED' && (!date || date > today())) { setError('Um movimento realizado não pode ter data futura. Marca-o como Pendente para usar 01/12/2026.'); return }
+    if (!isTransfer && state === 'PENDING' && !date) { setError('Introduz uma data prevista válida.'); return }
     if (isTransfer && ((outState === 'REALIZED' && (!outDate || outDate > today())) || (inState === 'REALIZED' && (!inDate || inDate > today())) || (outState === 'PENDING' && !outDate) || (inState === 'PENDING' && !inDate))) { setError('Confere as datas efetivas e previstas das duas pernas.'); return }
 
     setSubmitting(true)
@@ -703,8 +704,9 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
             <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
           </FormField> : null}
-          <FormField label={state === 'REALIZED' ? 'Data do movimento' : 'Previsto para'} name="edit-date" required>
+          <FormField label={state === 'REALIZED' ? 'Data do movimento' : 'Previsto para'} name="edit-date" required error={state === 'REALIZED' && date > today() ? 'Data futura. Marca o movimento como Pendente para o agendar.' : undefined}>
             <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
+            {state === 'REALIZED' ? <p className="orbe-form-helper">Movimentos realizados só podem ter data até hoje. Para 01/12, seleciona Pendente.</p> : null}
           </FormField>
         </div>
       </>}
