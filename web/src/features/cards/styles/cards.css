@@ -301,3 +301,13 @@
   .cards-carousel-controls > span { max-width: 105px; white-space: normal; text-align: center; line-height: 1.25; }
   .cards-carousel-controls > button { width: 30px; height: 30px; flex: 0 0 30px; }
 }
+
+
+/* Keep the horizontal affordance discoverable on touch devices as well as desktop. */
+.cards-invoices-carousel {
+  scrollbar-width: thin;
+  scrollbar-color: var(--orbe-muted) var(--orbe-bg);
+}
+.cards-invoices-carousel::-webkit-scrollbar { display: block; height: 6px; }
+.cards-invoices-carousel::-webkit-scrollbar-track { background: var(--orbe-bg); border-radius: 999px; }
+.cards-invoices-carousel::-webkit-scrollbar-thumb { background: var(--orbe-muted); border: 1px solid var(--orbe-bg); border-radius: 999px; }
