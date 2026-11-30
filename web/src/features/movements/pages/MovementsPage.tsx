@@ -7,7 +7,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../components/MovementRow'
-import { groupOperationsByDate, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth, stateLabel, typeLabel } from '../utils'
+import { groupOperationsByDate, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth, purchaseOriginalDateForMonth, stateLabel, typeLabel } from '../utils'
 
 type Tab = 'movements' | 'schedules'
 type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
@@ -114,7 +114,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
   const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = operationsPage?.items ?? []
-  const movementGroups = groupOperationsByDate(visibleOperations)
+  const movementGroups = groupOperationsByDate(visibleOperations, month)
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
 
   async function toggleSchedule(id: number) {
@@ -136,7 +136,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
           <time className="movement-day-title" dateTime={group.key === 'undated' ? undefined : group.key}>{group.label}</time>
           <span className="movement-day-count">{group.operations.length} {group.operations.length === 1 ? 'movimento' : 'movimentos'}</span>
         </header>
-        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
+        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} purchaseOriginalDate={purchaseOriginalDateForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
       </section>)}</div>
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
         <div className="movement-pagination-controls">
