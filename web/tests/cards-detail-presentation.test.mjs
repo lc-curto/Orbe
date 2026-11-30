@@ -53,3 +53,12 @@ test('card overflow menu remains anchored when details expand', () => {
   assert.match(cardsStyles, /\.cards-row \.accounts-row-actions \{ position: absolute; z-index: 6; top: 8px; right: 8px/)
   assert.match(cardsStyles, /\.cards-invoices-carousel \{[^}]*touch-action: pan-x pan-y/)
 })
+
+
+test('installment rows inside an invoice use the invoice cycle date and retain original purchase date', () => {
+  assert.match(cardsPage, /isInstallmentForInvoice[\s\S]*selectedInvoice!\.period_end/)
+  assert.match(cardsPage, /dateOverride=\{operation\.operation_type === 'PURCHASE'[\s\S]*selectedInvoice\.period_end/)
+  assert.match(cardsPage, /purchaseOriginalDate=\{operation\.operation_type === 'PURCHASE'[\s\S]*operation\.purchased_at/)
+  assert.doesNotMatch(cardsPage, /cards-carousel-position/)
+  assert.match(cardsPage, /cards-invoices-carousel/)
+})
