@@ -171,3 +171,24 @@
   .cards-row-limit-line { margin-top: 4px; }
   .cards-facts-grid { gap: 12px; }
 }
+
+/* Home composition: card artwork followed by a selected-card balance panel */
+.cards-row-open::before { content: "ORBE · CRÉDITO"; display: block; color: #d7e6eb; font-size: 9px; font-weight: 500; letter-spacing: .04em; }
+.cards-row-top { margin-top: 6px; }
+.cards-row-top .cards-row-chevron { display: none; }
+.cards-row-limit-line span:first-child { display: none; }
+.cards-row-limit-line span:last-child { color: #fff; font-size: 10px; }
+.cards-row .cards-usage-track, .cards-row-available-line, .cards-row .cards-cycle-line { display: none; }
+.cards-row-open { justify-content: flex-start; }
+.cards-home-detail-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 16px; border: 1px solid var(--orbe-border); border-radius: 14px; background: var(--orbe-surface); }
+.cards-home-detail-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.cards-home-detail-heading strong { color: var(--orbe-text); font-size: 13px; font-weight: 700; }
+.cards-home-detail-heading span { padding: 4px 8px; border-radius: 999px; background: #e7f4ef; color: #087f70; font-size: 10px; font-weight: 600; }
+.cards-home-detail-heading span.is-closed { background: #eef1f4; color: #526b79; }
+.cards-home-balance-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--orbe-muted); font-size: 11px; }
+.cards-home-balance-row strong { color: var(--orbe-text); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cards-home-detail-panel .cards-usage-track { height: 5px; background: #e9edf2; }
+.cards-home-detail-panel .cards-usage-track > span { background: #1677c8; }
+.cards-view-invoices-button { width: 100%; min-height: 42px; margin-top: 2px; padding: 10px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: var(--orbe-text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.cards-view-invoices-button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 3px; }
+.cards-invoice-carousel-item { border-top: 1px solid var(--orbe-border); }
