@@ -109,7 +109,7 @@ final class ReadController extends Controller
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
-            $end = (new DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+            $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
             $query->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
                 ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
         }
