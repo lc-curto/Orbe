@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -61,6 +61,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [allocationPage, setAllocationPage] = useState(1)
+  const allocationPageSize = 5
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
@@ -75,7 +77,16 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const transferLegs = operation.transfer_legs ?? []
   const outgoing = transferLegs.find((leg) => leg.direction === 'OUT')
   const incoming = transferLegs.find((leg) => leg.direction === 'IN')
-  const purchaseEntries = (operation.entries ?? []).filter((entry) => entry.invoice_id && entry.invoice)
+  const purchaseEntries = (operation.entries ?? [])
+    .filter((entry) => entry.invoice_id && entry.invoice)
+    .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
+  const allocationPageCount = Math.max(1, Math.ceil(purchaseEntries.length / allocationPageSize))
+  const currentAllocationPage = Math.min(allocationPage, allocationPageCount)
+  const visiblePurchaseEntries = purchaseEntries.slice((currentAllocationPage - 1) * allocationPageSize, currentAllocationPage * allocationPageSize)
+
+  useEffect(() => {
+    setAllocationPage(1)
+  }, [operation.id])
 
   function editOperation() {
     onClose()
@@ -137,10 +148,17 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         </div> : null}
         {isPurchase || isPurchaseCredit ? purchaseEntries.length ? <div className="movement-details-related">
           <h3>{isPurchaseCredit ? 'Crédito associado à fatura' : 'Alocações por fatura'} {purchaseEntries.length > 1 ? `(${purchaseEntries.length})` : ''}</h3>
-          {purchaseEntries.map((entry, index) => {
+          {visiblePurchaseEntries.map((entry, index) => {
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
-            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{purchaseEntries.length > 1 ? ` · ${index + 1}/${purchaseEntries.length}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
+            const installmentNumber = (currentAllocationPage - 1) * allocationPageSize + index + 1
+            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{purchaseEntries.length > 1 ? ` · ${installmentNumber}/${purchaseEntries.length}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
+          {allocationPageCount > 1 ? <nav className="movement-details-allocation-pagination" aria-label="Paginação das alocações por fatura">
+            <span>{(currentAllocationPage - 1) * allocationPageSize + 1}–{Math.min(currentAllocationPage * allocationPageSize, purchaseEntries.length)} de {purchaseEntries.length}</span>
+            <button type="button" disabled={currentAllocationPage <= 1} onClick={() => setAllocationPage((page) => Math.max(1, page - 1))}>Anterior</button>
+            <span>Página {currentAllocationPage} de {allocationPageCount}</span>
+            <button type="button" disabled={currentAllocationPage >= allocationPageCount} onClick={() => setAllocationPage((page) => Math.min(allocationPageCount, page + 1))}>Seguinte</button>
+          </nav> : null}
           {isPurchaseCredit
             ? <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
             : <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`}. O valor total é apresentado no movimento; cada prestação corresponde à alocação da respetiva fatura.</p>}
