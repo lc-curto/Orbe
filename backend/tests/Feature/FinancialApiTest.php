@@ -64,7 +64,7 @@ final class FinancialApiTest extends TestCase
         $response->assertCreated();
         $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
         $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
-        self::assertSame('2027-03-21', $invoice->period_start->toDateString());
+        self::assertSame('2027-02-21', $invoice->period_start->toDateString());
         self::assertSame('2027-03-20', $invoice->period_end->toDateString());
         self::assertSame('2027-04-05', $invoice->due_date->toDateString());
     }
