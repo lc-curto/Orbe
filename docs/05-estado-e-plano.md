@@ -2,6 +2,16 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
+## Posição atual do desenvolvimento (2026-11-30)
+- PR #19 — modal de detalhe compartilhado: integrada na `main`.
+- PR #20 — correção de paginação/rodapé: integrada na `main`.
+- PR aberta: nenhuma.
+- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; compra de cartão única/parcelada e gastos por conta em prestações ainda não implementados.
+- Próxima entrega: fechar e aprovar o contrato de compra de cartão/prestações. Regra exata de atribuição da compra no dia do fecho é decisão bloqueante para a implementação.
+- Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
+
+
+
 ---
 
 Registo central do que falta decidir ou especificar. Uma decisão só passa a aprovada após confirmação explícita.
@@ -944,7 +954,7 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ## QA final confirmado — PR #18 (2026-11-30)
 - O utilizador confirmou que o QA visual/responsivo está validado.
 - Considerar concluída a verificação manual pendente dos ajustes de responsividade e filtros mobile descritos nesta PR.
-- Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; aguardar/confirmar integração conforme estado da PR.
+- Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; PR #18 integrada na main.
 
 
 ## PR #19 — modal de detalhe de movimento (2026-11-30)
@@ -960,7 +970,7 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Dashboard: mesmo agrupamento, no máximo quatro movimentos; sem menu de edição/opções, somente confirmação de gasto/ganho pendente. Transferências e compras no cartão não ganham ações adicionais.
 - Corrigida a reserva de largura da descrição para impedir sobreposição do valor.
 - Bottom bar permanece visível no mobile durante scroll e sobre modais; modal sheet/dialog fica acima da área da navegação.
-- QA manual após CI continua obrigatório; não integrar PR #19 antes da aprovação do utilizador.
+- QA manual era gate antes do merge; PR #19 foi integrada. Esta linha é histórica e não representa bloqueio atual.
 - QA visual: compactar cartões da lista com menu contextual em posição absoluta, evitando altura excessiva e preservando espaço do valor.
 - Corrigido seletor de refinamento de cartões que aplicava sombra/radius a elementos internos do cartão «Gastos por categoria» (título, subtítulo e botão de relatório).
 - Variante compacta de MovementRow aplicada também ao Dashboard; menu contextual permanece oculto e as ações aprovadas não mudam.
