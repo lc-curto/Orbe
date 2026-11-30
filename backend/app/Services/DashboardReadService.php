@@ -86,7 +86,7 @@ final class DashboardReadService
         $totals = Operation::query()
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
-            ->whereIn('operation_type', ['INCOME', 'EXPENSE'])
+            ->whereIn('operation_type', ['INCOME', 'EXPENSE', 'PURCHASE'])
             ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start])
             ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end])
             ->selectRaw('operation_type, SUM(amount) as total')
