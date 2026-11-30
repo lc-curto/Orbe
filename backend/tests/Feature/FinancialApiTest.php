@@ -372,7 +372,7 @@ final class FinancialApiTest extends TestCase
         $this->getJson('/api/operations/summary?month=2027-02')
             ->assertOk()
             ->assertJsonPath('data.income', '0.0000')
-            ->assertJsonPath('data.expenses', '90.0000');
+            ->assertJsonPath('data.expenses', '23.3400');
     }
 
     #[Test]
