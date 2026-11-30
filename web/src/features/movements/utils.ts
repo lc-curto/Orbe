@@ -61,6 +61,21 @@ export function groupOperationsByDate(operations: Operation[]): MovementDayGroup
   })
 }
 
+/** Return only the installment allocation for the requested invoice period; never fall back to the full purchase or another month. */
+export function purchaseAllocationForMonthExact(operation: Operation, month: string): string | null {
+  if (operation.operation_type !== 'PURCHASE') return null
+  let total = 0n
+  let found = false
+  for (const entry of operation.entries ?? []) {
+    if (!entry.invoice_id || !entry.invoice?.period_end?.startsWith(month)) continue
+    const match = /^(\\d+)(?:\\.(\\d{1,4}))?$/.exec(String(entry.amount))
+    if (!match) continue
+    total += BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
+    found = true
+  }
+  return found ? `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}` : null
+}
+
 /** Sum purchase allocations for a billing cycle using decimal units (no JS floating-point arithmetic). */
 export function purchaseAllocationForMonth(operation: Operation, month: string): string | null {
   if (operation.operation_type !== 'PURCHASE') return null
