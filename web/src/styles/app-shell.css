@@ -723,13 +723,13 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
 }
 
 
-/* Movement quick filters: show every chip on narrow touch viewports.
-   Avoid a clipped, scrollbar-hidden horizontal strip; let chips wrap locally. */
-@media (max-width: 445px) {
+/* Movement quick filters: single row with accessible horizontal touch scroll. */
+@media (max-width:  445px) {
   .mobile-page-content .movements-page .movement-filter-row {
-    align-items: flex-start;
-    flex-wrap: wrap;
+    align-items: center;
+    flex-wrap: nowrap;
     overflow: visible;
+    gap: 6px;
   }
 
   .mobile-page-content .movements-page .movement-filter-row > .filter-icon-button {
@@ -739,19 +739,40 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
   }
 
   .mobile-page-content .movements-page .movement-filter-row .filter-chips {
-    flex: 1 1 calc(100% - 42px);
-    width: calc(100% - 42px);
+    display: flex;
+    flex: 1 1 0;
+    width: 0;
     min-width: 0;
-    max-width: none;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    overflow: visible;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
     gap: 6px;
+    padding-bottom: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--orbe-muted) transparent;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips::-webkit-scrollbar {
+    display: block;
+    height: 4px;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--orbe-muted);
   }
 
   .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
+    min-width: max-content;
     white-space: nowrap;
   }
 }
