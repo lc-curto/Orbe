@@ -3,12 +3,13 @@ import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../
 import { MovementRow } from '../../movements/components/MovementRow'
 import { formatCurrency } from '../../currency/formatCurrency'
 import type { CurrencySymbol } from '../../currency/types'
-import { groupOperationsByDate } from '../../movements/utils'
+import { groupOperationsByDate, purchaseAllocationForMonthExact } from '../../movements/utils'
 
 type DashboardCategory = { name: string; amount: string; percentage: number }
 
 type DashboardSectionsProps = {
   periodLabel: string
+  periodMonth: string
   categories: DashboardCategory[]
   loading: boolean
   card?: FinancialCard
@@ -25,6 +26,7 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
 
  export function DashboardSections({
   periodLabel,
+  periodMonth,
   categories,
   loading,
   card,
@@ -37,7 +39,7 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
   setActiveKey,
 }: DashboardSectionsProps) {
   const cardName = invoice?.card?.name ?? card?.name
-  const recentMovements = movements.slice(0, 4)
+  const recentMovements = movements.filter((operation) => operation.operation_type !== 'PURCHASE' || purchaseAllocationForMonthExact(operation, periodMonth) !== null).slice(0, 4)
   const recentMovementGroups = groupOperationsByDate(recentMovements)
 
   return (
@@ -108,7 +110,7 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
                 </div>
                 <div className="movement-day-items">
                   {group.operations.map((operation) => (
-                    <MovementRow key={operation.id} operation={operation} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
+                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
                   ))}
                 </div>
               </Stack>
