@@ -75,6 +75,72 @@ final class FinancialApiTest extends TestCase
     }
 
     #[Test]
+    public function multi_installment_purchase_uses_one_open_current_invoice_and_planned_following_invoices(): void
+    {
+        CarbonImmutable::setTestNow('2027-02-10 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            $card = $this->card($user->id, 'Cartão ciclo atual');
+
+            Sanctum::actingAs($user);
+            $response = $this->postJson('/api/purchases', [
+                'card_id' => $card->id,
+                'amount' => '120.00',
+                'purchased_at' => '2027-02-20',
+                'installments_count' => 3,
+                'category_id' => $this->category($user->id)->id,
+            ])->assertCreated();
+
+            $invoices = \App\Models\CardInvoice::query()
+                ->where('card_id', $card->id)
+                ->orderBy('period_end')
+                ->get();
+            self::assertCount(3, $invoices);
+            self::assertSame(['OPEN', 'PLANNED', 'PLANNED'], $invoices->pluck('cycle_state')->all());
+            self::assertSame(3, \App\Models\PurchaseAllocation::query()->where('purchase_operation_id', $response->json('data.id'))->count());
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function invoice_due_day_after_close_is_in_same_month_and_close_day_is_clamped_at_month_end(): void
+    {
+        CarbonImmutable::setTestNow('2027-01-15 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            $card = Card::query()->create([
+                'user_id' => $user->id,
+                'name' => 'Cartão fim do mês',
+                'credit_limit' => '10000.0000',
+                'closing_day' => 31,
+                'due_day' => 20,
+                'status' => 'ACTIVE',
+            ]);
+
+            Sanctum::actingAs($user);
+            $response = $this->postJson('/api/purchases', [
+                'card_id' => $card->id,
+                'amount' => '10.00',
+                'purchased_at' => '2027-01-31',
+                'installments_count' => 1,
+                'category_id' => $this->category($user->id)->id,
+            ])->assertCreated();
+
+            $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+            $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+            self::assertSame('2027-01-01', $invoice->period_start->toDateString());
+            self::assertSame('2027-01-31', $invoice->period_end->toDateString());
+            self::assertSame('2027-02-20', $invoice->due_date->toDateString());
+            self::assertSame('OPEN', $invoice->cycle_state);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
     public function api_rejects_purchase_on_another_users_card(): void
     {
         $user = User::factory()->create();
