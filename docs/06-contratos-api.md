@@ -365,6 +365,8 @@ O backend determina a fatura; o cliente não envia `invoice_id`, vencimentos nem
 - Compra parcelada: qualquer inteiro positivo tecnicamente suportado; **sem limite funcional fixo**.
 - A primeira prestação entra na fatura atribuída à data da compra.
 - Cada prestação seguinte entra num ciclo mensal seguinte.
+- **Data apresentada da prestação:** calcular a partir da data civil original da compra, avançando um mês por prestação (1ª = data da compra; 2ª = compra + 1 mês, etc.). Preservar o dia da compra; se o mês de destino não tiver esse dia, usar o último dia do mês (31/01 → 28/02 → 31/03). A linha mostra somente a data calculada e o índice `n/m`; não repetir a data original nem rotular “data da prestação”.
+- A data de apresentação calculada não altera a fatura/ciclo atribuído pelo backend nem substitui o vencimento da fatura.
 - O vencimento de cada prestação é herdado da fatura correspondente.
 - O backend rejeita valores não positivos, tipo inválido, overflow ou entrada que exceda limites operacionais documentados. Limite operacional não é regra comercial.
 - A compra e todas as prestações/alocações são criadas atomicamente numa transação.
