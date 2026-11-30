@@ -16,6 +16,8 @@ final class DashboardReadService
     public function dashboard(int $userId, string $month): array
     {
         [$start, $end] = $this->monthBounds($month);
+        $monthStart = substr($start, 0, 10);
+        $monthEnd = substr($end, 0, 10);
 
         $totals = Operation::query()
             ->where('user_id', $userId)
@@ -44,9 +46,9 @@ final class DashboardReadService
             ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('operations.effective_at', '>=', $start)
             ->where('operations.effective_at', '<', $end)
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) as amount")
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) as amount", [$monthStart, $monthEnd])
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
-            ->orderByRaw("SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) DESC")
+            ->orderByRaw("SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) DESC", [$monthStart, $monthEnd])
             ->orderBy('name')
             ->limit(5)
             ->get();
@@ -126,7 +128,7 @@ final class DashboardReadService
                     ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end]),
                 fn ($query) => $query->where($dateColumn, '>=', $start)->where($dateColumn, '<', $end),
             )
-            ->selectRaw('COALESCE(SUM((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1)), 0) as total')
+            ->selectRaw('COALESCE(SUM((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?)), 0) as total', [$monthStart, $monthEnd])
             ->value('total');
 
         return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
