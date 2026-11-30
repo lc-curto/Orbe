@@ -356,3 +356,111 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+
+/* Day-detail confirmation: clear action hierarchy and stable mobile button sizing. */
+.route-detail-list .movement-confirm-panel {
+  gap: 12px;
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-bg) 72%, var(--orbe-surface));
+}
+.route-detail-list .movement-confirm-panel label {
+  gap: 7px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.route-detail-list .movement-confirm-panel select,
+.route-detail-list .movement-confirm-panel input {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 8px 11px;
+  background: var(--orbe-surface);
+  font-size: 13px;
+}
+.route-detail-list .movement-confirm-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+.route-detail-list .movement-confirm-cancel,
+.route-detail-list .movement-confirm-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: keep-all;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.route-detail-list .movement-confirm-cancel {
+  min-width: 82px;
+  border-color: var(--orbe-border);
+  background: var(--orbe-surface);
+  color: var(--orbe-text);
+}
+.route-detail-list .movement-confirm-cancel:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--orbe-text) 25%, var(--orbe-border));
+  background: color-mix(in srgb, var(--orbe-muted) 6%, var(--orbe-surface));
+}
+.route-detail-list .movement-confirm-submit {
+  min-width: 164px;
+  flex: 1 1 auto;
+  border-color: var(--orbe-teal);
+  background: var(--orbe-teal);
+  color: var(--orbe-primary-button-text, #fff);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+}
+.route-detail-list .movement-confirm-submit:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--orbe-teal) 82%, #000);
+  background: color-mix(in srgb, var(--orbe-teal) 88%, #000);
+}
+.route-detail-list .movement-confirm-cancel:active:not(:disabled),
+.route-detail-list .movement-confirm-submit:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.route-detail-list .movement-confirm-cancel:focus-visible,
+.route-detail-list .movement-confirm-submit:focus-visible {
+  outline: 3px solid var(--orbe-focus);
+  outline-offset: 2px;
+}
+.route-detail-list .movement-confirm-cancel:disabled,
+.route-detail-list .movement-confirm-submit:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+@media (max-width: 480px) {
+  .route-mobile-shell .route-detail-list .movement-confirm-panel {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .route-mobile-shell .route-detail-list .movement-confirm-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(78px, .35fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .route-mobile-shell .route-detail-list .movement-confirm-cancel {
+    min-width: 0;
+    padding-inline: 10px;
+  }
+  .route-mobile-shell .route-detail-list .movement-confirm-submit {
+    min-width: 0;
+    padding-inline: 10px;
+    font-size: 11px;
+  }
+}
