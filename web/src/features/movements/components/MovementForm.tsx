@@ -338,7 +338,7 @@ export function MovementForm({
     [accountRecords],
   )
   const cards: SelectOption[] = useMemo(
-    () => cardRecords.filter((item) => item.status === 'ACTIVE').map((item) => ({ value: String(item.id), label: item.name, secondary: `Disponível ${item.summary.available_amount}` })),
+    () => cardRecords.filter((item) => item.status === 'ACTIVE').map((item) => ({ value: String(item.id), label: item.name, secondary: `Disponível ${formatCurrency(item.summary.available_amount, symbol)}` })),
     [cardRecords],
   )
   const categories: SelectOption[] = useMemo(
