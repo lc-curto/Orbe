@@ -1002,3 +1002,24 @@
     padding: 0 10px;
   }
 }
+
+
+/* Tablet navigation remains visible without covering modal controls. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .orbe-form-backdrop {
+    padding: 24px 24px calc(var(--orbe-nav-height) + 24px);
+  }
+
+  .orbe-form-modal {
+    max-height: calc(90vh - var(--orbe-nav-height));
+  }
+
+  .orbe-confirm-backdrop {
+    padding: 24px 24px calc(var(--orbe-nav-height) + 24px);
+  }
+
+  .orbe-confirm-dialog {
+    max-height: calc(90vh - var(--orbe-nav-height));
+    overflow: auto;
+  }
+}
