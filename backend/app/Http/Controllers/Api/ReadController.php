@@ -191,9 +191,25 @@ final class ReadController extends Controller
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
-            $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
-            $query->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
-                ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
+            $end = (new \\DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+
+            $query->where(function ($monthQuery) use ($start, $end): void {
+                $monthQuery->where(function ($dateQuery) use ($start, $end): void {
+                    $dateQuery->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
+                        ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
+                })->orWhere(function ($purchaseQuery) use ($start, $end): void {
+                    $purchaseQuery->where('operation_type', 'PURCHASE')
+                        ->whereExists(function ($allocationQuery) use ($start, $end): void {
+                            $allocationQuery->selectRaw('1')
+                                ->from('purchase_allocations as pa')
+                                ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+                                ->whereColumn('pa.purchase_operation_id', 'operations.id')
+                                ->whereColumn('ci.user_id', 'operations.user_id')
+                                ->where('ci.period_end', '>=', $start)
+                                ->where('ci.period_end', '<', $end);
+                        });
+                });
+            });
         }
 
         if (isset($filters['date'])) {
