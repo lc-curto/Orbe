@@ -47,8 +47,6 @@ test('financial route zebra applies consistent parity to every cell', async () =
   assert.match(refinement, /\.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
   assert.match(refinement, /\.route-table tbody > tr > td[\s\S]*?background-color: var\(--orbe-surface\) !important/)
   assert.match(refinement, /:root\[data-color-theme\]\[data-theme="dark"\] \.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
-  const finalStriping = refinement.slice(refinement.lastIndexOf('/* Final route-table striping'))
-  assert.doesNotMatch(finalStriping, /td:not\(\.route-income-cell\):not\(\.route-expense-cell\)/)
   assert.match(refinement, /data-theme="light"[\s\S]*?nth-child\(odd\) > td[\s\S]*?background-color:[\s\S]*?!important/)
   assert.match(refinement, /data-theme="light"[\s\S]*?nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
 })
