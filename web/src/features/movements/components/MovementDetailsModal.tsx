@@ -115,7 +115,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           aria-controls={`movement-details-panel-${tab}`}
           className={activeTab === tab ? 'active' : ''}
           onClick={() => setActiveTab(tab)}
-        >{label}{tab === 'installments' && operation.installments_count ? ` (${operation.installments_count})` : ''}</button>)}
+        >{label}</button>)}
       </nav>
       <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
         <div className="movement-details-stats">
