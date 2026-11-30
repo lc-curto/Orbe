@@ -46,6 +46,8 @@ test('financial route zebra is applied to complete rows, not individual cells', 
   assert.match(refinement, /\.route-table tbody tr:nth-child\(even\)[\s\S]*?background:/)
   assert.match(refinement, /\.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
   assert.match(refinement, /\.route-table tbody > tr > td[\s\S]*?background-color: var\(--orbe-surface\) !important/)
+  assert.match(refinement, /data-theme=\\\"dark\\\"[\\s\\S]*?td:not\\(\.route-income-cell\\):not\\(\.route-expense-cell\\)/)
+  assert.match(refinement, /nth-child\\(even\\) > td:not\\(\.route-income-cell\\):not\\(\.route-expense-cell\\)/)
 })
 
 test('cream and olive dark mode uses warm neutral surfaces', () => {
