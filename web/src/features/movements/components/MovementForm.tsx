@@ -299,6 +299,7 @@ export function MovementForm({
   onClose: () => void
   onSuccess: (message: string) => void
 }) {
+  const { symbol } = useCurrency()
   const [description, setDescription] = useState('')
   const [notes, setNotes] = useState('')
   const [amount, setAmount] = useState('')
