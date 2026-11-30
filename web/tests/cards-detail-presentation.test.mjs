@@ -15,3 +15,15 @@ test('card invoices use cycle end month and independent themed cards', () => {
 test('card selector formats balances using the active currency precision', () => {
   assert.match(movementForm, /formatCurrency\(item\.summary\.available_amount, symbol\)/)
 })
+
+test('invoice detail follows touch-first reference with horizontal snap carousel and payment panel', () => {
+  assert.match(cardsPage, /cards-invoices-carousel/)
+  assert.match(cardsPage, /onScroll=\{/)
+  assert.match(cardsPage, /cards-invoice-payment-panel/)
+  assert.match(cardsPage, /Compras a pronto/)
+  assert.match(cardsPage, /Parcelamentos/)
+  assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
+  assert.match(cardsStyles, /touch-action: pan-x/)
+  assert.match(cardsStyles, /scrollbar-width: none/)
+  assert.match(cardsStyles, /cards-invoice-status\.is-forecast/)
+})
