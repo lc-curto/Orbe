@@ -342,63 +342,38 @@
   outline-offset: -2px;
 }
 
-.route-detail-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 14px 2px 16px;
-  border-top: 1px solid var(--orbe-border);
-  color: var(--orbe-muted);
-  font-size: 12px;
-}
-.route-detail-pagination > span:first-child {
-  flex: 1 1 auto;
-  min-width: 56px;
-}
-.route-detail-pagination > span:nth-child(3) {
-  flex: 1 1 100%;
-  order: 4;
-  text-align: center;
-}
-.route-detail-pagination button {
-  min-width: 72px;
-}
-@media (max-width: 480px) {
-  .route-detail-pagination {
-    gap: 8px;
-    padding: 12px 0 18px;
-  }
-  .route-detail-pagination > span:first-child {
-    flex: 1 1 calc(50% - 8px);
-  }
-  .route-detail-pagination > span:nth-child(3) {
-    order: 0;
-    flex: 1 1 100%;
-    text-align: center;
-  }
-  .route-detail-pagination button {
-    flex: 1 1 calc(50% - 8px);
-    min-width: 0;
-  }
-}
-.route-detail-pagination button {
-  min-height: 32px;
-  padding: 6px 12px;
-  border: 1px solid var(--orbe-border);
-  border-radius: 8px;
-  background: var(--orbe-surface);
-  color: var(--orbe-text);
-  cursor: pointer;
-}
-.route-detail-pagination button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
+.route-detail-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 14px; padding: 10px 0 12px; border-top: 1px solid var(--orbe-border); color: var(--orbe-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.route-detail-pagination > span:first-child { margin-right: auto; }
+.route-detail-pagination > span:nth-child(2) { white-space: nowrap; }
+.route-detail-pagination button { display: grid; width: 30px; min-width: 30px; height: 30px; min-height: 30px; place-items: center; padding: 0; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-surface); color: var(--orbe-text); font-size: 20px; line-height: 1; cursor: pointer; }
+.route-detail-pagination button:disabled { opacity: .35; cursor: not-allowed; }
+@media (max-width: 480px) { .route-detail-pagination { margin: 0 14px; gap: 6px; } .route-detail-pagination > span:nth-child(2) { font-size: 10px; } }
 
-
+/* Day-detail modal: compact list rows, clear header and no redundant date labels. */
+.route-day-modal { display: flex; flex-direction: column; overflow: hidden; }
+.route-modal-header { position: sticky; top: 0; z-index: 4; flex: 0 0 auto; padding: 16px 18px 12px; background: var(--orbe-surface); border-bottom: 1px solid var(--orbe-border); }
+.route-modal-header h2 { font-size: 17px; line-height: 1.25; }
+.route-detail-filters { flex: 0 0 auto; margin: 0 18px 8px; padding: 8px 0 10px; background: var(--orbe-surface); }
+.route-detail-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; gap: 7px; padding: 0 18px 12px; }
+.route-detail-list > .movement-row { padding: 10px 12px; border-radius: 12px; }
+.route-detail-list > .movement-row .movement-content { gap: 9px; }
+.route-detail-list > .movement-row .movement-content .movement-icon { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; }
+.route-detail-list > .movement-row .movement-description { font-size: 12px; }
+.route-detail-list > .movement-row .movement-status-line { gap: 6px; }
+.route-detail-list > .movement-row .movement-status-left { gap: 5px; }
+.route-detail-list > .movement-row .state-badge { font-size: 10px; padding: 3px 7px; }
+.route-detail-list > .movement-row .movement-amount { font-size: 12px; }
+.route-detail-list > .route-detail-row { padding: 10px 0; }
+@media (max-width: 1024px) {
+  .route-mobile-shell .route-day-modal { max-height: calc(100dvh - var(--orbe-nav-height) - env(safe-area-inset-bottom) - 24px); padding-bottom: 0; }
+  .route-mobile-shell .route-modal-header { padding: 14px 14px 10px; }
+  .route-mobile-shell .route-modal-header h2 { font-size: 16px; }
+  .route-mobile-shell .route-modal-close { width: 34px; height: 34px; flex-basis: 34px; font-size: 22px; }
+  .route-mobile-shell .route-detail-filters { margin: 0 14px 6px; gap: 3px; padding: 6px 0 8px; }
+  .route-mobile-shell .route-detail-filters button { min-height: 32px; padding: 0 6px; font-size: 10px; }
+  .route-mobile-shell .route-detail-list { padding: 0 14px 8px; gap: 6px; }
+  .route-mobile-shell .route-detail-list > .movement-row { padding: 9px 10px; }
+}
 /* Day-detail confirmation: scoped, responsive action layout. */
 .route-detail-list .movement-confirm-panel {
   gap: 12px;
