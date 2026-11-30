@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
+use App\Models\PurchaseAllocation;
 use App\Models\User;
 use App\Services\PaymentAllocationService;
 use App\Services\PurchaseService;
@@ -312,5 +313,55 @@ final class ReadApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.income', '120.0000')
             ->assertJsonPath('data.expenses', '0.0000');
+    }
+
+    #[Test]
+    public function movements_month_summary_counts_only_the_first_card_installment_not_the_full_purchase(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Cartão QA',
+            'credit_limit' => '2000.0000',
+            'closing_day' => 30,
+            'due_day' => 10,
+            'status' => 'ACTIVE',
+        ]);
+        $invoices = [];
+        foreach ([
+            ['2026-11-01', '2026-11-30', '2026-12-10'],
+            ['2026-12-01', '2026-12-30', '2027-01-10'],
+            ['2026-12-31', '2027-01-30', '2027-02-10'],
+        ] as [$start, $end, $due]) {
+            $invoices[] = CardInvoice::query()->create([
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'period_start' => $start,
+                'period_end' => $end,
+                'due_date' => $due,
+                'cycle_state' => 'OPEN',
+            ]);
+        }
+        $purchase = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'PURCHASE',
+            'state' => 'REALIZED',
+            'amount' => '100.0000',
+            'transaction_at' => '2026-11-30 12:00:00',
+            'effective_at' => '2026-11-30 12:00:00',
+        ]);
+        foreach (['33.3400', '33.3300', '33.3300'] as $index => $amount) {
+            PurchaseAllocation::query()->create([
+                'purchase_operation_id' => $purchase->id,
+                'invoice_id' => $invoices[$index]->id,
+                'amount' => $amount,
+            ]);
+        }
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/operations/summary?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.expenses', '33.3400');
     }
 }
