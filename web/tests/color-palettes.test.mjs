@@ -41,17 +41,15 @@ test('palette cards contain the approved swatches', () => {
   for (const hex of ['#172D4D','#F4F1EA','#B58A45','#CFE8E1','#002941','#FD6E6E','#F5E8D9','#3F5228','#D8492E']) assert.ok(paletteConfig.includes(hex), `missing swatch ${hex}`)
 })
 
-test('financial route zebra is applied to complete rows, not individual cells', async () => {
+test('financial route zebra applies consistent parity to every cell', async () => {
   const refinement = await readFile(join(dir, '../../styles/palette-refinement.css'), 'utf8')
   assert.match(refinement, /\.route-table tbody tr:nth-child\(even\)[\s\S]*?background:/)
   assert.match(refinement, /\.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
   assert.match(refinement, /\.route-table tbody > tr > td[\s\S]*?background-color: var\(--orbe-surface\) !important/)
-  assert.match(refinement, /:root\\[data-color-theme\\]\\[data-theme=\\\"dark\\\"\\] \\.route-table tbody > tr:nth-child\\(even\\) > td[\\s\\S]*?background-color:[\\s\\S]*?!important/)
-  assert.doesNotMatch(refinement, /td:not\\(\\.route-income-cell\\):not\\(\\.route-expense-cell\\)/)
-  assert.match(refinement, /nth-child\\(even\\) > td\\.route-balance-cell/)
-  assert.match(refinement, /nth-child\\(even\\) > td\\.route-income-cell/)
-  assert.match(refinement, /data-theme=\\\"light\\\"[\\s\\S]*?nth-child\\(odd\\) > td[\\s\\S]*?background-color:[\\s\\S]*?!important/)
-  assert.match(refinement, /data-theme=\\\"light\\\"[\\s\\S]*?nth-child\\(even\\) > td[\\s\\S]*?background-color:[\\s\\S]*?!important/)
+  assert.match(refinement, /:root\[data-color-theme\]\[data-theme="dark"\] \.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
+  assert.doesNotMatch(refinement, /td:not\(\.route-income-cell\):not\(\.route-expense-cell\)/)
+  assert.match(refinement, /data-theme="light"[\s\S]*?nth-child\(odd\) > td[\s\S]*?background-color:[\s\S]*?!important/)
+  assert.match(refinement, /data-theme="light"[\s\S]*?nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
 })
 
 test('cream and olive dark mode uses warm neutral surfaces', () => {
