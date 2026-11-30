@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Operation;
+use Illuminate\Support\Facades\DB;
 use DateTimeImmutable;
 
 final class DashboardReadService
@@ -112,15 +113,19 @@ final class DashboardReadService
     private function firstInstallmentsForMonth(int $userId, string $start, string $end, string $dateColumn): string
     {
         if (!in_array($dateColumn, ['effective_at', 'transaction_at'], true)) {
-            throw new \\InvalidArgumentException('Unsupported operation date column.');
+            throw new \InvalidArgumentException('Unsupported operation date column.');
         }
 
         $total = DB::table('operations')
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
             ->where('operation_type', 'PURCHASE')
-            ->where($dateColumn, '>=', $start)
-            ->where($dateColumn, '<', $end)
+            ->when(
+                $dateColumn === 'transaction_at',
+                fn ($query) => $query->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start])
+                    ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end]),
+                fn ($query) => $query->where($dateColumn, '>=', $start)->where($dateColumn, '<', $end),
+            )
             ->selectRaw("COALESCE(SUM((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1)), 0) as total")
             ->value('total');
 
