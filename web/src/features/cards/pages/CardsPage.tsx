@@ -52,6 +52,14 @@ function invoiceKind(invoice: CardInvoice): string {
   return !Number.isNaN(periodStart.getTime()) && periodStart > today ? 'Previsão' : 'Aberta'
 }
 
+function invoicePaymentAction(invoice: CardInvoice): string | null {
+  if (Number(invoice.summary.open_amount) <= 0) return null
+  const state = invoiceKind(invoice)
+  if (state === 'Fechada') return 'Pagar fatura'
+  if (state === 'Aberta') return 'Adiantar pagamento'
+  return null
+}
+
 function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
@@ -72,6 +80,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
+  const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
@@ -172,8 +181,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} />)}</div>
         </section>) : null}
       </div>
-        {invoiceKind(selectedInvoice) === 'Fechada' && Number(selectedInvoice.summary.open_amount) > 0 ? <button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">Pagar fatura</button> : invoiceKind(selectedInvoice) === 'Aberta' && Number(selectedInvoice.summary.open_amount) > 0 ? <button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">Adiantar pagamento</button> : null}
-        {invoiceKind(selectedInvoice) === 'Fechada' || invoiceKind(selectedInvoice) === 'Aberta' ? Number(selectedInvoice.summary.open_amount) > 0 ? <p className="cards-payment-note" role="status">A ação de pagamento será habilitada quando a liquidação estiver implementada.</p> : null : null}
+        {paymentAction ? <><button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">{paymentAction}</button><p className="cards-payment-note" role="status">A ação de pagamento será habilitada quando a liquidação estiver implementada.</p></> : null}
       </div>
     </> : selectedCard ? <>
       <header className="accounts-page-header cards-detail-header">
