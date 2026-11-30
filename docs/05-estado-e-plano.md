@@ -1031,3 +1031,11 @@ Findings do utilizador após validação visual:
 6. Rever contraste e superfícies do tema escuro.
 
 Correções em andamento na PR #22; integração bloqueada até CI e QA visual aprovados.
+
+
+## Apresentação da data das prestações de cartão — 2026-11-30
+- Dashboard, Movimentos e detalhe da fatura apresentam a data de cada prestação calculada a partir da data original da compra; a compra continua a ser uma única operação.
+- O índice da prestação é apresentado de forma compacta (`2/3`), sem rótulos redundantes como “data da prestação” ou “compra original”.
+- A data mensal preserva o dia da compra; se o mês não tiver esse dia, usa o último dia do mês (31/01 → 28/02 → 31/03).
+- A competência da fatura continua a determinar o ciclo e o montante atribuído; a data de vencimento da fatura permanece independente da data apresentada na linha.
+- Testes de regressão acrescentados para cálculo mensal, apresentação e ajuste de fim de mês. CI e QA visual mobile/desktop pendentes após estes commits.
