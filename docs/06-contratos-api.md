@@ -147,16 +147,20 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - A conta efetiva e a data do pagamento inicial são distintas da conta prevista e do vencimento da prestação.
 - API de leitura deve expor estado e vencimento por prestação, incluindo prestações futuras, sem duplicar o gasto original.
 
-### Cartão — compra única/parcelada
-- Criar compra com `card_id`, data do gasto, valor total e indicador/número de prestações.
-- Backend calcula e devolve as alocações para faturas conforme ciclo do cartão; cliente não envia vencimento manual nem fatura escolhida, salvo exceção de domínio documentada e aprovada.
-- O contrato não aceita `first_installment_paid` no formulário de compra. Pagamentos são comandos separados de liquidação de fatura, com conta e data efetiva.
-- Compra, alocações e eventuais efeitos de obrigação são persistidos atomicamente e com idempotência.
+### Cartão — compra única/parcelada (implementado na PR #22)
+- `POST /api/purchases` recebe `card_id`, `amount`, `transaction_at` (data `Y-m-d`), `installment_count` (inteiro positivo), e opcionalmente `description` e `idempotency_key`.
+- O cliente não envia `allocations`, `invoice_id`, vencimento manual nem fatura escolhida. O backend valida cartão ativo e propriedade do utilizador, calcula o ciclo e cria as faturas necessárias.
+- O dia de fecho é inclusivo: compra no dia de fecho entra na fatura desse ciclo; compra no dia seguinte entra no ciclo seguinte.
+- A prestação 1 é atribuída ao ciclo calculado pela data da compra; cada prestação seguinte usa o ciclo mensal seguinte. Dia de fecho/vencimento inexistente no mês é ajustado para o último dia desse mês.
+- O vencimento é a próxima ocorrência do dia de vencimento estritamente posterior ao fecho. Sem ajuste de fim de semana/feriado.
+- `installment_count = 1` representa compra única. A divisão usa aritmética decimal exata `DECIMAL(19,4)`; o resto de precisão é distribuído pelas primeiras prestações e a soma permanece igual ao total. O sistema rejeita prestações que resultariam em valor zero.
+- A compra e todas as alocações/lançamentos de obrigação são atómicos. Não criam lançamento de caixa nem liquidam a fatura.
+- A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
 
 ### Erros e validação
 - Rejeitar conta/cartão de outro utilizador ou inativo, modalidade incompatível com método, número de prestações inválido, datas impossíveis e payload com destino previsto confundido com destino efetivo.
 - Respostas de leitura devem permitir distinguir explicitamente `planned_account` de `effective_account`/lançamento, e `transaction_at`, `due_at` e `effective_at`.
-- Atualizar schemas, exemplos, testes API, read models de Movimentos/Cartões/Rota e documentação frontend quando o contrato for implementado.
+- A compra por cartão é reconhecida como operação única em Movimentos; cada prestação é uma alocação de obrigação à fatura correspondente. Pagamentos continuam separados e são tratados no contrato de liquidação de faturas.
 
 ---
 
