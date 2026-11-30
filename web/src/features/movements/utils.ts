@@ -64,7 +64,7 @@ export function groupOperationsByDate(operations: Operation[]): MovementDayGroup
 type PurchaseInstallmentInfo = { amount: string; index: number; total: number }
 
 function amountToUnits(value: string | number): bigint | null {
-  const match = /^(\d+)(?:\\.(\d{1,4}))?$/.exec(String(value))
+  const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(value))
   if (!match) return null
   return BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
 }
