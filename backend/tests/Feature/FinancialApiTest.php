@@ -9,7 +9,9 @@ use App\Models\CardInvoice;
 use App\Models\Category;
 use App\Models\FinancialEntry;
 use App\Models\PurchaseAllocation;
+use App\Models\Operation;
 use App\Models\User;
+use App\Services\CardInvoiceSummaryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -317,6 +319,60 @@ final class FinancialApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.items.0.id', $purchase->json('data.id'))
             ->assertJsonPath('data.meta.total', 1);
+    }
+
+    #[Test]
+    public function purchase_refund_is_an_invoice_credit_and_not_income(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->card($user->id, 'Cartão crédito');
+        $category = $this->category($user->id);
+
+        Sanctum::actingAs($user);
+        $purchase = $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '100.00',
+            'purchased_at' => '2027-02-10',
+            'installments_count' => 3,
+            'category_id' => $category->id,
+        ])->assertCreated();
+
+        $allocation = PurchaseAllocation::query()
+            ->where('purchase_operation_id', $purchase->json('data.id'))
+            ->orderBy('id')
+            ->firstOrFail();
+
+        $refund = Operation::query()->create([
+            'user_id' => $user->id,
+            'category_id' => $category->id,
+            'operation_type' => 'PURCHASE_REFUND',
+            'state' => 'REALIZED',
+            'amount' => '10.0000',
+            'description' => 'Reembolso associado',
+            'source_operation_id' => $purchase->json('data.id'),
+            'transaction_at' => '2027-02-15',
+            'effective_at' => '2027-02-15',
+        ]);
+
+        FinancialEntry::query()->create([
+            'user_id' => $user->id,
+            'operation_id' => $refund->id,
+            'invoice_id' => $allocation->invoice_id,
+            'amount' => '10.0000',
+            'effect' => 'INCREASE',
+            'state' => 'REALIZED',
+            'effective_at' => '2027-02-15',
+        ]);
+
+        $summary = app(CardInvoiceSummaryService::class)->forInvoice((int) $allocation->invoice_id);
+        self::assertSame('23.3400', $summary['obligation_amount']);
+        self::assertSame('23.3400', $summary['open_amount']);
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations/summary?month=2027-02')
+            ->assertOk()
+            ->assertJsonPath('data.income', '0.0000')
+            ->assertJsonPath('data.expenses', '90.0000');
     }
 
     #[Test]
