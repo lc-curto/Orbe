@@ -23,6 +23,7 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /Compras a pronto/)
   assert.match(cardsPage, /Parcelamentos/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
+  assert.match(cardsStyles, /touch-action: pan-x pan-y/)
   assert.match(cardsStyles, /touch-action: pan-x/)
   assert.match(cardsStyles, /scrollbar-width: none/)
   assert.match(cardsStyles, /cards-invoice-status\.is-forecast/)
@@ -34,12 +35,20 @@ test('card list expands details inline, shows utilization, and opens current inv
   assert.match(cardsPage, /cards-row-edit/)
   assert.match(cardsPage, /cards-usage-track/)
   assert.match(cardsPage, /initialInvoice/)
-  assert.match(cardsPage, /scrollIntoView\(\{ block: 'nearest', inline: 'center'/)
+  assert.match(cardsPage, /track\.scrollLeft = Math\.max\(0, centeredLeft\)/)
+  assert.match(cardsPage, /orderedInvoices = selectedCard \? \[\.\.\.\(selectedCard\.invoices \?\? \[\]\)\]\.sort/)
   assert.match(cardsStyles, /\.cards-row \.cards-usage-track \{ display: block/)
 })
 
-test('invoice actions are equal touch targets in a two-column layout', () => {
-  assert.match(cardsPage, /cards-invoice-actions/)
-  assert.match(cardsStyles, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
-  assert.match(cardsStyles, /cards-invoice-actions > button \{[^}]*height: 46px/)
+test('invoice actions depend on invoice state and do not duplicate movement navigation', () => {
+  assert.match(cardsPage, /invoiceKind\(selectedInvoice\) === 'Fechada'[\s\S]*Pagar fatura/)
+  assert.match(cardsPage, /invoiceKind\(selectedInvoice\) === 'Aberta'[\s\S]*Adiantar pagamento/)
+  assert.doesNotMatch(cardsPage, /Consultar movimentos|Opções de pagamento|cards-invoice-actions/)
+  assert.match(cardsPage, /invoiceKind\(selectedInvoice\) === 'Previsão'/)
+  assert.match(cardsStyles, /cards-advance-payment/)
+})
+
+test('card overflow menu remains anchored when details expand', () => {
+  assert.match(cardsStyles, /\.cards-row \.accounts-row-actions \{ position: absolute; z-index: 6; top: 8px; right: 8px/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel \{[^}]*touch-action: pan-x pan-y/)
 })
