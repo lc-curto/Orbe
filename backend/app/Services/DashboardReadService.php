@@ -19,7 +19,7 @@ final class DashboardReadService
         $totals = Operation::query()
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
-            ->whereIn('operation_type', ['INCOME', 'EXPENSE', 'PURCHASE'])
+            ->whereIn('operation_type', ['INCOME', 'EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('effective_at', '>=', $start)
             ->where('effective_at', '<', $end)
             ->selectRaw('operation_type, SUM(amount) as total')
@@ -28,7 +28,9 @@ final class DashboardReadService
             ->keyBy('operation_type');
 
         $income = bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4);
-        $expenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4);
+        $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4);
+        $purchaseCredits = bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4);
+        $expenses = bcsub($grossExpenses, $purchaseCredits, 4);
 
         $categoryRows = Operation::query()
             ->leftJoin('categories', function ($join): void {
@@ -37,12 +39,12 @@ final class DashboardReadService
             })
             ->where('operations.user_id', $userId)
             ->where('operations.state', 'REALIZED')
-            ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE'])
+            ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('operations.effective_at', '>=', $start)
             ->where('operations.effective_at', '<', $end)
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(operations.amount) as amount")
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) as amount")
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
-            ->orderByRaw('SUM(operations.amount) DESC')
+            ->orderByRaw("SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) DESC")
             ->orderBy('name')
             ->limit(5)
             ->get();
@@ -96,7 +98,11 @@ final class DashboardReadService
 
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
-            'expenses' => bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4),
+            'expenses' => bcsub(
+                bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4),
+                bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4),
+                4,
+            ),
         ];
     }
 
