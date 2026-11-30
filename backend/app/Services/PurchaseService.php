@@ -144,6 +144,10 @@ final class PurchaseService
                     : $this->dateForDay($cycleMonth->subMonthNoOverflow(), $closingDay)->addDay();
                 $dueMonth = $dueDay > $closingDay ? $cycleMonth : $cycleMonth->addMonthNoOverflow();
                 $dueDate = $this->dateForDay($dueMonth, $dueDay);
+                if ($dueDate->lessThanOrEqualTo($closingDate)) {
+                    $dueMonth = $dueMonth->addMonthNoOverflow();
+                    $dueDate = $this->dateForDay($dueMonth, $dueDay);
+                }
 
                 $invoice = CardInvoice::query()
                     ->where('card_id', $card->id)
