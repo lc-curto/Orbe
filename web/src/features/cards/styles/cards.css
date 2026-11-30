@@ -257,3 +257,47 @@
 
 .cards-carousel-position > div { background: var(--orbe-bg); border: 1px solid var(--orbe-border); }
 .cards-carousel-position > div > i { background: var(--orbe-muted); }
+
+
+/* Invoice carousel navigation: full-width desktop track, visible native scrollbar, and explicit controls. */
+.cards-carousel-heading { align-items: center; }
+.cards-carousel-controls { display: flex; align-items: center; gap: 8px; }
+.cards-carousel-controls > span { color: var(--orbe-muted); font-size: 11px; white-space: nowrap; }
+.cards-carousel-controls > button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  background: var(--orbe-surface);
+  color: var(--orbe-text);
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.cards-carousel-controls > button:disabled { opacity: .35; cursor: not-allowed; }
+.cards-carousel-controls > button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
+
+@media (min-width: 1025px) {
+  .cards-invoices-carousel {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 8px max(16px, calc((100% - 320px) / 2)) 14px;
+    scroll-padding-inline: max(16px, calc((100% - 320px) / 2));
+    scrollbar-width: thin;
+    scrollbar-color: var(--orbe-muted) var(--orbe-bg);
+    touch-action: pan-x pan-y;
+  }
+  .cards-invoices-carousel::-webkit-scrollbar { display: block; height: 8px; }
+  .cards-invoices-carousel::-webkit-scrollbar-track { background: var(--orbe-bg); border-radius: 999px; }
+  .cards-invoices-carousel::-webkit-scrollbar-thumb { background: var(--orbe-muted); border: 2px solid var(--orbe-bg); border-radius: 999px; }
+  .cards-invoice-carousel-item { flex-basis: clamp(240px, 30%, 320px); min-height: 142px; }
+  .cards-carousel-position > span { display: none; }
+}
+@media (max-width: 600px) {
+  .cards-carousel-controls { gap: 5px; }
+  .cards-carousel-controls > span { max-width: 105px; white-space: normal; text-align: center; line-height: 1.25; }
+  .cards-carousel-controls > button { width: 30px; height: 30px; flex: 0 0 30px; }
+}
