@@ -2,12 +2,11 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card as UiCard, Separator, Text, Row, Stack } from '../../../design-system/primitives'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { DashboardSections } from './DashboardSections'
-import type { Card as FinancialCard, CardInvoice } from '../../../api/types'
-import type { DashboardMovement } from './DashboardSections'
+import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
 import type { CurrencySymbol } from '../../currency/types'
 
 
-export function MobileDashboard({ period, availableBalance, month, onMonthChange, card, invoice, setActiveKey, userName, currencySymbol, movements, categories, loading, authError, logoutError }: {
+export function MobileDashboard({ period, availableBalance, month, onMonthChange, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError }: {
   period: { label: string; shortLabel: string; date: string; income: string; expenses: string }
   availableBalance: string | null
   month: string
@@ -21,7 +20,10 @@ export function MobileDashboard({ period, availableBalance, month, onMonthChange
   logoutError: string | null
   userName: string
   currencySymbol: CurrencySymbol
-  movements: DashboardMovement[]
+  movements: Operation[]
+  accounts: Account[]
+  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onViewReport: () => void
 }) {
 
   return (
@@ -46,7 +48,7 @@ export function MobileDashboard({ period, availableBalance, month, onMonthChange
             <Row className="dashboard-card-header" width="100%" style={{ justifyContent: 'space-between' }}>{[['Ganhos', period.income], ['Gastos', period.expenses]].map(([label, value]) => <Stack key={label} gap={3} flex={1}><Text color="#dbeafe" fontSize={11}>{label}</Text><Text color="#ffffff" fontSize={13} fontWeight="800">{value}</Text></Stack>)}</Row>
           </Stack>
         </UiCard>
-        <DashboardSections periodLabel={period.label} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} setActiveKey={setActiveKey} />
+        <DashboardSections periodLabel={period.label} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} accounts={accounts} onConfirmOperation={onConfirmOperation} onViewReport={onViewReport} setActiveKey={setActiveKey} />
       </Stack>
     </Stack>
   )
