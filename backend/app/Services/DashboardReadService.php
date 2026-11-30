@@ -28,7 +28,8 @@ final class DashboardReadService
             ->keyBy('operation_type');
 
         $income = bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4);
-        $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4);
+        $purchaseInstallments = $this->firstInstallmentsForMonth($userId, $start, $end, 'effective_at');
+        $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4);
         $purchaseCredits = bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4);
         $expenses = bcsub($grossExpenses, $purchaseCredits, 4);
 
@@ -42,9 +43,9 @@ final class DashboardReadService
             ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('operations.effective_at', '>=', $start)
             ->where('operations.effective_at', '<', $end)
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) as amount")
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) as amount")
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
-            ->orderByRaw("SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) DESC")
+            ->orderByRaw("SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) DESC")
             ->orderBy('name')
             ->limit(5)
             ->get();
@@ -96,14 +97,34 @@ final class DashboardReadService
             ->get()
             ->keyBy('operation_type');
 
+        $purchaseInstallments = $this->firstInstallmentsForMonth($userId, $start, $end, 'transaction_at');
+
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
             'expenses' => bcsub(
-                bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4),
+                bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4),
                 bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4),
                 4,
             ),
         ];
+    }
+
+    private function firstInstallmentsForMonth(int $userId, string $start, string $end, string $dateColumn): string
+    {
+        if (!in_array($dateColumn, ['effective_at', 'transaction_at'], true)) {
+            throw new \\InvalidArgumentException('Unsupported operation date column.');
+        }
+
+        $total = DB::table('operations')
+            ->where('user_id', $userId)
+            ->where('state', 'REALIZED')
+            ->where('operation_type', 'PURCHASE')
+            ->where($dateColumn, '>=', $start)
+            ->where($dateColumn, '<', $end)
+            ->selectRaw("COALESCE(SUM((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1)), 0) as total")
+            ->value('total');
+
+        return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
     }
 
     /** @return array{0:string,1:string} */
