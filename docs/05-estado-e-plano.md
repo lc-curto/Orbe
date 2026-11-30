@@ -7,7 +7,7 @@
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
 - PR funcional em desenvolvimento: PR #22 — domínio/API para compra de cartão única/parcelada.
 - Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; a compra por cartão está a ser implementada no backend. Gastos por conta em prestações continuam pendentes.
-- Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side em cêntimos, categoria/notas, geração de faturas, idempotência com validação de payload e endpoint de prestações paginado com totais globais. Regra aprovada: dia de fecho incluído na fatura atual.
+- Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side em cêntimos, categoria/notas, geração de faturas, idempotência com validação de payload e endpoint de prestações paginado com totais globais. O read model também representa `PURCHASE_REFUND`/`PURCHASE_REVERSAL` como créditos ligados à compra e abatidos à obrigação/despesa; os comandos de devolução/cancelamento ficam para PR posterior. Regra aprovada: dia de fecho incluído na fatura atual.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
 
 
