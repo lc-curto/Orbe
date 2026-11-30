@@ -24,6 +24,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::get('/cards', [ReadController::class, 'cards']);
     Route::get('/cards/{card}', [ReadController::class, 'card']);
     Route::get('/invoices', [ReadController::class, 'invoices']);
+    Route::get('/installments', [ReadController::class, 'installments']);
     Route::get('/operations', [ReadController::class, 'operations']);
     Route::get('/operations/page', [ReadController::class, 'operationsPage']);
     Route::get('/financial-route', [FinancialRouteController::class, 'index']);
