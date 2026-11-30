@@ -204,7 +204,7 @@ final class PurchaseService
      * Legacy domain entry point retained for existing internal callers/tests.
      * New API purchases must use createForCard() so the client cannot choose invoices.
      *
-     * @param array<int, array{invoice_id:int, amount:numeric}> $allocations
+     * @param  array<int, array{invoice_id:int, amount:numeric}>  $allocations
      */
     public function create(int $userId, string $amount, array $allocations, ?string $idempotencyKey = null): Operation
     {
