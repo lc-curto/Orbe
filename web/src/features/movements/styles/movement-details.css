@@ -16,6 +16,8 @@
 .movement-details-related p { display: flex; justify-content: space-between; gap: 12px; margin: 7px 0 0; }
 .movement-details-related strong { color: var(--orbe-text); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
 .movement-details-info, .movement-details-empty { margin: 16px 0 0; color: var(--orbe-muted); font-size: 13px; line-height: 1.55; }
+.movement-details-notes { margin: 16px 0 0; color: var(--orbe-text); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.movement-details-notes p { margin: 0; white-space: pre-wrap; }
 .movement-details-empty p { margin: 0 0 10px; }
 .movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--orbe-border); }
 .movement-details-actions button { min-height: 42px; }
