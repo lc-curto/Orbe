@@ -77,6 +77,7 @@ test('invoice installment rows show purchase-day-derived date and invoice alloca
 test('monthly installments use purchase-day date and compact row actions', () => {
   assert.match(movementsPage, /groupOperationsByDate\(visibleOperations, month\)/)
   assert.match(movementsPage, /dateOverride=\{purchaseInstallmentDateForMonth\(operation, month\)\}/)
+  assert.match(movementsPage, /showDate=\{false\}/)
   assert.match(dashboardSections, /groupOperationsByDate\(recentMovements, periodMonth\)/)
   assert.match(movementsUtils, /installment\?\.date/)
   assert.match(movementRow, /movement-title-line/)
