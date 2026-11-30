@@ -44,11 +44,9 @@ final class QaCardDataSeederTest extends TestCase
         $invoices = CardInvoice::query()->where('card_id', $card->id)->get();
         self::assertCount(1, $invoices);
         self::assertSame('OPEN', $invoices->first()->cycle_state);
-        self::assertSame(
+        self::assertGreaterThan(
             $invoices->first()->period_end->toDateString(),
-            $invoices->first()->due_date->toDateString() < $invoices->first()->period_end->toDateString()
-                ? 'impossible'
-                : $invoices->first()->period_end->toDateString(),
+            $invoices->first()->due_date->toDateString(),
         );
     }
 }
