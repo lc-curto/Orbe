@@ -431,7 +431,7 @@ Qualquer endpoint que liste prestações deve usar paginação server-side:
 
 ### Consistência entre módulos
 
-- Movimentos: mostrar a compra como uma operação única na data da compra, com descrição e informação de parcelamento; no valor da linha/resumo mensal mostrar apenas a primeira alocação (prestação inicial) e manter o valor total original no detalhe.
+- Movimentos: mostrar a compra como uma operação única na data da compra, com descrição e informação de parcelamento. Na linha, resumo mensal e Dashboard, apresentar a alocação da fatura correspondente ao mês selecionado — nunca o total original nem sempre a primeira prestação. O total original permanece no detalhe.
 - Cartões/Faturas: mostrar cada prestação na fatura correspondente; os movimentos dentro de uma fatura exibem o valor alocado àquela fatura, não o total original da compra.
 - Detalhe da compra: total original, quantidade e alocações por fatura paginadas (5 por página); não renderizar uma lista ilimitada de prestações.
 - Contas: mostrar apenas pagamentos efetivamente realizados.
@@ -460,5 +460,6 @@ A experiência de cartão/fatura segue a referência mobile aprovada:
 - A seleção da fatura atualiza o resumo, o valor pago/em aberto e a lista de operações da fatura.
 - O painel separa compras a pronto e compras parceladas. A lista permanece paginada/limitada conforme os contratos dos read models; o frontend não cria uma lista completa de prestações.
 - Estados de apresentação: paga, fechada, aberta e previsão. Faturas futuras são apresentadas como previsão e não como abertas.
-- O carrossel usa scroll nativo touch (overflow-x, scroll-snap, -webkit-overflow-scrolling) sem dependência adicional; respeita prefers-reduced-motion.
-- O fluxo de adiantamento/liquidação continua indisponível até à implementação da API de liquidação; o botão é apresentado desativado e não simula uma ação.
+- O carrossel usa scroll nativo touch (overflow-x, scroll-snap, -webkit-overflow-scrolling) sem dependência adicional; faturas ordenadas por `period_end` crescente (anteriores à esquerda, futuras à direita), a fatura selecionada inicia centralizada e o scroll horizontal não bloqueia o scroll vertical; respeita prefers-reduced-motion.
+- Ações por estado: fatura fechada → «Pagar fatura»; fatura aberta → «Adiantar pagamento»; fatura prevista → sem ação de pagamento. O fluxo de liquidação continua indisponível até à API; ação, quando aplicável, fica desativada e não simula uma operação.
+- O painel mostra movimentos apenas nas abas «Compras a pronto» e «Parcelamentos»; não apresenta ação duplicada para consultar Movimentos nem menu genérico de opções de pagamento.
