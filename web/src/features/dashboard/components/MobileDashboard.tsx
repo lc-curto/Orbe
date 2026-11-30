@@ -1,16 +1,14 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card as UiCard, Separator, Text, Row, Stack } from '../../../design-system/primitives'
-import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { DashboardSections } from './DashboardSections'
 import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
 import type { CurrencySymbol } from '../../currency/types'
 
 
-export function MobileDashboard({ period, availableBalance, month, onMonthChange, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError }: {
+export function MobileDashboard({ period, availableBalance, month, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError }: {
   period: { label: string; shortLabel: string; date: string; income: string; expenses: string }
   availableBalance: string | null
   month: string
-  onMonthChange: (month: string) => void
   card?: FinancialCard
   invoice?: CardInvoice
   setActiveKey: (value: string) => void
@@ -32,7 +30,6 @@ export function MobileDashboard({ period, availableBalance, month, onMonthChange
         <PageHeader
           title={`Bom dia, ${userName.split(' ')[0]}`}
           className="mobile-dashboard-header"
-          period={<MonthSelector month={month} onMonthChange={onMonthChange} className="dashboard-month-selector" />}
         />
         {authError || logoutError ? <Text className="auth-inline-error" color="#c2415d" fontSize={13} role="alert">{logoutError ?? authError}</Text> : null}
         <UiCard
@@ -48,7 +45,7 @@ export function MobileDashboard({ period, availableBalance, month, onMonthChange
             <Row className="dashboard-card-header" width="100%" style={{ justifyContent: 'space-between' }}>{[['Ganhos', period.income], ['Gastos', period.expenses]].map(([label, value]) => <Stack key={label} gap={3} flex={1}><Text color="#dbeafe" fontSize={11}>{label}</Text><Text color="#ffffff" fontSize={13} fontWeight="800">{value}</Text></Stack>)}</Row>
           </Stack>
         </UiCard>
-        <DashboardSections periodLabel={period.label} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} accounts={accounts} onConfirmOperation={onConfirmOperation} onViewReport={onViewReport} setActiveKey={setActiveKey} />
+        <DashboardSections periodLabel={period.label} periodMonth={month} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} accounts={accounts} onConfirmOperation={onConfirmOperation} onViewReport={onViewReport} setActiveKey={setActiveKey} />
       </Stack>
     </Stack>
   )

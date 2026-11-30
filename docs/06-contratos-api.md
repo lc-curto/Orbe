@@ -147,16 +147,29 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - A conta efetiva e a data do pagamento inicial são distintas da conta prevista e do vencimento da prestação.
 - API de leitura deve expor estado e vencimento por prestação, incluindo prestações futuras, sem duplicar o gasto original.
 
-### Cartão — compra única/parcelada
-- Criar compra com `card_id`, data do gasto, valor total e indicador/número de prestações.
-- Backend calcula e devolve as alocações para faturas conforme ciclo do cartão; cliente não envia vencimento manual nem fatura escolhida, salvo exceção de domínio documentada e aprovada.
-- O contrato não aceita `first_installment_paid` no formulário de compra. Pagamentos são comandos separados de liquidação de fatura, com conta e data efetiva.
-- Compra, alocações e eventuais efeitos de obrigação são persistidos atomicamente e com idempotência.
+### Cartão — compra única/parcelada (implementado na PR #22)
+- `POST /api/purchases` recebe `card_id`, `amount` (valor em euros com precisão de cêntimos), `purchased_at` (`Y-m-d`), `installments_count` (inteiro positivo), `category_id`, e opcionalmente `description`, `notes` e `idempotency_key`.
+- O cliente não envia `allocations`, `invoice_id`, vencimentos nem valores individuais das prestações. O backend valida cartão ativo, categoria ativa de despesa e propriedade do utilizador, calcula o ciclo e cria as faturas necessárias.
+- O dia de fecho é inclusivo: compra no dia de fecho entra na fatura desse ciclo; compra no dia seguinte entra no ciclo seguinte.
+- A primeira prestação é atribuída ao ciclo calculado pela data da compra; cada prestação seguinte usa o ciclo mensal seguinte. Dia de fecho/vencimento inexistente no mês é ajustado para o último dia desse mês.
+- O vencimento é a próxima ocorrência do dia de vencimento estritamente posterior ao fecho. Sem ajuste de fim de semana/feriado.
+- `installments_count = 1` representa compra única. O cálculo é feito em cêntimos inteiros; o resto é distribuído deterministicamente pelas primeiras prestações e a soma é exatamente igual ao valor original. Valores com fração de cêntimo e prestações de valor zero são rejeitados. O total é persistido no núcleo financeiro `DECIMAL(19,4)`.
+- Não existe limite fixo comercial nem limite operacional arbitrário de quantidade. O backend calcula e persiste as alocações incrementalmente, dentro da transação, sem materializar um array de todas as prestações. Cada prestação deve ser positiva em cêntimos; por isso, a quantidade não pode exceder o total em cêntimos. A leitura/detalhe usa paginação e os recursos de execução/armazenamento continuam sujeitos aos limites naturais da plataforma.
+- A compra e todas as alocações/lançamentos de obrigação são atómicos. Não criam lançamento de caixa nem liquidam a fatura.
+- O modelo já admite `PURCHASE_REFUND` e `PURCHASE_REVERSAL` ligados à compra original por `source_operation_id`; lançamentos `INCREASE` na fatura reduzem a obrigação e são abatidos às despesas, não classificados como rendimento. Os endpoints de criação, cancelamento e devolução ficam para PRs posteriores.
+- A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
+
+### Consulta paginada de prestações (implementado na PR #22)
+- `GET /api/installments?card_id=&invoice_id=&purchase_operation_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
+- Paginação server-side por `page`/`per_page`; `per_page` default 25, máximo 100.
+- Ordenação determinística por vencimento da fatura e ID da alocação.
+- Eager loading de operação/categoria e fatura/cartão; sem consultas N+1.
+- `meta.total_amount` e `meta.total_items` são agregados sobre todos os resultados filtrados, independentemente da página. A paginação nunca limita os totais financeiros.
 
 ### Erros e validação
 - Rejeitar conta/cartão de outro utilizador ou inativo, modalidade incompatível com método, número de prestações inválido, datas impossíveis e payload com destino previsto confundido com destino efetivo.
 - Respostas de leitura devem permitir distinguir explicitamente `planned_account` de `effective_account`/lançamento, e `transaction_at`, `due_at` e `effective_at`.
-- Atualizar schemas, exemplos, testes API, read models de Movimentos/Cartões/Rota e documentação frontend quando o contrato for implementado.
+- A compra por cartão é reconhecida como operação única em Movimentos; cada prestação é uma alocação de obrigação à fatura correspondente. Pagamentos continuam separados e são tratados no contrato de liquidação de faturas. A consulta de prestações deve usar o endpoint paginado; totais financeiros nunca são calculados no cliente a partir da página visível.
 
 ---
 
@@ -287,13 +300,13 @@ Parâmetros opcionais:
 - `month=YYYY-MM`: restringe a mês civil.
 - `date=YYYY-MM-DD`: restringe a um dia civil. Não pode ser usado junto com `month`.
 - `state`: `PENDING|REALIZED|CANCELLED`.
-- `type`: `EXPENSE|INCOME|TRANSFER`.
+- `type`: `EXPENSE|INCOME|TRANSFER|PURCHASE|PURCHASE_REFUND|PURCHASE_REVERSAL`.
 - `account_id`, `category_id`: IDs para filtrar por conta/categoria.
 - `search`: pesquisa por descrição, categoria ou conta, incluindo contas de lançamentos e pernas de transferência.
 - `page`: página 1 por omissão; inteiro >= 1.
 - `per_page`: 25 por omissão, máximo 100.
 
-`month` e `date` são mutuamente exclusivos. Filtros e pesquisa são aplicados na query SQL antes da paginação. A ordenação é determinística por data financeira descendente e ID descendente.
+`month` e `date` são mutuamente exclusivos. Filtros e pesquisa são aplicados na query SQL antes da paginação. A ordenação é determinística por data financeira descendente e ID descendente. Para `month`, compras de cartão entram somente quando existe uma alocação cuja fatura tem `period_end` dentro do mês solicitado; a data original da compra não determina o mês de apresentação. Uma compra continua a ser uma única operação e não é duplicada por prestação.
 
 A resposta segue o envelope `data` e contém `items` e `meta`: `current_page`, `last_page`, `per_page`, `total`, `from` e `to`. A implementação usa paginação numerada Laravel (`paginate()`), não cursor pagination.
 
@@ -315,7 +328,7 @@ Todos os endpoints exigem Sanctum e isolam os dados pelo utilizador autenticado.
 Devolve:
 - `income` e `expenses`: soma de operações `REALIZED` de tipo `INCOME`/`EXPENSE`, filtradas por `effective_at` no mês civil solicitado.
 - `categories`: até cinco categorias de despesa, agregadas por nome e ordenadas pelo valor descendente; operações sem categoria são agrupadas em `Sem categoria`. `percentage` é inteiro arredondado half-up para apresentação.
-- `recent_operations`: quatro operações não `SUPERSEDED`, ordenadas por `effective_at` descendente, `planned_at` descendente e ID descendente, com as relações necessárias para a apresentação.
+- `recent_operations`: até quatro operações não `SUPERSEDED`, com as relações necessárias para a apresentação. Compras com prestação alocada ao mês solicitado têm prioridade; dentro de cada grupo, ordena por `effective_at`, `planned_at` e ID descendentes. O Dashboard apresenta o valor da alocação desse mês e a posição cronológica da prestação (ex.: `2/3`), não o total original.
 
 O Dashboard não calcula totais ou categorias a partir de `GET /api/operations`.
 
@@ -323,7 +336,7 @@ O Dashboard não calcula totais ou categorias a partir de `GET /api/operations`.
 
 `GET /api/operations/summary?month=YYYY-MM`
 
-Devolve `income` e `expenses` agregados no SQL, apenas para operações `REALIZED` de tipo `INCOME`/`EXPENSE`. O mês é determinado por `COALESCE(transaction_at, effective_at, planned_at)`, preservando a semântica do KPI de Movimentos. Transferências e pendentes são excluídas.
+Devolve `income` e `expenses` agregados no SQL para operações `REALIZED` de tipo `INCOME`/`EXPENSE` e alocações de compras de cartão do mês. O mês das compras é determinado por `card_invoices.period_end`; para operações regulares mantém-se `COALESCE(transaction_at, effective_at, planned_at)`. Transferências e pendentes são excluídas.
 
 A lista continua a usar `GET /api/operations/page`; o resumo não é calculado a partir dos itens da página.
 
@@ -332,6 +345,8 @@ A lista continua a usar `GET /api/operations/page`; o resumo não é calculado a
 `GET /api/operations` continua disponível para Cartões, Rota e Relatórios enquanto esses ecrãs ainda exigirem as relações históricas completas. O frontend só solicita esse conjunto quando um desses ecrãs está ativo. Dashboard e Movimentos não devem chamar esse endpoint.
 
 ## Contrato de compra de cartão e prestações — aprovado (2026-11-30)
+
+**Preparação de QA local:** `php artisan db:seed --class=QaCardDataSeeder` cria o cartão `QA — Cartão Crédito` e uma fatura aberta para o ciclo atual. É apenas fixture de desenvolvimento; não é endpoint de criação/gestão de cartões. O seeder não apaga compras nem desloca faturas QA que já tenham alocações.
 
 Esta secção consolida as decisões do documento de fecho de regras de cartão de crédito fornecido pelo produto. A regra do dia de fecho está aprovada: **o dia de fecho pertence à fatura atual**. Não é uma decisão bloqueante.
 
@@ -350,6 +365,8 @@ O backend determina a fatura; o cliente não envia `invoice_id`, vencimentos nem
 - Compra parcelada: qualquer inteiro positivo tecnicamente suportado; **sem limite funcional fixo**.
 - A primeira prestação entra na fatura atribuída à data da compra.
 - Cada prestação seguinte entra num ciclo mensal seguinte.
+- **Data apresentada da prestação:** calcular a partir da data civil original da compra, avançando um mês por prestação (1ª = data da compra; 2ª = compra + 1 mês, etc.). Preservar o dia da compra; se o mês de destino não tiver esse dia, usar o último dia do mês (31/01 → 28/02 → 31/03). A linha mostra somente a data calculada e o índice `n/m`; não repetir a data original nem rotular “data da prestação”.
+- A data de apresentação calculada não altera a fatura/ciclo atribuído pelo backend nem substitui o vencimento da fatura.
 - O vencimento de cada prestação é herdado da fatura correspondente.
 - O backend rejeita valores não positivos, tipo inválido, overflow ou entrada que exceda limites operacionais documentados. Limite operacional não é regra comercial.
 - A compra e todas as prestações/alocações são criadas atomicamente numa transação.
@@ -416,10 +433,11 @@ Qualquer endpoint que liste prestações deve usar paginação server-side:
 
 ### Consistência entre módulos
 
-- Movimentos: mostrar a compra como uma operação única, com valor total e informação de parcelamento.
-- Cartões/Faturas: mostrar cada prestação na fatura correspondente.
+- Movimentos: mostrar a compra como uma operação única na data da compra, com descrição e informação de parcelamento. Na linha, resumo mensal e Dashboard, apresentar a alocação da fatura correspondente ao mês selecionado — nunca o total original nem sempre a primeira prestação. O total original permanece no detalhe.
+- Cartões/Faturas: mostrar cada prestação na fatura correspondente; os movimentos dentro de uma fatura exibem o valor alocado àquela fatura, não o total original da compra.
+- Detalhe da compra: total original, quantidade e alocações por fatura paginadas (5 por página); não renderizar uma lista ilimitada de prestações.
 - Contas: mostrar apenas pagamentos efetivamente realizados.
-- Rota Financeira: projetar a obrigação em aberto das faturas uma única vez.
+- Rota Financeira: projetar a obrigação em aberto das faturas uma única vez; no detalhe diário da Rota, não repetir a compra no dia da compra, apenas a fatura na data de vencimento.
 - Nunca somar simultaneamente compra individual, prestações futuras e total da fatura.
 - Quando a fatura é paga, substituir a projeção da obrigação pelo efeito realizado na conta, sem duplicação.
 - Paginação não altera totais nem projeção; a Rota não pode depender da página carregada.
@@ -433,3 +451,17 @@ Qualquer endpoint que liste prestações deve usar paginação server-side:
 
 Critérios mínimos da primeira PR: compra com qualquer quantidade tecnicamente válida de prestações; atribuição correta no dia de fecho; soma exata; vencimentos calculados pelo backend; paginação estável; totais independentes da página; testes de datas-limite, arredondamento, meses curtos/ano bissexto, idempotência, concorrência e CI verde.
 
+
+
+### Cartões — apresentação touch-first (PR #22)
+
+A experiência de cartão/fatura segue a referência mobile aprovada:
+- A página Cartões apresenta cartões visuais, resumo de dívida em aberto e utilização/disponibilidade do cartão.
+- O detalhe do cartão apresenta limite, saldo disponível/utilizado, dia de fecho e vencimento, com campos ausentes no read model indicados como indisponíveis (não inferidos).
+- O detalhe de fatura tem resumo superior e carrossel horizontal de cards com snap, cards adjacentes parcialmente visíveis e seleção sincronizada por toque/scroll.
+- A seleção da fatura atualiza o resumo, o valor pago/em aberto e a lista de operações da fatura.
+- O painel separa compras a pronto e compras parceladas. A lista permanece paginada/limitada conforme os contratos dos read models; o frontend não cria uma lista completa de prestações.
+- Estados de apresentação: paga, fechada, aberta e previsão. Faturas futuras são apresentadas como previsão e não como abertas.
+- O carrossel usa scroll nativo touch (overflow-x, scroll-snap, -webkit-overflow-scrolling) sem dependência adicional; faturas ordenadas por `period_end` crescente (anteriores à esquerda, futuras à direita), a fatura selecionada inicia centralizada e o scroll horizontal não bloqueia o scroll vertical; respeita prefers-reduced-motion.
+- Ações por estado: fatura fechada → «Pagar fatura»; fatura aberta → «Adiantar pagamento»; fatura prevista → sem ação de pagamento. O fluxo de liquidação continua indisponível até à API; ação, quando aplicável, fica desativada e não simula uma operação.
+- O painel mostra movimentos apenas nas abas «Compras a pronto» e «Parcelamentos»; não apresenta ação duplicada para consultar Movimentos nem menu genérico de opções de pagamento.

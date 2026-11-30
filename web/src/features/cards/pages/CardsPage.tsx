@@ -5,12 +5,14 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../../movements/components/MovementRow'
+import { purchaseAllocationForInvoice, purchaseInstallmentDateForInvoice, purchaseInstallmentLabelForInvoice } from '../../movements/utils'
 
 type Props = {
   cards: Card[]
   operations: Operation[]
   loading: boolean
   error: string | null
+  onNavigateToMovements?: () => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -35,10 +37,27 @@ function invoiceMonth(value: string): string {
 function invoiceState(invoice: CardInvoice): string {
   const state = invoice.cycle_state.toUpperCase()
   if (state.includes('PAID') || state.includes('PAGA')) return 'Paga'
+  if (state.includes('CLOSED') || state.includes('FECH')) return 'Fechada'
   if (state.includes('CANCEL')) return 'Cancelada'
   if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
-  if (Number(invoice.summary.paid_amount) > 0) return 'Parcial'
-  return 'Em aberto'
+  return 'Aberta'
+}
+
+function invoiceKind(invoice: CardInvoice): string {
+  const state = invoiceState(invoice)
+  if (state !== 'Aberta') return state
+  const periodStart = new Date(invoice.period_start.length === 10 ? `${invoice.period_start}T00:00:00` : invoice.period_start)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  return !Number.isNaN(periodStart.getTime()) && periodStart > today ? 'Previsão' : 'Aberta'
+}
+
+function invoicePaymentAction(invoice: CardInvoice): string | null {
+  if (Number(invoice.summary.open_amount) <= 0) return null
+  const state = invoiceKind(invoice)
+  if (state === 'Fechada') return 'Pagar fatura'
+  if (state === 'Aberta') return 'Adiantar pagamento'
+  return null
 }
 
 function CardIcon() {
@@ -50,19 +69,39 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
-  const [invoiceSearch, setInvoiceSearch] = useState('')
+  const [invoiceTab, setInvoiceTab] = useState<'cash' | 'installments'>('cash')
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
+  const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
+  const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
+  const userScrollingRef = useRef(false)
+  const scrollTimerRef = useRef<number | null>(null)
 
   const activeCards = cards.filter((card) => card.status === 'ACTIVE')
   const closedCards = cards.filter((card) => card.status !== 'ACTIVE')
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
+  const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
+  const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
-  const filteredInvoiceOperations = invoiceOperations.filter((operation) => `${operation.description ?? ''} ${operation.category?.name ?? ''} ${operation.account?.name ?? ''} ${operation.entries?.map((entry) => entry.account?.name ?? '').join(' ') ?? ''}`.toLowerCase().includes(invoiceSearch.toLowerCase()))
-  const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => { const dateValue = operation.effective_at ?? operation.planned_at; const key = dateValue ? dateValue.slice(0, 10) : 'sem-data'; (groups[key] ??= []).push(operation); return groups }, {})
-  const totalDebt = activeCards.reduce((total, card) => total + Number(card.summary.used_amount || 0), 0)
+  const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
+  const visibleInvoiceOperations = filteredInvoiceOperations
+  const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => {
+    const isInstallmentForInvoice = operation.operation_type === 'PURCHASE'
+      && (operation.installments_count ?? 1) > 1
+      && purchaseAllocationForInvoice(operation, selectedInvoice!.id) !== null
+    const dateValue = operation.operation_type === 'PURCHASE'
+      ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
+      : operation.effective_at ?? operation.planned_at
+    const key = isInstallmentForInvoice
+      ? `invoice-${selectedInvoice!.period_end.slice(0, 7)}`
+      : dateValue ? dateValue.slice(0, 10) : 'sem-data'
+    ;(groups[key] ??= []).push(operation)
+    return groups
+  }, {})
+  const totalDebtCents = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Math.round(Number(invoice.summary.open_amount || 0) * 100))), 0), 0)
+  const totalDebt = totalDebtCents / 100
 
   useEffect(() => {
     if (openMenuId === null) return
@@ -85,15 +124,65 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     return limit > 0 ? Math.min(100, Math.max(0, Number(card.summary.used_amount) / limit * 100)) : 0
   }
 
+  function selectCard(card: Card) {
+    const invoices = card.invoices ?? []
+    const initialInvoice = invoices.find((invoice) => invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Previsão') ?? invoices[0]
+    setOpenMenuId(null)
+    if (!initialInvoice) {
+      setExpandedCardId(card.id)
+      setSelectedCardId(null)
+      setSelectedInvoiceId(null)
+      return
+    }
+    setExpandedCardId(null)
+    setSelectedCardId(card.id)
+    setSelectedInvoiceId(initialInvoice.id)
+  }
+
+  useEffect(() => {
+    const track = carouselRef.current
+    if (!selectedCardId || !selectedInvoiceId || !track || userScrollingRef.current) return
+    const active = track.querySelector<HTMLElement>(`[data-invoice-id="${selectedInvoiceId}"]`)
+    if (!active) return
+    const itemLeft = active.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft
+    const centeredLeft = itemLeft - (track.clientWidth - active.offsetWidth) / 2
+    track.scrollLeft = Math.max(0, centeredLeft)
+  }, [selectedCardId, selectedInvoiceId])
+
+  useEffect(() => () => { if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current) }, [])
+
+  function scrollInvoice(direction: -1 | 1) {
+    const index = orderedInvoices.findIndex((invoice) => invoice.id === selectedInvoiceId)
+    const target = orderedInvoices[Math.max(0, Math.min(orderedInvoices.length - 1, index + direction))]
+    if (!target) return
+    userScrollingRef.current = false
+    setSelectedInvoiceId(target.id)
+  }
+
+  function handleCarouselScroll(track: HTMLDivElement) {
+    userScrollingRef.current = true
+    if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = window.setTimeout(() => { userScrollingRef.current = false }, 180)
+    const center = track.getBoundingClientRect().left + track.clientWidth / 2
+    const items = Array.from(track.querySelectorAll<HTMLElement>('.cards-invoice-carousel-item'))
+    const nearest = items.reduce<HTMLElement | null>((best, item) => {
+      const itemCenter = item.getBoundingClientRect().left + item.offsetWidth / 2
+      const bestCenter = best ? best.getBoundingClientRect().left + best.offsetWidth / 2 : 0
+      return !best || Math.abs(itemCenter - center) < Math.abs(bestCenter - center) ? item : best
+    }, null)
+    const nearestId = nearest ? Number(nearest.dataset.invoiceId) : null
+    if (nearestId && nearestId !== selectedInvoiceId) setSelectedInvoiceId(nearestId)
+  }
+
   function renderInvoice(invoice: CardInvoice) {
-    const state = invoiceState(invoice)
-    return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id); setInvoiceSearch('') }}>
+    const state = invoiceKind(invoice)
+    return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id);  }}>
       <div className="cards-invoice-heading">
         <div>
-          <strong>{invoiceMonth(invoice.period_start)}</strong>
+          <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
-        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{state}</span>
+        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : state === 'Fechada' ? 'is-closed' : state === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{state}</span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
@@ -108,30 +197,53 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
-          <button className="cards-back-button" type="button" onClick={() => { setSelectedInvoiceId(null); setInvoiceSearch('') }}>‹ Voltar às faturas</button>
-          <h1 id="cards-page-title">Fatura de {invoiceMonth(selectedInvoice.period_start)}</h1>
+          <button className="cards-back-button" type="button" onClick={() => { setSelectedInvoiceId(null); setSelectedCardId(null) }}>‹ Cartões</button>
+          <h1 id="cards-page-title">Faturas</h1>
+          <p className="cards-reference-subtitle">{selectedCard.name} · Cartão de crédito</p>
         </div>
       </header>
-      <div className="cards-detail-summary orbe-financial-highlight-card">
-        <span className="cards-summary-label">Total da fatura</span>
+      <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
+        <span className="cards-summary-label">FATURA {invoiceKind(selectedInvoice).toUpperCase()}</span>
         <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-total-lines">
-          <span>Pago <strong>{money(selectedInvoice.summary.paid_amount, symbol)}</strong></span>
-          <span>Em aberto <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></span>
+        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · vence {date(selectedInvoice.due_date)}</div>
+      </div>
+      <div className="cards-carousel-heading">
+        <h2>Faturas do cartão</h2>
+        <div className="cards-carousel-controls">
+          <button type="button" aria-label="Fatura anterior" onClick={() => scrollInvoice(-1)} disabled={orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) <= 0}>‹</button>
+          <span>Deslize ou use as setas</span>
+          <button type="button" aria-label="Fatura seguinte" onClick={() => scrollInvoice(1)} disabled={orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) >= orderedInvoices.length - 1}>›</button>
         </div>
       </div>
-      <h2 className="accounts-section-title">Movimentos</h2>
+      <div ref={carouselRef} className="cards-invoices-carousel" aria-label="Faturas do cartão" onScroll={(event) => handleCarouselScroll(event.currentTarget)}>
+        {orderedInvoices.map((invoice, index) => <button data-invoice-id={invoice.id} className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { userScrollingRef.current = false; setSelectedInvoiceId(invoice.id) }} aria-pressed={invoice.id === selectedInvoice.id}>
+          <div className="cards-invoice-heading">
+            <div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div>
+            <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Paga' ? 'is-paid' : invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{invoiceKind(invoice)}</span>
+          </div>
+          <strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong>
+          <span className="cards-invoice-carousel-cycle">{index < orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span>
+          <span className="cards-invoice-carousel-arrow">›</span>
+        </button>)}
+      </div>
+      <div className="cards-invoice-payment-panel"><div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div><div className="cards-payment-balance"><span>Valor em aberto</span><strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></div><div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
       <div className="cards-invoice-movements">
-        <label className="cards-invoice-search-label" htmlFor="cards-invoice-search">Pesquisar movimentos</label>
-        <input id="cards-invoice-search" className="cards-invoice-search" type="search" placeholder="Pesquisar por descrição, categoria ou conta…" value={invoiceSearch} onChange={(event) => setInvoiceSearch(event.target.value)} />
         {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
-        {!loading && !error && invoiceOperations.length === 0 ? <div className="accounts-state">Esta fatura ainda não tem movimentos associados.</div> : null}
-        {!loading && !error && invoiceOperations.length > 0 && filteredInvoiceOperations.length === 0 ? <div className="accounts-state">Nenhum movimento corresponde à pesquisa.</div> : null}
+        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
-          <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} />)}</div>
+          <h3>{day === 'sem-data' ? 'Sem data' : day.startsWith('invoice-') ? `Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${day.slice(8)}-01T00:00:00`))}` : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00:00`))}</h3>
+          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
+              key={operation.id}
+              operation={operation}
+              amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
+              installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
+              showDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1}
+              dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
+            />)}</div>
         </section>) : null}
+      </div>
+        {paymentAction ? <><button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">{paymentAction}</button><p className="cards-payment-note" role="status">A ação de pagamento será habilitada quando a liquidação estiver implementada.</p></> : null}
       </div>
     </> : selectedCard ? <>
       <header className="accounts-page-header cards-detail-header">
@@ -155,6 +267,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           <span>Fecho {selectedCard.closing_day ?? '—'} · Vence {selectedCard.due_day ?? '—'}</span>
         </div>
       </div>
+      <div className="cards-detail-facts"><h2>Detalhes do cartão <span>{selectedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</span></h2><div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(selectedCard.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(selectedCard.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(selectedCard.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{selectedCard.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{selectedCard.due_day ?? '—'}</strong></div><div><span>Conta associada</span><strong>—</strong></div></div><div className="cards-facts-footer"><div><span>Nome do cartão</span><strong>{selectedCard.name}</strong></div><div><span>Estado</span><strong>{selectedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</strong></div></div></div>
       <h2 className="accounts-section-title">Faturas deste cartão</h2>
       <div className="cards-invoices-list">
         {loading ? <div className="accounts-state" role="status">A carregar faturas…</div> : null}
@@ -165,9 +278,9 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     </> : <>
       <PageHeader title="Cartões" titleId="cards-page-title" className="accounts-page-header" />
       <div className="accounts-total-card cards-total-card orbe-financial-highlight-card">
-        <span className="accounts-total-label">TOTAL EM DÍVIDA</span>
+        <span className="accounts-total-label">FATURAS EM ABERTO</span>
         <strong className="accounts-total-value">{money(totalDebt, symbol)}</strong>
-        <p className="accounts-readonly-note">{cards.length} {cards.length === 1 ? 'cartão' : 'cartões'}</p>
+        <p className="accounts-readonly-note">{totalDebt > 0 ? 'Valor total por pagar' : 'Sem valores por pagar'}</p>
       </div>
       <div className="accounts-filter-row">
         <label className="accounts-filter-label" htmlFor="cards-status-filter">Mostrar:</label>
@@ -186,9 +299,9 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           const menuOpen = openMenuId === card.id
           const usage = cardUsage(card)
           const menuId = `cards-menu-${card.id}`
-          return <article className="accounts-row cards-row" key={card.id}>
+          return <article className={`accounts-row cards-row${expandedCardId === card.id ? ' is-expanded' : ''}`} key={card.id}>
             <CardIcon />
-            <button className="cards-row-open" type="button" onClick={() => { setSelectedCardId(card.id); setOpenMenuId(null) }} aria-label={`Abrir detalhes de ${card.name}`}>
+            <button className="cards-row-open" type="button" onClick={() => selectCard(card)} aria-label={`Abrir faturas de ${card.name}`}>
               <div className="cards-row-top">
                 <strong>{card.name}</strong>
                 <span className={`accounts-status-badge ${isActive ? 'is-active' : 'is-closed'}`}>{isActive ? 'Ativo' : 'Encerrado'}</span>
@@ -199,10 +312,16 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
               <div className="cards-row-available-line"><span>Disponível {money(card.summary.available_amount, symbol)}</span><span>{usage.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}% utilizado</span></div>
               <div className="cards-cycle-line"><span>Fecho {card.closing_day ?? '—'} · Vence {card.due_day ?? '—'}</span></div>
             </button>
+            <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(expandedCardId === card.id ? null : card.id); setOpenMenuId(null) }} aria-expanded={expandedCardId === card.id}>Detalhes {expandedCardId === card.id ? '⌃' : '⌄'}</button>
+            {expandedCardId === card.id ? <div className="cards-row-expanded-details">
+              <h3>Detalhes do cartão</h3>
+              <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
+              <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
+            </div> : null}
             <div className="accounts-row-actions">
               <button className="accounts-menu-button" type="button" aria-label={`Ações do cartão ${card.name}`} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setOpenMenuId(menuOpen ? null : card.id)}>⋮</button>
               {menuOpen ? <div className="accounts-menu-panel" id={menuId} role="menu">
-                <button className="accounts-menu-item" type="button" role="menuitem" onClick={() => { setSelectedCardId(card.id); setOpenMenuId(null) }}><span aria-hidden="true">▣</span><span>Ver detalhes</span></button>
+                <button className="accounts-menu-item" type="button" role="menuitem" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }}><span aria-hidden="true">▣</span><span>Detalhes</span></button>
               </div> : null}
             </div>
           </article>

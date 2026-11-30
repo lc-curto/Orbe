@@ -12,6 +12,13 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
+function formatDayModalTitle(value: string): string {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  if (!year || !month || !day) return value
+  const title = new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(year, month - 1, day))
+  return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
+}
+
 export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   accounts: Account[]
@@ -50,12 +57,12 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
     return () => controller.abort()
   }, [date, page, filter, queryKey])
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
-  const detailOperations = pageData.items.filter((operation) => filter !== 'INCOME' || operation.operation_type === 'INCOME')
+  const detailOperations = pageData.items.filter((operation) => !['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type) && (filter !== 'INCOME' || operation.operation_type === 'INCOME'))
   const detailInvoices = page === 1 && filter !== 'INCOME' && filter !== 'FIXED' && filter !== 'VARIABLE' ? invoices : []
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="route-day-modal" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
-      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatFullDate(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
+      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatDayModalTitle(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
@@ -69,6 +76,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
             onEditOperation={onEditOperation}
             onViewDetails={onViewOperation}
             statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
+            showDate={false}
           />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
@@ -76,11 +84,11 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
             <strong className="route-detail-expense">− {displayAmount(invoice.summary.open_amount, symbol)}</strong>
           </article>)}
         </div>
-        {pageData.meta.total > 0 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
+        {pageData.meta.last_page > 1 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
           <span>{pageData.meta.from ?? 0}–{pageData.meta.to ?? 0} de {pageData.meta.total}</span>
-          <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
-          <span>Página {pageData.meta.current_page} de {pageData.meta.last_page}</span>
-          <button type="button" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>Seguinte</button>
+          <span>Página {pageData.meta.current_page}/{pageData.meta.last_page}</span>
+          <button type="button" aria-label="Página anterior" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>‹</button>
+          <button type="button" aria-label="Página seguinte" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>›</button>
         </nav> : null}
       </> : <div className="route-detail-empty">Não existem movimentos para este filtro.</div>}
     </section>

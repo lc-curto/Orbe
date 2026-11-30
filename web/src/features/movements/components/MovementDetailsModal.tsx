@@ -63,6 +63,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [submitting, setSubmitting] = useState(false)
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
   const canEdit = isTransfer
@@ -74,7 +75,11 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const transferLegs = operation.transfer_legs ?? []
   const outgoing = transferLegs.find((leg) => leg.direction === 'OUT')
   const incoming = transferLegs.find((leg) => leg.direction === 'IN')
-  const purchaseEntries = (operation.entries ?? []).filter((entry) => entry.invoice_id && entry.invoice)
+  const creditEntries = (operation.entries ?? [])
+    .filter((entry) => entry.invoice_id && entry.invoice)
+    .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
+
+
 
   function editOperation() {
     onClose()
@@ -113,13 +118,19 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         >{label}</button>)}
       </nav>
       <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
-        <div className="movement-details-stats">
-          <div><span>Valor do movimento</span><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
-          <div><span>Estado</span><strong>{operationStateName(operation)}</strong></div>
-          <div><span>Tipo</span><strong>{typeName}</strong></div>
+        <div className="movement-details-overview">
+          <div className="movement-details-amount">
+            <span>Valor do movimento</span>
+            <strong>{formatCurrency(operation.amount, symbol)}</strong>
+          </div>
+          <div className="movement-details-overview-meta">
+            <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span>
+            <span className="movement-details-type">{typeName}</span>
+          </div>
         </div>
         <dl className="movement-details-fields">
-          <div><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
+          <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
+          {isPurchase ? <div><dt>Prestações</dt><dd>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'}x`}{(operation.installments_count ?? 0) > 1 ? <small>Consultar cada prestação na fatura mensal</small> : null}</dd></div> : null}
           <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
           <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
           {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
@@ -133,14 +144,16 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <p><span>Estado da saída</span><strong>{outgoing ? stateLabel(outgoing.state) : 'Não disponível'}</strong></p>
           <p><span>Estado da entrada</span><strong>{incoming ? stateLabel(incoming.state) : 'Não disponível'}</strong></p>
         </div> : null}
-        {isPurchase ? purchaseEntries.length ? <div className="movement-details-related">
-          <h3>Alocações por fatura {purchaseEntries.length > 1 ? `(${purchaseEntries.length})` : ''}</h3>
-          {purchaseEntries.map((entry, index) => {
+
+        {isPurchaseCredit ? creditEntries.length ? <div className="movement-details-related">
+          <h3>Crédito associado à fatura ({creditEntries.length})</h3>
+          {creditEntries.map((entry) => {
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
-            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{purchaseEntries.length > 1 ? ` · ${index + 1}/${purchaseEntries.length}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
+            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
-          <p className="movement-details-info">A distribuição reflete as alocações de compra devolvidas pela API. O número de alocações não é apresentado como número de prestações quando o contrato não o identifica explicitamente.</p>
-        </div> : <p className="movement-details-info">Compra de cartão. Não foram devolvidas alocações de fatura para esta operação.</p> : null}
+          <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
+        </div> : <p className="movement-details-info">Não foram devolvidas alocações de crédito para esta operação.</p> : null}
+
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
           accounts={accounts}
@@ -151,12 +164,14 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           onDirtyChange={setConfirmationDirty}
         /> : null}
       </section>
+
+
       <section id="movement-details-panel-history" role="tabpanel" aria-labelledby="movement-details-tab-history" hidden={activeTab !== 'history'} className="movement-details-empty">
         {operation.source_operation_id ? <p>Este movimento está relacionado com a operação de origem #{operation.source_operation_id}.</p> : null}
         <p>O read model atual não disponibiliza o histórico de eventos e alterações deste movimento.</p>
       </section>
-      <section id="movement-details-panel-notes" role="tabpanel" aria-labelledby="movement-details-tab-notes" hidden={activeTab !== 'notes'} className="movement-details-empty">
-        <p>As notas ainda não têm persistência no contrato atual. Não é possível guardar observações nesta versão.</p>
+      <section id="movement-details-panel-notes" role="tabpanel" aria-labelledby="movement-details-tab-notes" hidden={activeTab !== 'notes'} className={operation.notes ? 'movement-details-notes' : 'movement-details-empty'}>
+        {operation.notes ? <p>{operation.notes}</p> : <p>Não existem observações registadas para este movimento.</p>}
       </section>
       <footer className="movement-details-actions">
         {canEdit ? <button type="button" className="orbe-button orbe-button-secondary" onClick={editOperation}>Editar movimento</button> : null}

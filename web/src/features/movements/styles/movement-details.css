@@ -3,27 +3,32 @@
 .movement-details-tabs button { flex: 0 0 auto; min-height: 42px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 13px; cursor: pointer; }
 .movement-details-tabs button.active { border-color: var(--orbe-primary); color: var(--orbe-text); font-weight: 700; }
 .movement-details-tabs button:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: 2px; }
-.movement-details-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 16px; }
-.movement-details-stats > div { display: flex; min-width: 0; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid var(--orbe-border); border-radius: 11px; background: var(--orbe-surface); }
-.movement-details-stats span, .movement-details-fields dt, .movement-details-related span { color: var(--orbe-muted); font-size: 11px; }
-.movement-details-stats strong { color: var(--orbe-text); font-size: 15px; font-weight: 750; overflow-wrap: anywhere; }
-.movement-details-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 0; }
+.movement-details-overview { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 15px; border-bottom: 1px solid var(--orbe-border); }
+.movement-details-amount { display: flex; flex-direction: column; gap: 5px; }
+.movement-details-amount span, .movement-details-fields dt { color: var(--orbe-muted); font-size: 11px; }
+.movement-details-amount strong { color: var(--orbe-text); font-size: 25px; line-height: 1.2; font-weight: 750; font-variant-numeric: tabular-nums; }
+.movement-details-overview-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.movement-details-state { display: inline-flex; align-items: center; min-height: 23px; padding: 3px 9px; border-radius: 999px; background: var(--orbe-surface); color: var(--orbe-text); font-size: 11px; font-weight: 700; }
+.movement-details-type { color: var(--orbe-muted); font-size: 12px; }
+.movement-details-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; margin: 0; }
 .movement-details-fields > div { min-width: 0; }
+.movement-details-fields .movement-details-field-description { grid-column: 1 / -1; }
 .movement-details-fields dt { margin-bottom: 5px; }
 .movement-details-fields dd { margin: 0; color: var(--orbe-text); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.movement-details-fields dd small { display: block; margin-top: 4px; color: var(--orbe-muted); font-size: 11px; font-weight: 400; line-height: 1.35; }
 .movement-details-related { margin-top: 16px; padding: 13px; border: 1px solid var(--orbe-border); border-radius: 11px; }
 .movement-details-related h3 { margin: 0 0 10px; color: var(--orbe-text); font-size: 13px; }
 .movement-details-related p { display: flex; justify-content: space-between; gap: 12px; margin: 7px 0 0; }
 .movement-details-related strong { color: var(--orbe-text); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
 .movement-details-info, .movement-details-empty { margin: 16px 0 0; color: var(--orbe-muted); font-size: 13px; line-height: 1.55; }
+.movement-details-notes { margin: 16px 0 0; color: var(--orbe-text); font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+.movement-details-notes p { margin: 0; white-space: pre-wrap; }
 .movement-details-empty p { margin: 0 0 10px; }
 .movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--orbe-border); }
 .movement-details-actions button { min-height: 42px; }
 .movement-details-content .movement-confirm-panel { margin-top: 16px; }
 @media (max-width: 520px) {
-  .movement-details-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .movement-details-stats > div:first-child { grid-column: 1 / -1; }
-  .movement-details-fields { grid-template-columns: minmax(0, 1fr); }
+  .movement-details-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .movement-details-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
   .movement-details-actions button { width: 100%; }
 }
@@ -42,10 +47,6 @@
 :root[data-color-theme] .movement-details-content {
   color: var(--orbe-text);
 }
-:root[data-color-theme] .movement-details-stats > div {
-  background-color: var(--orbe-surface);
-  border-color: var(--orbe-border);
-}
 :root[data-color-theme] .movement-details-actions {
   background-color: var(--orbe-surface);
   border-top-color: var(--orbe-border);
@@ -55,3 +56,6 @@
   background-color: var(--orbe-surface);
   border-color: var(--orbe-border);
 }
+
+.movement-details-related > p { align-items: flex-start; }
+.movement-details-related > p > span { min-width: 0; overflow-wrap: anywhere; }

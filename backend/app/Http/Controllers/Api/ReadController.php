@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\Operation;
+use App\Models\PurchaseAllocation;
 use App\Services\CardInvoiceSummaryService;
 use App\Services\DashboardReadService;
 use Illuminate\Http\JsonResponse;
@@ -72,6 +73,87 @@ final class ReadController extends Controller
         ]);
     }
 
+    public function installments(Request $request): JsonResponse
+    {
+        $userId = (int) $request->user()->id;
+        $filters = $request->validate([
+            'card_id' => ['sometimes', 'integer', 'min:1'],
+            'invoice_id' => ['sometimes', 'integer', 'min:1'],
+            'purchase_operation_id' => ['sometimes', 'integer', 'min:1'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        if (isset($filters['purchase_operation_id'])) {
+            Operation::query()
+                ->where('user_id', $userId)
+                ->where('operation_type', 'PURCHASE')
+                ->findOrFail((int) $filters['purchase_operation_id']);
+        }
+
+        if (isset($filters['card_id'])) {
+            Card::query()->where('user_id', $userId)->findOrFail((int) $filters['card_id']);
+        }
+
+        if (isset($filters['invoice_id'])) {
+            $invoice = CardInvoice::query()
+                ->where('user_id', $userId)
+                ->findOrFail((int) $filters['invoice_id']);
+
+            if (isset($filters['card_id']) && (int) $invoice->card_id !== (int) $filters['card_id']) {
+                abort(404);
+            }
+        }
+
+        $query = PurchaseAllocation::query()
+            ->join('card_invoices', 'card_invoices.id', '=', 'purchase_allocations.invoice_id')
+            ->join('cards', 'cards.id', '=', 'card_invoices.card_id')
+            ->join('operations', 'operations.id', '=', 'purchase_allocations.purchase_operation_id')
+            ->where('card_invoices.user_id', $userId)
+            ->where('cards.user_id', $userId)
+            ->where('operations.user_id', $userId)
+            ->select('purchase_allocations.*')
+            ->with(['operation.category', 'invoice.card']);
+
+        if (isset($filters['card_id'])) {
+            $query->where('card_invoices.card_id', (int) $filters['card_id']);
+        }
+        if (isset($filters['purchase_operation_id'])) {
+            $query->where('purchase_allocations.purchase_operation_id', (int) $filters['purchase_operation_id']);
+        }
+        if (isset($filters['invoice_id'])) {
+            $query->where('purchase_allocations.invoice_id', (int) $filters['invoice_id']);
+        }
+
+        $aggregate = (clone $query->getQuery())
+            ->cloneWithout(['columns', 'orders', 'limit', 'offset'])
+            ->cloneWithoutBindings(['select', 'order'])
+            ->selectRaw('COUNT(purchase_allocations.id) as aggregate_count, COALESCE(SUM(purchase_allocations.amount), 0) as aggregate_amount')
+            ->first();
+
+        $page = $query
+            ->orderBy('card_invoices.due_date')
+            ->orderBy('purchase_allocations.id')
+            ->paginate((int) ($filters['per_page'] ?? 25))
+            ->withQueryString();
+
+        return response()->json([
+            'data' => [
+                'items' => $page->items(),
+                'meta' => [
+                    'current_page' => $page->currentPage(),
+                    'last_page' => $page->lastPage(),
+                    'per_page' => $page->perPage(),
+                    'total' => $page->total(),
+                    'from' => $page->firstItem(),
+                    'to' => $page->lastItem(),
+                    'total_items' => (int) ($aggregate->aggregate_count ?? 0),
+                    'total_amount' => bcadd((string) ($aggregate->aggregate_amount ?? '0.0000'), '0.0000', 4),
+                ],
+            ],
+        ]);
+    }
+
     public function operations(Request $request): JsonResponse
     {
         $operations = Operation::query()
@@ -92,7 +174,7 @@ final class ReadController extends Controller
             'month' => ['sometimes', 'required', 'date_format:Y-m'],
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'state' => ['sometimes', 'required', 'in:PENDING,REALIZED,CANCELLED'],
-            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER'],
+            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -110,8 +192,25 @@ final class ReadController extends Controller
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
             $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
-            $query->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
-                ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
+
+            $query->where(function ($monthQuery) use ($start, $end): void {
+                $monthQuery->where(function ($dateQuery) use ($start, $end): void {
+                    $dateQuery->where('operation_type', '!=', 'PURCHASE')
+                        ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
+                        ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
+                })->orWhere(function ($purchaseQuery) use ($start, $end): void {
+                    $purchaseQuery->where('operation_type', 'PURCHASE')
+                        ->whereExists(function ($allocationQuery) use ($start, $end): void {
+                            $allocationQuery->selectRaw('1')
+                                ->from('purchase_allocations as pa')
+                                ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+                                ->whereColumn('pa.purchase_operation_id', 'operations.id')
+                                ->whereColumn('ci.user_id', 'operations.user_id')
+                                ->where('ci.period_end', '>=', $start)
+                                ->where('ci.period_end', '<', $end);
+                        });
+                });
+            });
         }
 
         if (isset($filters['date'])) {

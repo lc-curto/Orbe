@@ -26,6 +26,10 @@ type MovementRowProps = {
   showMoreActions?: boolean
   /** Hide the per-row date when the parent renders date groups. */
   showDate?: boolean
+  amountOverride?: string | null
+  installmentLabel?: string | null
+  /** Invoice-cycle date used for installment rows in invoice detail. */
+  dateOverride?: string | null
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -37,7 +41,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -46,18 +50,19 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isIncome = operation.operation_type === 'INCOME'
-  const isOutgoing = isExpense || isPurchase
+  const isOutgoing = isExpense || isPurchase || isPurchaseCredit
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
-  const date = movementDate(operation)
+  const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
@@ -77,36 +82,14 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
 
   return (
-    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${showMoreActions && !showDate ? ' movement-row-has-actions' : ''}`}>
-      {onViewDetails ? <button
+    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}`}>
+      {onViewDetails && !confirmOpen ? <button
         className="movement-row-details-overlay"
         type="button"
         onClick={() => onViewDetails(operation)}
         aria-label={`Ver detalhes de ${movementName(operation) || typeLabel(operation.operation_type)}`}
       /> : null}
-      {showDate || showMoreActions ? <div className={`movement-date-row movement-row-toolbar${showDate ? '' : ' movement-row-toolbar-actions-only'}`}>
-        {showDate ? <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time> : null}
-        {showMoreActions ? <div className="movement-more-wrap">
-          <button
-            className="movement-more-trigger"
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-haspopup="menu"
-            aria-label={`Mais opções para ${movementName(operation)}`}
-            disabled={submitting}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-              <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
-            </svg>
-          </button>
-          {menuOpen ? <div className="movement-more-menu" role="menu">
-            {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
-            {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
-            {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
-          </div> : null}
-        </div> : null}
-      </div> : null}
+      {showDate ? <div className="movement-date-row movement-row-toolbar"><time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time></div> : null}
 
       <div className="movement-content">
         <div className={`movement-icon ${isTransfer ? 'transfer' : isIncome ? 'income' : 'expense'}`} aria-hidden="true">
@@ -115,10 +98,43 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            <div className="movement-amount-column">
-              <strong className={`movement-amount ${amountClass}`}>
-                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}
-              </strong>
+            {showMoreActions ? <div className="movement-more-wrap">
+              <button
+                className="movement-more-trigger"
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                aria-label={`Mais opções para ${movementName(operation)}`}
+                disabled={submitting}
+              >
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                </svg>
+              </button>
+              {menuOpen ? <div className="movement-more-menu" role="menu">
+                {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
+                {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
+                {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
+              </div> : null}
+            </div> : null}
+          </div>
+          <div className="movement-status-line">
+            <div className="movement-status-left">
+              <em className={`state-badge ${stateClass}`}>{stateText}</em>
+              {isTransfer
+                ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
+                : isPurchase
+                  ? <span className="movement-meta">{installmentLabel ? installmentLabel : `Cartão${operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}`}</span>
+                  : isPurchaseCredit
+                    ? <span className="movement-meta">Crédito cartão</span>
+                    : accountLabel
+                      ? <span className="movement-meta">{accountLabel}</span>
+                      : plannedAccountLabel
+                        ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
+                        : null}
+            </div>
+            <div className="movement-status-actions">
               {canConfirm ? <button
                 className="movement-confirm-icon"
                 type="button"
@@ -132,19 +148,10 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
                   <path d="m5 12 4 4L19 6" />
                 </svg>
               </button> : null}
+              <strong className={`movement-amount ${amountClass}`}>
+                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}
+              </strong>
             </div>
-          </div>
-          <div className="movement-status-line">
-            <em className={`state-badge ${stateClass}`}>{stateText}</em>
-            {isTransfer
-              ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
-              : isPurchase
-                ? <span className="movement-meta">Cartão</span>
-                : accountLabel
-                  ? <span className="movement-meta">{accountLabel}</span>
-                  : plannedAccountLabel
-                    ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
-                    : null}
           </div>
         </div>
       </div>

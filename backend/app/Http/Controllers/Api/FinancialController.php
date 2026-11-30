@@ -33,6 +33,7 @@ final class FinancialController extends Controller
 
         try {
             $opening = $service->create((int) $user->id, $card, (string) $data['declared_amount'], $data['distributions']);
+
             return response()->json(['data' => $opening->load('distributions')], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -44,16 +45,31 @@ final class FinancialController extends Controller
         $user = $request->user();
         abort_unless($user !== null, 401);
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'gt:0'],
+            'card_id' => ['required', 'integer', 'min:1'],
+            'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'purchased_at' => ['required', 'date_format:Y-m-d'],
+            'installments_count' => ['required', 'integer', 'min:1'],
+            'category_id' => ['required', 'integer', 'min:1'],
+            'description' => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:5000'],
             'idempotency_key' => ['nullable', 'string', 'max:191'],
-            'allocations' => ['required', 'array', 'min:1'],
-            'allocations.*.invoice_id' => ['required', 'integer', 'distinct'],
-            'allocations.*.amount' => ['required', 'numeric', 'gt:0'],
         ]);
 
         try {
-            $operation = $service->create((int) $user->id, (string) $data['amount'], $data['allocations'], $data['idempotency_key'] ?? null);
-            return response()->json(['data' => $operation->load('entries')], 201);
+            $operation = $service->createForCard(
+                (int) $user->id,
+                (int) $data['card_id'],
+                (string) $data['amount'],
+                $data['purchased_at'],
+                (int) $data['installments_count'],
+                (int) $data['category_id'],
+                $data['idempotency_key'] ?? null,
+                $data['description'] ?? null,
+                $data['notes'] ?? null,
+            );
+            $operation->setAttribute('purchased_at', $operation->transaction_at?->toDateString());
+
+            return response()->json(['data' => $operation->load(['category', 'entries.invoice'])], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
@@ -72,6 +88,7 @@ final class FinancialController extends Controller
 
         try {
             $service->allocate($payment, (int) $data['settlement_entry_id'], $data['allocations']);
+
             return response()->json(['data' => $payment->load('entries')], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -90,6 +107,7 @@ final class FinancialController extends Controller
 
         try {
             $reversal = $service->reverse((int) $user->id, $allocation, (string) $data['amount'], $data['idempotency_key'] ?? null);
+
             return response()->json(['data' => $reversal], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);

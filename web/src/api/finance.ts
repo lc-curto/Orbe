@@ -1,5 +1,5 @@
 import { apiRequest } from './client'
-import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
+import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Operation, OperationPage, PurchaseInstallmentsPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
@@ -11,6 +11,25 @@ export async function fetchCard(cardId: number): Promise<Card> {
 
 export async function fetchInvoices(): Promise<CardInvoice[]> {
   return apiRequest<CardInvoice[]>('/invoices')
+}
+
+export type PurchaseInstallmentsQuery = {
+  cardId?: number
+  invoiceId?: number
+  purchaseOperationId?: number
+  page?: number
+  perPage?: number
+}
+
+export async function fetchPurchaseInstallments(query: PurchaseInstallmentsQuery = {}, signal?: AbortSignal): Promise<PurchaseInstallmentsPage> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    per_page: String(query.perPage ?? 25),
+  })
+  if (query.cardId) params.set('card_id', String(query.cardId))
+  if (query.invoiceId) params.set('invoice_id', String(query.invoiceId))
+  if (query.purchaseOperationId) params.set('purchase_operation_id', String(query.purchaseOperationId))
+  return apiRequest<PurchaseInstallmentsPage>(`/installments?${params.toString()}`, { signal })
 }
 
 export async function fetchOperations(signal?: AbortSignal): Promise<Operation[]> {
@@ -133,6 +152,21 @@ export type ConfirmOperationInput = {
 
 export async function confirmOperation(operationId: number, input: ConfirmOperationInput): Promise<Operation> {
   return apiRequest<Operation>(`/operations/${operationId}/confirm`, { method: 'POST', body: JSON.stringify(input) })
+}
+
+export type CardPurchaseWriteInput = {
+  card_id: number
+  amount: string
+  purchased_at: string
+  installments_count: number
+  category_id: number
+  notes?: string
+  description?: string
+  idempotency_key?: string
+}
+
+export async function createCardPurchase(input: CardPurchaseWriteInput): Promise<Operation> {
+  return apiRequest<Operation>('/purchases', { method: 'POST', body: JSON.stringify(input) })
 }
 
 export async function createExpense(input: OperationWriteInput): Promise<Operation> {

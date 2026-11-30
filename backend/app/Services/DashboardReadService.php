@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\Operation;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 
 final class DashboardReadService
 {
@@ -15,11 +16,13 @@ final class DashboardReadService
     public function dashboard(int $userId, string $month): array
     {
         [$start, $end] = $this->monthBounds($month);
+        $monthStart = substr($start, 0, 10);
+        $monthEnd = substr($end, 0, 10);
 
         $totals = Operation::query()
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
-            ->whereIn('operation_type', ['INCOME', 'EXPENSE'])
+            ->whereIn('operation_type', ['INCOME', 'EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('effective_at', '>=', $start)
             ->where('effective_at', '<', $end)
             ->selectRaw('operation_type, SUM(amount) as total')
@@ -28,7 +31,10 @@ final class DashboardReadService
             ->keyBy('operation_type');
 
         $income = bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4);
-        $expenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), '0.0000', 4);
+        $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
+        $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4);
+        $purchaseCredits = bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4);
+        $expenses = bcsub($grossExpenses, $purchaseCredits, 4);
 
         $categoryRows = Operation::query()
             ->leftJoin('categories', function ($join): void {
@@ -37,12 +43,28 @@ final class DashboardReadService
             })
             ->where('operations.user_id', $userId)
             ->where('operations.state', 'REALIZED')
-            ->where('operations.operation_type', 'EXPENSE')
-            ->where('operations.effective_at', '>=', $start)
-            ->where('operations.effective_at', '<', $end)
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(operations.amount) as amount")
+            ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
+            ->where(function ($query) use ($start, $end, $monthStart, $monthEnd): void {
+                $query->where(function ($query) use ($start, $end): void {
+                    $query->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
+                        ->where('operations.effective_at', '>=', $start)
+                        ->where('operations.effective_at', '<', $end);
+                })->orWhere(function ($query) use ($monthStart, $monthEnd): void {
+                    $query->where('operations.operation_type', 'PURCHASE')
+                        ->whereExists(function ($query) use ($monthStart, $monthEnd): void {
+                            $query->select(DB::raw('1'))
+                                ->from('purchase_allocations as pa')
+                                ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+                                ->whereColumn('pa.purchase_operation_id', 'operations.id')
+                                ->whereColumn('ci.user_id', 'operations.user_id')
+                                ->where('ci.period_end', '>=', $monthStart)
+                                ->where('ci.period_end', '<', $monthEnd);
+                        });
+                });
+            })
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) as amount", [$monthStart, $monthEnd])
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
-            ->orderByRaw('SUM(operations.amount) DESC')
+            ->orderByRaw("SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -operations.amount ELSE operations.amount END) DESC", [$monthStart, $monthEnd])
             ->orderBy('name')
             ->limit(5)
             ->get();
@@ -64,6 +86,7 @@ final class DashboardReadService
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
             ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+            ->orderByRaw("CASE WHEN operation_type = 'PURCHASE' AND EXISTS (SELECT 1 FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?) THEN 0 ELSE 1 END", [$monthStart, $monthEnd])
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
             ->orderByDesc('id')
@@ -86,7 +109,7 @@ final class DashboardReadService
         $totals = Operation::query()
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
-            ->whereIn('operation_type', ['INCOME', 'EXPENSE'])
+            ->whereIn('operation_type', ['INCOME', 'EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start])
             ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end])
             ->selectRaw('operation_type, SUM(amount) as total')
@@ -94,10 +117,31 @@ final class DashboardReadService
             ->get()
             ->keyBy('operation_type');
 
+        $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
+
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
-            'expenses' => bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), '0.0000', 4),
+            'expenses' => bcsub(
+                bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4),
+                bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4),
+                4,
+            ),
         ];
+    }
+
+    private function purchaseAllocationsForMonth(int $userId, string $start, string $end): string
+    {
+        $monthStart = substr($start, 0, 10);
+        $monthEnd = substr($end, 0, 10);
+
+        $total = DB::table('operations')
+            ->where('user_id', $userId)
+            ->where('state', 'REALIZED')
+            ->where('operation_type', 'PURCHASE')
+            ->selectRaw('COALESCE(SUM((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?)), 0) as total', [$monthStart, $monthEnd])
+            ->value('total');
+
+        return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
     }
 
     /** @return array{0:string,1:string} */

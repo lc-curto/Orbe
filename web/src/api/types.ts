@@ -42,9 +42,12 @@ export type Operation = {
   state: 'REALIZED' | 'PENDING' | 'CANCELLED' | 'PARTIAL' | string
   amount: string
   description?: string | null
+  notes?: string | null
+  installments_count?: number | null
   effective_at?: string | null
   planned_at?: string | null
   transaction_at?: string | null
+  purchased_at?: string | null
   source_operation_id?: number | null
   category?: Category | null
   account?: Account | null
@@ -154,6 +157,29 @@ export type Card = {
     available_amount: string
   }
   invoices?: CardInvoice[]
+}
+
+export type PurchaseInstallment = {
+  id: number
+  purchase_operation_id: number
+  invoice_id: number
+  amount: string
+  operation?: Operation | null
+  invoice?: CardInvoice | null
+}
+
+export type PurchaseInstallmentsPage = {
+  items: PurchaseInstallment[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+    from: number | null
+    to: number | null
+    total_items: number
+    total_amount: string
+  }
 }
 
 export type FinancialRouteDayReadModel = {

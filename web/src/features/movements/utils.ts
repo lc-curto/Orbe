@@ -1,7 +1,7 @@
 import type { Operation } from '../../api/types'
 
 export function typeLabel(type: string) {
-  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta' } as Record<string, string>)[type] ?? type
+  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', PURCHASE_REFUND: 'Reembolso de cartão', PURCHASE_REVERSAL: 'Reversão de compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta' } as Record<string, string>)[type] ?? type
 }
 
 export function stateLabel(state: string) {
@@ -45,18 +45,106 @@ function movementDayLabel(key: string) {
   return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${dateLabel}`
 }
 
-export function groupOperationsByDate(operations: Operation[]): MovementDayGroup[] {
+export function groupOperationsByDate(operations: Operation[], installmentMonth?: string): MovementDayGroup[] {
   const groups = new Map<string, MovementDayGroup>()
   for (const operation of operations) {
+    const installment = installmentMonth ? purchaseAllocationForMonthInstallment(operation, installmentMonth) : null
     const value = movementDate(operation)
-    const key = value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
-    const group = groups.get(key) ?? { key, label: movementDayLabel(key), operations: [] }
+    const key = installment?.date ?? (value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated')
+    const label = movementDayLabel(key)
+    const group = groups.get(key) ?? { key, label, operations: [] }
     group.operations.push(operation)
     groups.set(key, group)
   }
   return [...groups.values()].sort((left, right) => {
     if (left.key === 'undated') return 1
     if (right.key === 'undated') return -1
-    return right.key.localeCompare(left.key)
+    const leftDate = left.key
+    const rightDate = right.key
+    return rightDate.localeCompare(leftDate)
   })
+}
+
+type PurchaseInstallmentInfo = { amount: string; index: number; total: number; date: string | null }
+
+function amountToUnits(value: string | number): bigint | null {
+  const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(value))
+  if (!match) return null
+  return BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
+}
+
+function unitsToAmount(value: bigint): string {
+  return `${value / 10000n}.${String(value % 10000n).padStart(4, '0')}`
+}
+
+function installmentDateFromPurchase(operation: Operation, installmentIndex: number): string | null {
+  const purchasedAt = operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
+  if (!purchasedAt || !/^\d{4}-\d{2}-\d{2}$/.test(purchasedAt.slice(0, 10))) return null
+  const [year, month, day] = purchasedAt.slice(0, 10).split('-').map(Number)
+  const targetMonth = month - 1 + installmentIndex - 1
+  const targetYear = year + Math.floor(targetMonth / 12)
+  const normalizedMonth = ((targetMonth % 12) + 12) % 12
+  const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate()
+  const targetDay = Math.min(day, lastDay)
+  return String(targetYear) + '-' + String(normalizedMonth + 1).padStart(2, '0') + '-' + String(targetDay).padStart(2, '0')
+}
+
+function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number): PurchaseInstallmentInfo | null {
+  if (operation.operation_type !== 'PURCHASE') return null
+  const allocations = (operation.entries ?? [])
+    .filter((entry) => entry.invoice_id && entry.invoice?.period_end && amountToUnits(entry.amount) !== null)
+    .map((entry) => ({ invoiceId: entry.invoice_id as number, periodEnd: entry.invoice!.period_end, amount: amountToUnits(entry.amount)! }))
+    .sort((left, right) => left.periodEnd.localeCompare(right.periodEnd) || left.invoiceId - right.invoiceId)
+  const allocation = allocations.find((entry) => entry.invoiceId === invoiceId)
+  if (!allocation) return null
+  const index = allocations.findIndex((entry) => entry.invoiceId === invoiceId) + 1
+  const amount = allocations.filter((entry) => entry.invoiceId === invoiceId).reduce((sum, entry) => sum + entry.amount, 0n)
+  return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length, date: installmentDateFromPurchase(operation, index) }
+}
+
+/** Exact monthly allocation. A missing invoice allocation means the purchase is not part of this month. */
+export function purchaseAllocationForMonthExact(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)?.amount ?? null
+}
+
+export function purchaseAllocationForMonthInstallment(operation: Operation, month: string): PurchaseInstallmentInfo | null {
+  if (operation.operation_type !== 'PURCHASE') return null
+  const invoice = (operation.entries ?? [])
+    .filter((entry) => entry.invoice_id && entry.invoice?.period_end?.startsWith(month))
+    .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))[0]
+  return invoice?.invoice_id ? purchaseInstallmentForInvoice(operation, invoice.invoice_id) : null
+}
+
+export function purchaseAllocationForMonth(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)?.amount ?? null
+}
+
+export function purchaseAllocationForInvoice(operation: Operation, invoiceId: number): string | null {
+  return purchaseInstallmentForInvoice(operation, invoiceId)?.amount ?? null
+}
+
+export function purchaseInstallmentDateForInvoice(operation: Operation, invoiceId: number): string | null {
+  return purchaseInstallmentForInvoice(operation, invoiceId)?.date ?? null
+}
+
+export function purchaseInstallmentDateForMonth(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)?.date ?? null
+}
+
+export function purchaseInstallmentLabelForInvoice(operation: Operation, invoiceId: number): string | null {
+  const installment = purchaseInstallmentForInvoice(operation, invoiceId)
+  return installment && installment.total > 1 ? `${installment.index}/${installment.total}` : null
+}
+export function purchaseOriginalDateForMonth(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)
+    ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
+    : null
+}
+
+export function purchaseInstallmentLabelForMonth(operation: Operation, month: string): string | null {
+  const installment = purchaseAllocationForMonthInstallment(operation, month)
+  return installment && installment.total > 1 ? `${installment.index}/${installment.total}` : null
+}
+export function purchaseInstallmentLabelForMonthExact(operation: Operation, month: string): string | null {
+  return purchaseInstallmentLabelForMonth(operation, month)
 }

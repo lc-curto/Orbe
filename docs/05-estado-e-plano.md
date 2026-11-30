@@ -5,10 +5,13 @@
 ## Posição atual do desenvolvimento (2026-11-30)
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
-- PR funcional aberta: nenhuma no momento desta atualização; esta branch/PR é exclusivamente documental.
-- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; compra de cartão única/parcelada e gastos por conta em prestações ainda não implementados.
-- Próxima entrega funcional após integrar esta PR documental: PR #22 — domínio/API para compra de cartão única/parcelada, geração e alocação de prestações, vencimentos, validações, idempotência e paginação server-side. Regra de fecho aprovada: dia de fecho incluído na fatura atual.
+- PR funcional em desenvolvimento: PR #22 — domínio/API para compra de cartão única/parcelada.
+- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; a compra por cartão está a ser implementada no backend. Gastos por conta em prestações continuam pendentes.
+- Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side em cêntimos, categoria/notas, geração de faturas, idempotência com validação de payload e endpoint de prestações paginado com totais globais. O read model também representa `PURCHASE_REFUND`/`PURCHASE_REVERSAL` como créditos ligados à compra e abatidos à obrigação/despesa; os comandos de devolução/cancelamento ficam para PR posterior. Regra aprovada: dia de fecho incluído na fatura atual.
+- Fixture local de QA da PR #22: `QaCardDataSeeder` prepara cartão ativo QA e fatura aberta do ciclo atual para testar compra parcelada. Não equivale à implementação do CRUD/formulário de cartões; a gestão de cartões continua no plano da Fase 3. O seeder é idempotente e protege faturas QA com alocações existentes.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
+- Correção bloqueante na PR #22 (2026-11-30): o CSS de `prefers-reduced-motion` em `web/src/features/cards/styles/cards.css` tinha um seletor terminado em vírgula e sem bloco, causando erro PostCSS/Vite e impedindo o carregamento da aplicação. Corrigido com regra válida que remove a transição do carrossel para utilizadores que preferem movimento reduzido; adicionada regressão em `web/tests/cards-detail-presentation.test.mjs`. CI/lint/build ainda devem ser confirmados no novo commit; não declarar QA visual concluído antes dessa validação.
+- Correção adicional de apresentação mensal de prestações (2026-11-30): a API e o cálculo de alocação já retornavam a prestação do mês e o índice, mas Movimentos/Dashboard agrupavam a compra pela `transaction_at` original. O agrupamento agora usa a competência da fatura quando existe alocação no mês; a linha identifica `Prestação n/m · Fatura mês ano` e mostra a data original da compra em contexto secundário, sem inventar uma data de pagamento. Teste de regressão acrescentado em `web/tests/cards-detail-presentation.test.mjs`; validar build/CI e QA visual mobile/desktop antes de aprovar. Na página de detalhe da fatura, as prestações também são agrupadas pelo ciclo (`Fatura mês ano`); a data do ciclo/vencimento não é apresentada como data da compra, e a linha mostra apenas a data original em contexto secundário.
 
 
 
@@ -706,7 +709,7 @@ Estas melhorias não alteram o estado de QA aprovado da Fase 1; devem ser tratad
 - Seletores de categoria/conta/frequência passam a usar select nativo e acessível, evitando listas verticais extensas de opções. Estado vazio e seleção de destino dependente da origem têm mensagens explícitas.
 - Datas e estados da transferência ficam recolhidos com resumo do valor predefinido; validações de data abrem automaticamente os detalhes. Erros de fim de recorrência abrem “Mais opções”.
 - DateInput mantém apenas atalhos úteis Hoje/Ontem; removido “Escolher data” redundante, pois o input date já permite escolher.
-- Sem mudança de API/payloads/regra de negócio. Contas e Cartões/Faturas ainda não dispõem de formulários de criação/edição nesta fase; o padrão fica pronto para reutilização quando esses fluxos forem implementados.
+- Sem mudança de API/payloads/regra de negócio. Cartões/Faturas não têm endpoint de atualização de cartão; a ação «Editar cartão» fica desativada até o contrato de edição ser implementado. A listagem apresenta detalhes expandidos no próprio cartão, barra discreta de utilizado/limite e abre a fatura atual ao tocar no cartão. A fatura atual inicia centralizada no carrossel touch, com cartões adjacentes parcialmente visíveis; ações de fatura usam dois botões de mesma dimensão em duas colunas.
 - CI executado no commit anterior passou; após esta correção de defaults, CI deve voltar a executar e QA manual de estados pendentes/realizados em light/dark e 320–1024+ px continua necessário antes do merge.
 
 ## Decisão aprovada — formulário completo de gasto (2026-11-27)
@@ -991,3 +994,79 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Paginação do detalhe diário da Rota e reserva de espaço para o FAB/safe area ajustadas.
 - Web CI e PR Quality Gate passaram antes da integração.
 - A descrição original do PR registava QA visual manual pendente; após o merge, confirmar/atualizar esse registo caso haja validação manual adicional.
+
+## QA reprovado — PR #22: compra parcelada e consistência dos módulos (2026-11-30)
+
+O utilizador validou a criação de uma compra de cartão de 100 € em 3 prestações e reportou os seguintes findings, todos bloqueantes para integração:
+
+1. Precisão/formatagem monetária: valores de cartão apresentados com escala decimal bruta (ex. `2000.0000`) devem ser formatados pela moeda ativa; cálculo de alocações usa unidades decimais exatas, sem aritmética de ponto flutuante.
+2. Rota Financeira: excluir operação `PURCHASE` e créditos de cartão do detalhe diário; a Rota apresenta a fatura no respetivo vencimento, evitando duplicar a compra.
+3. Movimentos e Dashboard: uma compra continua sendo uma operação única na data da compra, mas o valor apresentado na linha, resumo mensal, categorias e últimos movimentos deve ser a alocação da fatura correspondente ao mês selecionado, não o total da compra nem sempre a primeira prestação. O total original permanece no detalhe.
+4. Detalhe da compra: alocações paginadas em 5 itens por página, sem renderização ilimitada (ex. 120 prestações).
+5. Navegação: mudar de página pela sidebar ou bottom bar com diálogo aberto pede confirmação; cancelar mantém página e diálogo; confirmar fecha os overlays e descarta alterações não guardadas.
+6. Cartões: faturas apresentadas como cards independentes, sem estilos nativos de botão, e mês da fatura determinado por `period_end`.
+
+Correções aplicadas na branch da PR #22: valor de alocação por mês/fatura em unidades decimais, resumo mensal por período da fatura, filtro de compra no detalhe da Rota, paginação de alocações no detalhe, confirmação de descarte na navegação e revisão de estilos/labels de faturas. Testes automatizados adicionados/atualizados; CI do head `3eedd69` verde (Laravel tests, Pint, Web lint/build e checklist de refatoração). QA visual do utilizador ainda por repetir.
+
+- Requisito explícito adicional de QA: não impor máximo fixo de prestações. A PR #22 removeu o limite 600 do controller/service, calcula a divisão em cêntimos incrementalmente e mantém a paginação na leitura/detalhe. Cada prestação tem de ser positiva; teste de regressão criado para 601 prestações.
+
+
+## Ajuste visual Cartões/Faturas — PR #22
+- Cartão na listagem: toque no corpo abre diretamente Faturas; «Detalhes» expande o resumo no próprio cartão. A barra indica proporção utilizada do limite e apresenta valores de utilizado/limite.
+- Faturas: ao entrar, selecionar preferencialmente a fatura «Aberta»; se não existir, usar «Fechada», depois «Previsão» ou a primeira disponível. Centralizar a seleção inicial no carrossel e deixar visíveis partes das faturas adjacentes como affordance de swipe.
+- Ações da fatura dependem do estado: fatura fechada mostra «Pagar fatura»; fatura aberta mostra «Adiantar pagamento»; fatura prevista não mostra ação de pagamento. Os botões permanecem desativados até existir o fluxo/API de liquidação; não simular pagamento.
+- O painel de fatura apresenta os movimentos nas abas «Compras a pronto» e «Parcelamentos», sem ação redundante «Consultar movimentos» nem menu «Opções de pagamento».
+- Ordenação do carrossel por `period_end` crescente: faturas anteriores à esquerda e futuras à direita. Centralização feita no próprio container horizontal, sem deslocar o scroll vertical da página. Os três pontos do cartão permanecem ancorados no canto superior direito ao expandir detalhes.
+- Desktop: carrossel adaptado para espaço maior, mantendo a fatura selecionada centrada e navegação horizontal.
+
+
+## QA reprovado — ajustes finais Dashboard/Cartões (2026-11-30)
+
+Findings do utilizador após validação visual:
+1. Dashboard deve apresentar a alocação da prestação correspondente ao mês/fatura, nunca o valor total da compra; a correção deve abranger resumo mensal, categorias e últimos movimentos.
+2. Menu de três pontos no cartão permanece fixo ao expandir detalhes.
+3. Carrossel ordenado cronologicamente, mês futuro à direita; scroll horizontal não pode bloquear o scroll vertical.
+4. Remover ações redundantes de consulta de movimentos e opções de pagamento.
+5. «Pagar fatura» para fechadas, «Adiantar pagamento» para abertas e nenhuma ação para previsão; enquanto API de liquidação não existir, ação desativada e explicitamente indicada.
+6. Rever contraste e superfícies do tema escuro.
+
+Correções em andamento na PR #22; integração bloqueada até CI e QA visual aprovados.
+
+
+## Apresentação da data das prestações de cartão — 2026-11-30
+- Dashboard, Movimentos e detalhe da fatura apresentam a data de cada prestação calculada a partir da data original da compra; a compra continua a ser uma única operação.
+- O índice da prestação é apresentado de forma compacta (`2/3`), sem rótulos redundantes como “data da prestação” ou “compra original”.
+- A data mensal preserva o dia da compra; se o mês não tiver esse dia, usa o último dia do mês (31/01 → 28/02 → 31/03).
+- A competência da fatura continua a determinar o ciclo e o montante atribuído; a data de vencimento da fatura permanece independente da data apresentada na linha.
+- Testes de regressão acrescentados para cálculo mensal, apresentação e ajuste de fim de mês. CI e QA visual mobile/desktop pendentes após estes commits.
+
+## Padrão compartilhado de linha de movimento — 2026-11-30
+- MovementRow passa a usar hierarquia visual única em todas as superfícies que reutilizam o componente: primeira linha com descrição e menu de três pontos; segunda linha com estado/contexto, ação de confirmação quando aplicável e valor alinhado à direita.
+- O check de pagamento/recebimento aparece apenas em operações pendentes elegíveis; continua a abrir o fluxo de confirmação existente, sem marcar como pago diretamente.
+- A linha usa truncamento responsivo para descrição e contexto, preservando valor e ações em ecrãs estreitos.
+- A regra aplica-se a Movimentos, Dashboard, Cartões, Rota Financeira e detalhes que renderizam MovementRow; componentes específicos que não reutilizam MovementRow mantêm o seu layout próprio.
+- Para compras parceladas, o contexto mostra apenas o índice n/m; a data exibida é a data calculada da parcela, sem o prefixo “Prestação” nem “Compra original”.
+- Teste de regressão verifica a ordem dos elementos e o uso do CSS compartilhado. CI e QA visual mobile/desktop pendentes após estes commits.
+## Detalhes de compra parcelada — paginação de prestações — 2026-11-30
+- A lista de prestações saiu do separador Resumo para um separador dedicado Prestações (visível apenas em compras no cartão), mantendo o resumo compacto.
+- A listagem é paginada no servidor com 10 alocações por página. Navegação explícita Anterior/Seguinte, intervalo exibido (ex.: 1–10 de 120) e página atual/total; não usar scroll infinito nem carregar todas as prestações no cliente.
+- A consulta só é executada quando o separador Prestações está ativo e é cancelada ao sair/trocar de página ou fechar o detalhe.
+- Cada linha mostra cartão, mês da fatura, vencimento, índice da prestação e valor. O índice é calculado a partir da posição paginada e total retornado.
+- Testes cobrem separador dedicado, tamanho da página, query per_page, ciclo de carregamento e navegação. QA visual mobile/desktop e CI após os commits permanecem obrigatórios.
+## Simplificação do detalhe de compra parcelada — decisão atualizada — 2026-11-30
+- A decisão anterior de listar e paginar prestações no detalhe foi substituída: não listar prestações, não usar paginação e não fazer consulta adicional de alocações ao abrir o detalhe.
+- O Resumo mantém o número total de prestações e apresenta um texto compacto orientando consultar cada prestação na fatura do respetivo mês.
+- A fatura do cartão permanece a fonte de consulta do lançamento individual de cada prestação.
+## Redistribuição visual do detalhe de movimento — 2026-11-30
+- Removidos os cards fragmentados de Valor/Estado/Tipo/Prestações e o card separado Parcelamento.
+- O detalhe usa um bloco principal com valor em destaque, estado e tipo em linha secundária.
+- Metadados ficam em grade compacta de duas colunas; Descrição ocupa a largura completa.
+- Para compras parceladas, o número de prestações fica junto dos metadados e uma nota curta orienta consultar a prestação na fatura mensal. Não há card adicional nem listagem.
+- Manter responsividade mobile, truncagem/overflow seguros e hierarquia visual consistente para todos os tipos de movimento.
+## Simplificação do modal Movimentos do dia na Rota — 2026-11-30
+- Cabeçalho com data curta, mantendo o ano, para reduzir quebra de linha no mobile.
+- Os movimentos já estão agrupados por dia no modal; ocultar a data individual em cada MovementRow.
+- Linhas de movimento mais compactas dentro do modal, sem alterar o padrão reutilizável do MovementRow fora desse contexto.
+- Não renderizar paginação quando o resultado cabe numa única página.
+- Quando houver várias páginas, paginação numa única linha: intervalo, página atual/total e controlos compactos anterior/seguinte.
+- Modal com cabeçalho e filtros fixos no topo; lista ocupa a área rolável. Filtros ativos seguem a cor de tema.
