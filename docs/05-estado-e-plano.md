@@ -10,6 +10,7 @@
 - Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side em cêntimos, categoria/notas, geração de faturas, idempotência com validação de payload e endpoint de prestações paginado com totais globais. O read model também representa `PURCHASE_REFUND`/`PURCHASE_REVERSAL` como créditos ligados à compra e abatidos à obrigação/despesa; os comandos de devolução/cancelamento ficam para PR posterior. Regra aprovada: dia de fecho incluído na fatura atual.
 - Fixture local de QA da PR #22: `QaCardDataSeeder` prepara cartão ativo QA e fatura aberta do ciclo atual para testar compra parcelada. Não equivale à implementação do CRUD/formulário de cartões; a gestão de cartões continua no plano da Fase 3. O seeder é idempotente e protege faturas QA com alocações existentes.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
+- Correção bloqueante na PR #22 (2026-11-30): o CSS de `prefers-reduced-motion` em `web/src/features/cards/styles/cards.css` tinha um seletor terminado em vírgula e sem bloco, causando erro PostCSS/Vite e impedindo o carregamento da aplicação. Corrigido com regra válida que remove a transição do carrossel para utilizadores que preferem movimento reduzido; adicionada regressão em `web/tests/cards-detail-presentation.test.mjs`. CI/lint/build ainda devem ser confirmados no novo commit; não declarar QA visual concluído antes dessa validação.
 
 
 
