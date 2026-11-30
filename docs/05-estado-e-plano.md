@@ -888,7 +888,7 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 
 ## PR — paletas de cores nas Preferências (2026-11-30)
 
-**Branch `feat/settings-color-palettes`; PR em draft até CI e QA visual.**
+**Branch `feat/settings-color-palettes`; PR #18 pronta para revisão.** Web CI e PR Quality Gate passaram no head atual; QA visual manual desktop/tablet/mobile ainda é obrigatório antes do merge. A PR não foi integrada.
 
 - Três paletas nas Preferências, independentes do modo Claro/Escuro/Sistema.
 - Persistência local em `orbe.color-palette`; preservar a chave `orbe.theme`.
