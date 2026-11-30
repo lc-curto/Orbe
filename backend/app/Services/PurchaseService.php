@@ -24,29 +24,35 @@ final class PurchaseService
         int $userId,
         int $cardId,
         string $amount,
-        string $transactionAt,
-        int $installmentCount,
+        string $purchasedAt,
+        int $installmentsCount,
+        int $categoryId,
         ?string $idempotencyKey = null,
         ?string $description = null,
+        ?string $notes = null,
     ): Operation {
-        if (bccomp($amount, '0', 4) <= 0 || $installmentCount < 1) {
-            throw new InvalidArgumentException('Compra e número de prestações devem ser positivos.');
+        if (bccomp($amount, '0', 4) <= 0 || $installmentsCount < 1) {
+            throw new FinancialInvariantViolation('Compra e número de prestações devem ser positivos.');
         }
 
-        $normalizedAmount = bcadd($amount, '0', 4);
-        if (bccomp($normalizedAmount, bcmul('0.0001', (string) $installmentCount, 4), 4) < 0) {
-            throw new FinancialInvariantViolation('O valor não permite prestações positivas na precisão monetária definida.');
+        $totalCents = $this->amountToCents($amount);
+        if (bccomp($totalCents, (string) $installmentsCount, 0) < 0) {
+            throw new FinancialInvariantViolation('O valor não permite prestações positivas em cêntimos.');
         }
-        $purchaseDate = CarbonImmutable::parse($transactionAt)->startOfDay();
+
+        $normalizedAmount = bcadd(bcdiv($totalCents, '100', 2), '0', 4);
+        $purchaseDate = CarbonImmutable::parse($purchasedAt)->startOfDay();
         $payloadHash = hash('sha256', json_encode([
             'card_id' => $cardId,
-            'amount' => $normalizedAmount,
-            'transaction_at' => $purchaseDate->toDateString(),
-            'installment_count' => $installmentCount,
+            'amount_cents' => $totalCents,
+            'purchased_at' => $purchaseDate->toDateString(),
+            'installments_count' => $installmentsCount,
+            'category_id' => $categoryId,
             'description' => $description,
+            'notes' => $notes,
         ], JSON_THROW_ON_ERROR));
 
-        return DB::transaction(function () use ($userId, $cardId, $normalizedAmount, $purchaseDate, $installmentCount, $idempotencyKey, $description, $payloadHash): Operation {
+        return DB::transaction(function () use ($userId, $cardId, $normalizedAmount, $totalCents, $purchaseDate, $installmentsCount, $categoryId, $idempotencyKey, $description, $notes, $payloadHash): Operation {
             // Serialize idempotency checks for this user and avoid duplicate concurrent writes.
             User::query()->lockForUpdate()->findOrFail($userId);
 
@@ -62,7 +68,7 @@ final class PurchaseService
                         throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com outro pedido.');
                     }
 
-                    return $existing->fresh(['entries.invoice']);
+                    return $existing->fresh(['category', 'entries.invoice']);
                 }
             }
 
@@ -74,6 +80,18 @@ final class PurchaseService
                 throw new FinancialInvariantViolation('O cartão precisa de dia de fecho e dia de vencimento configurados.');
             }
 
+            $category = Category::query()
+                ->where('id', $categoryId)
+                ->where('user_id', $userId)
+                ->where('nature', 'EXPENSE')
+                ->where('status', 'ACTIVE')
+                ->lockForUpdate()
+                ->first();
+
+            if ($category === null) {
+                throw new FinancialInvariantViolation('A categoria deve ser ativa, de despesa e pertencer ao utilizador.');
+            }
+
             $closingDay = (int) $card->closing_day;
             $dueDay = (int) $card->due_day;
             $firstMonth = $purchaseDate->startOfMonth();
@@ -81,21 +99,24 @@ final class PurchaseService
                 $firstMonth = $firstMonth->addMonthNoOverflow();
             }
             $periodStart = $this->dateForDay($firstMonth->subMonthNoOverflow(), $closingDay)->addDay();
-            $installmentAmounts = $this->splitAmount($normalizedAmount, $installmentCount);
+            $installmentAmounts = $this->splitCents($totalCents, $installmentsCount);
 
             $operation = Operation::query()->create([
                 'user_id' => $userId,
+                'category_id' => $category->id,
                 'operation_type' => 'PURCHASE',
                 'state' => 'REALIZED',
                 'amount' => $normalizedAmount,
                 'description' => $description,
+                'notes' => $notes,
+                'installments_count' => $installmentsCount,
                 'transaction_at' => $purchaseDate,
                 'effective_at' => $purchaseDate,
                 'idempotency_key' => $idempotencyKey,
                 'idempotency_payload_hash' => $idempotencyKey === null ? null : $payloadHash,
             ]);
 
-            for ($index = 0; $index < $installmentCount; $index++) {
+            for ($index = 0; $index < $installmentsCount; $index++) {
                 $cycleMonth = $firstMonth->addMonthsNoOverflow($index);
                 $closingDate = $this->dateForDay($cycleMonth, $closingDay);
                 $cycleStart = $index === 0
@@ -168,7 +189,7 @@ final class PurchaseService
                 ]);
             }
 
-            return $operation->fresh(['entries.invoice']);
+            return $operation->fresh(['category', 'entries.invoice']);
         });
     }
 
@@ -238,16 +259,28 @@ final class PurchaseService
         });
     }
 
-    /** @return array<int, string> */
-    private function splitAmount(string $amount, int $count): array
+    private function amountToCents(string $amount): string
     {
-        $base = bcdiv($amount, (string) $count, 4);
-        $remainder = bcsub($amount, bcmul($base, (string) $count, 4), 4);
-        $units = (int) bcmul($remainder, '10000', 0);
+        if (! preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', $amount)) {
+            throw new FinancialInvariantViolation('O valor deve ser expresso em cêntimos, com no máximo duas casas decimais.');
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
+        $whole = ltrim($whole, '0') ?: '0';
+        $fraction = str_pad($fraction, 2, '0');
+        return bcadd(bcmul($whole, '100', 0), $fraction, 0);
+    }
+
+    /** @return array<int, string> */
+    private function splitCents(string $totalCents, int $count): array
+    {
+        $baseCents = bcdiv($totalCents, (string) $count, 0);
+        $remainder = (int) bcmod($totalCents, (string) $count);
         $installments = [];
 
         for ($index = 0; $index < $count; $index++) {
-            $installments[] = $index < $units ? bcadd($base, '0.0001', 4) : $base;
+            $cents = $index < $remainder ? bcadd($baseCents, '1', 0) : $baseCents;
+            $installments[] = bcadd(bcdiv($cents, '100', 2), '0', 4);
         }
 
         return $installments;
