@@ -72,6 +72,76 @@ final class ReadController extends Controller
         ]);
     }
 
+    public function installments(Request $request): JsonResponse
+    {
+        $userId = (int) $request->user()->id;
+        $filters = $request->validate([
+            'card_id' => ['sometimes', 'integer', 'min:1'],
+            'invoice_id' => ['sometimes', 'integer', 'min:1'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        if (isset($filters['card_id'])) {
+            Card::query()->where('user_id', $userId)->findOrFail((int) $filters['card_id']);
+        }
+
+        if (isset($filters['invoice_id'])) {
+            $invoice = CardInvoice::query()
+                ->where('user_id', $userId)
+                ->findOrFail((int) $filters['invoice_id']);
+
+            if (isset($filters['card_id']) && $invoice->card_id !== (int) $filters['card_id']) {
+                abort(404);
+            }
+        }
+
+        $query = PurchaseAllocation::query()
+            ->join('card_invoices', 'card_invoices.id', '=', 'purchase_allocations.invoice_id')
+            ->join('cards', 'cards.id', '=', 'card_invoices.card_id')
+            ->join('operations', 'operations.id', '=', 'purchase_allocations.purchase_operation_id')
+            ->where('card_invoices.user_id', $userId)
+            ->where('cards.user_id', $userId)
+            ->where('operations.user_id', $userId)
+            ->select('purchase_allocations.*')
+            ->with(['operation.category', 'invoice.card']);
+
+        if (isset($filters['card_id'])) {
+            $query->where('card_invoices.card_id', (int) $filters['card_id']);
+        }
+        if (isset($filters['invoice_id'])) {
+            $query->where('purchase_allocations.invoice_id', (int) $filters['invoice_id']);
+        }
+
+        $aggregate = (clone $query)
+            ->setEagerLoads([])
+            ->reorder()
+            ->selectRaw('COUNT(purchase_allocations.id) as aggregate_count, COALESCE(SUM(purchase_allocations.amount), 0) as aggregate_amount')
+            ->first();
+
+        $page = $query
+            ->orderBy('card_invoices.due_date')
+            ->orderBy('purchase_allocations.id')
+            ->paginate((int) ($filters['per_page'] ?? 25))
+            ->withQueryString();
+
+        return response()->json([
+            'data' => [
+                'items' => $page->items(),
+                'meta' => [
+                    'current_page' => $page->currentPage(),
+                    'last_page' => $page->lastPage(),
+                    'per_page' => $page->perPage(),
+                    'total' => $page->total(),
+                    'from' => $page->firstItem(),
+                    'to' => $page->lastItem(),
+                    'total_items' => (int) ($aggregate->aggregate_count ?? 0),
+                    'total_amount' => bcadd((string) ($aggregate->aggregate_amount ?? '0.0000'), '0.0000', 4),
+                ],
+            ],
+        ]);
+    }
+
     public function operations(Request $request): JsonResponse
     {
         $operations = Operation::query()
