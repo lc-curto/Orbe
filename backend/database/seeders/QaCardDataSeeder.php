@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Database\\Seeders;
+namespace Database\Seeders;
 
-use App\\Models\\Card;
-use App\\Models\\CardInvoice;
-use App\\Models\\User;
-use Carbon\\CarbonImmutable;
-use Illuminate\\Database\\Seeder;
+use App\Models\Card;
+use App\Models\CardInvoice;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
 use RuntimeException;
 
 /**
