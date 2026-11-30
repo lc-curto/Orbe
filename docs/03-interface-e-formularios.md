@@ -1536,3 +1536,34 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Remover o botão «Fechar» do cabeçalho; manter apenas o «×» junto ao título «Como funciona a Rota».
 - A legenda deve identificar explicitamente que as cores representam a cobertura financeira do número na coluna «Saldo».
 - Texto de esclarecimento: as cores aplicam-se somente ao número da coluna «Saldo»; não alteram o fundo da célula nem a zebra da tabela.
+
+
+## Modal de detalhe do movimento — 2026-11-30
+
+- O mesmo modal é aberto a partir da descrição de um movimento em Movimentos e no detalhe diário da Rota Financeira; o callback e o componente são partilhados.
+- O cabeçalho apresenta a descrição do movimento e o controlo «×». O modal usa o contentor responsivo de formulários já existente, que bloqueia o scroll do fundo, permite fechar pelo «×», clique no backdrop ou Esc e aplica a confirmação de saída quando há alterações no formulário de confirmação.
+- Abas acessíveis por teclado (setas esquerda/direita): Resumo, Histórico e Observações. O resumo mostra apenas campos presentes no read model Operation: valor, tipo, estado, descrição, datas, categoria, conta e relações de transferência disponíveis.
+- A ação «Editar movimento» encaminha para o formulário de edição já existente; não duplica a lógica de edição no modal. A confirmação de gasto/rendimento pendente reutiliza o mesmo componente de confirmação partilhado com Movimentos.
+- Compras de cartão mostram as alocações por fatura devolvidas nos lançamentos da operação, incluindo cartão, período, vencimento e montante quando os dados relacionados estão presentes. Não inferir número de prestações a partir do número de alocações; não gerar parcelas no frontend.
+- O histórico de eventos e notas persistidas não são devolvidos/suportados pelo contrato atual; as abas informam essa limitação, sem apresentar eventos ou observações fictícias.
+- Transferências mostram as contas e estados das pernas quando as relações estão presentes. Ações e permissões seguem os fluxos já implementados.
+- CI: testes automatizados, lint, TypeScript e build passaram no Web CI do PR #19 (run 46413292381); PR Quality Gate passou (run 46413292295).
+- QA manual pendente: testar abrir a partir das duas páginas, X/backdrop/Esc, foco e scroll, editar/confirmar, estados sem ações, transferências, compra de cartão, tabs e larguras 320/375/768/1024/1440 px em claro/escuro.
+
+## Agrupamento diário e interação da linha — 2026-11-30
+- Movimentos agrupa a página por dia, com cabeçalho de data e contagem; as linhas não repetem a data individual.
+- Dashboard usa o mesmo agrupamento no bloco «Últimos movimentos», limitado às quatro operações mais recentes.
+- No Dashboard, manter menu de edição/opções oculto; apenas a confirmação de gastos/ganhos pendentes permanece disponível. Transferências e compras no cartão não recebem ações novas.
+- Na página Movimentos, toda a área da linha abre o modal de detalhes. O menu de opções e a ação de confirmar permanecem independentes do clique de detalhe.
+- A descrição é truncada no espaço disponível e nunca pode invadir/encobrir o valor, que permanece alinhado à direita.
+- A bottom bar mobile permanece fixa e visível também com modais abertos; os sheets e diálogos são posicionados acima da barra.
+- Ajuste visual de QA: nas linhas sem data individual, o menu fica posicionado no canto superior sem ocupar uma linha extra; cartão compacto com alvo aproximado de 76–84 px, mantendo descrição, valor e estado legíveis.
+- Correção de fundos no Dashboard: excluir título, subtítulo e botão «Ver relatório» do seletor global de estilos de cartões, que lhes aplicava sombra/borda arredondada indevidamente.
+- A linha compacta passou a ser uma variante partilhada independente da presença do menu; Dashboard usa a mesma altura compacta sem adicionar ações.
+- Modal de detalhes: alinhar superfície, texto, bordas e botões com os tokens dinâmicos da paleta e do modo claro/escuro, inclusive em portal fora de #root.
+- Tokens de formulário passam a usar fallback para cores de foreground/superfície definidas pelas paletas; hover primário é derivado da cor primária selecionada.
+- Adicionado espaçamento inferior de 16 px ao rodapé do modal de detalhes, evitando botão colado ao limite inferior.
+- Detalhe diário da Rota em mobile: sheet flutuante com margem lateral de 8 px, cantos arredondados em todos os lados e espaço inferior de 12 px acima da bottom bar.
+- O backdrop e a altura máxima respeitam a altura da navegação inferior e safe area; a lista fica rolável dentro do sheet sem conteúdo encoberto pela bottom bar.
+- Paginação do sheet «Movimentos do dia»: rodapé com separador superior, margem antes da paginação e padding inferior ampliado; em mobile os controlos quebram para linhas sem comprimir os botões.
+- Sheet móvel mantém 20 px de separação visual acima da bottom bar e padding interno inferior de 20 px para que o rodapé não fique colado à navegação.

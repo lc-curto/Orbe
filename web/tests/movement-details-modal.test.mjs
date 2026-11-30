@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+const modal = await readFile(new URL('../src/features/movements/components/MovementDetailsModal.tsx', import.meta.url), 'utf8')
+const confirmation = await readFile(new URL('../src/features/movements/components/OperationConfirmationForm.tsx', import.meta.url), 'utf8')
+const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
+const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
+const routeDay = await readFile(new URL('../src/features/financial-route/components/RouteDayModal.tsx', import.meta.url), 'utf8')
+const routePage = await readFile(new URL('../src/features/financial-route/pages/FinancialRoutePage.tsx', import.meta.url), 'utf8')
+const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
+const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
+
+test('movement detail modal shares existing edit and confirmation flows', () => {
+  assert.match(modal, /ResponsiveFormContainer/)
+  assert.ok(modal.includes('dirty={confirmationDirty}'))
+  assert.ok(confirmation.includes('onDirtyChange?.(true)'))
+  assert.ok(modal.includes('onEditOperation(operation)'))
+  assert.match(modal, /OperationConfirmationForm/)
+  assert.ok(confirmation.includes('onConfirm(operation.id, Number(accountId), effectiveAt)'))
+  assert.ok(row.includes('onViewDetails(operation)'))
+  assert.ok(row.includes('OperationConfirmationForm open={confirmOpen}'))
+})
+
+test('detail modal adapts by operation type without fabricating card installment or audit data', () => {
+  assert.match(modal, /Compra no cartão/)
+  assert.match(modal, /operation.transfer_legs/)
+  assert.match(modal, /purchaseEntries/)
+  assert.match(modal, /Alocações por fatura/)
+  assert.match(modal, /invoices\.find/)
+  assert.match(modal, /não é apresentado como número de prestações/)
+  assert.match(modal, /não disponibiliza o histórico de eventos/)
+  assert.match(modal, /notas ainda não têm persistência/)
+})
+
+test('Movements and Financial Route use the same operation detail callback', () => {
+  assert.match(movements, /onViewDetails={onViewOperation}/)
+  assert.match(routeDay, /onViewDetails={onViewOperation}/)
+  assert.match(routePage, /onViewOperation={onViewOperation}/)
+})
+
+test('detail view includes responsive mobile layout and accessible tabs', () => {
+  assert.match(modal, /role="tablist"/)
+  assert.ok(modal.includes('aria-selected={activeTab === tab}'))
+  assert.ok(modal.includes('ArrowRight'))
+  assert.ok(modal.includes('tabIndex={activeTab === tab ? 0 : -1}'))
+  assert.ok(styles.includes('@media (max-width: 520px)'))
+  assert.match(styles, /movement-details-fields/)
+})

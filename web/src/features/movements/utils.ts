@@ -1,7 +1,7 @@
 import type { Operation } from '../../api/types'
 
 export function typeLabel(type: string) {
-  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência' } as Record<string, string>)[type] ?? type
+  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta' } as Record<string, string>)[type] ?? type
 }
 
 export function stateLabel(state: string) {
@@ -14,4 +14,49 @@ export function movementName(operation: Operation) {
 
 export function movementAccount(operation: Operation) {
   return operation.account?.name ?? operation.planned_account?.name ?? operation.entries?.find((entry) => entry.account)?.account?.name ?? 'Conta não identificada'
+}
+
+export function movementDate(operation: Operation) {
+  return operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
+}
+
+type MovementDayGroup = {
+  key: string
+  label: string
+  operations: Operation[]
+}
+
+function movementDayLabel(key: string) {
+  if (key === 'undated') return 'Sem data'
+  const [year, month, day] = key.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  const today = new Date()
+  const todayKey = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  const dateKey = Date.UTC(year, month - 1, day)
+  const dayDifference = Math.round((todayKey - dateKey) / 86_400_000)
+  const dateLabel = new Intl.DateTimeFormat('pt-PT', {
+    day: '2-digit',
+    month: 'short',
+    ...(year !== today.getFullYear() ? { year: 'numeric' } : {}),
+  }).format(date).replace(/ de /g, ' ')
+  if (dayDifference === 0) return `Hoje · ${dateLabel}`
+  if (dayDifference === 1) return `Ontem · ${dateLabel}`
+  const weekday = new Intl.DateTimeFormat('pt-PT', { weekday: 'long' }).format(date)
+  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${dateLabel}`
+}
+
+export function groupOperationsByDate(operations: Operation[]): MovementDayGroup[] {
+  const groups = new Map<string, MovementDayGroup>()
+  for (const operation of operations) {
+    const value = movementDate(operation)
+    const key = value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
+    const group = groups.get(key) ?? { key, label: movementDayLabel(key), operations: [] }
+    group.operations.push(operation)
+    groups.set(key, group)
+  }
+  return [...groups.values()].sort((left, right) => {
+    if (left.key === 'undated') return 1
+    if (right.key === 'undated') return -1
+    return right.key.localeCompare(left.key)
+  })
 }

@@ -12,11 +12,12 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
-export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
+  onViewOperation: (operation: Operation) => void
   invoices?: CardInvoice[]
   overdueItems?: FinancialRouteOverdueItem[]
   filter: RouteFilter
@@ -66,6 +67,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
             accounts={accounts}
             onConfirm={onConfirmOperation}
             onEditOperation={onEditOperation}
+            onViewDetails={onViewOperation}
             statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
           />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>

@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { groupOperationsByDate } from '../src/features/movements/utils.ts'
+
+test('groups operations by their effective day and orders day groups newest first', () => {
+  const operations = [
+    { id: 1, transaction_at: '2026-11-30T08:00:00Z', effective_at: '2026-11-29T00:00:00Z', planned_at: '2026-11-28T00:00:00Z' },
+    { id: 2, transaction_at: null, effective_at: '2026-11-30T15:00:00Z', planned_at: null },
+    { id: 3, transaction_at: null, effective_at: null, planned_at: '2026-11-28T12:00:00Z' },
+    { id: 4, transaction_at: null, effective_at: null, planned_at: null },
+  ]
+
+  const groups = groupOperationsByDate(operations)
+
+  assert.deepEqual(groups.map((group) => group.key), ['2026-11-30', '2026-11-28', 'undated'])
+  assert.deepEqual(groups[0].operations.map((operation) => operation.id), [1, 2])
+  assert.deepEqual(groups[1].operations.map((operation) => operation.id), [3])
+  assert.deepEqual(groups[2].operations.map((operation) => operation.id), [4])
+})
+
+test('uses the first available operation date and keeps undated operations last', () => {
+  const groups = groupOperationsByDate([
+    { id: 1, transaction_at: null, effective_at: '2026-11-29T12:00:00Z', planned_at: '2026-11-28T12:00:00Z' },
+    { id: 2, transaction_at: null, effective_at: null, planned_at: null },
+  ])
+
+  assert.equal(groups[0].key, '2026-11-29')
+  assert.equal(groups[1].key, 'undated')
+})

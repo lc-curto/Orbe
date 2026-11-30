@@ -1,19 +1,11 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import type { Account, Operation, TransferLeg } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
-import { movementName, typeLabel } from '../utils'
+import { movementDate, movementName, typeLabel } from '../utils'
+import { OperationConfirmationForm } from './OperationConfirmationForm'
 
-function todayValue() {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
-function operationDate(operation: Operation) {
-  return operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
-}
-
-function formatMovementDate(value: string | null) {
+ function formatMovementDate(value: string | null) {
   if (!value) return 'Sem data'
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   if (!year || !month || !day) return 'Sem data'
@@ -29,6 +21,7 @@ type MovementRowProps = {
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
   onEditOperation?: (operation: Operation) => void
+  onViewDetails?: (operation: Operation) => void
   /** Hide edit/options menu in compact dashboard previews. */
   showMoreActions?: boolean
   /** Hide the per-row date when the parent renders date groups. */
@@ -44,14 +37,11 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, showMoreActions = true, showDate = true }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [accountId, setAccountId] = useState('')
-  const [effectiveAt, setEffectiveAt] = useState(todayValue)
   const [submitting, setSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
@@ -60,8 +50,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isOutgoing = isExpense || isPurchase
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
-  const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
-  const date = operationDate(operation)
+  const date = movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -80,35 +69,23 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const stateClass = operation.state.toLowerCase()
   const amountClass = isOutgoing ? 'expense' : isIncome ? 'income' : 'transfer'
 
-  async function submitConfirmation(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (submitting || !accountId || !effectiveAt || !onConfirm) return
-
-    setSubmitting(true)
-    setError(null)
-    try {
-      await onConfirm(operation.id, Number(accountId), effectiveAt)
-      setConfirmOpen(false)
-    } catch (confirmationError) {
-      setError(confirmationError instanceof Error ? confirmationError.message : 'Não foi possível confirmar o movimento.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
   function openConfirmation() {
     setConfirmOpen((open) => !open)
-    setError(null)
     setMenuOpen(false)
   }
 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
-  const confirmationButtonLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
 
   return (
-    <article className="movement-row movement-row-wrap">
-      {showDate ? <div className="movement-date-row">
-        <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time>
+    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${showMoreActions && !showDate ? ' movement-row-has-actions' : ''}`}>
+      {onViewDetails ? <button
+        className="movement-row-details-overlay"
+        type="button"
+        onClick={() => onViewDetails(operation)}
+        aria-label={`Ver detalhes de ${movementName(operation) || typeLabel(operation.operation_type)}`}
+      /> : null}
+      {showDate || showMoreActions ? <div className={`movement-date-row movement-row-toolbar${showDate ? '' : ' movement-row-toolbar-actions-only'}`}>
+        {showDate ? <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time> : null}
         {showMoreActions ? <div className="movement-more-wrap">
           <button
             className="movement-more-trigger"
@@ -172,25 +149,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         </div>
       </div>
 
-      {confirmOpen && canConfirm ? <form className="movement-confirm-panel" onSubmit={submitConfirmation}>
-        <label>Conta efetiva
-          <select value={accountId} onChange={(event) => setAccountId(event.target.value)} required disabled={submitting}>
-            <option value="">Selecionar conta</option>
-            {activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select>
-        </label>
-        <label>Data efetiva
-          <input type="date" value={effectiveAt} max={todayValue()} onChange={(event) => setEffectiveAt(event.target.value)} required disabled={submitting} />
-        </label>
-        {error ? <p className="movement-confirm-error" role="alert">{error}</p> : null}
-        <div className="movement-confirm-actions">
-          <button type="button" className="movement-confirm-cancel" onClick={() => setConfirmOpen(false)} disabled={submitting}>Cancelar</button>
-          <button type="submit" className="movement-confirm-submit" disabled={submitting || activeAccounts.length === 0 || !accountId || !effectiveAt}>
-            {submitting ? 'A confirmar…' : confirmationButtonLabel}
-          </button>
-        </div>
-        {activeAccounts.length === 0 ? <p className="movement-confirm-error" role="status">Não existem contas ativas para confirmar este movimento.</p> : null}
-      </form> : null}
+      {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
     </article>
   )
 }

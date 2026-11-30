@@ -148,15 +148,14 @@ PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a
 - QA manual do utilizador: confirmação de despesa pendente, bloqueio de data futura, confirmação de receita pendente e confirmação em conta diferente — todos aprovados.
 - Ajustes visuais do `MovementRow` compartilhado foram validados pelo utilizador: linha compacta sem quebra, check abaixo do valor e ações iguais em Movimentos e detalhe diário da Rota.
 - Documentação da interface, regras financeiras e contrato API foi revista; a revisão identificou e corrigiu uma especificação antiga da linha de Movimentos que ainda indicava categoria no cartão e não descrevia a posição do check.
-- Estado final: aguarda CI no head atualizado, revisão final e merge. Não marcar como integrada antes do merge confirmado.
+- Atualização de encerramento: PR #15 integrada na main, merge commit 3db8add402b38d3a5947584eb73b31b0c0da5558. QA manual aprovado pelo utilizador e CI no head final passou.
 
 ## Próxima sequência recomendada (sem avançar sobre dependências ausentes)
-1. Finalizar revisão e integrar a PR #15 após todos os checks no head final estarem verdes e sem comentários/revisões bloqueantes.
-2. Manter o modal completo de detalhes do movimento como etapa futura, em PR própria, compartilhado entre Movimentos e Rota e com contrato, acessibilidade e testes definidos.
-3. Especificar e implementar detalhes/liquidação de obrigações, planos de pagamento e recorrências projetadas após fechar os contratos de domínio/API necessários.
-4. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
-5. **Deixar QA e correções de Relatórios/Configurações para a fase final do desenvolvimento**, depois de concluídos e validados os fluxos financeiros principais.
-6. Auditoria final de consistência entre documentação, API, frontend e modelo ER; executar após os fluxos aprovados e o QA final das páginas estarem concluídos.
+1. Concluir a PR própria do modal de detalhe de movimento, com CI, revisão do diff e QA responsivo/funcional; não integrar antes da validação.
+2. Especificar e implementar detalhes/liquidação de obrigações, planos de pagamento e recorrências projetadas após fechar os contratos de domínio/API necessários.
+3. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
+4. **Deixar QA e correções de Relatórios/Configurações para a fase final do desenvolvimento**, depois de concluídos e validados os fluxos financeiros principais.
+5. Auditoria final de consistência entre documentação, API, frontend e modelo ER; executar após os fluxos aprovados e o QA final das páginas estarem concluídos.
 
 ## Critério para novas alterações estruturais
 A implementação estrutural do frontend e do núcleo já está em curso e tem entregas publicadas na `main`. Para novas alterações estruturais, continuam obrigatórios: arquitetura/UML aprovada, precisão monetária e integridade transacional definidas, fluxos críticos especificados e critérios de aceitação/testes identificados. Não interpretar uma entrega parcial como aprovação de contratos ou funcionalidades ainda pendentes.
@@ -888,7 +887,7 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 
 ## PR — paletas de cores nas Preferências (2026-11-30)
 
-**Branch `feat/settings-color-palettes`; PR #18 pronta para revisão.** Web CI e PR Quality Gate passaram no head atual; QA visual manual desktop/tablet/mobile ainda é obrigatório antes do merge. A PR não foi integrada.
+**PR #18 integrada na main em 2026-11-30**, merge commit 1ecb4f1f99a8756a65bea491b2499d70a7b4a42d. QA visual/responsivo foi confirmado pelo utilizador; Web CI e PR Quality Gate passaram.
 
 - Três paletas nas Preferências, independentes do modo Claro/Escuro/Sistema.
 - Persistência local em `orbe.color-palette`; preservar a chave `orbe.theme`.
@@ -940,3 +939,29 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - O utilizador confirmou que o QA visual/responsivo está validado.
 - Considerar concluída a verificação manual pendente dos ajustes de responsividade e filtros mobile descritos nesta PR.
 - Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; aguardar/confirmar integração conforme estado da PR.
+
+
+## PR — modal de detalhe de movimento (2026-11-30)
+
+**PR #19 em draft; implementação concluída, QA visual/responsivo manual pendente.**
+
+- Modal de detalhe partilhado entre Movimentos e detalhe diário da Rota, aberto pela descrição do movimento.
+- Reutiliza o contentor responsivo/close guard existente e o formulário de edição existente; confirmação de gasto/rendimento pendente reutiliza o mesmo componente de confirmação da linha.
+- Abas Resumo, Histórico e Observações. Não introduzir API financeira nem alterar regras de domínio nesta etapa.
+- Limitações do contrato atual explicitadas na UI: histórico de eventos e notas não são persistidos/devolvidos; alocações por fatura podem ser apresentadas a partir dos lançamentos relacionados; o contrato não identifica explicitamente o número de prestações nem devolve histórico de eventos. Não inventar ou simular esses dados.
+- Testes automatizados, lint, TypeScript/build e PR Quality Gate passaram no head 7dd81bc527bad74292e130bbc8570507511da742 (Web CI 46412222937; PR Quality Gate 46412222899). QA visual/responsivo manual permanece pendente.
+- Critérios: abrir em ambos os contextos; tabs acessíveis; X/backdrop/Esc; close guard quando confirmação está alterada; editar/confirmar via fluxos existentes; sem duplicar efeitos; QA em 320/375/768/1024/1440 px e claro/escuro.
+
+## PR #19 — agrupamento diário e correções de QA (2026-11-30)
+- Movimentos: agrupamento por dia com contagem; clique em toda a linha abre detalhes, preservando o menu contextual e a confirmação.
+- Dashboard: mesmo agrupamento, no máximo quatro movimentos; sem menu de edição/opções, somente confirmação de gasto/ganho pendente. Transferências e compras no cartão não ganham ações adicionais.
+- Corrigida a reserva de largura da descrição para impedir sobreposição do valor.
+- Bottom bar permanece visível no mobile durante scroll e sobre modais; modal sheet/dialog fica acima da área da navegação.
+- QA manual após CI continua obrigatório; não integrar PR #19 antes da aprovação do utilizador.
+- QA visual: compactar cartões da lista com menu contextual em posição absoluta, evitando altura excessiva e preservando espaço do valor.
+- Corrigido seletor de refinamento de cartões que aplicava sombra/radius a elementos internos do cartão «Gastos por categoria» (título, subtítulo e botão de relatório).
+- Variante compacta de MovementRow aplicada também ao Dashboard; menu contextual permanece oculto e as ações aprovadas não mudam.
+- Corrigidos tokens de formulário para respeitar a paleta ativa (foreground de botão, superfície de input e hover derivado da primária).
+- Modal de detalhes aplica explicitamente os tokens de superfície/texto/borda em claro e escuro; rodapé com 16 px de respiro inferior.
+- QA visual Rota: corrigir o sheet «Movimentos do dia» em mobile para não ficar sobre/colado à bottom bar. Margem de 12 px acima da barra, 8 px laterais, cantos arredondados completos e altura máxima considerando nav e safe area.
+- Ajuste final do rodapé do modal diário da Rota: separador e espaçamento acima da paginação, botões com largura mínima em desktop e layout responsivo em mobile; margem do sheet para a bottom bar ampliada para 20 px.

@@ -26,12 +26,13 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, onEditOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
+export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
   operations: Operation[]
   invoices: CardInvoice[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
+  onViewOperation: (operation: Operation) => void
   loading: boolean
   error: string | null
   month: string
@@ -167,6 +168,6 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
 
     {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }
