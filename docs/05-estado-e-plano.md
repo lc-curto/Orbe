@@ -910,3 +910,10 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Ícone de ajuda do `PageHeader` oculto quando não há conteúdo/ação contextual; a Rota mantém o ícone porque abre o modal aprovado.
 - Validar em viewport real/emulação 320, 334, 375 e 445 px, além de tablet/desktop, antes de considerar QA concluído. Confirmar ausência de overflow horizontal da página e preservar scroll horizontal local dos filtros.
 - A correção foi incluída na PR #18; Web CI run #1381 e PR Quality Gate run #714 passaram. QA visual manual em larguras estreitas ainda está pendente.
+
+
+## Ajuste adicional — filtros mobile (2026-11-30)
+- QA visual reportou chips de filtro cortados em Movimentos apesar dos cards ajustados.
+- Corrigido CSS para viewport até 445 px: chips agora quebram em linhas e ficam todos visíveis, em vez de depender de scroll horizontal com scrollbar escondida.
+- Teste `mobile-responsive-layout.test.mjs` atualizado para validar wrap/overflow visível.
+- Revalidar manualmente em 320, 334, 375 e 445 px; atualizar estado de QA após confirmar no navegador.
