@@ -5,7 +5,7 @@
 ## Posição atual do desenvolvimento (2026-11-30)
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
-- PR aberta: nenhuma.
+- PR funcional aberta: nenhuma no momento desta atualização; esta branch/PR é exclusivamente documental.
 - Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; compra de cartão única/parcelada e gastos por conta em prestações ainda não implementados.
 - Próxima entrega: fechar e aprovar o contrato de compra de cartão/prestações. Regra exata de atribuição da compra no dia do fecho é decisão bloqueante para a implementação.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
