@@ -1565,3 +1565,5 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Adicionado espaçamento inferior de 16 px ao rodapé do modal de detalhes, evitando botão colado ao limite inferior.
 - Detalhe diário da Rota em mobile: sheet flutuante com margem lateral de 8 px, cantos arredondados em todos os lados e espaço inferior de 12 px acima da bottom bar.
 - O backdrop e a altura máxima respeitam a altura da navegação inferior e safe area; a lista fica rolável dentro do sheet sem conteúdo encoberto pela bottom bar.
+- Paginação do sheet «Movimentos do dia»: rodapé com separador superior, margem antes da paginação e padding inferior ampliado; em mobile os controlos quebram para linhas sem comprimir os botões.
+- Sheet móvel mantém 20 px de separação visual acima da bottom bar e padding interno inferior de 20 px para que o rodapé não fique colado à navegação.

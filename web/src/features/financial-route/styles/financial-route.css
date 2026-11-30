@@ -134,14 +134,14 @@
   .route-month-card-mobile .route-day-button { font-size: 11px; }
   .route-mobile-shell .route-modal-backdrop {
     align-items: flex-end;
-    padding: 12px 8px calc(12px + var(--orbe-nav-height) + env(safe-area-inset-bottom));
+    padding: 12px 8px calc(20px + var(--orbe-nav-height) + env(safe-area-inset-bottom));
   }
   .route-mobile-shell .route-day-modal {
     width: 100%;
-    max-height: calc(100dvh - var(--orbe-nav-height) - env(safe-area-inset-bottom) - 24px);
+    max-height: calc(100dvh - var(--orbe-nav-height) - env(safe-area-inset-bottom) - 32px);
     border-radius: 22px;
-    padding-bottom: 12px;
-    scroll-padding-bottom: 12px;
+    padding-bottom: 20px;
+    scroll-padding-bottom: 20px;
   }
 }
 @media (max-width: 480px) {
@@ -348,9 +348,41 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 12px 2px 2px;
+  margin-top: 14px;
+  padding: 14px 2px 16px;
+  border-top: 1px solid var(--orbe-border);
   color: var(--orbe-muted);
   font-size: 12px;
+}
+.route-detail-pagination > span:first-child {
+  flex: 1 1 auto;
+  min-width: 56px;
+}
+.route-detail-pagination > span:nth-child(3) {
+  flex: 1 1 100%;
+  order: 4;
+  text-align: center;
+}
+.route-detail-pagination button {
+  min-width: 72px;
+}
+@media (max-width: 480px) {
+  .route-detail-pagination {
+    gap: 8px;
+    padding: 12px 0 18px;
+  }
+  .route-detail-pagination > span:first-child {
+    flex: 1 1 calc(50% - 8px);
+  }
+  .route-detail-pagination > span:nth-child(3) {
+    order: 0;
+    flex: 1 1 100%;
+    text-align: center;
+  }
+  .route-detail-pagination button {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
 }
 .route-detail-pagination button {
   min-height: 32px;
