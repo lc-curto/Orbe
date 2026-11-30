@@ -1492,3 +1492,6 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A zebra da tabela da Rota Financeira deve ser aplicada à linha completa (`tr`); células mantêm fundo transparente para não formar blocos de cores. Estados «hoje» e «com movimentos» são variações suaves da superfície.
 - Exceção: cores semânticas financeiras (receitas, despesas, estados e alertas) permanecem específicas e não são substituídas por cores de marca.
 - QA visual manual continua obrigatório nas seis combinações e em desktop/tablet/mobile; verificar contraste WCAG AA, foco visível, menus, cartões, formulários, tabela e overflow.
+
+- Correção posterior de QA: a zebra da Rota Financeira pinta cada célula (`td`) explicitamente, inclusive a coluna de saldo, pois estilos legados por célula impediam a linha completa. O dia atual mantém marcador lateral, sem substituir a cor zebra.
+- Tema Creme e oliva no modo escuro refinado com superfícies carvão quente e terracota mais suave; evitar fundo/superfície verdes dominantes.
