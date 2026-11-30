@@ -64,23 +64,22 @@ test('card overflow menu remains anchored when details expand', () => {
 })
 
 
-test('invoice installment rows use invoice-cycle grouping and show only original purchase date', () => {
+test('invoice installment rows show purchase-day-derived date and invoice allocation', () => {
   assert.match(cardsPage, /isInstallmentForInvoice[\s\S]*selectedInvoice!\.period_end/)
   assert.match(cardsPage, /`invoice-\$\{selectedInvoice!\.period_end\.slice\(0, 7\)\}`/)
-  assert.match(cardsPage, /showDate=\{!\(operation\.operation_type === 'PURCHASE'[\s\S]*installments_count/)
-  assert.match(cardsPage, /purchaseOriginalDate=\{operation\.operation_type === 'PURCHASE'[\s\S]*operation\.purchased_at/)
-  assert.doesNotMatch(cardsPage, /dateOverride=\{operation\.operation_type === 'PURCHASE'[\s\S]*selectedInvoice\.period_end/)
+  assert.match(cardsPage, /showDate=\{operation\.operation_type === 'PURCHASE'[\s\S]*installments_count/)
+  assert.match(cardsPage, /dateOverride=\{purchaseInstallmentDateForInvoice\(operation, selectedInvoice\.id\)\}/)
+  assert.doesNotMatch(cardsPage, /purchaseOriginalDate=/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
 })
-
-
-test('monthly card installments are grouped by invoice month in movements and dashboard', () => {
+test('monthly installments use purchase-day date and compact row actions', () => {
   assert.match(movementsPage, /groupOperationsByDate\(visibleOperations, month\)/)
-  assert.match(movementsPage, /purchaseOriginalDate=\{purchaseOriginalDateForMonth\(operation, month\)\}/)
+  assert.match(movementsPage, /dateOverride=\{purchaseInstallmentDateForMonth\(operation, month\)\}/)
   assert.match(dashboardSections, /groupOperationsByDate\(recentMovements, periodMonth\)/)
-  assert.match(dashboardSections, /purchaseOriginalDateForMonth\(operation, periodMonth\)/)
-  assert.match(movementsUtils, /Fatura \$\{invoiceMonthLabel\(periodEnd\)\}/)
-  assert.match(movementRow, /Prestação \$\{installmentLabel\}/)
-  assert.match(movementRow, /Compra original: \{formatMovementDate\(purchaseOriginalDate\)\}/)
+  assert.match(movementsUtils, /installment\?\.date/)
+  assert.match(movementRow, /movement-title-line/)
+  assert.match(movementRow, /movement-more-wrap/)
+  assert.doesNotMatch(movementRow, /Compra original:/)
+  assert.doesNotMatch(movementRow, /Fatura \$\{invoiceMonthLabel/)
 })
