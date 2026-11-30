@@ -308,6 +308,29 @@
   gap: var(--orbe-space-2);
   min-width: 0;
 }
+.orbe-page-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--orbe-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.orbe-page-header-title-row h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.orbe-page-header-info {
+  display: inline-flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--orbe-muted);
+  border-radius: 50%;
+  color: var(--orbe-muted);
+  line-height: 1;
+}
 .orbe-page-header-copy h1 {
   margin: 0;
   color: var(--orbe-text);
