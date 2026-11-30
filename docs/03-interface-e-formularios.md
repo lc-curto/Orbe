@@ -1517,3 +1517,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Em larguras até 445 CSS px, os chips de filtro devem quebrar em linhas e permanecer todos visíveis; não usar faixa horizontal com scrollbar ocultada que deixe filtros parcialmente cortados sem indicação.
 - O botão de filtros permanece na primeira linha; os chips ocupam o espaço restante e fazem wrap. Manter dimensões tocáveis e texto sem quebra dentro de cada chip.
 - Scroll horizontal local só deve ser usado se for explicitamente desenhado/indicado e todos os filtros continuarem acessíveis; o comportamento aprovado para o mobile estreito é wrap.
+
+
+## Decisão atualizada — filtros mobile de Movimentos (2026-11-30)
+- Esta regra substitui a nota anterior que especificava wrap dos chips.
+- Em viewport até 445 CSS px, os filtros rápidos ficam numa única linha, sem quebra.
+- A faixa dos chips usa scroll horizontal por toque, com scrollbar visível/perceptível; os chips não encolhem nem quebram o texto.
+- A página/card não deve expandir horizontalmente; o scroll fica confinado à faixa de filtros.
