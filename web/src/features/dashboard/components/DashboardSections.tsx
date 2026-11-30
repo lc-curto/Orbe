@@ -22,6 +22,20 @@ type DashboardSectionsProps = {
 
 const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
 
+function movementGroupDate(operation: Operation) {
+  const value = operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
+  if (!value) return { key: 'undated', label: 'Sem data' }
+  const date = value.slice(0, 10)
+  const [year, month, day] = date.split('-').map(Number)
+  if (!year || !month || !day) return { key: 'undated', label: 'Sem data' }
+  return {
+    key: date,
+    label: new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+      .format(new Date(year, month - 1, day))
+      .replace(/ de /g, ' '),
+  }
+}
+
 export function DashboardSections({
   periodLabel,
   categories,
@@ -97,8 +111,23 @@ export function DashboardSections({
           <Text className="dashboard-shared-state" color="var(--orbe-muted)">Sem movimentos disponíveis.</Text>
         ) : (
           <Stack className="dashboard-recent-list movement-list">
-            {movements.map((operation) => (
-              <MovementRow key={operation.id} operation={operation} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} />
+            {Array.from(
+              movements.reduce((groups, operation) => {
+                const group = movementGroupDate(operation)
+                const items = groups.get(group.key) ?? { label: group.label, operations: [] as Operation[] }
+                items.operations.push(operation)
+                groups.set(group.key, items)
+                return groups
+              }, new Map<string, { label: string; operations: Operation[] }>()),
+            ).map(([key, group]) => (
+              <Stack key={key} className="dashboard-movement-day-group" gap={0}>
+                <div className="movement-date-row dashboard-movement-day-heading">
+                  <time className="movement-date" dateTime={key === 'undated' ? undefined : key}>{group.label}</time>
+                </div>
+                {group.operations.map((operation) => (
+                  <MovementRow key={operation.id} operation={operation} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
+                ))}
+              </Stack>
             ))}
           </Stack>
         )}
