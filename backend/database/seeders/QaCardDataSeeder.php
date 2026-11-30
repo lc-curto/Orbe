@@ -9,6 +9,7 @@ use App\Models\CardInvoice;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -21,6 +22,13 @@ final class QaCardDataSeeder extends Seeder
     private const CARD_NAME = 'QA — Cartão Crédito';
 
     public function run(): void
+    {
+        DB::transaction(function (): void {
+            $this->seedFixture();
+        });
+    }
+
+    private function seedFixture(): void
     {
         $user = User::firstOrCreate(
             ['email' => 'test@example.com'],
