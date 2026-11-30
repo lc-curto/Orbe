@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
+const movementForm = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
+
+test('card invoices use cycle end month and independent themed cards', () => {
+  assert.match(cardsPage, /invoiceMonth\(invoice\.period_end\)/)
+  assert.match(cardsStyles, /\.cards-invoices-list \{ display: grid; gap: 12px;/)
+  assert.match(cardsStyles, /\.cards-invoice-row \{[^}]*border: 1px solid var\(--orbe-border\);[^}]*border-radius: 14px;[^}]*box-shadow: none;[^}]*appearance: none;/)
+})
+
+test('card selector formats balances using the active currency precision', () => {
+  assert.match(movementForm, /formatCurrency\(item\.summary\.available_amount, symbol\)/)
+})
