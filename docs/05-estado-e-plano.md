@@ -973,3 +973,5 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ## PR #20 — ajuste final da paginação de Movimentos (2026-11-30)
 - Rodapé de Movimentos: removido o indicador de intervalo «X–Y de Z» (ex.: «1–8 de 8»). Manter apenas «Página X de Y» alinhada entre «Anterior» e «Seguinte».
 - Em página única, manter «Página 1 de 1» e os controlos visíveis/desativados conforme estado atual; não remover o indicador de página.
+- Web CI (lint, teste da projeção, TypeScript e build de produção) passou no head e056be0541ba5b00e772fa06106b3b2035073831; PR Quality Gate passou.
+- QA visual da alteração final do intervalo removido ainda aguarda confirmação manual em mobile e desktop. Critério: não aparece «X–Y de Z», «Página X de Y» permanece numa linha com os controlos, e o FAB não cobre «Seguinte».
