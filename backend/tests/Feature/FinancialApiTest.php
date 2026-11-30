@@ -353,6 +353,42 @@ final class FinancialApiTest extends TestCase
     }
 
     #[Test]
+    public function monthly_movements_include_installments_allocated_to_future_invoice_months(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->card($user->id, 'Cartão prestações por mês');
+
+        Sanctum::actingAs($user);
+        $purchase = $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '100.00',
+            'purchased_at' => '2027-02-19',
+            'installments_count' => 3,
+            'category_id' => $this->category($user->id)->id,
+        ])->assertCreated();
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations/page?month=2027-03&type=PURCHASE&per_page=25&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 1)
+            ->assertJsonPath('data.items.0.id', $purchase->json('data.id'))
+            ->assertJsonPath('data.items.0.entries.1.amount', '33.3300')
+            ->assertJsonPath('data.items.0.entries.1.invoice.period_end', '2027-03-20');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations/page?month=2027-04&type=PURCHASE&per_page=25&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 1)
+            ->assertJsonPath('data.items.0.entries.2.amount', '33.3300')
+            ->assertJsonPath('data.items.0.entries.2.invoice.period_end', '2027-04-20');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/operations/page?month=2027-01&type=PURCHASE&per_page=25&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 0);
+    }
+
+    #[Test]
     public function purchase_refund_is_an_invoice_credit_and_not_income(): void
     {
         $user = User::factory()->create();
