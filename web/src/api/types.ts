@@ -47,6 +47,7 @@ export type Operation = {
   effective_at?: string | null
   planned_at?: string | null
   transaction_at?: string | null
+  purchased_at?: string | null
   source_operation_id?: number | null
   category?: Category | null
   account?: Account | null
