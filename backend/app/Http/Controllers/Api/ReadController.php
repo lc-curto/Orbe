@@ -79,9 +79,17 @@ final class ReadController extends Controller
         $filters = $request->validate([
             'card_id' => ['sometimes', 'integer', 'min:1'],
             'invoice_id' => ['sometimes', 'integer', 'min:1'],
+            'purchase_operation_id' => ['sometimes', 'integer', 'min:1'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ]);
+
+        if (isset($filters['purchase_operation_id'])) {
+            Operation::query()
+                ->where('user_id', $userId)
+                ->where('operation_type', 'PURCHASE')
+                ->findOrFail((int) $filters['purchase_operation_id']);
+        }
 
         if (isset($filters['card_id'])) {
             Card::query()->where('user_id', $userId)->findOrFail((int) $filters['card_id']);
@@ -109,6 +117,9 @@ final class ReadController extends Controller
 
         if (isset($filters['card_id'])) {
             $query->where('card_invoices.card_id', (int) $filters['card_id']);
+        }
+        if (isset($filters['purchase_operation_id'])) {
+            $query->where('purchase_allocations.purchase_operation_id', (int) $filters['purchase_operation_id']);
         }
         if (isset($filters['invoice_id'])) {
             $query->where('purchase_allocations.invoice_id', (int) $filters['invoice_id']);
