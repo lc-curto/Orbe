@@ -111,7 +111,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         }
       })
     return () => controller.abort()
-  }, [isPurchase, operation.id, allocationPage, allocationQueryKey])
+  }, [isPurchase, activeTab, operation.id, allocationPage, allocationQueryKey])
 
   function editOperation() {
     onClose()
