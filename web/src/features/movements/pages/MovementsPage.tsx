@@ -139,8 +139,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
         <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
       </section>)}</div>
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
-        <span>{operationsPage.meta.from ?? 0}–{operationsPage.meta.to ?? 0} de {operationsPage.meta.total}</span>
-        <div>
+        <div className="movement-pagination-controls">
           <button type="button" className="secondary-button" disabled={pageLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
           <span>Página {operationsPage.meta.current_page} de {operationsPage.meta.last_page}</span>
           <button type="button" className="secondary-button" disabled={pageLoading || page >= operationsPage.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(operationsPage.meta.last_page, page + 1) })}>Seguinte</button>

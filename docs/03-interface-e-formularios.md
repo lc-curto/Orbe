@@ -1567,3 +1567,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O backdrop e a altura máxima respeitam a altura da navegação inferior e safe area; a lista fica rolável dentro do sheet sem conteúdo encoberto pela bottom bar.
 - Paginação do sheet «Movimentos do dia»: rodapé com separador superior, margem antes da paginação e padding inferior ampliado; em mobile os controlos quebram para linhas sem comprimir os botões.
 - Sheet móvel mantém 20 px de separação visual acima da bottom bar e padding interno inferior de 20 px para que o rodapé não fique colado à navegação.
+- Correção responsiva da paginação do sheet «Movimentos do dia»: em mobile, metadados numa linha e botões «Anterior»/«Seguinte» lado a lado, com colunas iguais e sem largura total vertical.
+- Quando há apenas uma página, ocultar controlos de paginação e mostrar apenas o intervalo/total, reduzindo o rodapé e evitando espaço vazio desnecessário.
+- Paginação do sheet diário: exibir sempre «Página X de Y»; remover o intervalo «1–1 de 1». Em mobile, indicador e controlos de navegação permanecem numa única linha; quando há apenas uma página, manter somente o indicador.
+- Rodapé da página Movimentos: a paginação reserva uma área à direita para o botão flutuante «+», incluindo safe area; em mobile, os controlos ficam dentro da largura útil e não são cobertos pelo FAB.
+
+- Paginação de Movimentos: removido o contador de intervalo «X–Y de Z»; manter apenas «Página X de Y» entre os controlos «Anterior» e «Seguinte», inclusive quando há apenas uma página.

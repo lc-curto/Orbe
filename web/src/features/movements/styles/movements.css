@@ -485,26 +485,44 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 2px 4px;
+  box-sizing: border-box;
+  padding: 14px calc(96px + env(safe-area-inset-right)) 12px 2px;
   color: var(--orbe-muted);
   font-size: 12px;
+  min-width: 0;
 }
-.movement-pagination > div {
+.movement-pagination-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  min-width: 0;
+}
+.movement-pagination-controls > span {
+  white-space: nowrap;
 }
 .movement-pagination button {
   min-height: 34px;
+  flex: 0 0 auto;
 }
 @media (max-width: 520px) {
   .movement-pagination {
     align-items: flex-start;
     flex-direction: column;
+    gap: 8px;
+    padding: 12px calc(84px + env(safe-area-inset-right)) 16px 2px;
   }
-  .movement-pagination > div {
+  .movement-pagination-controls {
     width: 100%;
     justify-content: space-between;
+    gap: 6px;
+  }
+  .movement-pagination-controls > span {
+    text-align: center;
+  }
+  .movement-pagination button {
+    min-width: 0;
+    padding-inline: 8px;
   }
 }
 
