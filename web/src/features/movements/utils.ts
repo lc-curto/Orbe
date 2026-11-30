@@ -69,7 +69,7 @@ export function purchaseAllocationForMonth(operation: Operation, month: string):
   for (const entry of operation.entries ?? []) {
     const invoice = entry.invoice
     if (!entry.invoice_id || !invoice?.period_end?.startsWith(month)) continue
-    const match = /^(\\d+)(?:\\.(\\d{1,4}))?$/.exec(String(entry.amount))
+    const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(entry.amount))
     if (!match) continue
     const units = BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
     total += units
@@ -85,7 +85,7 @@ export function purchaseAllocationForInvoice(operation: Operation, invoiceId: nu
   let found = false
   for (const entry of operation.entries ?? []) {
     if (entry.invoice_id !== invoiceId) continue
-    const match = /^(\\d+)(?:\\.(\\d{1,4}))?$/.exec(String(entry.amount))
+    const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(entry.amount))
     if (!match) continue
     total += BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
     found = true
