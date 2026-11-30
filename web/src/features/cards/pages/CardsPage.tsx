@@ -87,7 +87,19 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
   const visibleInvoiceOperations = filteredInvoiceOperations
-  const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => { const dateValue = operation.effective_at ?? operation.planned_at; const key = dateValue ? dateValue.slice(0, 10) : 'sem-data'; (groups[key] ??= []).push(operation); return groups }, {})
+  const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => {
+    const isInstallmentForInvoice = operation.operation_type === 'PURCHASE'
+      && (operation.installments_count ?? 1) > 1
+      && purchaseAllocationForInvoice(operation, selectedInvoice!.id) !== null
+    const dateValue = isInstallmentForInvoice
+      ? selectedInvoice!.period_end
+      : operation.operation_type === 'PURCHASE'
+        ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
+        : operation.effective_at ?? operation.planned_at
+    const key = dateValue ? dateValue.slice(0, 10) : 'sem-data'
+    ;(groups[key] ??= []).push(operation)
+    return groups
+  }, {})
   const totalDebtCents = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Math.round(Number(invoice.summary.open_amount || 0) * 100))), 0), 0)
   const totalDebt = totalDebtCents / 100
 
@@ -214,7 +226,6 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           <span className="cards-invoice-carousel-arrow">›</span>
         </button>)}
       </div>
-      <div className="cards-carousel-position"><span>‹</span><div><i style={{ width: `${Math.max(18, 100 / Math.max(1, (selectedCard.invoices ?? []).length))}%`, transform: `translateX(${Math.max(0, (selectedCard.invoices ?? []).findIndex((item) => item.id === selectedInvoice.id)) * 100}%)` }} /></div><span>›</span></div>
       <div className="cards-invoice-payment-panel"><div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div><div className="cards-payment-balance"><span>Valor em aberto</span><strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></div><div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
       <div className="cards-invoice-movements">
         {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
@@ -222,7 +233,14 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
           <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)} />)}</div>
+          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
+              key={operation.id}
+              operation={operation}
+              amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
+              installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
+              dateOverride={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 ? selectedInvoice.period_end : undefined}
+              purchaseOriginalDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at : undefined}
+            />)}</div>
         </section>) : null}
       </div>
         {paymentAction ? <><button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">{paymentAction}</button><p className="cards-payment-note" role="status">A ação de pagamento será habilitada quando a liquidação estiver implementada.</p></> : null}
