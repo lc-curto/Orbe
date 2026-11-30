@@ -1039,3 +1039,11 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - A data mensal preserva o dia da compra; se o mês não tiver esse dia, usa o último dia do mês (31/01 → 28/02 → 31/03).
 - A competência da fatura continua a determinar o ciclo e o montante atribuído; a data de vencimento da fatura permanece independente da data apresentada na linha.
 - Testes de regressão acrescentados para cálculo mensal, apresentação e ajuste de fim de mês. CI e QA visual mobile/desktop pendentes após estes commits.
+
+## Padrão compartilhado de linha de movimento — 2026-11-30
+- MovementRow passa a usar hierarquia visual única em todas as superfícies que reutilizam o componente: primeira linha com descrição e menu de três pontos; segunda linha com estado/contexto, ação de confirmação quando aplicável e valor alinhado à direita.
+- O check de pagamento/recebimento aparece apenas em operações pendentes elegíveis; continua a abrir o fluxo de confirmação existente, sem marcar como pago diretamente.
+- A linha usa truncamento responsivo para descrição e contexto, preservando valor e ações em ecrãs estreitos.
+- A regra aplica-se a Movimentos, Dashboard, Cartões, Rota Financeira e detalhes que renderizam MovementRow; componentes específicos que não reutilizam MovementRow mantêm o seu layout próprio.
+- Para compras parceladas, o contexto mostra apenas o índice n/m; a data exibida é a data calculada da parcela, sem o prefixo “Prestação” nem “Compra original”.
+- Teste de regressão verifica a ordem dos elementos e o uso do CSS compartilhado. CI e QA visual mobile/desktop pendentes após estes commits.
