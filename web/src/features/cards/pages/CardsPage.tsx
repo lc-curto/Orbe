@@ -12,6 +12,7 @@ type Props = {
   operations: Operation[]
   loading: boolean
   error: string | null
+  onNavigateToMovements?: () => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -55,7 +56,7 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, operations, loading, error }: Props) {
+export function CardsPage({ cards, operations, loading, error, onNavigateToMovements }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
@@ -63,6 +64,8 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const [invoiceTab, setInvoiceTab] = useState<'cash' | 'installments'>('cash')
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
+  const [paymentOptionsOpen, setPaymentOptionsOpen] = useState(false)
+  const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
 
   const activeCards = cards.filter((card) => card.status === 'ACTIVE')
@@ -100,10 +103,20 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   }
 
   function selectCard(card: Card) {
+    const invoices = card.invoices ?? []
+    const initialInvoice = invoices.find((invoice) => invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Previsão') ?? invoices[0]
     setSelectedCardId(card.id)
-    setSelectedInvoiceId(null)
+    setSelectedInvoiceId(initialInvoice?.id ?? null)
+    setExpandedCardId(null)
     setOpenMenuId(null)
+    setPaymentOptionsOpen(false)
   }
+
+  useEffect(() => {
+    if (!selectedCardId || !selectedInvoiceId) return
+    const active = carouselRef.current?.querySelector<HTMLElement>(`[data-invoice-id="${selectedInvoiceId}"]`)
+    active?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' })
+  }, [selectedCardId])
 
   function renderInvoice(invoice: CardInvoice) {
     const state = invoiceKind(invoice)
