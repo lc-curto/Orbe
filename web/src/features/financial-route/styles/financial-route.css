@@ -86,7 +86,7 @@
 .route-modal-close { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-surface); color: var(--orbe-muted); cursor: pointer; font-size: 26px; line-height: 1; }
 .route-detail-filters { display: flex; gap: 6px; margin: 0 22px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--orbe-border); }
 .route-detail-filters button { min-height: 36px; flex: 1; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.route-detail-filters button.active { border-color: #d9d5ff; background: #f2f0ff; color: #5044d8; }
+.route-detail-filters button.active { border-color: var(--orbe-teal); background: color-mix(in srgb, var(--orbe-teal) 14%, var(--orbe-surface)); color: var(--orbe-text); }
 .route-detail-list { display: flex; flex-direction: column; gap: 10px; padding: 0 22px 18px; }
 .route-detail-list > .movement-row { width: 100%; }
 .route-detail-list .movement-confirm-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
