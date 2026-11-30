@@ -721,3 +721,37 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
     box-sizing: border-box;
   }
 }
+
+
+/* Movement quick filters: show every chip on narrow touch viewports.
+   Avoid a clipped, scrollbar-hidden horizontal strip; let chips wrap locally. */
+@media (max-width: 445px) {
+  .mobile-page-content .movements-page .movement-filter-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row > .filter-icon-button {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips {
+    flex: 1 1 calc(100% - 42px);
+    width: calc(100% - 42px);
+    min-width: 0;
+    max-width: none;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    overflow: visible;
+    gap: 6px;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+}
