@@ -81,6 +81,12 @@ final class FinancialApiTest extends TestCase
             ->where('purchase_operation_id', $response->json('data.id'))
             ->pluck('amount');
         self::assertSame('1000.0000', bcadd((string) $amounts->reduce(fn (string $sum, string $amount): string => bcadd($sum, $amount, 4), '0.0000'), '0.0000', 4));
+
+        $this->getJson('/api/installments?purchase_operation_id='.$response->json('data.id').'&page=2&per_page=5')
+            ->assertOk()
+            ->assertJsonCount(5, 'data.items')
+            ->assertJsonPath('data.meta.total_items', 601)
+            ->assertJsonPath('data.meta.total_amount', '1000.0000');
     }
 
     #[Test]
