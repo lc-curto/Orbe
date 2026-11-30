@@ -31,6 +31,8 @@ test('detail modal uses persisted card installment and notes data without fabric
   assert.match(modal, /value: 'installments', label: 'Prestações'/)
   assert.match(modal, /perPage: allocationPageSize/)
   assert.match(modal, /activeTab !== 'installments'/)
+  assert.match(modal, /\[isPurchase, activeTab, operation\.id, allocationPage, allocationQueryKey\]/)
+  assert.match(modal, /movement-details-panel-installments/)
   assert.match(modal, /visibleDetailsTabs/)
   assert.match(modal, /movement-details-installment-row/)
   assert.match(modal, /movement-details-allocation-pagination/)
