@@ -36,6 +36,7 @@ final class FinancialApiTest extends TestCase
         $this->assertDatabaseCount('operations', 1);
         $this->assertDatabaseCount('purchase_allocations', 3);
         $this->assertDatabaseCount('financial_entries', 3);
+        $this->assertDatabaseHas('operations', ['id' => $response->json('data.id'), 'notes' => 'Compra de teste', 'installments_count' => 3]);
 
         $allocations = \DB::table('purchase_allocations')
             ->where('purchase_operation_id', $response->json('data.id'))
@@ -175,6 +176,74 @@ final class FinancialApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.items.0.id', $purchase->json('data.id'))
             ->assertJsonPath('data.meta.total', 1);
+    }
+
+    #[Test]
+    public function installment_endpoint_paginates_with_totals_over_all_filtered_rows(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->card($user->id, 'Cartão paginação');
+
+        Sanctum::actingAs($user);
+        $purchase = $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '100.00',
+            'purchased_at' => '2027-02-20',
+            'installments_count' => 3,
+            'category_id' => $this->category($user->id)->id,
+        ])->assertCreated();
+
+        Sanctum::actingAs($user);
+        $firstPage = $this->getJson('/api/installments?card_id='.$card->id.'&per_page=2&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 3)
+            ->assertJsonPath('data.meta.total_items', 3)
+            ->assertJsonPath('data.meta.total_amount', '100.0000');
+        self::assertCount(2, $firstPage->json('data.items'));
+
+        $invoiceId = $firstPage->json('data.items.0.invoice_id');
+        Sanctum::actingAs($user);
+        $this->getJson('/api/installments?card_id='.$card->id.'&invoice_id='.$invoiceId.'&per_page=1&page=1')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 1)
+            ->assertJsonPath('data.meta.total_items', 1)
+            ->assertJsonPath('data.meta.total_amount', '33.3400');
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/installments?card_id='.$card->id.'&per_page=2&page=2')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total_amount', '100.0000');
+        $this->assertDatabaseCount('purchase_allocations', 3);
+        $this->assertDatabaseCount('operations', 1);
+        self::assertSame(1, $purchase->json('data.installments_count'));
+    }
+
+    #[Test]
+    public function purchase_rejects_amount_with_fractional_cents_and_zero_value_installments(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->card($user->id, 'Cartão precisão');
+        $categoryId = $this->category($user->id)->id;
+
+        Sanctum::actingAs($user);
+        $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '10.001',
+            'purchased_at' => '2027-02-10',
+            'installments_count' => 1,
+            'category_id' => $categoryId,
+        ])->assertStatus(422)->assertJsonValidationErrors('amount');
+
+        Sanctum::actingAs($user);
+        $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '0.01',
+            'purchased_at' => '2027-02-10',
+            'installments_count' => 2,
+            'category_id' => $categoryId,
+        ])->assertStatus(422)->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('operations', 0);
     }
 
     private function category(int $userId): Category
