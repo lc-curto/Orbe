@@ -59,13 +59,13 @@ export function groupOperationsByDate(operations: Operation[], installmentMonth?
   return [...groups.values()].sort((left, right) => {
     if (left.key === 'undated') return 1
     if (right.key === 'undated') return -1
-    const leftDate = left.key.startsWith('invoice-') ? `${left.key.slice(8)}-01` : left.key
-    const rightDate = right.key.startsWith('invoice-') ? `${right.key.slice(8)}-01` : right.key
+    const leftDate = left.key
+    const rightDate = right.key
     return rightDate.localeCompare(leftDate)
   })
 }
 
-type PurchaseInstallmentInfo = { amount: string; index: number; total: number }
+type PurchaseInstallmentInfo = { amount: string; index: number; total: number; date: string | null }
 
 function amountToUnits(value: string | number): bigint | null {
   const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(value))
@@ -75,6 +75,18 @@ function amountToUnits(value: string | number): bigint | null {
 
 function unitsToAmount(value: bigint): string {
   return `${value / 10000n}.${String(value % 10000n).padStart(4, '0')}`
+}
+
+function installmentDateFromPurchase(operation: Operation, installmentIndex: number): string | null {
+  const purchasedAt = operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
+  if (!purchasedAt || !/^\\d{4}-\\d{2}-\\d{2}$/.test(purchasedAt.slice(0, 10))) return null
+  const [year, month, day] = purchasedAt.slice(0, 10).split('-').map(Number)
+  const targetMonth = month - 1 + installmentIndex - 1
+  const targetYear = year + Math.floor(targetMonth / 12)
+  const normalizedMonth = ((targetMonth % 12) + 12) % 12
+  const lastDay = new Date(targetYear, normalizedMonth + 1, 0).getDate()
+  const targetDay = Math.min(day, lastDay)
+  return String(targetYear) + '-' + String(normalizedMonth + 1).padStart(2, '0') + '-' + String(targetDay).padStart(2, '0')
 }
 
 function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number): PurchaseInstallmentInfo | null {
@@ -87,7 +99,7 @@ function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number):
   if (!allocation) return null
   const index = allocations.findIndex((entry) => entry.invoiceId === invoiceId) + 1
   const amount = allocations.filter((entry) => entry.invoiceId === invoiceId).reduce((sum, entry) => sum + entry.amount, 0n)
-  return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length }
+  return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length, date: installmentDateFromPurchase(operation, index) }
 }
 
 /** Exact monthly allocation. A missing invoice allocation means the purchase is not part of this month. */
@@ -111,11 +123,19 @@ export function purchaseAllocationForInvoice(operation: Operation, invoiceId: nu
   return purchaseInstallmentForInvoice(operation, invoiceId)?.amount ?? null
 }
 
+export function purchaseInstallmentDateForInvoice(operation: Operation, invoiceId: number): string | null {
+  return purchaseInstallmentForInvoice(operation, invoiceId)?.date ?? null
+}
+
+export function purchaseInstallmentDateForMonth(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)?.date ?? null
+}
+
 export function purchaseInstallmentLabelForInvoice(operation: Operation, invoiceId: number): string | null {
   const installment = purchaseInstallmentForInvoice(operation, invoiceId)
   const periodEnd = (operation.entries ?? []).find((entry) => entry.invoice_id === invoiceId && entry.invoice?.period_end)?.invoice?.period_end
   return installment && installment.total > 1 && periodEnd
-    ? `${installment.index}/${installment.total} · Fatura ${invoiceMonthLabel(periodEnd)}`
+    ? `${installment.index}/${installment.total}`
     : null
 }
 
