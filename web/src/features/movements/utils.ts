@@ -68,7 +68,7 @@ export function purchaseAllocationForMonthExact(operation: Operation, month: str
   let found = false
   for (const entry of operation.entries ?? []) {
     if (!entry.invoice_id || !entry.invoice?.period_end?.startsWith(month)) continue
-    const match = /^(\\d+)(?:\\.(\\d{1,4}))?$/.exec(String(entry.amount))
+    const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(entry.amount))
     if (!match) continue
     total += BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
     found = true
