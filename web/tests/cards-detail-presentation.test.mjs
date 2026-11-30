@@ -41,10 +41,11 @@ test('card list expands details inline, shows utilization, and opens current inv
 })
 
 test('invoice actions depend on invoice state and do not duplicate movement navigation', () => {
-  assert.match(cardsPage, /invoiceKind\(selectedInvoice\) === 'Fechada'[\s\S]*Pagar fatura/)
-  assert.match(cardsPage, /invoiceKind\(selectedInvoice\) === 'Aberta'[\s\S]*Adiantar pagamento/)
+  assert.match(cardsPage, /function invoicePaymentAction\(invoice: CardInvoice\): string \| null/)
+  assert.match(cardsPage, /state === 'Fechada'\) return 'Pagar fatura'/)
+  assert.match(cardsPage, /state === 'Aberta'\) return 'Adiantar pagamento'/)
   assert.doesNotMatch(cardsPage, /Consultar movimentos|Opções de pagamento|cards-invoice-actions/)
-  assert.match(cardsPage, /invoiceKind\(selectedInvoice\) === 'Previsão'/)
+  assert.match(cardsPage, /return null\n}/)
   assert.match(cardsStyles, /cards-advance-payment/)
 })
 
