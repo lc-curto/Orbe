@@ -1063,3 +1063,10 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - Metadados ficam em grade compacta de duas colunas; Descrição ocupa a largura completa.
 - Para compras parceladas, o número de prestações fica junto dos metadados e uma nota curta orienta consultar a prestação na fatura mensal. Não há card adicional nem listagem.
 - Manter responsividade mobile, truncagem/overflow seguros e hierarquia visual consistente para todos os tipos de movimento.
+## Simplificação do modal Movimentos do dia na Rota — 2026-11-30
+- Cabeçalho com data curta, mantendo o ano, para reduzir quebra de linha no mobile.
+- Os movimentos já estão agrupados por dia no modal; ocultar a data individual em cada MovementRow.
+- Linhas de movimento mais compactas dentro do modal, sem alterar o padrão reutilizável do MovementRow fora desse contexto.
+- Não renderizar paginação quando o resultado cabe numa única página.
+- Quando houver várias páginas, paginação numa única linha: intervalo, página atual/total e controlos compactos anterior/seguinte.
+- Modal com cabeçalho e filtros fixos no topo; lista ocupa a área rolável. Filtros ativos seguem a cor de tema.
