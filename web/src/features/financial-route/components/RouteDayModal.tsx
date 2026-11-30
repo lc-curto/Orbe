@@ -69,6 +69,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
             onEditOperation={onEditOperation}
             onViewDetails={onViewOperation}
             statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
+            showDate={false}
           />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
@@ -76,7 +77,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
             <strong className="route-detail-expense">− {displayAmount(invoice.summary.open_amount, symbol)}</strong>
           </article>)}
         </div>
-        {pageData.meta.total > 0 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
+        {pageData.meta.last_page > 1 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
           <span>{pageData.meta.from ?? 0}–{pageData.meta.to ?? 0} de {pageData.meta.total}</span>
           <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
           <span>Página {pageData.meta.current_page} de {pageData.meta.last_page}</span>
