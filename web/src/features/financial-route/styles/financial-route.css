@@ -345,77 +345,46 @@
 .route-detail-pagination {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: nowrap;
-  gap: 10px;
+  gap: 8px;
   margin-top: 12px;
-  padding: 12px 2px 4px;
+  padding: 12px 0 4px;
   border-top: 1px solid var(--orbe-border);
   color: var(--orbe-muted);
   font-size: 12px;
 }
 .route-detail-pagination > span {
-  white-space: nowrap;
-}
-.route-detail-pagination > span:first-child {
   flex: 1 1 auto;
   min-width: 0;
+  text-align: center;
+  white-space: nowrap;
 }
 .route-detail-pagination button {
-  flex: 0 0 auto;
-  min-width: 72px;
+  flex: 0 1 auto;
+  min-width: 68px;
   min-height: 32px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border: 1px solid var(--orbe-border);
   border-radius: 8px;
   background: var(--orbe-surface);
   color: var(--orbe-text);
   cursor: pointer;
+  white-space: nowrap;
 }
 .route-detail-pagination button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.route-detail-pagination-single {
-  justify-content: flex-start;
-  margin-top: 8px;
-  padding: 8px 0 0;
-  border-top: 1px solid var(--orbe-border);
-}
 @media (max-width: 480px) {
-  .route-detail-pagination:not(.route-detail-pagination-single) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    margin-top: 12px;
-    padding: 12px 0 4px;
+  .route-detail-pagination {
+    gap: 6px;
+    padding: 10px 0 4px;
   }
-  .route-detail-pagination:not(.route-detail-pagination-single) > span:first-child {
-    grid-column: 1;
-    grid-row: 1;
-    text-align: left;
-  }
-  .route-detail-pagination:not(.route-detail-pagination-single) > span:nth-child(2) {
-    grid-column: 2;
-    grid-row: 1;
-    text-align: right;
-  }
-  .route-detail-pagination:not(.route-detail-pagination-single) > button:nth-of-type(1) {
-    grid-column: 1;
-    grid-row: 2;
-    width: 100%;
+  .route-detail-pagination button {
     min-width: 0;
-  }
-  .route-detail-pagination:not(.route-detail-pagination-single) > button:nth-of-type(2) {
-    grid-column: 2;
-    grid-row: 2;
-    width: 100%;
-    min-width: 0;
-  }
-  .route-detail-pagination-single {
-    margin-top: 8px;
-    padding: 8px 0 0;
+    padding: 6px 8px;
+    font-size: 11px;
   }
 }
 /* Day-detail confirmation: scoped, responsive action layout. */

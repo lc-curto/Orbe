@@ -76,10 +76,9 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
             <strong className="route-detail-expense">− {displayAmount(invoice.summary.open_amount, symbol)}</strong>
           </article>)}
         </div>
-        {pageData.meta.total > 0 ? <nav className={`route-detail-pagination${pageData.meta.last_page <= 1 ? ' route-detail-pagination-single' : ''}`} aria-label="Paginação dos movimentos do dia">
-          <span>{pageData.meta.from ?? 0}–{pageData.meta.to ?? 0} de {pageData.meta.total}</span>
+        {pageData.meta.total > 0 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
+          <span>Página {pageData.meta.current_page} de {pageData.meta.last_page}</span>
           {pageData.meta.last_page > 1 ? <>
-            <span>Página {pageData.meta.current_page} de {pageData.meta.last_page}</span>
             <button type="button" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
             <button type="button" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>Seguinte</button>
           </> : null}
