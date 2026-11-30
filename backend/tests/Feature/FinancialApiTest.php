@@ -176,6 +176,41 @@ final class FinancialApiTest extends TestCase
     }
 
     #[Test]
+    public function due_day_clamped_to_close_date_moves_to_the_next_month(): void
+    {
+        CarbonImmutable::setTestNow('2027-01-01 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            $card = Card::query()->create([
+                'user_id' => $user->id,
+                'name' => 'Cartão dia 31',
+                'credit_limit' => '10000.0000',
+                'closing_day' => 30,
+                'due_day' => 31,
+                'status' => 'ACTIVE',
+            ]);
+
+            Sanctum::actingAs($user);
+            $response = $this->postJson('/api/purchases', [
+                'card_id' => $card->id,
+                'amount' => '10.00',
+                'purchased_at' => '2027-02-20',
+                'installments_count' => 1,
+                'category_id' => $this->category($user->id)->id,
+            ])->assertCreated();
+
+            $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+            $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+            self::assertSame('2027-02-28', $invoice->period_end->toDateString());
+            self::assertSame('2027-03-31', $invoice->due_date->toDateString());
+            self::assertGreaterThan($invoice->period_end->timestamp, $invoice->due_date->timestamp);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
     public function api_rejects_purchase_on_another_users_card(): void
     {
         $user = User::factory()->create();
