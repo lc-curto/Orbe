@@ -13,8 +13,8 @@ test('card invoices use cycle end month and independent themed cards', () => {
 })
 
 test('reduced-motion media query keeps the invoice carousel stylesheet valid and disables transitions', () => {
-  assert.match(cardsStyles, /@media \\(prefers-reduced-motion: reduce\\) \\{\\s*\\.cards-invoice-carousel-item \\{\\s*transition: none;\\s*\\}\\s*\\}/)
-  assert.doesNotMatch(cardsStyles, /\\.cards-invoice-carousel-item\\s*,\\s*\\}/)
+  assert.ok(cardsStyles.includes('@media (prefers-reduced-motion: reduce) {\\n  .cards-invoice-carousel-item {\\n    transition: none;\\n  }\\n}'))
+  assert.doesNotMatch(cardsStyles, /\.cards-invoice-carousel-item,\s*\}/)
 })
 
 test('card selector formats balances using the active currency precision', () => {
