@@ -326,11 +326,16 @@
   justify-content: center;
   width: 18px;
   height: 18px;
+  padding: 0;
   border: 1px solid var(--orbe-muted);
   border-radius: 50%;
+  background: transparent;
   color: var(--orbe-muted);
   line-height: 1;
 }
+button.orbe-page-header-info { cursor: pointer; }
+button.orbe-page-header-info:hover { border-color: var(--orbe-primary); color: var(--orbe-primary); box-shadow: none; }
+button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: 3px; }
 .orbe-page-header-copy h1 {
   margin: 0;
   color: var(--orbe-text);
