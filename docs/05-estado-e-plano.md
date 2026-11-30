@@ -840,10 +840,17 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 
 ## PR #17 — read models por ecrã (2026-11-29)
 
-**Estado: QA manual aprovado; integração em preparação**, branch `feat/screen-specific-read-models`.
+**Estado: integrada na `main` (2026-11-30)**, branch `feat/screen-specific-read-models`.
 
 ### Objetivo
 Reduzir o volume e o acoplamento do carregamento de operações, começando por Dashboard e Movimentos.
+
+### Encerramento e integração
+- QA manual desktop/mobile aprovado pelo utilizador.
+- CI final: Web CI run `46390687935` e Backend CI run `46390688051` passaram; PR Quality Gate run `46390934892` passou após corrigir a descrição/checklist da PR.
+- PR #17 marcada Ready for Review e integrada na `main` pelo merge commit `d8e0e6be0f6ee46c25b049333d771068d6a79fc7`.
+- Documentação de README, arquitetura, contratos API e estado/plano foi atualizada na PR; esta secção regista o encerramento.
+
 
 ### Escopo
 - Dashboard: resumo mensal agregado no servidor, top 5 categorias e quatro movimentos recentes.
