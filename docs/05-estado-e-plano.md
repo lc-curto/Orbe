@@ -917,3 +917,9 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Corrigido CSS para viewport até 445 px: chips agora quebram em linhas e ficam todos visíveis, em vez de depender de scroll horizontal com scrollbar escondida.
 - Teste `mobile-responsive-layout.test.mjs` atualizado para validar wrap/overflow visível.
 - Revalidar manualmente em 320, 334, 375 e 445 px; atualizar estado de QA após confirmar no navegador.
+
+
+## Decisão atualizada — filtros mobile de Movimentos (2026-11-30)
+- A decisão anterior de quebrar os chips em várias linhas foi revertida por preferência de UX.
+- Manter os filtros numa única linha e permitir scroll horizontal local, com indicador de rolagem visível/perceptível.
+- Testar toque/deslizamento e acesso a todos os chips em 320, 334, 375 e 445 px.
