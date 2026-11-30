@@ -99,6 +99,12 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     return limit > 0 ? Math.min(100, Math.max(0, Number(card.summary.used_amount) / limit * 100)) : 0
   }
 
+  function selectCard(card: Card) {
+    setSelectedCardId(card.id)
+    setSelectedInvoiceId(null)
+    setOpenMenuId(null)
+  }
+
   function renderInvoice(invoice: CardInvoice) {
     const state = invoiceKind(invoice)
     return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id);  }}>
