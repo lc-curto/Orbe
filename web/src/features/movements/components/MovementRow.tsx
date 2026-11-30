@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Account, Operation, TransferLeg } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -45,7 +45,24 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [menuOpen])
 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
@@ -82,7 +99,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
 
   return (
-    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}`}>
+    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${menuOpen ? ' movement-row-menu-open' : ''}`}>
       {onViewDetails && !confirmOpen ? <button
         className="movement-row-details-overlay"
         type="button"
@@ -98,7 +115,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            {showMoreActions ? <div className="movement-more-wrap">
+            {showMoreActions ? <div className="movement-more-wrap" ref={menuRef}>
               <button
                 className="movement-more-trigger"
                 type="button"
