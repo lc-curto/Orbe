@@ -615,3 +615,8 @@
 .movement-row-wrap.movement-row-has-actions .movement-content-main {
   padding-right: 28px;
 }
+
+
+/* Original purchase date is supporting context for monthly card installments. */
+.movement-original-purchase-date { padding-left: 46px; margin-top: -2px; }
+.movement-original-purchase-date .movement-meta { color: var(--orbe-muted); font-size: 11px; }
