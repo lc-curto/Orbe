@@ -464,3 +464,45 @@
     font-size: 11px;
   }
 }
+
+
+/* Keep confirmation actions together and right-aligned in the day detail. */
+.route-detail-list .movement-confirm-panel .movement-confirm-actions {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.route-detail-list .movement-confirm-panel .movement-confirm-cancel,
+.route-detail-list .movement-confirm-panel .movement-confirm-submit {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.route-detail-list .movement-confirm-panel .movement-confirm-submit {
+  min-width: 164px;
+}
+@media (max-width: 480px) {
+  .route-mobile-shell .route-detail-list .movement-confirm-panel .movement-confirm-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    min-width: 0;
+  }
+  .route-mobile-shell .route-detail-list .movement-confirm-panel .movement-confirm-cancel {
+    min-width: 82px;
+  }
+  .route-mobile-shell .route-detail-list .movement-confirm-panel .movement-confirm-submit {
+    min-width: 0;
+    max-width: calc(100% - 90px);
+    padding-inline: 12px;
+    white-space: normal;
+    text-align: center;
+  }
+}
