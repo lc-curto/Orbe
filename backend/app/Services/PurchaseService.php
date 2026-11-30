@@ -34,6 +34,9 @@ final class PurchaseService
         }
 
         $normalizedAmount = bcadd($amount, '0', 4);
+        if (bccomp($normalizedAmount, bcmul('0.0001', (string) $installmentCount, 4), 4) < 0) {
+            throw new FinancialInvariantViolation('O valor não permite prestações positivas na precisão monetária definida.');
+        }
         $purchaseDate = CarbonImmutable::parse($transactionAt)->startOfDay();
         $payloadHash = hash('sha256', json_encode([
             'card_id' => $cardId,
@@ -122,7 +125,7 @@ final class PurchaseService
                     }
                     $currentCycleEnd = $this->dateForDay($currentCycleMonth, $closingDay);
 
-                    if ($openInvoice !== null && $openInvoice->period_end->toDateString() !== $currentCycleEnd->toDateString()) {
+                    if ($openInvoice !== null && ($openInvoice->period_end->toDateString() !== $currentCycleEnd->toDateString() || $openInvoice->period_start->toDateString() !== $cycleStart->toDateString())) {
                         throw new FinancialInvariantViolation('Existe uma fatura aberta incompatível com o ciclo configurado do cartão.');
                     }
 
