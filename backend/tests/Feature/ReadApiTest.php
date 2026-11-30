@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
@@ -134,6 +135,8 @@ final class ReadApiTest extends TestCase
         $this->getJson('/api/cards')->assertUnauthorized();
         $this->getJson('/api/invoices')->assertUnauthorized();
         $this->getJson('/api/operations')->assertUnauthorized();
+        $this->getJson('/api/dashboard?month=2026-11')->assertUnauthorized();
+        $this->getJson('/api/operations/summary?month=2026-11')->assertUnauthorized();
     }
 
     #[Test]
@@ -199,5 +202,115 @@ final class ReadApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.summary.used_amount', '700.0000')
             ->assertJsonPath('data.summary.available_amount', '4300.0000');
+    }
+
+    #[Test]
+    public function dashboard_read_model_returns_month_totals_top_categories_and_four_recent_operations_for_user(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $category = Category::query()->create([
+            'user_id' => $owner->id,
+            'name' => 'Alimentação',
+            'nature' => 'EXPENSE',
+            'status' => 'ACTIVE',
+        ]);
+
+        Operation::query()->create([
+            'user_id' => $owner->id,
+            'operation_type' => 'INCOME',
+            'state' => 'REALIZED',
+            'amount' => '250.0000',
+            'effective_at' => '2026-11-10 12:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $owner->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '40.0000',
+            'category_id' => $category->id,
+            'effective_at' => '2026-11-12 12:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $owner->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '900.0000',
+            'category_id' => $category->id,
+            'planned_at' => '2026-11-20 12:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $other->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '800.0000',
+            'effective_at' => '2026-11-15 12:00:00',
+        ]);
+
+        for ($index = 0; $index < 6; $index++) {
+            Operation::query()->create([
+                'user_id' => $owner->id,
+                'operation_type' => 'EXPENSE',
+                'state' => 'REALIZED',
+                'amount' => '1.0000',
+                'effective_at' => '2026-11-'.str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT).' 09:00:00',
+            ]);
+        }
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson('/api/dashboard?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.income', '250.0000')
+            ->assertJsonPath('data.expenses', '46.0000')
+            ->assertJsonPath('data.categories.0.name', 'Alimentação')
+            ->assertJsonPath('data.categories.0.amount', '40.0000')
+            ->assertJsonPath('data.categories.0.percentage', 87)
+            ->assertJsonCount(4, 'data.recent_operations');
+    }
+
+    #[Test]
+    public function operations_summary_uses_transaction_date_and_excludes_pending_and_other_users(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+
+        Operation::query()->create([
+            'user_id' => $owner->id,
+            'operation_type' => 'INCOME',
+            'state' => 'REALIZED',
+            'amount' => '120.0000',
+            'transaction_at' => '2026-11-30 12:00:00',
+            'effective_at' => '2026-12-01 12:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $owner->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '35.0000',
+            'transaction_at' => '2026-12-01 12:00:00',
+            'effective_at' => '2026-11-30 12:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $owner->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '500.0000',
+            'planned_at' => '2026-11-20 12:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $other->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '900.0000',
+            'effective_at' => '2026-11-20 12:00:00',
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->getJson('/api/operations/summary?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.income', '120.0000')
+            ->assertJsonPath('data.expenses', '0.0000');
     }
 }

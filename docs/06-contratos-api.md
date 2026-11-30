@@ -282,3 +282,31 @@ Frontend:
 - O detalhe diário da Rota usa 20 operações por página e consulta a data selecionada diretamente à API; não depende de paginar apenas o array global carregado.
 - Totais e projeção diária da Rota são independentes da página visível e não devem ser calculados a partir de `items`.
 - `GET /api/operations` continua a existir como leitura completa usada pelo loader financeiro partilhado. A paginação deste endpoint de ecrã não significa que o carregamento global/projeção esteja totalmente escalável; a migração do loader para read models por ecrã/cursor permanece trabalho separado.
+
+
+## Read models por ecrã — Dashboard e Movimentos (PR #17)
+
+Todos os endpoints exigem Sanctum e isolam os dados pelo utilizador autenticado. Valores monetários são devolvidos como strings DECIMAL, sem conversão para float no backend.
+
+### Dashboard
+
+`GET /api/dashboard?month=YYYY-MM`
+
+Devolve:
+- `income` e `expenses`: soma de operações `REALIZED` de tipo `INCOME`/`EXPENSE`, filtradas por `effective_at` no mês civil solicitado.
+- `categories`: até cinco categorias de despesa, agregadas por nome e ordenadas pelo valor descendente; operações sem categoria são agrupadas em `Sem categoria`. `percentage` é inteiro arredondado half-up para apresentação.
+- `recent_operations`: quatro operações não `SUPERSEDED`, ordenadas por `effective_at` descendente, `planned_at` descendente e ID descendente, com as relações necessárias para a apresentação.
+
+O Dashboard não calcula totais ou categorias a partir de `GET /api/operations`.
+
+### Resumo financeiro de Movimentos
+
+`GET /api/operations/summary?month=YYYY-MM`
+
+Devolve `income` e `expenses` agregados no SQL, apenas para operações `REALIZED` de tipo `INCOME`/`EXPENSE`. O mês é determinado por `COALESCE(transaction_at, effective_at, planned_at)`, preservando a semântica do KPI de Movimentos. Transferências e pendentes são excluídas.
+
+A lista continua a usar `GET /api/operations/page`; o resumo não é calculado a partir dos itens da página.
+
+### Carregamento do conjunto completo
+
+`GET /api/operations` continua disponível para Cartões, Rota e Relatórios enquanto esses ecrãs ainda exigirem as relações históricas completas. O frontend só solicita esse conjunto quando um desses ecrãs está ativo. Dashboard e Movimentos não devem chamar esse endpoint.

@@ -1,5 +1,5 @@
 import { apiRequest } from './client'
-import type { Account, ApiEnvelope, Card, CardInvoice, Category, FinancialRouteReadModel, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
+import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
@@ -13,8 +13,18 @@ export async function fetchInvoices(): Promise<CardInvoice[]> {
   return apiRequest<CardInvoice[]>('/invoices')
 }
 
-export async function fetchOperations(): Promise<Operation[]> {
-  return apiRequest<Operation[]>('/operations')
+export async function fetchOperations(signal?: AbortSignal): Promise<Operation[]> {
+  return apiRequest<Operation[]>('/operations', { signal })
+}
+
+export async function fetchDashboardReadModel(month: string, signal?: AbortSignal): Promise<DashboardReadModel> {
+  return apiRequest<DashboardReadModel>(`/dashboard?month=${encodeURIComponent(month)}`, { signal })
+}
+
+export type OperationsSummary = { income: string; expenses: string }
+
+export async function fetchOperationsSummary(month: string, signal?: AbortSignal): Promise<OperationsSummary> {
+  return apiRequest<OperationsSummary>(`/operations/summary?month=${encodeURIComponent(month)}`, { signal })
 }
 
 export type OperationsPageQuery = {
@@ -67,22 +77,20 @@ export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<Re
 export type FinanceReadResult = {
   cards: Card[]
   invoices: CardInvoice[]
-  operations: Operation[]
   accounts: Account[]
   categories: Category[]
   recurrences: RecurrenceSchedule[]
 }
 
 export async function fetchFinanceReadModel(): Promise<FinanceReadResult> {
-  const [cards, invoices, operations, accounts, categories, recurrences] = await Promise.all([
+  const [cards, invoices, accounts, categories, recurrences] = await Promise.all([
     fetchCards(),
     fetchInvoices(),
-    fetchOperations(),
     fetchAccounts(),
     fetchCategories(),
     fetchRecurrences(),
   ])
-  return { cards, invoices, operations, accounts, categories, recurrences }
+  return { cards, invoices, accounts, categories, recurrences }
 }
 
 export type FinanceApiContract = ApiEnvelope<FinanceReadResult>

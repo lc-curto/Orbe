@@ -99,6 +99,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   }
 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
+  const confirmationButtonLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
 
   return (
     <article className="movement-row movement-row-wrap">
@@ -181,7 +182,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         <div className="movement-confirm-actions">
           <button type="button" className="movement-confirm-cancel" onClick={() => setConfirmOpen(false)} disabled={submitting}>Cancelar</button>
           <button type="submit" className="movement-confirm-submit" disabled={submitting || activeAccounts.length === 0 || !accountId || !effectiveAt}>
-            {submitting ? 'A confirmar…' : 'Confirmar realizado'}
+            {submitting ? 'A confirmar…' : confirmationButtonLabel}
           </button>
         </div>
         {activeAccounts.length === 0 ? <p className="movement-confirm-error" role="status">Não existem contas ativas para confirmar este movimento.</p> : null}

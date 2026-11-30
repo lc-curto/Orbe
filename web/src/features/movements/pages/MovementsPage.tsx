@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useEffect, useMemo, useState } from 'react'
-import { fetchOperationsPage, fetchRecurrenceOccurrences } from '../../../api/finance'
+import { useEffect, useState } from 'react'
+import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -15,7 +15,7 @@ type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
 type Props = {
   tab: Tab
   setTab: (tab: Tab) => void
-  operations: Operation[]
+  refreshVersion: number
   recurrences: RecurrenceSchedule[]
   accounts: Account[]
   categories: Category[]
@@ -28,8 +28,6 @@ type Props = {
 
 const money = (value: string | number, sign = '', symbol: CurrencySymbol = '€') => `${sign}${formatCurrency(value, symbol)}`
 const dateText = (value?: string | null) => value ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) : 'Sem data'
-const operationDateValue = (operation: Operation) => operation.transaction_at ?? operation.effective_at ?? operation.planned_at
-const monthValue = (value?: string | null) => value ? new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit' }).format(new Date(value)) : ''
 const frequencyLabel = (frequency: RecurrenceSchedule['frequency']) => ({ DAILY: 'Diária', WEEKLY: 'Semanal', MONTHLY: 'Mensal' })[frequency]
 
 function MovementFinancialSummary({ income, expenses, symbol }: { income: number; expenses: number; symbol: CurrencySymbol }) {
@@ -56,7 +54,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loa
   </div>
 }
 
-export function MovementsPage({ tab, setTab, operations, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation }: Props) {
+export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
@@ -72,6 +70,7 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
   const [occurrenceLoading, setOccurrenceLoading] = useState(false)
   const [pageState, setPageState] = useState({ key: '', page: 1 })
   const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
+  const [summaryState, setSummaryState] = useState<{ month: string; data?: OperationsSummary; error?: string }>({ month: '' })
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search), 300)
@@ -83,6 +82,16 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
   const operationsPage = pageResult.key === queryKey ? pageResult.data ?? null : null
   const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
   const pageLoading = tab === 'movements' && pageResult.key !== queryKey
+  useEffect(() => {
+    if (tab !== 'movements') return
+    const controller = new AbortController()
+    void fetchOperationsSummary(month, controller.signal)
+      .then((data) => setSummaryState({ month, data }))
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setSummaryState({ month, error: error instanceof Error ? error.message : 'Não foi possível carregar o resumo.' })
+      })
+    return () => controller.abort()
+  }, [tab, month, refreshVersion])
   useEffect(() => {
     if (tab !== 'movements') return
     const controller = new AbortController()
@@ -101,9 +110,8 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
         if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
       })
     return () => controller.abort()
-  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
-  const monthOperations = useMemo(() => operations.filter((operation) => monthValue(operationDateValue(operation)) === month), [operations, month])
-  const kpis = useMemo(() => monthOperations.reduce((summary, operation) => { if (operation.state !== 'REALIZED' || operation.operation_type === 'TRANSFER') return summary; if (operation.operation_type === 'INCOME') summary.income += Number(operation.amount); if (operation.operation_type === 'EXPENSE') summary.expenses += Number(operation.amount); return summary }, { income: 0, expenses: 0 }), [monthOperations])
+  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
+  const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = operationsPage?.items ?? []
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
 
@@ -117,7 +125,7 @@ export function MovementsPage({ tab, setTab, operations, recurrences, accounts, 
     <PageHeader title="Movimentos" className="movements-header" period={<MonthSelector month={month} onMonthChange={onMonthChange} minMonth="2026-11" maxMonth="2026-12" className="movement-month-selector" />} />
     <div className="movement-tabs" role="tablist"><button type="button" role="tab" aria-selected={tab === 'movements'} className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}>Movimentos</button><button type="button" role="tab" aria-selected={tab === 'schedules'} className={tab === 'schedules' ? 'active' : ''} onClick={() => setTab('schedules')}>Programações</button></div>
     {tab === 'movements' ? <>
-      <MovementFinancialSummary income={kpis.income} expenses={kpis.expenses} symbol={symbol} />
+      {summaryState.month !== month ? <div className="empty-state" role="status">A carregar resumo financeiro…</div> : summaryState.error ? <div className="empty-state" role="alert">{summaryState.error}</div> : <MovementFinancialSummary income={kpis.income} expenses={kpis.expenses} symbol={symbol} />}
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar movimentos" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar movimentos por descrição ou conta…" /></label></div>
       <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([['ALL', 'Todos'], ['PENDING', 'Pendentes'], ['REALIZED', 'Realizados'], ['CANCELLED', 'Cancelados']] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
       {showFilters ? <div className="filter-panel"><label>Tipo<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Todos</option><option value="EXPENSE">Gastos</option><option value="INCOME">Ganhos</option><option value="TRANSFER">Transferências</option></select></label><label>Conta<select value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Categoria<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div> : null}

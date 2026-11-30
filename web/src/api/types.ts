@@ -67,6 +67,13 @@ export type OperationPage = {
   }
 }
 
+export type DashboardReadModel = {
+  income: string
+  expenses: string
+  categories: Array<{ name: string; amount: string; percentage: number }>
+  recent_operations: Operation[]
+}
+
 export type TransferLeg = {
   id: number
   account_id: number
