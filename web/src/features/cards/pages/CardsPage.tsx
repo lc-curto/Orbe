@@ -38,8 +38,10 @@ function invoiceState(invoice: CardInvoice): string {
   if (state.includes('PAID') || state.includes('PAGA')) return 'Paga'
   if (state.includes('CANCEL')) return 'Cancelada'
   if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
-  if (Number(invoice.summary.paid_amount) > 0) return 'Parcial'
-  return 'Em aberto'
+  if (Number(invoice.summary.paid_amount) > 0) return 'Aberta'
+  const due = new Date(invoice.due_date.length === 10 ? `${invoice.due_date}T00:00:00` : invoice.due_date)
+  if (!Number.isNaN(due.getTime()) && due.getTime() > Date.now()) return 'Previsão'
+  return 'Aberta'
 }
 
 function CardIcon() {
@@ -124,7 +126,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         </div>
       </div>
       <div className="cards-carousel-heading"><h2>Faturas do cartão</h2><span>Deslize →</span></div>
-      <div className="cards-invoices-carousel" aria-label="Faturas do cartão">{(selectedCard.invoices ?? []).map((invoice, index) => <button className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id); setInvoiceSearch('') }} aria-pressed={invoice.id === selectedInvoice.id}><div className="cards-invoice-heading"><div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div><span className={`cards-invoice-status ${invoiceState(invoice) === 'Paga' ? 'is-paid' : invoiceState(invoice) === 'Fechada' ? 'is-closed' : 'is-open'}`}>{invoiceState(invoice)}</span></div><strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong><span className="cards-invoice-carousel-cycle">{index < (selectedCard.invoices ?? []).findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span><span className="cards-invoice-carousel-arrow">›</span></button>)}</div>
+      <div className="cards-invoices-carousel" aria-label="Faturas do cartão" onScroll={(event) => { const track = event.currentTarget; const center = track.scrollLeft + track.clientWidth / 2; const items = Array.from(track.querySelectorAll<HTMLElement>(".cards-invoice-carousel-item")); const nearest = items.reduce<HTMLElement | null>((best, item) => !best || Math.abs(item.offsetLeft + item.offsetWidth / 2 - center) < Math.abs(best.offsetLeft + best.offsetWidth / 2 - center) ? item : best, null); if (nearest) setSelectedInvoiceId(Number(nearest.dataset.invoiceId)) }}>{(selectedCard.invoices ?? []).map((invoice, index) => <button className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id); setInvoiceSearch('') }} aria-pressed={invoice.id === selectedInvoice.id}><div className="cards-invoice-heading"><div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div><span className={`cards-invoice-status ${invoiceState(invoice) === 'Paga' ? 'is-paid' : invoiceState(invoice) === 'Fechada' ? 'is-closed' : invoiceState(invoice) === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{invoiceState(invoice)}</span></div><strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong><span className="cards-invoice-carousel-cycle">{index < (selectedCard.invoices ?? []).findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span><span className="cards-invoice-carousel-arrow">›</span></button>)}</div>
       <div className="cards-carousel-position"><span>‹</span><div><i style={{ width: `${Math.max(18, 100 / Math.max(1, (selectedCard.invoices ?? []).length))}%`, transform: `translateX(${Math.max(0, (selectedCard.invoices ?? []).findIndex((item) => item.id === selectedInvoice.id)) * 100}%)` }} /></div><span>›</span></div>
       <div className="cards-invoice-payment-panel"><div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div><div className="cards-payment-balance"><span>Valor em aberto</span><strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></div><div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
       <div className="cards-invoice-movements">
@@ -132,12 +134,13 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         <input id="cards-invoice-search" className="cards-invoice-search" type="search" placeholder="Pesquisar por descrição, categoria ou conta…" value={invoiceSearch} onChange={(event) => setInvoiceSearch(event.target.value)} />
         {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
-        {!loading && !error && invoiceOperations.length === 0 ? <div className="accounts-state">Esta fatura ainda não tem movimentos associados.</div> : null}
+        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="accounts-state">Sem movimentos nesta fatura.</div> : null}
         {!loading && !error && invoiceOperations.length > 0 && filteredInvoiceOperations.length === 0 ? <div className="accounts-state">Nenhum movimento corresponde à pesquisa.</div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
           <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
           <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} />)}</div>
         </section>) : null}
+      </div>
       </div>
     </> : selectedCard ? <>
       <header className="accounts-page-header cards-detail-header">
