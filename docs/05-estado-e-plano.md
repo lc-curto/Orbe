@@ -967,3 +967,4 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Ajuste final do rodapé do modal diário da Rota: separador e espaçamento acima da paginação, botões com largura mínima em desktop e layout responsivo em mobile; margem do sheet para a bottom bar ampliada para 20 px.
 - Nova correção mobile da paginação diária: layout em grid de duas colunas; metadados alinhados numa linha, botões lado a lado e rodapé compacto. Com uma página, não renderizar botões nem indicador redundante «Página 1 de 1».
 - Ajuste solicitado para paginação diária: remover intervalo de resultados; manter «Página X de Y» também para página única; indicador e botões alinhados numa linha única em telas pequenas. Com uma página, ocultar apenas os botões.
+- Corrigido o rodapé da página Movimentos para evitar sobreposição entre a paginação e o botão flutuante de criação; espaço reservado responsivamente para FAB e safe area.
