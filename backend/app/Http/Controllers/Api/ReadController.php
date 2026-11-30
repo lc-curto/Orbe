@@ -195,7 +195,8 @@ final class ReadController extends Controller
 
             $query->where(function ($monthQuery) use ($start, $end): void {
                 $monthQuery->where(function ($dateQuery) use ($start, $end): void {
-                    $dateQuery->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
+                    $dateQuery->where('operation_type', '!=', 'PURCHASE')
+                        ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start.' 00:00:00'])
                         ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end.' 00:00:00']);
                 })->orWhere(function ($purchaseQuery) use ($start, $end): void {
                     $purchaseQuery->where('operation_type', 'PURCHASE')
