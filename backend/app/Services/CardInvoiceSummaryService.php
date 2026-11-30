@@ -32,9 +32,9 @@ final class CardInvoiceSummaryService
         $obligations = DB::table('financial_entries')
             ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
             ->whereIn('financial_entries.invoice_id', $ids)
-            ->whereIn('operations.operation_type', ['PURCHASE', 'CARD_OPENING_BALANCE'])
+            ->whereIn('operations.operation_type', ['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'])
             ->select('financial_entries.invoice_id')
-            ->selectRaw('SUM(financial_entries.amount) as amount')
+            ->selectRaw("SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -financial_entries.amount ELSE financial_entries.amount END) as amount")
             ->groupBy('financial_entries.invoice_id')
             ->pluck('amount', 'invoice_id');
 
