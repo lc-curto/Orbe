@@ -332,14 +332,14 @@ final class ReadApiTest extends TestCase
             ['2026-11-01', '2026-11-30', '2026-12-10'],
             ['2026-12-01', '2026-12-30', '2027-01-10'],
             ['2026-12-31', '2027-01-30', '2027-02-10'],
-        ] as [$start, $end, $due]) {
+        ] as $index => [$start, $end, $due]) {
             $invoices[] = CardInvoice::query()->create([
                 'user_id' => $user->id,
                 'card_id' => $card->id,
                 'period_start' => $start,
                 'period_end' => $end,
                 'due_date' => $due,
-                'cycle_state' => 'OPEN',
+                'cycle_state' => $index === 0 ? 'OPEN' : 'PLANNED',
             ]);
         }
         $purchase = Operation::query()->create([
