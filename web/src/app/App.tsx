@@ -102,13 +102,26 @@ export default function App() {
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
 
+  function confirmDiscardOpenOverlay(): boolean {
+    const hasOpenOverlay = Boolean(activeForm || editingOperation || selectedMovement)
+    if (!hasOpenOverlay) return true
+    const accepted = window.confirm('Existe um formulário ou detalhe aberto. Ao mudar de página, será fechado. Se houver alterações por guardar, serão descartadas. Continuar?')
+    if (!accepted) return false
+    setActiveForm(null)
+    setEditingOperation(null)
+    setSelectedMovement(null)
+    return true
+  }
+
   function navigateTo(page: string) {
+    if (page !== activeKey && !confirmDiscardOpenOverlay()) return
     setActiveKey(page)
     setAddMenuOpen(false)
     setMorePagesOpen(false)
   }
 
   function changeMovementTab(tab: 'movements' | 'schedules') {
+    if (tab !== movementTab && !confirmDiscardOpenOverlay()) return
     setMovementTab(tab)
     setAddMenuOpen(false)
     setMorePagesOpen(false)
