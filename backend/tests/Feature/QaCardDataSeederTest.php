@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Feature;
+namespace Tests\Feature;
 
-use App\\Models\\Card;
-use App\\Models\\CardInvoice;
-use App\\Models\\User;
-use Database\\Seeders\\QaCardDataSeeder;
-use Illuminate\\Foundation\\Testing\\RefreshDatabase;
-use Illuminate\\Support\\Facades\\Artisan;
-use PHPUnit\\Framework\\Attributes\\Test;
-use Tests\\TestCase;
+use App\Models\Card;
+use App\Models\CardInvoice;
+use App\Models\User;
+use Database\Seeders\QaCardDataSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
 
 final class QaCardDataSeederTest extends TestCase
 {
