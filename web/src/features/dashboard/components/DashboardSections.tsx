@@ -1,18 +1,8 @@
-import { Button, Card, Separator, Text, Row, Stack } from '../../../design-system/primitives'
-import type { Card as FinancialCard, CardInvoice } from '../../../api/types'
-import { AppIcon, type AppIconName } from '../../../shared/components/AppIcon'
+import { Button, Card, Text, Row, Stack } from '../../../design-system/primitives'
+import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
+import { MovementRow } from '../../movements/components/MovementRow'
 import { formatCurrency } from '../../currency/formatCurrency'
 import type { CurrencySymbol } from '../../currency/types'
-
-export type DashboardMovement = {
-  id: number
-  icon: AppIconName
-  name: string
-  meta: string
-  amount: string
-  tone: string
-  iconColor: string
-}
 
 type DashboardCategory = { name: string; amount: string; percentage: number }
 
@@ -23,7 +13,10 @@ type DashboardSectionsProps = {
   card?: FinancialCard
   invoice?: CardInvoice
   currencySymbol: CurrencySymbol
-  movements: DashboardMovement[]
+  movements: Operation[]
+  accounts: Account[]
+  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onViewReport: () => void
   setActiveKey: (value: string) => void
 }
 
@@ -37,6 +30,9 @@ export function DashboardSections({
   invoice,
   currencySymbol,
   movements,
+  accounts,
+  onConfirmOperation,
+  onViewReport,
   setActiveKey,
 }: DashboardSectionsProps) {
   const cardName = invoice?.card?.name ?? card?.name
@@ -49,7 +45,7 @@ export function DashboardSections({
             <Text className="dashboard-shared-card-title" fontWeight="700">Gastos por categoria</Text>
             <Text className="dashboard-shared-card-subtitle" color="var(--orbe-muted)">Distribuição dos gastos em {periodLabel}</Text>
           </Stack>
-          <Button className="dashboard-card-view-all" onPress={() => setActiveKey('Movimentos')} borderWidth={0} backgroundColor="transparent" padding={0} marginLeft="auto" flexShrink={0} color="var(--orbe-teal)" fontWeight="700">Ver movimentos</Button>
+          <Button className="dashboard-card-view-all" onPress={onViewReport} borderWidth={0} backgroundColor="transparent" padding={0} marginLeft="auto" flexShrink={0} color="var(--orbe-teal)" fontWeight="700">Ver relatório</Button>
         </Row>
         {loading ? (
           <Text className="dashboard-shared-state" color="var(--orbe-muted)">A carregar despesas por categoria…</Text>
@@ -100,19 +96,9 @@ export function DashboardSections({
         {movements.length === 0 ? (
           <Text className="dashboard-shared-state" color="var(--orbe-muted)">Sem movimentos disponíveis.</Text>
         ) : (
-          <Stack className="dashboard-recent-list">
-            {movements.map((movement, index) => (
-              <Stack key={movement.id}>
-                <Row className="dashboard-recent-row" style={{ alignItems: 'center' }} gap={12}>
-                  <span className="dashboard-recent-icon" style={{ color: movement.iconColor }}><AppIcon name={movement.icon} size={17} color={movement.iconColor} /></span>
-                  <Stack className="dashboard-recent-copy" gap={4} flex={1} minWidth={0}>
-                    <Text className="dashboard-recent-name" fontWeight="700">{movement.name}</Text>
-                    <Text className="dashboard-recent-meta" color="var(--orbe-muted)">{movement.meta}</Text>
-                  </Stack>
-                  <Text className="dashboard-recent-amount" color={movement.tone} fontWeight="700">{movement.amount}</Text>
-                </Row>
-                {index < movements.length - 1 ? <Separator /> : null}
-              </Stack>
+          <Stack className="dashboard-recent-list movement-list">
+            {movements.map((operation) => (
+              <MovementRow key={operation.id} operation={operation} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} />
             ))}
           </Stack>
         )}
