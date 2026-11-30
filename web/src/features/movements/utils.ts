@@ -75,7 +75,12 @@ export function purchaseAllocationForMonth(operation: Operation, month: string):
     total += units
     found = true
   }
-  if (!found) return null
+  if (!found) {
+    const firstInvoiceEntry = (operation.entries ?? [])
+      .filter((entry) => entry.invoice_id && entry.invoice)
+      .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))[0]
+    return firstInvoiceEntry?.invoice_id ? purchaseAllocationForInvoice(operation, firstInvoiceEntry.invoice_id) : null
+  }
   return `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}`
 }
 
