@@ -8,10 +8,11 @@ import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { ResponsiveFormContainer } from './MovementForm'
 import '../styles/movement-details.css'
 
-type DetailsTab = 'summary' | 'history' | 'notes'
+type DetailsTab = 'summary' | 'installments' | 'history' | 'notes'
 
 const detailsTabs: Array<{ value: DetailsTab; label: string }> = [
   { value: 'summary', label: 'Resumo' },
+  { value: 'installments', label: 'Prestações' },
   { value: 'history', label: 'Histórico' },
   { value: 'notes', label: 'Observações' },
 ]
@@ -64,7 +65,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [submitting, setSubmitting] = useState(false)
   const [allocationPageState, setAllocationPageState] = useState({ operationId: operation.id, page: 1 })
   const allocationPage = allocationPageState.operationId === operation.id ? allocationPageState.page : 1
-  const allocationPageSize = 5
+  const allocationPageSize = 10
   const allocationQueryKey = `${operation.id}:${allocationPage}`
   const [allocationResult, setAllocationResult] = useState<{ key: string; data?: Awaited<ReturnType<typeof fetchPurchaseInstallments>>; error?: string }>({ key: '' })
   const isTransfer = operation.operation_type === 'TRANSFER'
@@ -92,7 +93,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const allocationLoading = isPurchase && allocationResult.key !== allocationQueryKey
 
   useEffect(() => {
-    if (!isPurchase) return
+    if (!isPurchase || activeTab !== 'installments') return
     const controller = new AbortController()
     void fetchPurchaseInstallments({ purchaseOperationId: operation.id, page: allocationPage, perPage: allocationPageSize }, controller.signal)
       .then((data) => setAllocationResult({ key: allocationQueryKey, data }))
@@ -127,7 +128,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         setActiveTab(nextTab)
         event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${nextTab}"]`)?.focus()
       }}>
-        {detailsTabs.map(({ value: tab, label }) => <button
+        {detailsTabs.filter(({ value: tab }) => tab !== 'installments' || isPurchase).map(({ value: tab, label }) => <button
           key={tab}
           type="button"
           role="tab"
@@ -162,24 +163,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <p><span>Estado da saída</span><strong>{outgoing ? stateLabel(outgoing.state) : 'Não disponível'}</strong></p>
           <p><span>Estado da entrada</span><strong>{incoming ? stateLabel(incoming.state) : 'Não disponível'}</strong></p>
         </div> : null}
-        {isPurchase ? <div className="movement-details-related">
-          <h3>Alocações por fatura {allocationData ? `(${allocationData.meta.total_items})` : ''}</h3>
-          {allocationLoading ? <p className="movement-details-info" role="status">A carregar prestações…</p> : null}
-          {allocationError ? <p className="movement-details-info" role="alert">{allocationError}</p> : null}
-          {allocationData?.items.map((entry, index) => {
-            const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
-            const installmentNumber = (allocationPage - 1) * allocationPageSize + index + 1
-            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{allocationData.meta.total_items > 1 ? ` · ${installmentNumber}/${allocationData.meta.total_items}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
-          })}
-          {allocationData && allocationData.meta.total_items === 0 ? <p className="movement-details-info">Não existem alocações associadas a esta compra.</p> : null}
-          {allocationData && allocationData.meta.last_page > 1 ? <nav className="movement-details-allocation-pagination" aria-label="Paginação das alocações por fatura">
-            <span>{allocationData.meta.from ?? 0}–{allocationData.meta.to ?? 0} de {allocationData.meta.total_items}</span>
-            <button type="button" disabled={allocationPage <= 1 || allocationLoading} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.max(1, (current.operationId === operation.id ? current.page : 1) - 1) }))}>Anterior</button>
-            <span>Página {allocationData.meta.current_page} de {allocationData.meta.last_page}</span>
-            <button type="button" disabled={allocationPage >= allocationData.meta.last_page || allocationLoading} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.min(allocationData.meta.last_page, (current.operationId === operation.id ? current.page : 1) + 1) }))}>Seguinte</button>
-          </nav> : null}
-          <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`}. O valor total original é apresentado acima; cada prestação corresponde à alocação da respetiva fatura.</p>
-        </div> : null}
+
         {isPurchaseCredit ? creditEntries.length ? <div className="movement-details-related">
           <h3>Crédito associado à fatura ({creditEntries.length})</h3>
           {visibleCreditEntries.map((entry, index) => {
@@ -204,6 +188,27 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           onSubmittingChange={setSubmitting}
           onDirtyChange={setConfirmationDirty}
         /> : null}
+      </section>
+
+      <section id="movement-details-panel-installments" role="tabpanel" aria-labelledby="movement-details-tab-installments" hidden={activeTab !== 'installments'}>
+        {isPurchase ? <div className="movement-details-related">
+          <h3>Prestações por fatura {allocationData ? `(${allocationData.meta.total_items})` : ''}</h3>
+          {allocationLoading ? <p className="movement-details-info" role="status">A carregar prestações…</p> : null}
+          {allocationError ? <p className="movement-details-info" role="alert">{allocationError}</p> : null}
+          {allocationData?.items.map((entry, index) => {
+            const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
+            const installmentNumber = (allocationPage - 1) * allocationPageSize + index + 1
+            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{allocationData.meta.total_items > 1 ? ` · ${installmentNumber}/${allocationData.meta.total_items}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
+          })}
+          {allocationData && allocationData.meta.total_items === 0 ? <p className="movement-details-info">Não existem alocações associadas a esta compra.</p> : null}
+          {allocationData && allocationData.meta.last_page > 1 ? <nav className="movement-details-allocation-pagination" aria-label="Paginação das alocações por fatura">
+            <span>{allocationData.meta.from ?? 0}–{allocationData.meta.to ?? 0} de {allocationData.meta.total_items}</span>
+            <button type="button" disabled={allocationPage <= 1 || allocationLoading} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.max(1, (current.operationId === operation.id ? current.page : 1) - 1) }))}>Anterior</button>
+            <span>Página {allocationData.meta.current_page} de {allocationData.meta.last_page}</span>
+            <button type="button" disabled={allocationPage >= allocationData.meta.last_page || allocationLoading} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.min(allocationData.meta.last_page, (current.operationId === operation.id ? current.page : 1) + 1) }))}>Seguinte</button>
+          </nav> : null}
+          <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`}. O valor total original é apresentado acima; cada prestação corresponde à alocação da respetiva fatura.</p>
+        </div> : null}
       </section>
       <section id="movement-details-panel-history" role="tabpanel" aria-labelledby="movement-details-tab-history" hidden={activeTab !== 'history'} className="movement-details-empty">
         {operation.source_operation_id ? <p>Este movimento está relacionado com a operação de origem #{operation.source_operation_id}.</p> : null}
