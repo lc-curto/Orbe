@@ -909,4 +909,4 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Adicionada contenção responsiva para telas de 320–445 CSS px, incluindo shell/conteúdo, cabeçalhos, filtros e linhas de movimento.
 - Ícone de ajuda do `PageHeader` oculto quando não há conteúdo/ação contextual; a Rota mantém o ícone porque abre o modal aprovado.
 - Validar em viewport real/emulação 320, 334, 375 e 445 px, além de tablet/desktop, antes de considerar QA concluído. Confirmar ausência de overflow horizontal da página e preservar scroll horizontal local dos filtros.
-- A correção foi incluída na PR #18; CI e QA visual desta nova atualização ainda devem ser verificados.
+- A correção foi incluída na PR #18; Web CI run #1381 e PR Quality Gate run #714 passaram. QA visual manual em larguras estreitas ainda está pendente.
