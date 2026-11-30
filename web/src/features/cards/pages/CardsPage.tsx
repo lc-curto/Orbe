@@ -121,7 +121,8 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     if (!selectedCardId || !selectedInvoiceId || !track) return
     const active = track.querySelector<HTMLElement>(`[data-invoice-id="${selectedInvoiceId}"]`)
     if (!active) return
-    const centeredLeft = active.offsetLeft - (track.clientWidth - active.offsetWidth) / 2
+    const itemLeft = active.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft
+    const centeredLeft = itemLeft - (track.clientWidth - active.offsetWidth) / 2
     track.scrollLeft = Math.max(0, centeredLeft)
   }, [selectedCardId, selectedInvoiceId])
 
