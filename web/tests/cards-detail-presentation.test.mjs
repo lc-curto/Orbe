@@ -5,6 +5,10 @@ import test from 'node:test'
 const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
 const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
 const movementForm = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
+const movementsPage = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
+const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
+const movementRow = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
+const movementsUtils = await readFile(new URL('../src/features/movements/utils.ts', import.meta.url), 'utf8')
 
 test('card invoices use cycle end month and independent themed cards', () => {
   assert.match(cardsPage, /invoiceMonth\(invoice\.period_end\)/)
@@ -66,4 +70,15 @@ test('installment rows inside an invoice use the invoice cycle date and retain o
   assert.match(cardsPage, /purchaseOriginalDate=\{operation\.operation_type === 'PURCHASE'[\s\S]*operation\.purchased_at/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
+})
+
+
+test('monthly card installments are grouped by invoice month in movements and dashboard', () => {
+  assert.match(movementsPage, /groupOperationsByDate\(visibleOperations, month\)/)
+  assert.match(movementsPage, /purchaseOriginalDate=\{purchaseOriginalDateForMonth\(operation, month\)\}/)
+  assert.match(dashboardSections, /groupOperationsByDate\(recentMovements, periodMonth\)/)
+  assert.match(dashboardSections, /purchaseOriginalDateForMonth\(operation, periodMonth\)/)
+  assert.match(movementsUtils, /Fatura \$\{invoiceMonthLabel\(periodEnd\)\}/)
+  assert.match(movementRow, /Prestação \$\{installmentLabel\}/)
+  assert.match(movementRow, /Compra original: \{formatMovementDate\(purchaseOriginalDate\)\}/)
 })
