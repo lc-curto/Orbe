@@ -155,3 +155,31 @@
 :root[data-color-theme] .route-table tbody > tr.route-today > td:first-child {
   box-shadow: inset 3px 0 0 var(--orbe-selected-border);
 }
+
+/* Dark-mode legacy rule in styles/theme.css paints date and balance cells
+   with !important. Match its full selector specificity and override each td.
+   Stripe strictly by row parity; movement/today classes must not break zebra. */
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative),
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td.route-balance-cell:not(.route-balance-negative) {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative),
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-balance-cell:not(.route-balance-negative) {
+  background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(odd) > td.route-income-cell,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(odd) > td.route-expense-cell {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-income-cell,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-expense-cell {
+  background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+}
+/* The current-day marker remains on the date cell; no special row fill. */
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today > td:first-child {
+  box-shadow: inset 3px 0 0 var(--orbe-selected-border) !important;
+}
