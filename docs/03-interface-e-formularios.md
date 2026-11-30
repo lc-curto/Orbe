@@ -1483,3 +1483,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Usar tokens semânticos (`--orbe-bg`, `--orbe-surface`, `--orbe-text`, `--orbe-muted`, `--orbe-primary`, `--orbe-primary-foreground`, `--orbe-focus`) em vez de cores de marca hardcoded.
 - Cores semânticas de receita, despesa, vencido, sucesso e erro mantêm significado independente da paleta.
 - QA: seis combinações (3 × 2), contraste, foco, navegação/formulários, 320 px/tablet/desktop e persistência após recarregar.
+
+
+## Refinamento visual das paletas (2026-11-30)
+- As paletas usam a cor de identidade como acento; superfícies de página e cartões devem permanecer neutras e discretamente tintadas para reduzir saturação visual.
+- Hierarquia compartilhada: fundo, superfície, borda, texto, texto secundário, seleção, foco e elevação devem usar tokens da paleta; aplicar radius/sombra com consistência entre cartões, controles, menus e navegação.
+- Modo claro e escuro possuem tokens próprios. Não reutilizar valores fixos de uma paleta em componentes globais.
+- A zebra da tabela da Rota Financeira deve ser aplicada à linha completa (`tr`); células mantêm fundo transparente para não formar blocos de cores. Estados «hoje» e «com movimentos» são variações suaves da superfície.
+- Exceção: cores semânticas financeiras (receitas, despesas, estados e alertas) permanecem específicas e não são substituídas por cores de marca.
+- QA visual manual continua obrigatório nas seis combinações e em desktop/tablet/mobile; verificar contraste WCAG AA, foco visível, menus, cartões, formulários, tabela e overflow.
