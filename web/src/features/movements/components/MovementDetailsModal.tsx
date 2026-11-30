@@ -206,7 +206,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           {allocationData?.items.map((entry, index) => {
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
             const installmentNumber = (allocationPage - 1) * allocationPageSize + index + 1
-            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · Fatura {formatMonth(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{allocationData.meta.total_items > 1 ? ` · ${installmentNumber}/${allocationData.meta.total_items}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
+            return <p className="movement-details-installment-row" key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · Fatura {formatMonth(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{allocationData.meta.total_items > 1 ? ` · ${installmentNumber}/${allocationData.meta.total_items}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
           {allocationData && allocationData.meta.total_items === 0 ? <p className="movement-details-info">Não existem alocações associadas a esta compra.</p> : null}
           {allocationData && allocationData.meta.last_page > 1 ? <nav className="movement-details-allocation-pagination" aria-label="Paginação das alocações por fatura">
