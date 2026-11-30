@@ -897,12 +897,9 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Web CI e testes de tokens; QA manual das seis combinações, desktop/mobile e persistência antes de integrar.
 
 
-## Pendência futura — ajuda contextual e cobertura da Rota (2026-11-30)
-**Não incluído na PR #18; abrir PR separada após o encerramento desta entrega.**
-
-- Implementar modal de ajuda contextual por ecrã, acionado pelo «i» do `PageHeader`; manter o ícone junto ao título em desktop/tablet/mobile.
-- O modal deve explicar apenas o funcionamento real da página. Definir o conteúdo específico de cada ecrã antes da implementação; não usar texto genérico impreciso.
-- Na Rota Financeira, explicar a regra de cobertura e os estados semânticos do saldo: vermelho suave para saldo negativo/obrigação essencial descoberta; âmbar para despesas fixas ainda não cobertas; azul para despesas fixas cobertas mas variáveis estimadas ainda não cobertas; verde quando fixas e variáveis estimadas estiverem cobertas.
-- Na futura regra da Rota, colorir somente o número do saldo, sem fundo de célula/linha, badge, filtro ou legenda fixa; preservar a zebra existente.
-- A classificação de despesas fixas/variáveis não está confirmada como disponível no modelo atual. Antes de codificar as cores, localizar a fonte de classificação existente ou aprovar a alteração de modelo/contrato necessária. Não inferir cobertura apenas pelo sinal do saldo.
-- Escopo atual da PR #18: ícone «i» visual no cabeçalho partilhado e documentação desta pendência. Modal e semântica de cobertura não fazem parte desta PR.
+## Próxima etapa — cobertura semântica do saldo da Rota (2026-11-30)
+- O modal de ajuda contextual da Rota Financeira foi implementado nesta PR conforme a referência visual aprovada; documentação em `docs/03-interface-e-formularios.md`.
+- O modal descreve os quatro estados: Risco (vermelho), Atenção (âmbar), Protegido (azul) e Confortável (verde), e informa que a cor deve afetar somente o número do saldo, mantendo a zebra independente.
+- **Ainda pendente:** implementar a aplicação efetiva das cores no saldo diário. Antes disso, localizar a classificação existente de gastos fixos/variáveis ou aprovar alteração de modelo/contrato. Não inferir cobertura apenas pelo sinal do saldo.
+- A futura implementação não deve adicionar fundo de célula/linha, badges, filtros ou legenda fixa. Preservar a zebra atual.
+- O modal contextual das outras páginas permanece pendente; escrever conteúdo específico por ecrã antes de o ligar ao ícone «i».
