@@ -346,6 +346,8 @@ A lista continua a usar `GET /api/operations/page`; o resumo não é calculado a
 
 ## Contrato de compra de cartão e prestações — aprovado (2026-11-30)
 
+**Preparação de QA local:** `php artisan db:seed --class=QaCardDataSeeder` cria o cartão `QA — Cartão Crédito` e uma fatura aberta para o ciclo atual. É apenas fixture de desenvolvimento; não é endpoint de criação/gestão de cartões. O seeder não apaga compras nem desloca faturas QA que já tenham alocações.
+
 Esta secção consolida as decisões do documento de fecho de regras de cartão de crédito fornecido pelo produto. A regra do dia de fecho está aprovada: **o dia de fecho pertence à fatura atual**. Não é uma decisão bloqueante.
 
 ### Regra de atribuição da fatura
