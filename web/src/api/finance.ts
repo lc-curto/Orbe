@@ -16,6 +16,7 @@ export async function fetchInvoices(): Promise<CardInvoice[]> {
 export type PurchaseInstallmentsQuery = {
   cardId?: number
   invoiceId?: number
+  purchaseOperationId?: number
   page?: number
   perPage?: number
 }
@@ -27,6 +28,7 @@ export async function fetchPurchaseInstallments(query: PurchaseInstallmentsQuery
   })
   if (query.cardId) params.set('card_id', String(query.cardId))
   if (query.invoiceId) params.set('invoice_id', String(query.invoiceId))
+  if (query.purchaseOperationId) params.set('purchase_operation_id', String(query.purchaseOperationId))
   return apiRequest<PurchaseInstallmentsPage>(`/installments?${params.toString()}`, { signal })
 }
 
