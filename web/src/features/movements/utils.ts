@@ -86,14 +86,9 @@ function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number):
   return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length }
 }
 
-export function purchaseAllocationForMonthExact(operation: Operation, month: string): string | null {
-  const installment = purchaseInstallmentForMonth(operation, month)
-  return installment?.amount ?? null
-}
-
 /** Exact monthly allocation. A missing invoice allocation means the purchase is not part of this month. */
-export function purchaseAllocationForMonth(operation: Operation, month: string): string | null {
-  return purchaseAllocationForMonthExact(operation, month)
+export function purchaseAllocationForMonthExact(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)?.amount ?? null
 }
 
 export function purchaseAllocationForMonthInstallment(operation: Operation, month: string): PurchaseInstallmentInfo | null {
