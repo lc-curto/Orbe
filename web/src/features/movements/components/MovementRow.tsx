@@ -28,6 +28,10 @@ type MovementRowProps = {
   showDate?: boolean
   amountOverride?: string | null
   installmentLabel?: string | null
+  /** Invoice-cycle date used for installment rows in invoice detail. */
+  dateOverride?: string | null
+  /** Original purchase date shown as secondary context for invoice installments. */
+  purchaseOriginalDate?: string | null
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -39,7 +43,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride, purchaseOriginalDate }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -53,7 +57,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isOutgoing = isExpense || isPurchase || isPurchaseCredit
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
-  const date = movementDate(operation)
+  const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -142,7 +146,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             {isTransfer
               ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
               : isPurchase
-                ? <span className="movement-meta">Cartão{installmentLabel ? ` · ${installmentLabel}` : operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>
+                ? <><span className="movement-meta">Cartão{installmentLabel ? ` · ${installmentLabel}` : operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>{purchaseOriginalDate ? <span className="movement-meta">Compra original: {formatMovementDate(purchaseOriginalDate)}</span> : null}</>
                 : isPurchaseCredit
                   ? <span className="movement-meta">Crédito cartão</span>
                   : accountLabel
