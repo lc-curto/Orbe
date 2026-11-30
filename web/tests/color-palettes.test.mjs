@@ -44,5 +44,6 @@ test('palette cards contain the approved swatches', () => {
 test('financial route zebra is applied to complete rows, not individual cells', async () => {
   const refinement = await readFile(join(dir, '../../styles/palette-refinement.css'), 'utf8')
   assert.match(refinement, /\.route-table tbody tr:nth-child\(even\)[\s\S]*?background:/)
-  assert.match(refinement, /\.route-table tbody tr > td[\s\S]*?background: transparent !important/)
+  assert.match(refinement, /\.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
+  assert.match(refinement, /\.route-table tbody > tr > td[\s\S]*?background-color: var\(--orbe-surface\) !important/)
 })
