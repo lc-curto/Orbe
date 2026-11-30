@@ -8,6 +8,7 @@
 - PR funcional em desenvolvimento: PR #22 — domínio/API para compra de cartão única/parcelada.
 - Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; a compra por cartão está a ser implementada no backend. Gastos por conta em prestações continuam pendentes.
 - Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side em cêntimos, categoria/notas, geração de faturas, idempotência com validação de payload e endpoint de prestações paginado com totais globais. O read model também representa `PURCHASE_REFUND`/`PURCHASE_REVERSAL` como créditos ligados à compra e abatidos à obrigação/despesa; os comandos de devolução/cancelamento ficam para PR posterior. Regra aprovada: dia de fecho incluído na fatura atual.
+- Fixture local de QA da PR #22: `QaCardDataSeeder` prepara cartão ativo QA e fatura aberta do ciclo atual para testar compra parcelada. Não equivale à implementação do CRUD/formulário de cartões; a gestão de cartões continua no plano da Fase 3. O seeder é idempotente e protege faturas QA com alocações existentes.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
 
 
