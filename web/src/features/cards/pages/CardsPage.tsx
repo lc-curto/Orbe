@@ -71,7 +71,6 @@ export function CardsPage({ cards, operations, loading, error, onNavigateToMovem
   const activeCards = cards.filter((card) => card.status === 'ACTIVE')
   const closedCards = cards.filter((card) => card.status !== 'ACTIVE')
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
-  const expandedCard = visibleCards.find((card) => card.id === expandedCardId) ?? visibleCards[0] ?? null
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
