@@ -140,7 +140,7 @@ export function CardsPage({ cards, operations, loading, error, onNavigateToMovem
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
-          <button className="cards-back-button" type="button" onClick={() => { setSelectedInvoiceId(null);  }}>‹ Voltar às faturas</button>
+          <button className="cards-back-button" type="button" onClick={() => { setSelectedInvoiceId(null); setSelectedCardId(null); setPaymentOptionsOpen(false) }}>‹ Cartões</button>
           <h1 id="cards-page-title">Faturas</h1>
           <p className="cards-reference-subtitle">{selectedCard.name} · Cartão de crédito</p>
         </div>
