@@ -5,9 +5,10 @@ import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../
 import type { CurrencySymbol } from '../../currency/types'
 
 
-export function MobileDashboard({ period, availableBalance, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError }: {
+export function MobileDashboard({ period, availableBalance, month, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError }: {
   period: { label: string; shortLabel: string; date: string; income: string; expenses: string }
   availableBalance: string | null
+  month: string
   card?: FinancialCard
   invoice?: CardInvoice
   setActiveKey: (value: string) => void
