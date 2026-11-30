@@ -33,6 +33,7 @@ final class FinancialController extends Controller
 
         try {
             $opening = $service->create((int) $user->id, $card, (string) $data['declared_amount'], $data['distributions']);
+
             return response()->json(['data' => $opening->load('distributions')], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -67,6 +68,7 @@ final class FinancialController extends Controller
                 $data['notes'] ?? null,
             );
             $operation->setAttribute('purchased_at', $operation->transaction_at?->toDateString());
+
             return response()->json(['data' => $operation->load(['category', 'entries.invoice'])], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -86,6 +88,7 @@ final class FinancialController extends Controller
 
         try {
             $service->allocate($payment, (int) $data['settlement_entry_id'], $data['allocations']);
+
             return response()->json(['data' => $payment->load('entries')], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -104,6 +107,7 @@ final class FinancialController extends Controller
 
         try {
             $reversal = $service->reverse((int) $user->id, $allocation, (string) $data['amount'], $data['idempotency_key'] ?? null);
+
             return response()->json(['data' => $reversal], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
