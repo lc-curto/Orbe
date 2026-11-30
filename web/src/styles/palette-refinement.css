@@ -215,3 +215,22 @@
   background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
   background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
 }
+
+/* Light mode: force parity on each cell with a theme-specific selector.
+   This overrides any legacy light cell fill without changing dark mode. */
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-income-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-expense-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-balance-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-balance-negative {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-income-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-expense-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-balance-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-balance-negative {
+  background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+}
