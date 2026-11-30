@@ -45,19 +45,23 @@ function movementDayLabel(key: string) {
   return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${dateLabel}`
 }
 
-export function groupOperationsByDate(operations: Operation[]): MovementDayGroup[] {
+export function groupOperationsByDate(operations: Operation[], installmentMonth?: string): MovementDayGroup[] {
   const groups = new Map<string, MovementDayGroup>()
   for (const operation of operations) {
+    const installment = installmentMonth ? purchaseAllocationForMonthInstallment(operation, installmentMonth) : null
     const value = movementDate(operation)
-    const key = value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
-    const group = groups.get(key) ?? { key, label: movementDayLabel(key), operations: [] }
+    const key = installment ? `invoice-${installmentMonth}` : value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
+    const label = installment && installmentMonth ? `Fatura ${invoiceMonthLabel(installmentMonth)}` : movementDayLabel(key)
+    const group = groups.get(key) ?? { key, label, operations: [] }
     group.operations.push(operation)
     groups.set(key, group)
   }
   return [...groups.values()].sort((left, right) => {
     if (left.key === 'undated') return 1
     if (right.key === 'undated') return -1
-    return right.key.localeCompare(left.key)
+    const leftDate = left.key.startsWith('invoice-') ? `${left.key.slice(8)}-01` : left.key
+    const rightDate = right.key.startsWith('invoice-') ? `${right.key.slice(8)}-01` : right.key
+    return rightDate.localeCompare(leftDate)
   })
 }
 
@@ -109,12 +113,29 @@ export function purchaseAllocationForInvoice(operation: Operation, invoiceId: nu
 
 export function purchaseInstallmentLabelForInvoice(operation: Operation, invoiceId: number): string | null {
   const installment = purchaseInstallmentForInvoice(operation, invoiceId)
-  return installment && installment.total > 1 ? `${installment.index}/${installment.total}` : null
+  const periodEnd = (operation.entries ?? []).find((entry) => entry.invoice_id === invoiceId && entry.invoice?.period_end)?.invoice?.period_end
+  return installment && installment.total > 1 && periodEnd
+    ? `${installment.index}/${installment.total} · Fatura ${invoiceMonthLabel(periodEnd)}`
+    : null
+}
+
+function invoiceMonthLabel(periodEnd: string): string {
+  const [year, month] = periodEnd.slice(0, 10).split('-').map(Number)
+  return new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(year, month - 1, 1))
+}
+
+export function purchaseOriginalDateForMonth(operation: Operation, month: string): string | null {
+  return purchaseAllocationForMonthInstallment(operation, month)
+    ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
+    : null
 }
 
 export function purchaseInstallmentLabelForMonth(operation: Operation, month: string): string | null {
   const installment = purchaseAllocationForMonthInstallment(operation, month)
-  return installment && installment.total > 1 ? `${installment.index}/${installment.total}` : null
+  const periodEnd = (operation.entries ?? []).find((entry) => entry.invoice?.period_end?.startsWith(month))?.invoice?.period_end
+  return installment && installment.total > 1 && periodEnd
+    ? `${installment.index}/${installment.total} · Fatura ${invoiceMonthLabel(periodEnd)}`
+    : null
 }
 
 export function purchaseInstallmentLabelForMonthExact(operation: Operation, month: string): string | null {
