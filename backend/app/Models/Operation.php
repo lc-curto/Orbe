@@ -11,12 +11,43 @@ class Operation extends Model
 
     protected $casts = ['amount' => 'decimal:4', 'effective_at' => 'datetime', 'planned_at' => 'datetime', 'transaction_at' => 'datetime', 'installments_count' => 'integer'];
 
-    public function user() { return $this->belongsTo(User::class); }
-    public function category() { return $this->belongsTo(Category::class); }
-    public function account() { return $this->belongsTo(FinancialAccount::class); }
-    public function plannedAccount() { return $this->belongsTo(FinancialAccount::class, 'planned_account_id'); }
-    public function source() { return $this->belongsTo(self::class, 'source_operation_id'); }
-    public function entries() { return $this->hasMany(FinancialEntry::class); }
-    public function transferLegs() { return $this->hasMany(TransferLeg::class); }
-    public function recurrenceOccurrence(): HasOne { return $this->hasOne(RecurrenceOccurrence::class); }
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function account()
+    {
+        return $this->belongsTo(FinancialAccount::class);
+    }
+
+    public function plannedAccount()
+    {
+        return $this->belongsTo(FinancialAccount::class, 'planned_account_id');
+    }
+
+    public function source()
+    {
+        return $this->belongsTo(self::class, 'source_operation_id');
+    }
+
+    public function entries()
+    {
+        return $this->hasMany(FinancialEntry::class);
+    }
+
+    public function transferLegs()
+    {
+        return $this->hasMany(TransferLeg::class);
+    }
+
+    public function recurrenceOccurrence(): HasOne
+    {
+        return $this->hasOne(RecurrenceOccurrence::class);
+    }
 }
