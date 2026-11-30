@@ -1057,3 +1057,9 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - A decisão anterior de listar e paginar prestações no detalhe foi substituída: não listar prestações, não usar paginação e não fazer consulta adicional de alocações ao abrir o detalhe.
 - O Resumo mantém o número total de prestações e apresenta um texto compacto orientando consultar cada prestação na fatura do respetivo mês.
 - A fatura do cartão permanece a fonte de consulta do lançamento individual de cada prestação.
+## Redistribuição visual do detalhe de movimento — 2026-11-30
+- Removidos os cards fragmentados de Valor/Estado/Tipo/Prestações e o card separado Parcelamento.
+- O detalhe usa um bloco principal com valor em destaque, estado e tipo em linha secundária.
+- Metadados ficam em grade compacta de duas colunas; Descrição ocupa a largura completa.
+- Para compras parceladas, o número de prestações fica junto dos metadados e uma nota curta orienta consultar a prestação na fatura mensal. Não há card adicional nem listagem.
+- Manter responsividade mobile, truncagem/overflow seguros e hierarquia visual consistente para todos os tipos de movimento.
