@@ -1495,3 +1495,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 - Correção posterior de QA: a zebra da Rota Financeira pinta cada célula (`td`) explicitamente, inclusive a coluna de saldo, pois estilos legados por célula impediam a linha completa. O dia atual mantém marcador lateral, sem substituir a cor zebra.
 - Tema Creme e oliva no modo escuro refinado com superfícies carvão quente e terracota mais suave; evitar fundo/superfície verdes dominantes.
+
+
+## Cabeçalho de página — ícone de informação (2026-11-30)
+- O componente partilhado `PageHeader` apresenta um pequeno ícone «i» junto ao título em todas as páginas que usam o cabeçalho comum, incluindo mobile/tablet.
+- Nesta entrega o ícone é apenas indicativo, com acessibilidade e tooltip; não abre modal nem altera o fluxo da página.
+- Não implementar conteúdo genérico ou inventado para a ajuda. O modal contextual e os textos específicos de cada ecrã ficam adiados para uma PR posterior.
