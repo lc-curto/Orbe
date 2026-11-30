@@ -47,7 +47,7 @@ final class FinancialController extends Controller
             'card_id' => ['required', 'integer', 'min:1'],
             'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
             'purchased_at' => ['required', 'date_format:Y-m-d'],
-            'installments_count' => ['required', 'integer', 'min:1'],
+            'installments_count' => ['required', 'integer', 'min:1', 'max:600'],
             'category_id' => ['required', 'integer', 'min:1'],
             'description' => ['nullable', 'string', 'max:500'],
             'notes' => ['nullable', 'string', 'max:5000'],
