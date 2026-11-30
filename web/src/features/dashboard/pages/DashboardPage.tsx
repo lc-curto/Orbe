@@ -1,6 +1,5 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card, Text, Row, Stack } from '../../../design-system/primitives'
-import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { CurrencySymbol } from '../../currency/types'
 import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
 import { DashboardSections } from '../components/DashboardSections'
@@ -11,8 +10,6 @@ type DashboardPageProps = {
   userName: string
   availableBalance: string | null
   displayPeriod: { label: string; income: string; expenses: string }
-  month: string
-  onMonthChange: (month: string) => void
   currencySymbol: CurrencySymbol
   movements: Operation[]
   accounts: Account[]
@@ -43,9 +40,9 @@ function SummaryCard({ label, amount, detail, tone }: { label: string; amount: s
 
 
 
-export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, onMonthChange, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError }: DashboardPageProps) {
+export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError }: DashboardPageProps) {
   return <>
-<PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" actions={<MonthSelector month={month} onMonthChange={onMonthChange} className="desktop-month-selector" />} />
+<PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" />
 
             {authError || logoutError ? <Text className="auth-inline-error" color="#c2415d" fontSize={13} role="alert">{logoutError ?? authError}</Text> : null}
 
