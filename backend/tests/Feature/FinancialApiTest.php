@@ -46,13 +46,13 @@ final class FinancialApiTest extends TestCase
         $this->assertDatabaseCount('financial_entries', 3);
         $this->assertDatabaseHas('operations', ['id' => $response->json('data.id'), 'notes' => 'Compra de teste', 'installments_count' => 3]);
 
-        $allocations = \DB::table('purchase_allocations')
+        $allocations = DB::table('purchase_allocations')
             ->where('purchase_operation_id', $response->json('data.id'))
             ->orderBy('id')
             ->get();
         self::assertSame(['33.3400', '33.3300', '33.3300'], $allocations->pluck('amount')->all());
 
-        $firstInvoice = \App\Models\CardInvoice::query()->findOrFail($allocations[0]->invoice_id);
+        $firstInvoice = CardInvoice::query()->findOrFail($allocations[0]->invoice_id);
         self::assertSame('2027-01-21', $firstInvoice->period_start->toDateString());
         self::assertSame('2027-02-20', $firstInvoice->period_end->toDateString());
         self::assertSame('2027-03-05', $firstInvoice->due_date->toDateString());
@@ -74,8 +74,8 @@ final class FinancialApiTest extends TestCase
         ]);
 
         $response->assertCreated();
-        $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
-        $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+        $entry = FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+        $invoice = CardInvoice::query()->findOrFail($entry->invoice_id);
         self::assertSame('2027-02-21', $invoice->period_start->toDateString());
         self::assertSame('2027-03-20', $invoice->period_end->toDateString());
         self::assertSame('2027-04-05', $invoice->due_date->toDateString());
@@ -99,13 +99,13 @@ final class FinancialApiTest extends TestCase
                 'category_id' => $this->category($user->id)->id,
             ])->assertCreated();
 
-            $invoices = \App\Models\CardInvoice::query()
+            $invoices = CardInvoice::query()
                 ->where('card_id', $card->id)
                 ->orderBy('period_end')
                 ->get();
             self::assertCount(3, $invoices);
             self::assertSame(['OPEN', 'PLANNED', 'PLANNED'], $invoices->pluck('cycle_state')->all());
-            self::assertSame(3, \App\Models\PurchaseAllocation::query()->where('purchase_operation_id', $response->json('data.id'))->count());
+            self::assertSame(3, PurchaseAllocation::query()->where('purchase_operation_id', $response->json('data.id'))->count());
         } finally {
             CarbonImmutable::setTestNow();
         }
@@ -136,8 +136,8 @@ final class FinancialApiTest extends TestCase
                 'category_id' => $this->category($user->id)->id,
             ])->assertCreated();
 
-            $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
-            $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+            $entry = FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+            $invoice = CardInvoice::query()->findOrFail($entry->invoice_id);
             self::assertSame('2027-01-01', $invoice->period_start->toDateString());
             self::assertSame('2027-01-31', $invoice->period_end->toDateString());
             self::assertSame('2027-02-20', $invoice->due_date->toDateString());
@@ -172,8 +172,8 @@ final class FinancialApiTest extends TestCase
                 'category_id' => $this->category($user->id)->id,
             ])->assertCreated();
 
-            $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
-            $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+            $entry = FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+            $invoice = CardInvoice::query()->findOrFail($entry->invoice_id);
             self::assertSame('2027-01-10', $invoice->period_end->toDateString());
             self::assertSame('2027-01-20', $invoice->due_date->toDateString());
         } finally {
@@ -206,8 +206,8 @@ final class FinancialApiTest extends TestCase
                 'category_id' => $this->category($user->id)->id,
             ])->assertCreated();
 
-            $entry = \App\Models\FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
-            $invoice = \App\Models\CardInvoice::query()->findOrFail($entry->invoice_id);
+            $entry = FinancialEntry::query()->where('operation_id', $response->json('data.id'))->firstOrFail();
+            $invoice = CardInvoice::query()->findOrFail($entry->invoice_id);
             self::assertSame('2027-02-28', $invoice->period_end->toDateString());
             self::assertSame('2027-03-31', $invoice->due_date->toDateString());
             self::assertGreaterThan($invoice->period_end->timestamp, $invoice->due_date->timestamp);
