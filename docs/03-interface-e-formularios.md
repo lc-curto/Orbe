@@ -88,7 +88,7 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
 - Não quebrar linhas no título/valor nem no estado/metadado. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar valor ou estado.
 - O botão flutuante global (+) é o ponto de entrada para ações de criação na página; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes completo foi adiado e será compartilhado entre Movimentos e Rota; até essa etapa, não documentar nem implementar uma vista de detalhe paralela.
+- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes partilhado entre Movimentos e Rota foi implementado e integrado na PR #19; consultar a secção de detalhe de movimento para os limites atuais do read model.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
 - Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
 - A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
