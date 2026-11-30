@@ -100,3 +100,8 @@ test('shared movement row places description and overflow menu on first line, st
   assert.match(statusBlock, /movement-amount/)
   assert.match(movementStyles, /movement-status-actions/)
 })
+
+test('movement details overlay is disabled while confirmation form is open', () => {
+  assert.match(movementRow, /onViewDetails && !confirmOpen \? <button/)
+  assert.match(movementRow, /onCancel=\{\(\) => setConfirmOpen\(false\)\}/)
+})
