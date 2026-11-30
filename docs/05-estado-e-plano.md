@@ -5,9 +5,9 @@
 ## Posição atual do desenvolvimento (2026-11-30)
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
-- PR funcional aberta: nenhuma no momento desta atualização; esta branch/PR é exclusivamente documental.
-- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; compra de cartão única/parcelada e gastos por conta em prestações ainda não implementados.
-- Próxima entrega funcional após integrar esta PR documental: PR #22 — domínio/API para compra de cartão única/parcelada, geração e alocação de prestações, vencimentos, validações, idempotência e paginação server-side. Regra de fecho aprovada: dia de fecho incluído na fatura atual.
+- PR funcional em desenvolvimento: PR #22 — domínio/API para compra de cartão única/parcelada.
+- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; a compra por cartão está a ser implementada no backend. Gastos por conta em prestações continuam pendentes.
+- Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side de ciclos e prestações, geração de faturas, idempotência com validação de payload e testes API. Regra aprovada: dia de fecho incluído na fatura atual.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
 
 
