@@ -29,6 +29,8 @@ type MovementRowProps = {
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
   onEditOperation?: (operation: Operation) => void
+  /** Hide edit/options menu in compact dashboard previews. */
+  showMoreActions?: boolean
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -40,7 +42,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, showMoreActions = true }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -105,7 +107,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
     <article className="movement-row movement-row-wrap">
       <div className="movement-date-row">
         <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time>
-        <div className="movement-more-wrap">
+        {showMoreActions ? <div className="movement-more-wrap">
           <button
             className="movement-more-trigger"
             type="button"
@@ -124,7 +126,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
             {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
           </div> : null}
-        </div>
+        </div> : null}
       </div>
 
       <div className="movement-content">
