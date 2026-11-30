@@ -3,7 +3,7 @@ import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../
 import { MovementRow } from '../../movements/components/MovementRow'
 import { formatCurrency } from '../../currency/formatCurrency'
 import type { CurrencySymbol } from '../../currency/types'
-import { groupOperationsByDate, purchaseAllocationForMonthExact } from '../../movements/utils'
+import { groupOperationsByDate, purchaseAllocationForMonthExact, purchaseInstallmentLabelForMonthExact } from '../../movements/utils'
 
 type DashboardCategory = { name: string; amount: string; percentage: number }
 
@@ -110,7 +110,7 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
                 </div>
                 <div className="movement-day-items">
                   {group.operations.map((operation) => (
-                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
+                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} installmentLabel={operation.operation_type === 'PURCHASE' ? purchaseInstallmentLabelForMonthExact(operation, periodMonth) : undefined} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
                   ))}
                 </div>
               </Stack>
