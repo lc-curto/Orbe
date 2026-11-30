@@ -27,6 +27,7 @@ type MovementRowProps = {
   /** Hide the per-row date when the parent renders date groups. */
   showDate?: boolean
   amountOverride?: string | null
+  installmentLabel?: string | null
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -38,7 +39,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -141,7 +142,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             {isTransfer
               ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
               : isPurchase
-                ? <span className="movement-meta">Cartão{operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>
+                ? <span className="movement-meta">Cartão{installmentLabel ? ` · ${installmentLabel}` : operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>
                 : isPurchaseCredit
                   ? <span className="movement-meta">Crédito cartão</span>
                   : accountLabel
