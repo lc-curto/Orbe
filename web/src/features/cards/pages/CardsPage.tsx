@@ -223,7 +223,7 @@ export function CardsPage({ cards, operations, loading, error, onNavigateToMovem
           const menuOpen = openMenuId === card.id
           const usage = cardUsage(card)
           const menuId = `cards-menu-${card.id}`
-          return <article className="accounts-row cards-row" key={card.id}>
+          return <article className={`accounts-row cards-row${expandedCardId === card.id ? ' is-expanded' : ''}`} key={card.id}>
             <CardIcon />
             <button className="cards-row-open" type="button" onClick={() => selectCard(card)} aria-label={`Abrir faturas de ${card.name}`}>
               <div className="cards-row-top">
