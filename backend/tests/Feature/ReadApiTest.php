@@ -378,7 +378,7 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
-    public function movements_month_summary_counts_only_the_first_card_installment_not_the_full_purchase(): void
+    public function movements_month_summary_counts_the_installment_allocated_to_each_invoice_month(): void
     {
         $user = User::factory()->create();
         $card = Card::query()->create([
@@ -425,5 +425,8 @@ final class ReadApiTest extends TestCase
         $this->getJson('/api/operations/summary?month=2026-11')
             ->assertOk()
             ->assertJsonPath('data.expenses', '33.3400');
+        $this->getJson('/api/operations/summary?month=2026-12')
+            ->assertOk()
+            ->assertJsonPath('data.expenses', '33.3300');
     }
 }
