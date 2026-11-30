@@ -5,7 +5,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../../movements/components/MovementRow'
-import { purchaseAllocationForInvoice, purchaseInstallmentLabelForInvoice } from '../../movements/utils'
+import { purchaseAllocationForInvoice, purchaseInstallmentDateForInvoice, purchaseInstallmentLabelForInvoice } from '../../movements/utils'
 
 type Props = {
   cards: Card[]
@@ -238,8 +238,8 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
               operation={operation}
               amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
               installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
-              showDate={!(operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1)}
-              purchaseOriginalDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at : undefined}
+              showDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1}
+              dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
             />)}</div>
         </section>) : null}
       </div>
