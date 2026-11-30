@@ -1,7 +1,7 @@
 import type { Operation } from '../../api/types'
 
 export function typeLabel(type: string) {
-  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta' } as Record<string, string>)[type] ?? type
+  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', PURCHASE_REFUND: 'Reembolso de cartão', PURCHASE_REVERSAL: 'Reversão de compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta' } as Record<string, string>)[type] ?? type
 }
 
 export function stateLabel(state: string) {
