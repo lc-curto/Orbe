@@ -5,6 +5,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../../movements/components/MovementRow'
+import { purchaseAllocationForInvoice } from '../../movements/utils'
 
 type Props = {
   cards: Card[]
@@ -90,7 +91,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id); setInvoiceSearch('') }}>
       <div className="cards-invoice-heading">
         <div>
-          <strong>{invoiceMonth(invoice.period_start)}</strong>
+          <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
         <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{state}</span>
@@ -130,7 +131,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         {!loading && !error && invoiceOperations.length > 0 && filteredInvoiceOperations.length === 0 ? <div className="accounts-state">Nenhum movimento corresponde à pesquisa.</div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
           <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} />)}</div>
+          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} />)}</div>
         </section>) : null}
       </div>
     </> : selectedCard ? <>
