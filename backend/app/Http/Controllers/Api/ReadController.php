@@ -114,9 +114,9 @@ final class ReadController extends Controller
             $query->where('purchase_allocations.invoice_id', (int) $filters['invoice_id']);
         }
 
-        $aggregate = (clone $query)
-            ->setEagerLoads([])
-            ->reorder()
+        $aggregate = (clone $query->getQuery())
+            ->cloneWithout(['columns', 'orders', 'limit', 'offset'])
+            ->cloneWithoutBindings(['select', 'order'])
             ->selectRaw('COUNT(purchase_allocations.id) as aggregate_count, COALESCE(SUM(purchase_allocations.amount), 0) as aggregate_amount')
             ->first();
 
