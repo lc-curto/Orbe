@@ -1472,3 +1472,67 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A ação não aparece na linha de status/conta; status e metadados permanecem à esquerda, sem deslocamento.
 - Implementado dentro do componente compartilhado `MovementRow`, portanto a posição é idêntica na página Movimentos e no detalhe diário da Rota Financeira.
 - O botão mantém área de interação, nome acessível, tooltip, estado expandido e comportamento existente; não altera regra de elegibilidade nem fluxo de confirmação.
+
+
+## Preferências de aparência — paletas de cores
+
+- Em **Configurações → Preferências**, selecionar Azul-marinho e dourado, Menta e coral ou Creme e oliva.
+- A paleta é independente do modo **Claro / Escuro / Sistema** e define tokens próprios para ambos os modos.
+- A preferência é local ao navegador/dispositivo, persistida separadamente do modo e não sincronizada com a conta.
+- As amostras mostram as cores originais; foreground/acento podem usar variantes acessíveis. Validar contraste antes de usar uma cor como texto.
+- Usar tokens semânticos (`--orbe-bg`, `--orbe-surface`, `--orbe-text`, `--orbe-muted`, `--orbe-primary`, `--orbe-primary-foreground`, `--orbe-focus`) em vez de cores de marca hardcoded.
+- Cores semânticas de receita, despesa, vencido, sucesso e erro mantêm significado independente da paleta.
+- QA: seis combinações (3 × 2), contraste, foco, navegação/formulários, 320 px/tablet/desktop e persistência após recarregar.
+
+
+## Refinamento visual das paletas (2026-11-30)
+- As paletas usam a cor de identidade como acento; superfícies de página e cartões devem permanecer neutras e discretamente tintadas para reduzir saturação visual.
+- Hierarquia compartilhada: fundo, superfície, borda, texto, texto secundário, seleção, foco e elevação devem usar tokens da paleta; aplicar radius/sombra com consistência entre cartões, controles, menus e navegação.
+- Modo claro e escuro possuem tokens próprios. Não reutilizar valores fixos de uma paleta em componentes globais.
+- A zebra da tabela da Rota Financeira deve ser aplicada à linha completa (`tr`); células mantêm fundo transparente para não formar blocos de cores. Estados «hoje» e «com movimentos» são variações suaves da superfície.
+- Exceção: cores semânticas financeiras (receitas, despesas, estados e alertas) permanecem específicas e não são substituídas por cores de marca.
+- QA visual manual continua obrigatório nas seis combinações e em desktop/tablet/mobile; verificar contraste WCAG AA, foco visível, menus, cartões, formulários, tabela e overflow.
+
+- Correção posterior de QA: a zebra da Rota Financeira pinta cada célula (`td`) explicitamente, inclusive a coluna de saldo, pois estilos legados por célula impediam a linha completa. O dia atual mantém marcador lateral, sem substituir a cor zebra.
+- Tema Creme e oliva no modo escuro refinado com superfícies carvão quente e terracota mais suave; evitar fundo/superfície verdes dominantes.
+
+
+## Ajuda contextual — Rota Financeira (2026-11-30)
+- O componente partilhado `PageHeader` apresenta o ícone «i» junto ao título em todas as páginas que usam o cabeçalho comum, incluindo mobile/tablet.
+- Na Rota Financeira, o «i» abre o modal contextual aprovado: cabeçalho «Rota Financeira», apenas controlo «×» para fechar, secção «Como funciona a Rota», explicação da projeção, quatro estados de cobertura (Risco, Atenção, Protegido e Confortável) e nota de que as cores se aplicam ao número na coluna «Saldo», sem alterar o fundo da célula ou a zebra.
+- O modal é responsivo e fecha pelo botão «Fechar», pelo «×» interno, por clique no backdrop ou pela tecla Esc. Mantém foco acessível e bloqueia o scroll do fundo enquanto está aberto.
+- O modal apresenta a especificação visual/semântica das cores. A aplicação efetiva dessas cores ao número do saldo continua pendente e não deve ser considerada implementada por esta entrega.
+- A ajuda de outras páginas permanece sem modal até serem definidos e aprovados os respetivos textos contextuais.
+
+
+## Correção responsiva e visibilidade da ajuda (2026-11-30)
+- Em `PageHeader`, o ícone «i» só é renderizado quando a página fornece uma ação/conteúdo de ajuda contextual (`onHelpClick`). Sem ajuda definida, o ícone e o seu espaço são omitidos.
+- A Rota Financeira mantém o «i» porque abre o modal contextual aprovado. Os demais cabeçalhos não mostram ícone até existir conteúdo específico aprovado.
+- Foi adicionada uma camada de contenção para viewports mobile estreitos (320–445 CSS px): largura do shell e conteúdo limitada ao viewport, redução de min-width intrínseco em itens flex/grid e filtros de movimentos com scroll horizontal dentro da própria área.
+- Itens de movimento devem adaptar descrição/valor sem expandir a página. Não usar `overflow-x: hidden` no body como correção genérica; corrigir o elemento que causa overflow e manter scroll local quando necessário.
+- QA responsivo obrigatório: 320, 334, 375 e 445 px; tablet e desktop; verificar Movimentos, Rota, Contas, Cartões, Relatórios, Configurações e Dashboard.
+
+
+## Filtros de Movimentos em viewport estreito — ajuste (2026-11-30)
+- Em larguras até 445 CSS px, os chips de filtro devem quebrar em linhas e permanecer todos visíveis; não usar faixa horizontal com scrollbar ocultada que deixe filtros parcialmente cortados sem indicação.
+- O botão de filtros permanece na primeira linha; os chips ocupam o espaço restante e fazem wrap. Manter dimensões tocáveis e texto sem quebra dentro de cada chip.
+- Scroll horizontal local só deve ser usado se for explicitamente desenhado/indicado e todos os filtros continuarem acessíveis; o comportamento aprovado para o mobile estreito é wrap.
+
+
+## Decisão atualizada — filtros mobile de Movimentos (2026-11-30)
+- Esta regra substitui a nota anterior que especificava wrap dos chips.
+- Em viewport até 445 CSS px, os filtros rápidos ficam numa única linha, sem quebra.
+- A faixa dos chips usa scroll horizontal por toque, com scrollbar visível/perceptível; os chips não encolhem nem quebram o texto.
+- A página/card não deve expandir horizontalmente; o scroll fica confinado à faixa de filtros.
+
+
+## Nota de implementação — faixa de filtros mobile (2026-11-30)
+- Ajuste final: em 320–445 px, os filtros rápidos de Movimentos permanecem numa única faixa com scroll horizontal por toque e indicador de scroll visível. Não ocultar a scrollbar nesta faixa.
+- Em 320–360 px, chips usam fonte 10 px e altura mínima 34 px; em 361–445 px, fonte 11 px e altura mínima 36 px. Reduzir padding antes de reduzir mais a área de toque.
+- Esta nota substitui a orientação anterior de wrap para a faixa de filtros; os cards continuam adaptáveis e sem overflow da página.
+
+
+## Ajuste do modal de ajuda da Rota — 2026-11-30
+- Remover o botão «Fechar» do cabeçalho; manter apenas o «×» junto ao título «Como funciona a Rota».
+- A legenda deve identificar explicitamente que as cores representam a cobertura financeira do número na coluna «Saldo».
+- Texto de esclarecimento: as cores aplicam-se somente ao número da coluna «Saldo»; não alteram o fundo da célula nem a zebra da tabela.

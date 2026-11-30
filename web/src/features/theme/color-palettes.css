@@ -1,0 +1,55 @@
+/* Refined palette tokens: identity colors are accents; app surfaces stay quiet and legible. */
+:root[data-color-theme="navy-gold"][data-theme="light"] {
+  --orbe-bg: #F5F3EE; --orbe-surface: #FFFEFB; --orbe-border: #E1DCD2;
+  --orbe-text: #172D4D; --orbe-muted: #626E80; --orbe-primary: #80602F;
+  --orbe-primary-foreground: #FFFFFF; --orbe-teal: #94713B; --orbe-accent: #B58A45;
+  --orbe-accent-foreground: #172D4D; --orbe-focus: #80602F; --orbe-selected-bg: #F0E8DA;
+  --orbe-selected-border: #B58A45; --orbe-financial-highlight-start: #172D4D;
+  --orbe-financial-highlight-end: #29466B; --orbe-financial-highlight-text: #F8F5EE;
+  --orbe-financial-highlight-muted: #D7C6A6;
+}
+:root[data-color-theme="navy-gold"][data-theme="dark"] {
+  --orbe-bg: #101A29; --orbe-surface: #18263A; --orbe-border: #304158;
+  --orbe-text: #F4F1EA; --orbe-muted: #B8C1CE; --orbe-primary: #D7B77A;
+  --orbe-primary-foreground: #172D4D; --orbe-teal: #D7B77A; --orbe-accent: #D7B77A;
+  --orbe-accent-foreground: #172D4D; --orbe-focus: #E7C98E; --orbe-selected-bg: #293B52;
+  --orbe-selected-border: #D7B77A; --orbe-financial-highlight-start: #172D4D;
+  --orbe-financial-highlight-end: #29466B; --orbe-financial-highlight-text: #F4F1EA;
+  --orbe-financial-highlight-muted: #E7D8BC;
+}
+:root[data-color-theme="mint-coral"][data-theme="light"] {
+  --orbe-bg: #F1F7F4; --orbe-surface: #FCFEFD; --orbe-border: #D7E6E0;
+  --orbe-text: #002941; --orbe-muted: #5B7480; --orbe-primary: #B64C54;
+  --orbe-primary-foreground: #FFFFFF; --orbe-teal: #B64C54; --orbe-accent: #FD6E6E;
+  --orbe-accent-foreground: #002941; --orbe-focus: #174C60; --orbe-selected-bg: #E1F0EA;
+  --orbe-selected-border: #B64C54; --orbe-financial-highlight-start: #002941;
+  --orbe-financial-highlight-end: #164A64; --orbe-financial-highlight-text: #F4FBF8;
+  --orbe-financial-highlight-muted: #CFE8E1;
+}
+:root[data-color-theme="mint-coral"][data-theme="dark"] {
+  --orbe-bg: #001B2B; --orbe-surface: #062D42; --orbe-border: #285064;
+  --orbe-text: #EAF7F3; --orbe-muted: #B2C9D2; --orbe-primary: #FF8585;
+  --orbe-primary-foreground: #002941; --orbe-teal: #FF8585; --orbe-accent: #FD8585;
+  --orbe-accent-foreground: #002941; --orbe-focus: #FFAAAA; --orbe-selected-bg: #164A64;
+  --orbe-selected-border: #FD8585; --orbe-financial-highlight-start: #002941;
+  --orbe-financial-highlight-end: #164A64; --orbe-financial-highlight-text: #EAF7F3;
+  --orbe-financial-highlight-muted: #B2C9D2;
+}
+:root[data-color-theme="cream-olive"][data-theme="light"] {
+  --orbe-bg: #F7F1E9; --orbe-surface: #FFFCF7; --orbe-border: #E5D8C9;
+  --orbe-text: #3F5228; --orbe-muted: #686F5A; --orbe-primary: #A34A35;
+  --orbe-primary-foreground: #FFFFFF; --orbe-teal: #A34A35; --orbe-accent: #D8492E;
+  --orbe-accent-foreground: #FFFFFF; --orbe-focus: #3F5228; --orbe-selected-bg: #EFE2D1;
+  --orbe-selected-border: #B75B43; --orbe-financial-highlight-start: #3F5228;
+  --orbe-financial-highlight-end: #536A35; --orbe-financial-highlight-text: #F5E8D9;
+  --orbe-financial-highlight-muted: #E0E8D4;
+}
+:root[data-color-theme="cream-olive"][data-theme="dark"] {
+  --orbe-bg: #211F1B; --orbe-surface: #2D2A24; --orbe-border: #4A453B;
+  --orbe-text: #F5E8D9; --orbe-muted: #C9C1B5; --orbe-primary: #E58B72;
+  --orbe-primary-foreground: #211F1B; --orbe-teal: #D7A17E; --orbe-accent: #E58B72;
+  --orbe-accent-foreground: #211F1B; --orbe-focus: #F0AA91; --orbe-selected-bg: #40372D;
+  --orbe-selected-border: #D88A70; --orbe-financial-highlight-start: #2D2A24;
+  --orbe-financial-highlight-end: #3F5228; --orbe-financial-highlight-text: #F5E8D9;
+  --orbe-financial-highlight-muted: #D7DCCB;
+}

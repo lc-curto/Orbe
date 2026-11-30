@@ -308,6 +308,34 @@
   gap: var(--orbe-space-2);
   min-width: 0;
 }
+.orbe-page-header-title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--orbe-space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+.orbe-page-header-title-row h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.orbe-page-header-info {
+  display: inline-flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--orbe-muted);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--orbe-muted);
+  line-height: 1;
+}
+button.orbe-page-header-info { cursor: pointer; }
+button.orbe-page-header-info:hover { border-color: var(--orbe-primary); color: var(--orbe-primary); box-shadow: none; }
+button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: 3px; }
 .orbe-page-header-copy h1 {
   margin: 0;
   color: var(--orbe-text);
@@ -540,5 +568,228 @@
   .mobile-dashboard-header .orbe-page-header-copy h1 {
     font-size: 20px;
     letter-spacing: -.5px;
+  }
+}
+
+
+/* Narrow mobile viewport hardening (320–445 CSS px).
+   Prevent nested flex/grid intrinsic widths from expanding the page frame;
+   keep horizontal filter collections scrollable inside their own region. */
+@media (max-width: 445px) {
+  html,
+  body,
+  #root,
+  .app-shell,
+  .mobile-page-shell,
+  .mobile-page-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .mobile-page-shell {
+    padding-inline: 12px;
+    overflow-x: clip;
+  }
+
+  .mobile-page-content,
+  .mobile-page-content > *,
+  .mobile-page-content .orbe-page-header,
+  .mobile-page-content .orbe-page-header-copy,
+  .mobile-page-content .orbe-page-header-actions,
+  .mobile-page-content .movements-page,
+  .mobile-page-content .financial-route-page,
+  .mobile-page-content .accounts-page,
+  .mobile-page-content .cards-page,
+  .mobile-page-content .reports-page,
+  .mobile-page-content .settings-page {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .mobile-page-content .orbe-page-header {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .mobile-page-content .orbe-page-header-copy {
+    flex: 1 1 0;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-page-content .orbe-page-header-actions {
+    flex: 0 1 auto;
+  }
+
+  .mobile-page-content .movement-tabs {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mobile-page-content .movement-tabs button {
+    min-width: 0;
+    padding-inline: 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-page-content .movement-toolbar,
+  .mobile-page-content .movement-search-form,
+  .mobile-page-content .movement-filter-row {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .mobile-page-content .movement-filter-row {
+    gap: 6px;
+  }
+
+  .mobile-page-content .movement-filter-row > .filter-icon-button {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+  }
+
+  .mobile-page-content .movement-filter-row .filter-chips {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: calc(100% - 42px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobile-page-content .movement-filter-row .filter-chips button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .mobile-page-content .movement-row-wrap,
+  .mobile-page-content .movement-row-wrap .movement-content,
+  .mobile-page-content .movement-row-wrap .movement-content-main,
+  .mobile-page-content .movement-row-wrap .movement-title-line {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .mobile-page-content .movement-row-wrap .movement-content-main {
+    flex: 1 1 0;
+  }
+
+  .mobile-page-content .movement-row-wrap .movement-description {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .mobile-page-content .movement-row-wrap .movement-amount-column {
+    flex: 0 1 auto;
+    max-width: 48%;
+  }
+
+  .mobile-page-content .movement-row-wrap .movement-amount {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .mobile-page-content .movement-row-wrap .movement-status-line {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mobile-page-content .movement-row-wrap .movement-meta {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-page-content .filter-panel,
+  .mobile-page-content .filter-panel label,
+  .mobile-page-content .filter-panel select,
+  .mobile-page-content input,
+  .mobile-page-content select,
+  .mobile-page-content textarea {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+
+/* Movement quick filters: single row with accessible horizontal touch scroll. */
+@media (max-width:  445px) {
+  .mobile-page-content .movements-page .movement-filter-row {
+    align-items: center;
+    flex-wrap: nowrap;
+    overflow: visible;
+    gap: 6px;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row > .filter-icon-button {
+    flex: 0 0 36px;
+    width: 36px;
+    min-width: 36px;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips {
+    display: flex;
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    gap: 6px;
+    padding-bottom: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--orbe-muted) transparent;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips::-webkit-scrollbar {
+    display: block;
+    height: 4px;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--orbe-muted);
+  }
+
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
+    flex: 0 0 auto;
+    min-width: max-content;
+    white-space: nowrap;
+  }
+}
+
+/* Compact chip typography at narrow widths while preserving touch targets. */
+@media (max-width: 360px) {
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 10px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 361px) and (max-width: 445px) {
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
+    min-height: 36px;
+    padding-inline: 9px;
+    font-size: 11px;
   }
 }

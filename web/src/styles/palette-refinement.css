@@ -1,0 +1,236 @@
+/* Cross-application visual refinement for the selectable color palettes.
+   Keep semantic income/expense/status colors owned by their feature styles. */
+:root[data-color-theme] {
+  --orbe-radius-card: 16px;
+  --orbe-radius-control: 10px;
+  --orbe-shadow-card: 0 2px 10px rgb(20 35 52 / 4%), 0 1px 2px rgb(20 35 52 / 3%);
+  --orbe-shadow-popover: 0 16px 40px rgb(12 25 40 / 16%);
+}
+:root[data-color-theme] body,
+:root[data-color-theme] #root { background: var(--orbe-bg); color: var(--orbe-text); }
+:root[data-color-theme] .main-content,
+:root[data-color-theme] .mobile-page-shell,
+:root[data-color-theme] .mobile-dashboard,
+:root[data-color-theme] .mobile-dashboard-content { color: var(--orbe-text); }
+:root[data-color-theme] .main-content [class*="Card"]:not(.mobile-balance-card):not(.orbe-financial-highlight-card),
+:root[data-color-theme] .main-content [class*="-card"]:not(.mobile-balance-card):not(.orbe-financial-highlight-card),
+:root[data-color-theme] .main-content .movement-kpi,
+:root[data-color-theme] .main-content .movement-list,
+:root[data-color-theme] .main-content .schedule-list,
+:root[data-color-theme] .main-content .accounts-list,
+:root[data-color-theme] .main-content .cards-invoices-list,
+:root[data-color-theme] .main-content .report-panel,
+:root[data-color-theme] .main-content .settings-section,
+:root[data-color-theme] .main-content .filter-panel,
+:root[data-color-theme] .main-content .route-month-card,
+:root[data-color-theme] .main-content .route-table-wrap {
+  border-color: var(--orbe-border); border-radius: var(--orbe-radius-card); box-shadow: var(--orbe-shadow-card);
+}
+:root[data-color-theme] .desktop-sidebar,
+:root[data-color-theme] .mobile-dashboard-nav,
+:root[data-color-theme] .mobile-bottom-bar { background: var(--orbe-surface); border-color: var(--orbe-border); }
+:root[data-color-theme] .desktop-sidebar .sidebar-nav-button[aria-current="page"],
+:root[data-color-theme] .mobile-dashboard-nav button[aria-current="page"],
+:root[data-color-theme] .mobile-bottom-bar button[aria-current="page"] { background: var(--orbe-selected-bg); color: var(--orbe-primary); }
+:root[data-color-theme] button:not(.route-day-button):not(.sidebar-nav-button),
+:root[data-color-theme] input,
+:root[data-color-theme] select,
+:root[data-color-theme] textarea { border-radius: var(--orbe-radius-control); }
+:root[data-color-theme] input,
+:root[data-color-theme] select,
+:root[data-color-theme] textarea { border-color: var(--orbe-border); }
+:root[data-color-theme] button:focus-visible,
+:root[data-color-theme] input:focus-visible,
+:root[data-color-theme] select:focus-visible,
+:root[data-color-theme] textarea:focus-visible { outline-color: var(--orbe-focus); }
+:root[data-color-theme] .secondary-button,
+:root[data-color-theme] .toolbar-filter,
+:root[data-color-theme] .filter-icon-button,
+:root[data-color-theme] .icon-action,
+:root[data-color-theme] .month-navigation button {
+  border-color: var(--orbe-border); background: var(--orbe-surface); color: var(--orbe-text);
+}
+:root[data-color-theme] .filter-chips button.selected,
+:root[data-color-theme] .movement-filter-row .filter-chips button.selected,
+:root[data-color-theme] .route-detail-filters button.active {
+  border-color: var(--orbe-selected-border); background: var(--orbe-selected-bg); color: var(--orbe-primary);
+}
+:root[data-color-theme] .route-table tbody tr { background: var(--orbe-surface); }
+:root[data-color-theme] .route-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--orbe-bg) 52%, var(--orbe-surface)); }
+:root[data-color-theme] .route-table tbody tr.has-movements { background: color-mix(in srgb, var(--orbe-primary) 4%, var(--orbe-surface)); }
+:root[data-color-theme] .route-table tbody tr.route-today { background: color-mix(in srgb, var(--orbe-accent) 10%, var(--orbe-surface)); }
+:root[data-color-theme] .route-table tbody tr > td { background: transparent; border-top-color: var(--orbe-border); }
+:root[data-color-theme] .route-table th { background: color-mix(in srgb, var(--orbe-bg) 72%, var(--orbe-surface)); color: var(--orbe-muted); border-bottom: 1px solid var(--orbe-border); }
+:root[data-color-theme] .route-day-modal,
+:root[data-color-theme] .route-status,
+:root[data-color-theme] .route-overdue-summary,
+:root[data-color-theme] .mobile-more-pages-panel,
+:root[data-color-theme] .account-dropdown,
+:root[data-color-theme] .sidebar-account-popover {
+  background: var(--orbe-surface); border-color: var(--orbe-border); box-shadow: var(--orbe-shadow-popover); color: var(--orbe-text);
+}
+:root[data-color-theme] .route-detail-row { border-bottom-color: var(--orbe-border); }
+:root[data-color-theme] .route-detail-list .movement-confirm-panel {
+  background: color-mix(in srgb, var(--orbe-bg) 72%, var(--orbe-surface)); border-color: var(--orbe-border);
+}
+:root[data-color-theme] .route-detail-list .movement-confirm-panel .movement-confirm-submit {
+  border-color: var(--orbe-primary); background: var(--orbe-primary); color: var(--orbe-primary-foreground);
+}
+:root[data-color-theme] .route-detail-list .movement-confirm-panel .movement-confirm-cancel {
+  border-color: var(--orbe-border); background: var(--orbe-surface); color: var(--orbe-text);
+}
+:root[data-color-theme] .app-add-fab { box-shadow: 0 8px 22px rgb(12 25 40 / 20%); }
+
+/* Legacy dark-mode rules use important cell fills; neutralize them so zebra is
+   painted once on the row, across all four columns. */
+:root[data-color-theme] .route-table tbody tr > td,
+:root[data-color-theme] .route-table tbody tr:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody tr.has-movements > td,
+:root[data-color-theme] .route-table tbody tr.route-today > td {
+  background: transparent !important;
+}
+:root[data-color-theme] .route-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--orbe-bg) 52%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody tr.has-movements {
+  background: color-mix(in srgb, var(--orbe-primary) 5%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody tr.route-today {
+  background: color-mix(in srgb, var(--orbe-accent) 10%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme][data-theme="dark"] .mobile-dashboard-nav button[aria-current="page"],
+:root[data-color-theme][data-theme="dark"] .mobile-dashboard-nav button[aria-expanded="true"],
+:root[data-color-theme][data-theme="dark"] .mobile-bottom-bar button[aria-current="page"] {
+  background: var(--orbe-selected-bg) !important;
+  color: var(--orbe-primary) !important;
+}
+:root[data-color-theme][data-theme="dark"] .mobile-dashboard-nav button[aria-current="page"] *,
+:root[data-color-theme][data-theme="dark"] .mobile-dashboard-nav button[aria-expanded="true"] *,
+:root[data-color-theme][data-theme="dark"] .mobile-bottom-bar button[aria-current="page"] * {
+  color: var(--orbe-primary) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--orbe-bg) 58%, var(--orbe-surface)) !important;
+}
+
+/* Definitive route striping: paint every cell because legacy balance-cell
+   styles can create a separate background layer in dark mode. */
+:root[data-color-theme] .route-table tbody > tr > td {
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td {
+  background-color: color-mix(in srgb, var(--orbe-bg) 58%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.has-movements:nth-child(odd) > td {
+  background-color: color-mix(in srgb, var(--orbe-primary) 5%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.has-movements:nth-child(even) > td {
+  background-color: color-mix(in srgb, var(--orbe-primary) 5%, var(--orbe-bg) 58%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.route-today > td {
+  background-color: color-mix(in srgb, var(--orbe-accent) 11%, var(--orbe-surface)) !important;
+}
+
+/* Final route-table striping: every cell receives the same row color.
+   The route table has legacy per-cell fills (especially the balance column),
+   so styling only the <tr> is insufficient. Keep special-day decoration
+   limited to the first cell/border; do not replace the zebra background. */
+:root[data-color-theme] .route-table tbody > tr > td,
+:root[data-color-theme] .route-table tbody > tr > td.route-income-cell,
+:root[data-color-theme] .route-table tbody > tr > td.route-expense-cell,
+:root[data-color-theme] .route-table tbody > tr > td.route-balance-cell,
+:root[data-color-theme] .route-table tbody > tr > td:last-child {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td.route-income-cell,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td.route-expense-cell,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td.route-balance-cell,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td:last-child {
+  background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+}
+/* Current day stays identifiable by its left marker and label, not a full-row fill. */
+:root[data-color-theme] .route-table tbody > tr.route-today > td:first-child {
+  box-shadow: inset 3px 0 0 var(--orbe-selected-border);
+}
+
+/* Dark-mode legacy rule in styles/theme.css paints date and balance cells
+   with !important. Match its full selector specificity and override each td.
+   Stripe strictly by row parity; movement/today classes must not break zebra. */
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative),
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td.route-balance-cell {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative),
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-balance-cell {
+  background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(odd) > td.route-income-cell,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(odd) > td.route-expense-cell {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-income-cell,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-expense-cell {
+  background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+}
+/* The current-day marker remains on the date cell; no special row fill. */
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today > td:first-child {
+  box-shadow: inset 3px 0 0 var(--orbe-selected-border) !important;
+}
+
+/* Single source of truth for route zebra. Keep movement/today state from
+   replacing row parity; every cell, including date and balance, is painted. */
+:root[data-color-theme] .route-table tbody > tr > td,
+:root[data-color-theme] .route-table tbody > tr.has-movements > td,
+:root[data-color-theme] .route-table tbody > tr.route-today > td {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr.has-movements:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr.route-today:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr.has-movements.route-today:nth-child(even) > td {
+  background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.route-today > td:first-child {
+  box-shadow: inset 3px 0 0 var(--orbe-selected-border) !important;
+}
+/* Dark legacy selectors are more specific, so explicitly mirror parity here. */
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(odd) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.has-movements:nth-child(odd) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today:nth-child(odd) > td {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.has-movements:nth-child(even) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today:nth-child(even) > td {
+  background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+}
+
+/* Light mode: force parity on each cell with a theme-specific selector.
+   This overrides any legacy light cell fill without changing dark mode. */
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-income-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-expense-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-balance-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(odd) > td.route-balance-negative {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-income-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-expense-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-balance-cell,
+:root[data-color-theme][data-theme="light"] .route-table tbody > tr:nth-child(even) > td.route-balance-negative {
+  background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+}

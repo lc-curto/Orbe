@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ThemeContext, THEME_STORAGE_KEY } from './themeContext'
-import type { ThemeMode } from './types'
+import { COLOR_PALETTE_STORAGE_KEY, ThemeContext, THEME_STORAGE_KEY } from './themeContext'
+import type { ColorPalette, ThemeMode } from './types'
 
 function readSavedTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'system'
@@ -12,12 +12,21 @@ function readSavedTheme(): ThemeMode {
   }
 }
 
+function readSavedColorPalette(): ColorPalette {
+  if (typeof window === 'undefined') return 'navy-gold'
+  try {
+    const saved = window.localStorage.getItem(COLOR_PALETTE_STORAGE_KEY)
+    return saved === 'navy-gold' || saved === 'mint-coral' || saved === 'cream-olive' ? saved : 'navy-gold'
+  } catch { return 'navy-gold' }
+}
+
 function resolveTheme(theme: ThemeMode, prefersDark: boolean): 'light' | 'dark' {
   return theme === 'system' ? (prefersDark ? 'dark' : 'light') : theme
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(readSavedTheme)
+  const [colorPalette, setColorPalette] = useState<ColorPalette>(readSavedColorPalette)
 
   useEffect(() => {
     const root = document.documentElement
@@ -41,5 +50,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', applyTheme)
   }, [theme])
 
-  return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>
+  useEffect(() => {
+    document.documentElement.dataset.colorTheme = colorPalette
+    try { window.localStorage.setItem(COLOR_PALETTE_STORAGE_KEY, colorPalette) } catch {
+      // A preferência mantém-se na sessão se o armazenamento local estiver indisponível.
+    }
+  }, [colorPalette])
+
+  return <ThemeContext.Provider value={{ theme, setTheme, colorPalette, setColorPalette }}>{children}</ThemeContext.Provider>
 }

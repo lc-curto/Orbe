@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
+import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
 import { RouteMonthCard } from '../components/RouteMonthCard'
 import { useFinancialRouteData } from '../hooks/useFinancialRouteData'
 import type { RouteFlowFilter } from '../types'
@@ -37,6 +38,8 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
   onMonthChange: (month: string) => void
 }) {
   const { symbol } = useCurrency()
+  const [isHelpOpen, setIsHelpOpen] = useState(false)
+  const closeHelp = useCallback(() => setIsHelpOpen(false), [])
   const [onlyMovementDays, setOnlyMovementDays] = useState(false)
   const [flowFilter, setFlowFilter] = useState<RouteFlowFilter>('ALL')
   const [selectedDay, setSelectedDay] = useState<{ date: string; periodMonth: string } | null>(null)
@@ -114,7 +117,7 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
   const mobileEndingNegative = mobileEndingUnits !== null && isDisplayedNegative(mobileEndingUnits)
 
   return <section className="financial-route-page">
-    <PageHeader title="Rota Financeira" className="financial-route-header" actions={<div className="route-period-selector route-desktop-period">
+    <PageHeader title="Rota Financeira" className="financial-route-header" onHelpClick={() => setIsHelpOpen(true)} actions={<div className="route-period-selector route-desktop-period">
       <button type="button" aria-label="Período anterior" onClick={() => changePeriod(-1)}>‹</button>
       <span>{formatMonthRange(month, shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1))}</span>
       <button type="button" aria-label="Período seguinte" onClick={() => changePeriod(1)}>›</button>
@@ -161,6 +164,8 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
         {mobileMonth ? <RouteMonthCard month={mobileMonth} days={mobileVisibleDays} flowFilter={flowFilter} onSelectDay={selectDay} mobile /> : null}
       </div>
     </> : null}
+
+    {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
     {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>

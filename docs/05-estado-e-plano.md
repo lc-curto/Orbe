@@ -885,3 +885,58 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ### Findings adiados
 - Cartões, Rota e Relatórios ainda requerem a leitura completa enquanto os seus contratos específicos não forem migrados. Critério: cada página passa a consultar os dados necessários com read model próprio; isso será fase posterior.
 - Cursor pagination não é introduzida nesta PR; a lista atual já usa paginação numerada no servidor e o foco aqui é eliminar dependências globais desnecessárias.
+
+## PR — paletas de cores nas Preferências (2026-11-30)
+
+**Branch `feat/settings-color-palettes`; PR #18 pronta para revisão.** Web CI e PR Quality Gate passaram no head atual; QA visual manual desktop/tablet/mobile ainda é obrigatório antes do merge. A PR não foi integrada.
+
+- Três paletas nas Preferências, independentes do modo Claro/Escuro/Sistema.
+- Persistência local em `orbe.color-palette`; preservar a chave `orbe.theme`.
+- Tokens semânticos por paleta/modo; sem alteração de API, dados, regras financeiras ou dependências.
+- Cores semânticas financeiras preservadas.
+- Web CI e testes de tokens; QA manual das seis combinações, desktop/mobile e persistência antes de integrar.
+
+
+## Próxima etapa — cobertura semântica do saldo da Rota (2026-11-30)
+- O modal de ajuda contextual da Rota Financeira foi implementado nesta PR conforme a referência visual aprovada; documentação em `docs/03-interface-e-formularios.md`.
+- O modal descreve os quatro estados: Risco (vermelho), Atenção (âmbar), Protegido (azul) e Confortável (verde), e informa que a cor deve afetar somente o número do saldo, mantendo a zebra independente.
+- **Ainda pendente:** implementar a aplicação efetiva das cores no saldo diário. Antes disso, localizar a classificação existente de gastos fixos/variáveis ou aprovar alteração de modelo/contrato. Não inferir cobertura apenas pelo sinal do saldo.
+- A futura implementação não deve adicionar fundo de célula/linha, badges, filtros ou legenda fixa. Preservar a zebra atual.
+- O modal contextual das outras páginas permanece pendente; escrever conteúdo específico por ecrã antes de o ligar ao ícone «i».
+
+
+## Correção transversal de responsividade (2026-11-30)
+- Adicionada contenção responsiva para telas de 320–445 CSS px, incluindo shell/conteúdo, cabeçalhos, filtros e linhas de movimento.
+- Ícone de ajuda do `PageHeader` oculto quando não há conteúdo/ação contextual; a Rota mantém o ícone porque abre o modal aprovado.
+- Validar em viewport real/emulação 320, 334, 375 e 445 px, além de tablet/desktop, antes de considerar QA concluído. Confirmar ausência de overflow horizontal da página e preservar scroll horizontal local dos filtros.
+- A correção foi incluída na PR #18; Web CI run #1381 e PR Quality Gate run #714 passaram. QA visual manual foi validado pelo utilizador.
+
+
+## Ajuste adicional — filtros mobile (2026-11-30)
+- QA visual reportou chips de filtro cortados em Movimentos apesar dos cards ajustados.
+- Corrigido CSS para viewport até 445 px: chips agora quebram em linhas e ficam todos visíveis, em vez de depender de scroll horizontal com scrollbar escondida.
+- Teste `mobile-responsive-layout.test.mjs` atualizado para validar wrap/overflow visível.
+- QA visual validado pelo utilizador; não permanece pendência de responsividade para esta entrega.
+
+
+## Decisão atualizada — filtros mobile de Movimentos (2026-11-30)
+- A decisão anterior de quebrar os chips em várias linhas foi revertida por preferência de UX.
+- Manter os filtros numa única linha e permitir scroll horizontal local, com indicador de rolagem visível/perceptível.
+- Testar toque/deslizamento e acesso a todos os chips em 320, 334, 375 e 445 px.
+
+## Estado atualizado — filtros rápidos mobile (2026-11-30)
+- Após nova captura, o comportamento foi ajustado para uma faixa horizontal com scroll táctil e scrollbar visível, evitando que chips seguintes pareçam simplesmente cortados.
+- Tipografia compacta: 10 px até 360 px; 11 px de 361 a 445 px, mantendo área de toque mínima de 34/36 px.
+- Teste de responsividade atualizado para validar scroll visível e escala tipográfica. QA visual em dispositivos/emulação foi confirmado pelo utilizador como validado.
+
+
+## Modal da Rota — revisão visual (2026-11-30)
+- Modal atualizado para remover o botão «Fechar» e manter apenas o «×».
+- A legenda agora explicita «cores do saldo (coluna Saldo)» e declara que a cor é aplicada ao número dessa coluna, não ao fundo da célula nem à zebra.
+- Teste de contrato do modal atualizado.
+
+
+## QA final confirmado — PR #18 (2026-11-30)
+- O utilizador confirmou que o QA visual/responsivo está validado.
+- Considerar concluída a verificação manual pendente dos ajustes de responsividade e filtros mobile descritos nesta PR.
+- Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; aguardar/confirmar integração conforme estado da PR.

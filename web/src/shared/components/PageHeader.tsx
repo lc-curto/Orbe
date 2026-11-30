@@ -9,10 +9,11 @@ type PageHeaderProps = {
   actions?: ReactNode
   period?: ReactNode
   mobilePeriod?: ReactNode
+  onHelpClick?: () => void
 }
 
 /** Shared page heading and responsive actions, including the cross-page theme control. */
-export function PageHeader({ title, titleId, className = '', actions, period, mobilePeriod }: PageHeaderProps) {
+export function PageHeader({ title, titleId, className = '', actions, period, mobilePeriod, onHelpClick }: PageHeaderProps) {
   const { setTheme } = useTheme()
 
   function toggleTheme() {
@@ -24,7 +25,12 @@ export function PageHeader({ title, titleId, className = '', actions, period, mo
 
   return <header className={`orbe-page-header ${className}`}>
     <div className="orbe-page-header-copy">
-      <h1 id={titleId}>{title}</h1>
+      <div className="orbe-page-header-title-row">
+        <h1 id={titleId}>{title}</h1>
+        {onHelpClick ? <button className="orbe-page-header-info" type="button" aria-label={`Ajuda: ${title}`} onClick={onHelpClick}>
+          <AppIcon name="info" size={16} />
+        </button> : null}
+      </div>
     </div>
     <div className="orbe-page-header-actions">
       <button
