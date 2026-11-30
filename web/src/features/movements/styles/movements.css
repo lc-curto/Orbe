@@ -507,3 +507,9 @@
     justify-content: space-between;
   }
 }
+
+
+/* Movement title opens the shared detail view without changing the row layout. */
+.movement-description-trigger { min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.movement-description-trigger:hover { color: var(--orbe-primary); }
+.movement-description-trigger:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: 3px; border-radius: 3px; }

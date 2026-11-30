@@ -1,0 +1,29 @@
+.movement-details-content { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.movement-details-tabs { display: flex; gap: 20px; overflow-x: auto; border-bottom: 1px solid var(--orbe-border); }
+.movement-details-tabs button { flex: 0 0 auto; min-height: 42px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.movement-details-tabs button.active { border-color: var(--orbe-primary); color: var(--orbe-text); font-weight: 700; }
+.movement-details-tabs button:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: 2px; }
+.movement-details-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 16px; }
+.movement-details-stats > div { display: flex; min-width: 0; flex-direction: column; gap: 7px; padding: 12px; border: 1px solid var(--orbe-border); border-radius: 11px; background: var(--orbe-surface); }
+.movement-details-stats span, .movement-details-fields dt, .movement-details-related span { color: var(--orbe-muted); font-size: 11px; }
+.movement-details-stats strong { color: var(--orbe-text); font-size: 15px; font-weight: 750; overflow-wrap: anywhere; }
+.movement-details-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 0; }
+.movement-details-fields > div { min-width: 0; }
+.movement-details-fields dt { margin-bottom: 5px; }
+.movement-details-fields dd { margin: 0; color: var(--orbe-text); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.movement-details-related { margin-top: 16px; padding: 13px; border: 1px solid var(--orbe-border); border-radius: 11px; }
+.movement-details-related h3 { margin: 0 0 10px; color: var(--orbe-text); font-size: 13px; }
+.movement-details-related p { display: flex; justify-content: space-between; gap: 12px; margin: 7px 0 0; }
+.movement-details-related strong { color: var(--orbe-text); font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+.movement-details-info, .movement-details-empty { margin: 16px 0 0; color: var(--orbe-muted); font-size: 13px; line-height: 1.55; }
+.movement-details-empty p { margin: 0 0 10px; }
+.movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--orbe-border); }
+.movement-details-actions button { min-height: 42px; }
+.movement-details-content .movement-confirm-panel { margin-top: 16px; }
+@media (max-width: 520px) {
+  .movement-details-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .movement-details-stats > div:first-child { grid-column: 1 / -1; }
+  .movement-details-fields { grid-template-columns: minmax(0, 1fr); }
+  .movement-details-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .movement-details-actions button { width: 100%; }
+}

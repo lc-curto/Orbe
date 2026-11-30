@@ -1536,3 +1536,16 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Remover o botão «Fechar» do cabeçalho; manter apenas o «×» junto ao título «Como funciona a Rota».
 - A legenda deve identificar explicitamente que as cores representam a cobertura financeira do número na coluna «Saldo».
 - Texto de esclarecimento: as cores aplicam-se somente ao número da coluna «Saldo»; não alteram o fundo da célula nem a zebra da tabela.
+
+
+## Modal de detalhe do movimento — 2026-11-30
+
+- O mesmo modal é aberto a partir da descrição de um movimento em Movimentos e no detalhe diário da Rota Financeira; o callback e o componente são partilhados.
+- O cabeçalho apresenta a descrição do movimento e o controlo «×». O modal usa o contentor responsivo de formulários já existente, que bloqueia o scroll do fundo, permite fechar pelo «×», clique no backdrop ou Esc e aplica a confirmação de saída quando há alterações no formulário de confirmação.
+- Abas acessíveis por teclado (setas esquerda/direita): Resumo, Histórico e Observações. O resumo mostra apenas campos presentes no read model Operation: valor, tipo, estado, descrição, datas, categoria, conta e relações de transferência disponíveis.
+- A ação «Editar movimento» encaminha para o formulário de edição já existente; não duplica a lógica de edição no modal. A confirmação de gasto/rendimento pendente reutiliza o mesmo componente de confirmação partilhado com Movimentos.
+- Compras de cartão mostram as alocações por fatura devolvidas nos lançamentos da operação, incluindo cartão, período, vencimento e montante quando os dados relacionados estão presentes. Não inferir número de prestações a partir do número de alocações; não gerar parcelas no frontend.
+- O histórico de eventos e notas persistidas não são devolvidos/suportados pelo contrato atual; as abas informam essa limitação, sem apresentar eventos ou observações fictícias.
+- Transferências mostram as contas e estados das pernas quando as relações estão presentes. Ações e permissões seguem os fluxos já implementados.
+- CI: testes automatizados, lint, TypeScript e build passaram no Web CI do PR #19 (run 46413292381); PR Quality Gate passou (run 46413292295).
+- QA manual pendente: testar abrir a partir das duas páginas, X/backdrop/Esc, foco e scroll, editar/confirmar, estados sem ações, transferências, compra de cartão, tabs e larguras 320/375/768/1024/1440 px em claro/escuro.

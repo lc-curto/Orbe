@@ -24,6 +24,7 @@ type Props = {
   onNotify: (message: string) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
+  onViewOperation: (operation: Operation) => void
 }
 
 const money = (value: string | number, sign = '', symbol: CurrencySymbol = '€') => `${sign}${formatCurrency(value, symbol)}`
@@ -54,7 +55,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loa
   </div>
 }
 
-export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation }: Props) {
+export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
@@ -129,7 +130,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar movimentos" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar movimentos por descrição ou conta…" /></label></div>
       <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([['ALL', 'Todos'], ['PENDING', 'Pendentes'], ['REALIZED', 'Realizados'], ['CANCELLED', 'Cancelados']] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
       {showFilters ? <div className="filter-panel"><label>Tipo<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Todos</option><option value="EXPENSE">Gastos</option><option value="INCOME">Ganhos</option><option value="TRANSFER">Transferências</option></select></label><label>Conta<select value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Categoria<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div> : null}
-      <div className="movement-list">{pageLoading ? <div className="empty-state">A carregar movimentos…</div> : pageError ? <div className="empty-state" role="alert">{pageError}</div> : visibleOperations.length === 0 ? <div className="empty-state">Não existem movimentos para os critérios selecionados.</div> : visibleOperations.map((operation) => <MovementRow operation={operation} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} key={operation.id} />)}</div>
+      <div className="movement-list">{pageLoading ? <div className="empty-state">A carregar movimentos…</div> : pageError ? <div className="empty-state" role="alert">{pageError}</div> : visibleOperations.length === 0 ? <div className="empty-state">Não existem movimentos para os critérios selecionados.</div> : visibleOperations.map((operation) => <MovementRow operation={operation} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} key={operation.id} />)}</div>
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
         <span>{operationsPage.meta.from ?? 0}–{operationsPage.meta.to ?? 0} de {operationsPage.meta.total}</span>
         <div>
