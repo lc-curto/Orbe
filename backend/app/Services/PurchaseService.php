@@ -34,11 +34,11 @@ final class PurchaseService
         ?string $description = null,
         ?string $notes = null,
     ): Operation {
-        if (bccomp($amount, '0', 4) <= 0 || $installmentsCount < 1 || $installmentsCount > self::MAX_INSTALLMENTS_PER_PURCHASE) {
-            throw new FinancialInvariantViolation('Compra e número de prestações devem ser positivos.');
+        $totalCents = $this->amountToCents($amount);
+        if (bccomp($totalCents, '0', 0) <= 0 || $installmentsCount < 1 || $installmentsCount > self::MAX_INSTALLMENTS_PER_PURCHASE) {
+            throw new FinancialInvariantViolation('Compra e número de prestações devem ser positivos e tecnicamente suportados.');
         }
 
-        $totalCents = $this->amountToCents($amount);
         if (bccomp($totalCents, (string) $installmentsCount, 0) < 0) {
             throw new FinancialInvariantViolation('O valor não permite prestações positivas em cêntimos.');
         }
@@ -97,6 +97,23 @@ final class PurchaseService
 
             $closingDay = (int) $card->closing_day;
             $dueDay = (int) $card->due_day;
+            $today = CarbonImmutable::today();
+            $currentCycleMonth = $today->startOfMonth();
+            if ($today->day > $closingDay) {
+                $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
+            }
+            $currentCycleEnd = $this->dateForDay($currentCycleMonth, $closingDay);
+            $currentCycleStart = $this->dateForDay($currentCycleMonth->subMonthNoOverflow(), $closingDay)->addDay();
+            $openInvoice = CardInvoice::query()
+                ->where('card_id', $card->id)
+                ->where('cycle_state', 'OPEN')
+                ->lockForUpdate()
+                ->first();
+
+            if ($openInvoice !== null && ($openInvoice->period_end->toDateString() !== $currentCycleEnd->toDateString() || $openInvoice->period_start->toDateString() !== $currentCycleStart->toDateString())) {
+                throw new FinancialInvariantViolation('Existe uma fatura aberta incompatível com o ciclo configurado do cartão.');
+            }
+
             $firstMonth = $purchaseDate->startOfMonth();
             if ($purchaseDate->day > $closingDay) {
                 $firstMonth = $firstMonth->addMonthNoOverflow();
@@ -136,23 +153,6 @@ final class PurchaseService
                     ->first();
 
                 if ($invoice === null) {
-                    $today = CarbonImmutable::today();
-                    $openInvoice = CardInvoice::query()
-                        ->where('card_id', $card->id)
-                        ->where('cycle_state', 'OPEN')
-                        ->lockForUpdate()
-                        ->first();
-
-                    $currentCycleMonth = $today->startOfMonth();
-                    if ($today->day > $closingDay) {
-                        $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
-                    }
-                    $currentCycleEnd = $this->dateForDay($currentCycleMonth, $closingDay);
-
-                    if ($openInvoice !== null && ($openInvoice->period_end->toDateString() !== $currentCycleEnd->toDateString() || $openInvoice->period_start->toDateString() !== $cycleStart->toDateString())) {
-                        throw new FinancialInvariantViolation('Existe uma fatura aberta incompatível com o ciclo configurado do cartão.');
-                    }
-
                     $cycleState = $closingDate->lessThan($today)
                         ? 'CLOSED'
                         : ($closingDate->toDateString() === $currentCycleEnd->toDateString() ? 'OPEN' : 'PLANNED');
