@@ -58,15 +58,20 @@
   border-color: var(--orbe-border);
 }
 
-.movement-details-allocation-pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--orbe-border); color: var(--orbe-muted); font-size: 12px; }
-.movement-details-allocation-pagination > span:first-child { font-variant-numeric: tabular-nums; }
-.movement-details-allocation-pagination > span:nth-child(2) { grid-column: 1; text-align: center; }
+.movement-details-allocation-pagination { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--orbe-border); color: var(--orbe-muted); font-size: 12px; }
+.movement-details-allocation-pagination > span:first-child { grid-column: 1 / -1; font-variant-numeric: tabular-nums; text-align: center; }
+.movement-details-allocation-pagination > span:nth-child(2) { text-align: center; white-space: nowrap; }
 .movement-details-allocation-pagination button { min-height: 34px; padding: 6px 10px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: var(--orbe-text); font: inherit; cursor: pointer; }
 .movement-details-allocation-pagination button:disabled { opacity: .45; cursor: not-allowed; }
 .movement-details-related > p { align-items: flex-start; }
 .movement-details-related > p > span { min-width: 0; overflow-wrap: anywhere; }
+.movement-details-installment-row { padding: 9px 0; border-bottom: 1px solid var(--orbe-border); }
+.movement-details-installment-row:last-of-type { border-bottom: 0; }
+.movement-details-installment-row > span { line-height: 1.4; }
 @media (max-width: 520px) {
-  .movement-details-allocation-pagination { grid-template-columns: 1fr 1fr; }
-  .movement-details-allocation-pagination > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
-  .movement-details-allocation-pagination button:last-child { justify-self: end; }
+  .movement-details-allocation-pagination { grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; }
+  .movement-details-allocation-pagination button { padding: 6px 8px; }
+  .movement-details-allocation-pagination > span:nth-child(2) { white-space: normal; }
+  .movement-details-installment-row { gap: 8px; }
+  .movement-details-installment-row > strong { flex: 0 0 auto; }
 }
