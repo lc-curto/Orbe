@@ -31,7 +31,7 @@ final class DashboardReadService
             ->keyBy('operation_type');
 
         $income = bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4);
-        $purchaseInstallments = $this->firstInstallmentsForMonth($userId, $start, $end);
+        $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
         $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4);
         $purchaseCredits = bcadd((string) ($totals->get('PURCHASE_REFUND')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE_REVERSAL')?->total ?? '0.0000'), 4);
         $expenses = bcsub($grossExpenses, $purchaseCredits, 4);
@@ -116,7 +116,7 @@ final class DashboardReadService
             ->get()
             ->keyBy('operation_type');
 
-        $purchaseInstallments = $this->firstInstallmentsForMonth($userId, $start, $end);
+        $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
 
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
@@ -128,7 +128,7 @@ final class DashboardReadService
         ];
     }
 
-    private function firstInstallmentsForMonth(int $userId, string $start, string $end): string
+    private function purchaseAllocationsForMonth(int $userId, string $start, string $end): string
     {
         $monthStart = substr($start, 0, 10);
         $monthEnd = substr($end, 0, 10);
