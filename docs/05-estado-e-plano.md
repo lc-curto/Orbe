@@ -1053,3 +1053,7 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - A consulta só é executada quando o separador Prestações está ativo e é cancelada ao sair/trocar de página ou fechar o detalhe.
 - Cada linha mostra cartão, mês da fatura, vencimento, índice da prestação e valor. O índice é calculado a partir da posição paginada e total retornado.
 - Testes cobrem separador dedicado, tamanho da página, query per_page, ciclo de carregamento e navegação. QA visual mobile/desktop e CI após os commits permanecem obrigatórios.
+## Simplificação do detalhe de compra parcelada — decisão atualizada — 2026-11-30
+- A decisão anterior de listar e paginar prestações no detalhe foi substituída: não listar prestações, não usar paginação e não fazer consulta adicional de alocações ao abrir o detalhe.
+- O Resumo mantém o número total de prestações e apresenta um texto compacto orientando consultar cada prestação na fatura do respetivo mês.
+- A fatura do cartão permanece a fonte de consulta do lançamento individual de cada prestação.
