@@ -54,10 +54,6 @@ export function FinancialRouteHelpModal({ onClose }: { onClose: () => void }) {
     <section ref={dialogRef} className="route-help-dialog" role="dialog" aria-modal="true" aria-labelledby="route-help-dialog-title">
       <header className="route-help-dialog-header">
         <h2 id="route-help-dialog-title">Rota Financeira</h2>
-        <button ref={closeButtonRef} type="button" className="route-help-close-pill" onClick={onClose}>
-          <AppIcon name="info" size={16} />
-          <span>Fechar</span>
-        </button>
       </header>
 
       <div className="route-help-content">
@@ -69,7 +65,7 @@ export function FinancialRouteHelpModal({ onClose }: { onClose: () => void }) {
 
         <div className="route-help-divider" />
 
-        <h3 className="route-help-legend-title">Como interpretar as cores</h3>
+        <h3 className="route-help-legend-title">Como interpretar as cores do saldo (coluna Saldo)</h3>
         <ul className="route-help-coverage-list">
           {coverageStates.map((state) => <li key={state.color} className="route-help-coverage-item">
             <span className={`route-help-coverage-dot route-help-coverage-dot--${state.color}`} aria-hidden="true" />
@@ -81,7 +77,7 @@ export function FinancialRouteHelpModal({ onClose }: { onClose: () => void }) {
         </ul>
 
         <div className="route-help-divider route-help-divider--footer" />
-        <p className="route-help-footnote">A cor é aplicada somente ao valor do saldo. A zebra da tabela permanece independente.</p>
+        <p className="route-help-footnote">As cores indicam a cobertura financeira e aplicam-se somente ao número na coluna Saldo. Não alteram o fundo da célula nem a zebra da tabela.</p>
       </div>
     </section>
   </div>
