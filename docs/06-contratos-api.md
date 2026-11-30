@@ -160,7 +160,7 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
 
 ### Consulta paginada de prestações (implementado na PR #22)
-- `GET /api/installments?card_id=&invoice_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
+- `GET /api/installments?card_id=&invoice_id=&purchase_operation_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
 - Paginação server-side por `page`/`per_page`; `per_page` default 25, máximo 100.
 - Ordenação determinística por vencimento da fatura e ID da alocação.
 - Eager loading de operação/categoria e fatura/cartão; sem consultas N+1.
