@@ -88,7 +88,7 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
 - Não quebrar linhas no título/valor nem no estado/metadado. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar valor ou estado.
 - O botão flutuante global (+) é o ponto de entrada para ações de criação na página; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes completo foi adiado e será compartilhado entre Movimentos e Rota; até essa etapa, não documentar nem implementar uma vista de detalhe paralela.
+- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes partilhado entre Movimentos e Rota foi implementado e integrado na PR #19; consultar a secção de detalhe de movimento para os limites atuais do read model.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
 - Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
 - A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
@@ -1573,3 +1573,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Rodapé da página Movimentos: a paginação reserva uma área à direita para o botão flutuante «+», incluindo safe area; em mobile, os controlos ficam dentro da largura útil e não são cobertos pelo FAB.
 
 - Paginação de Movimentos: removido o contador de intervalo «X–Y de Z»; manter apenas «Página X de Y» entre os controlos «Anterior» e «Seguinte», inclusive quando há apenas uma página.
+
+## Compra de cartão parcelada — apresentação e fluxo (contrato aprovado)
+
+- O formulário de compra recebe cartão, data da compra, valor total, descrição, categoria/notas e quantidade de prestações. Compra única é quantidade 1.
+- A interface não escolhe fatura, vencimento ou valor de cada prestação; esses valores são calculados pelo backend e apresentados como resultado informativo.
+- A compra aparece como uma operação única em Movimentos, mostrando o valor total e que é parcelada; a lista de Cartões/Faturas apresenta as prestações em cada fatura.
+- Não permitir editar diretamente compra parcelada já criada. A alteração segue fluxo de reversão/cancelamento e nova compra, com confirmação e histórico preservado.
+- Pagamento de fatura é ação separada da compra; pagamentos parciais são permitidos, excedentes rejeitados pelo backend. A compra não pode ser lançada novamente como despesa no pagamento.
+- Listas de prestações usam paginação server-side, ordenação estável e filtros adequados. A UI não calcula totais financeiros a partir da página atual.
+- A Rota Financeira apresenta a obrigação em aberto da fatura uma única vez; nunca somar compra, prestações e total da fatura simultaneamente.
+- A regra de fecho é inclusiva: compra antes ou no dia do fecho → fatura atual; após o fecho → fatura seguinte.
+

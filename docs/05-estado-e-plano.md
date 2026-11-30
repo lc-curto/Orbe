@@ -2,6 +2,16 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
+## Posição atual do desenvolvimento (2026-11-30)
+- PR #19 — modal de detalhe compartilhado: integrada na `main`.
+- PR #20 — correção de paginação/rodapé: integrada na `main`.
+- PR funcional aberta: nenhuma no momento desta atualização; esta branch/PR é exclusivamente documental.
+- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; compra de cartão única/parcelada e gastos por conta em prestações ainda não implementados.
+- Próxima entrega funcional após integrar esta PR documental: PR #22 — domínio/API para compra de cartão única/parcelada, geração e alocação de prestações, vencimentos, validações, idempotência e paginação server-side. Regra de fecho aprovada: dia de fecho incluído na fatura atual.
+- Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
+
+
+
 ---
 
 Registo central do que falta decidir ou especificar. Uma decisão só passa a aprovada após confirmação explícita.
@@ -150,13 +160,19 @@ PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a
 - Documentação da interface, regras financeiras e contrato API foi revista; a revisão identificou e corrigiu uma especificação antiga da linha de Movimentos que ainda indicava categoria no cartão e não descrevia a posição do check.
 - Atualização de encerramento: PR #15 integrada na main, merge commit 3db8add402b38d3a5947584eb73b31b0c0da5558. QA manual aprovado pelo utilizador e CI no head final passou.
 
-## Próxima sequência recomendada (sem avançar sobre dependências ausentes)
-1. Concluir a PR própria do modal de detalhe de movimento, com CI, revisão do diff e QA responsivo/funcional; não integrar antes da validação.
-2. Especificar e implementar detalhes/liquidação de obrigações, planos de pagamento e recorrências projetadas após fechar os contratos de domínio/API necessários.
-3. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
-4. **Deixar QA e correções de Relatórios/Configurações para a fase final do desenvolvimento**, depois de concluídos e validados os fluxos financeiros principais.
-5. Auditoria final de consistência entre documentação, API, frontend e modelo ER; executar após os fluxos aprovados e o QA final das páginas estarem concluídos.
+## Próxima sequência recomendada — posição atual (2026-11-30)
 
+As PRs #19 (modal de detalhe) e #20 (paginação/rodapé) estão integradas na `main`. Não há PR aberta. O modal de detalhes já não é o próximo item.
+
+1. **PR #22 — domínio/API de compra de cartão única/parcelada:** input, geração atómica das prestações, atribuição às faturas, vencimentos, validações, idempotência, proteção de concorrência e paginação server-side. Contrato consolidado em `docs/06-contratos-api.md`; regra do dia de fecho aprovada (inclusiva).
+2. **PR seguinte — liquidação de faturas:** pagamentos parciais, saldo em aberto, estados e reversão idempotente.
+3. **PR seguinte — integração dos read models:** consistência entre Movimentos, Cartões/Faturas, Contas e Rota Financeira, sem duplicação da obrigação.
+4. **PR seguinte — devoluções/cancelamentos avançados:** créditos associados à compra original, reversões e compras já liquidadas.
+5. Concluir gastos por conta em prestações e recorrências (edição/cancelamento/materialização/projeção) conforme contratos de domínio/API e dependências verificadas antes de cada PR.
+6. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
+7. **Relatórios e Configurações ficam para a fase final**, seguidos pela auditoria de consistência entre documentação, API, frontend e modelo ER.
+
+Fase 3 (gestão de Contas e Cartões, incluindo detalhes/criação/edição) só deve avançar após fechar os fluxos de escrita de Movimentos da Fase 2, salvo correção técnica bloqueante.
 ## Critério para novas alterações estruturais
 A implementação estrutural do frontend e do núcleo já está em curso e tem entregas publicadas na `main`. Para novas alterações estruturais, continuam obrigatórios: arquitetura/UML aprovada, precisão monetária e integridade transacional definidas, fluxos críticos especificados e critérios de aceitação/testes identificados. Não interpretar uma entrega parcial como aprovação de contratos ou funcionalidades ainda pendentes.
 
@@ -938,26 +954,23 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ## QA final confirmado — PR #18 (2026-11-30)
 - O utilizador confirmou que o QA visual/responsivo está validado.
 - Considerar concluída a verificação manual pendente dos ajustes de responsividade e filtros mobile descritos nesta PR.
-- Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; aguardar/confirmar integração conforme estado da PR.
+- Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; PR #18 integrada na main.
 
 
-## PR — modal de detalhe de movimento (2026-11-30)
+## PR #19 — modal de detalhe de movimento (2026-11-30)
 
-**PR #19 em draft; implementação concluída, QA visual/responsivo manual pendente.**
+**Estado: integrada na main.** Modal de detalhe partilhado entre Movimentos e detalhe diário da Rota, aberto pela descrição do movimento. Merge commit `7dd6e109963a6a3f409d6fcfda761eef29988ba5`.
 
-- Modal de detalhe partilhado entre Movimentos e detalhe diário da Rota, aberto pela descrição do movimento.
-- Reutiliza o contentor responsivo/close guard existente e o formulário de edição existente; confirmação de gasto/rendimento pendente reutiliza o mesmo componente de confirmação da linha.
-- Abas Resumo, Histórico e Observações. Não introduzir API financeira nem alterar regras de domínio nesta etapa.
-- Limitações do contrato atual explicitadas na UI: histórico de eventos e notas não são persistidos/devolvidos; alocações por fatura podem ser apresentadas a partir dos lançamentos relacionados; o contrato não identifica explicitamente o número de prestações nem devolve histórico de eventos. Não inventar ou simular esses dados.
-- Testes automatizados, lint, TypeScript/build e PR Quality Gate passaram no head 7dd81bc527bad74292e130bbc8570507511da742 (Web CI 46412222937; PR Quality Gate 46412222899). QA visual/responsivo manual permanece pendente.
-- Critérios: abrir em ambos os contextos; tabs acessíveis; X/backdrop/Esc; close guard quando confirmação está alterada; editar/confirmar via fluxos existentes; sem duplicar efeitos; QA em 320/375/768/1024/1440 px e claro/escuro.
+- Reutiliza o contentor responsivo/close guard existente e os formulários de edição/confirmacão existentes.
+- Abas Resumo, Histórico e Observações; limitações do contrato (histórico de eventos e notas não persistidos/devolvidos; número de prestações não identificado) permanecem explícitas, sem inventar dados.
+- A PR foi integrada em 2026-11-30. O estado de QA descrito no corpo original ficou inconsistente com o merge; não tratar a pendência antiga como estado atual.
 
 ## PR #19 — agrupamento diário e correções de QA (2026-11-30)
 - Movimentos: agrupamento por dia com contagem; clique em toda a linha abre detalhes, preservando o menu contextual e a confirmação.
 - Dashboard: mesmo agrupamento, no máximo quatro movimentos; sem menu de edição/opções, somente confirmação de gasto/ganho pendente. Transferências e compras no cartão não ganham ações adicionais.
 - Corrigida a reserva de largura da descrição para impedir sobreposição do valor.
 - Bottom bar permanece visível no mobile durante scroll e sobre modais; modal sheet/dialog fica acima da área da navegação.
-- QA manual após CI continua obrigatório; não integrar PR #19 antes da aprovação do utilizador.
+- QA manual era gate antes do merge; PR #19 foi integrada. Esta linha é histórica e não representa bloqueio atual.
 - QA visual: compactar cartões da lista com menu contextual em posição absoluta, evitando altura excessiva e preservando espaço do valor.
 - Corrigido seletor de refinamento de cartões que aplicava sombra/radius a elementos internos do cartão «Gastos por categoria» (título, subtítulo e botão de relatório).
 - Variante compacta de MovementRow aplicada também ao Dashboard; menu contextual permanece oculto e as ações aprovadas não mudam.
@@ -971,7 +984,10 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 
 
 ## PR #20 — ajuste final da paginação de Movimentos (2026-11-30)
-- Rodapé de Movimentos: removido o indicador de intervalo «X–Y de Z» (ex.: «1–8 de 8»). Manter apenas «Página X de Y» alinhada entre «Anterior» e «Seguinte».
-- Em página única, manter «Página 1 de 1» e os controlos visíveis/desativados conforme estado atual; não remover o indicador de página.
-- Web CI (lint, teste da projeção, TypeScript e build de produção) passou no head e056be0541ba5b00e772fa06106b3b2035073831; PR Quality Gate passou.
-- QA visual da alteração final do intervalo removido ainda aguarda confirmação manual em mobile e desktop. Critério: não aparece «X–Y de Z», «Página X de Y» permanece numa linha com os controlos, e o FAB não cobre «Seguinte».
+
+**Estado: integrada na main.** Merge commit `afccc08502139beaeabbf4368155820394176e8b`.
+
+- Rodapé de Movimentos: removido o indicador de intervalo «X–Y de Z» (ex.: «1–8 de 8»); manter apenas «Página X de Y» entre «Anterior» e «Seguinte».
+- Paginação do detalhe diário da Rota e reserva de espaço para o FAB/safe area ajustadas.
+- Web CI e PR Quality Gate passaram antes da integração.
+- A descrição original do PR registava QA visual manual pendente; após o merge, confirmar/atualizar esse registo caso haja validação manual adicional.

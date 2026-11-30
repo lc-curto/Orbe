@@ -204,6 +204,26 @@ Contrato proposto para criação atómica:
 - Não aceitar `first_installment_paid` neste formulário. Liquidação de fatura é comando separado com conta e data efetiva.
 - Compra reconhecida uma vez em Movimentos; Rota Financeira projeta o total de cada fatura uma única vez, sem projetar simultaneamente compras individuais dessa fatura.
 
+### Estado do contrato de compra de cartão — próxima entrega da Fase 2 (2026-11-30)
+
+**Estado: especificação a fechar; não implementar até aprovação explícita das regras de ciclo.** Os requisitos de domínio acima são a base existente, não um contrato de API já implementado.
+
+Decisões/requisitos a fechar na especificação:
+- A compra é criada com cartão, data de compra, valor total, descrição/categoria/notas e quantidade de prestações; a compra única usa `installments_count=1`.
+- O backend determina as faturas de destino de cada prestação usando o ciclo/configuração do cartão. O cliente não escolhe manualmente fatura, vencimento nem valor de alocação.
+- A compra e todas as alocações são persistidas atomicamente e com idempotência. A distribuição decimal segue ARC-003; a soma das prestações deve corresponder exatamente ao total, com resíduo de arredondamento atribuído de forma determinística.
+- A compra aparece uma vez em Movimentos. A Rota projeta apenas o total em aberto de cada fatura na respetiva data, sem duplicar a compra individual.
+- Liquidação de fatura é um fluxo separado da criação da compra, com conta efetiva e data de pagamento; não aceitar `first_installment_paid` no formulário da compra.
+
+**Decisão bloqueante — compra no dia de fecho:** a regra de alto nível aprovada diz que a compra segue o ciclo do cartão e a fatura efetivamente atribuída pelo sistema, mas falta um critério de fronteira testável para uma compra cuja data coincide com o dia de fecho. Definir, antes da implementação, se a data de fecho é inclusiva/exclusiva para o ciclo que encerra e qual a referência de data/timezone usada. Não inferir a regra no frontend nem permitir que o cliente envie `invoice_id` para contornar o cálculo.
+
+Casos mínimos de aceitação para a decisão:
+- Compra no dia anterior, no dia e no dia seguinte ao fecho.
+- Compra no último dia do mês, fevereiro/ano bissexto e ciclos que atravessam o ano.
+- Compra parcelada que atravessa vários ciclos, verificando fatura e vencimento de cada prestação.
+- Repetição idempotente do pedido, sem compra/alocação duplicada.
+- Soma exata das prestações e invariantes de Movimentos, Cartões/Faturas, Contas e Rota.
+
 ### 5. Notas e ganhos
 - Adicionar campo opcional `notes` ao contrato de gasto e rendimento e persistir no modelo/read model, com limite validado e sanitização adequada.
 - Ganhos mantêm o fluxo atual: pendente sem conta efetiva; recebido exige conta + `effective_at`. Não adicionar método Conta/Cartão.
@@ -310,3 +330,106 @@ A lista continua a usar `GET /api/operations/page`; o resumo não é calculado a
 ### Carregamento do conjunto completo
 
 `GET /api/operations` continua disponível para Cartões, Rota e Relatórios enquanto esses ecrãs ainda exigirem as relações históricas completas. O frontend só solicita esse conjunto quando um desses ecrãs está ativo. Dashboard e Movimentos não devem chamar esse endpoint.
+
+## Contrato de compra de cartão e prestações — aprovado (2026-11-30)
+
+Esta secção consolida as decisões do documento de fecho de regras de cartão de crédito fornecido pelo produto. A regra do dia de fecho está aprovada: **o dia de fecho pertence à fatura atual**. Não é uma decisão bloqueante.
+
+### Regra de atribuição da fatura
+
+Considerando a data civil da compra e o ciclo do cartão:
+- Compra antes do dia de fecho → fatura atual.
+- Compra no dia de fecho → fatura atual (fecho inclusivo).
+- Compra depois do dia de fecho → fatura seguinte.
+
+O backend determina a fatura; o cliente não envia `invoice_id`, vencimentos nem valores de prestação.
+
+### Compra parcelada
+
+- Compra única: `installments_count=1`.
+- Compra parcelada: qualquer inteiro positivo tecnicamente suportado; **sem limite funcional fixo**.
+- A primeira prestação entra na fatura atribuída à data da compra.
+- Cada prestação seguinte entra num ciclo mensal seguinte.
+- O vencimento de cada prestação é herdado da fatura correspondente.
+- O backend rejeita valores não positivos, tipo inválido, overflow ou entrada que exceda limites operacionais documentados. Limite operacional não é regra comercial.
+- A compra e todas as prestações/alocações são criadas atomicamente numa transação.
+- Não editar diretamente uma compra parcelada já gerada. Alterar data, valor ou quantidade exige reversão da operação original e criação de uma nova, preservando histórico.
+- Cancelamento reverte a compra e prestações futuras ainda não liquidadas; não apagar efeitos financeiros históricos.
+
+### Cálculo monetário
+
+- Representar valores em cêntimos inteiros (ou decimal exato equivalente); nunca usar float/double.
+- Distribuir o valor total pelas prestações com arredondamento determinístico em cêntimos.
+- A diferença de arredondamento é atribuída às primeiras prestações.
+- A soma das prestações deve ser exatamente igual ao valor original.
+
+Exemplo: 100,00 € em 3 prestações → 33,34 €, 33,33 €, 33,33 €.
+
+### Calendário de fecho e vencimento
+
+Cada cartão tem dia de fecho e dia de vencimento configurados pelo utilizador, validados no backend (1–31). Se o dia configurado não existir no mês, usar o último dia desse mês. Não ajustar automaticamente vencimentos por fins de semana ou feriados.
+
+O vencimento é a próxima ocorrência do dia de vencimento **estritamente posterior** à data de fecho. Rejeitar cartão sem configuração válida e qualquer calendário que produza vencimento anterior ou igual ao fecho. A data de compra é tratada como data financeira civil; seguir as regras de datas financeiras/timezone já definidas neste documento, sem timezone global novo.
+
+### Pagamento e liquidação da fatura
+
+- Pagamento parcial permitido; reduz saldo em aberto.
+- Pagamento superior ao saldo em aberto rejeitado.
+- Pagamento repetido/duplicado protegido por idempotência.
+- Pagamento cancelado exige reversão explícita e histórico preservado.
+- Pagamento associado à fatura e à conta utilizada.
+- Reduz simultaneamente saldo da conta e obrigação do cartão; não cria uma segunda despesa.
+- Estado da fatura: aberta, parcialmente paga, paga ou vencida; manter valor total, total pago e saldo em aberto.
+- Para rastreabilidade, pode distribuir o pagamento pelas prestações mais antigas; saldo da fatura é a referência principal.
+
+### Cancelamentos, devoluções e reembolsos
+
+- Nunca apagar compra com efeitos financeiros.
+- Devolução não é rendimento comum; deve referenciar a compra original.
+- Devolução total/parcial regista crédito associado à compra.
+- Compra ainda não alocada a fatura fechada pode reduzir/cancelar prestações futuras.
+- Fatura fechada ou paga: registar crédito na fatura seguinte ou reduzir obrigação em aberto conforme estado.
+- Se já houve pagamento, manter o crédito rastreável sem alterar retroativamente o pagamento realizado.
+- O modelo deve permitir créditos/reversões; implementação avançada pode ficar numa PR posterior.
+
+### Paginação e escala
+
+Qualquer endpoint que liste prestações deve usar paginação server-side:
+- Ordenação estável/determinística.
+- Cursor/keyset preferido para listas grandes; offset pode manter-se onde já é padrão e adequado.
+- Limite de página configurado no backend e validação de parâmetros.
+- Filtros por utilizador, cartão e fatura; isolamento pelo utilizador autenticado.
+- Índices alinhados com filtros/ordenação; evitar N+1.
+- Paginação é apenas consulta/apresentação: não limita prestações geradas, valores de obrigação nem cálculo de fatura/Rota.
+- Totais financeiros são agregados no backend sobre o conjunto completo, nunca a partir dos itens da página.
+
+### Idempotência, concorrência e persistência
+
+- Chave de idempotência com restrição única no contexto do utilizador.
+- Mesmo pedido repetido → devolver resultado original.
+- Mesma chave com payload diferente → rejeitar.
+- Falha na geração de qualquer prestação → rollback.
+- Controlar concorrência na liquidação para impedir pagamentos duplicados ou saldo negativo por race condition.
+- Chaves estrangeiras entre compra, prestações, faturas, cartão e utilizador; índices compostos adequados.
+- Avaliar bulk insert dentro da transação para quantidades elevadas, sem perder atomicidade.
+- Não usar soft delete como substituto de reversão financeira.
+
+### Consistência entre módulos
+
+- Movimentos: mostrar a compra como uma operação única, com valor total e informação de parcelamento.
+- Cartões/Faturas: mostrar cada prestação na fatura correspondente.
+- Contas: mostrar apenas pagamentos efetivamente realizados.
+- Rota Financeira: projetar a obrigação em aberto das faturas uma única vez.
+- Nunca somar simultaneamente compra individual, prestações futuras e total da fatura.
+- Quando a fatura é paga, substituir a projeção da obrigação pelo efeito realizado na conta, sem duplicação.
+- Paginação não altera totais nem projeção; a Rota não pode depender da página carregada.
+
+### Sequência de implementação aprovada
+
+1. **PR de domínio/API:** compra única/parcelada, cálculo de prestações, alocação às faturas, vencimento, validações, idempotência e paginação.
+2. **PR de liquidação:** pagamentos parciais, saldo em aberto e estados da fatura.
+3. **PR de integração:** consistência entre Movimentos, Cartões, Contas e Rota Financeira.
+4. **PR de devoluções/cancelamentos avançados:** créditos, reversões e compras já liquidadas.
+
+Critérios mínimos da primeira PR: compra com qualquer quantidade tecnicamente válida de prestações; atribuição correta no dia de fecho; soma exata; vencimentos calculados pelo backend; paginação estável; totais independentes da página; testes de datas-limite, arredondamento, meses curtos/ano bissexto, idempotência, concorrência e CI verde.
+
