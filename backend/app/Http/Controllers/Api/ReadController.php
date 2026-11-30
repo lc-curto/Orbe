@@ -92,7 +92,7 @@ final class ReadController extends Controller
             'month' => ['sometimes', 'required', 'date_format:Y-m'],
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'state' => ['sometimes', 'required', 'in:PENDING,REALIZED,CANCELLED'],
-            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER'],
+            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
