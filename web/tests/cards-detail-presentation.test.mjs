@@ -90,7 +90,7 @@ test('shared movement row places description and overflow menu on first line, st
   const titleStart = movementRow.indexOf('className="movement-title-line"')
   const statusStart = movementRow.indexOf('className="movement-status-line"')
   const titleBlock = movementRow.slice(titleStart, statusStart)
-  const statusBlock = movementRow.slice(statusStart, movementRow.indexOf('</div>\n        </div>\n      </div>', statusStart))
+  const statusBlock = movementRow.slice(statusStart, movementRow.indexOf('      {canConfirm && onConfirm', statusStart))
   assert.ok(titleStart >= 0 && statusStart > titleStart)
   assert.match(titleBlock, /movement-description/)
   assert.match(titleBlock, /movement-more-wrap/)
