@@ -19,7 +19,7 @@ final class DashboardReadService
         $totals = Operation::query()
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
-            ->whereIn('operation_type', ['INCOME', 'EXPENSE'])
+            ->whereIn('operation_type', ['INCOME', 'EXPENSE', 'PURCHASE'])
             ->where('effective_at', '>=', $start)
             ->where('effective_at', '<', $end)
             ->selectRaw('operation_type, SUM(amount) as total')
@@ -28,7 +28,7 @@ final class DashboardReadService
             ->keyBy('operation_type');
 
         $income = bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4);
-        $expenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), '0.0000', 4);
+        $expenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4);
 
         $categoryRows = Operation::query()
             ->leftJoin('categories', function ($join): void {
@@ -37,7 +37,7 @@ final class DashboardReadService
             })
             ->where('operations.user_id', $userId)
             ->where('operations.state', 'REALIZED')
-            ->where('operations.operation_type', 'EXPENSE')
+            ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE'])
             ->where('operations.effective_at', '>=', $start)
             ->where('operations.effective_at', '<', $end)
             ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(operations.amount) as amount")
@@ -96,7 +96,7 @@ final class DashboardReadService
 
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
-            'expenses' => bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), '0.0000', 4),
+            'expenses' => bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), (string) ($totals->get('PURCHASE')?->total ?? '0.0000'), 4),
         ];
     }
 
