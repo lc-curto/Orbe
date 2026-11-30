@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { purchaseAllocationForInvoice, purchaseAllocationForMonth, purchaseAllocationForMonthExact } from '../src/features/movements/utils.ts'
+import { purchaseAllocationForInvoice, purchaseAllocationForMonth, purchaseAllocationForMonthExact, purchaseInstallmentLabelForInvoice, purchaseInstallmentLabelForMonth } from '../src/features/movements/utils.ts'
 import { readFile } from 'node:fs/promises'
 
 const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
@@ -20,14 +20,19 @@ test('monthly movement amount is the matching invoice allocation, not full purch
   assert.equal(purchaseAllocationForMonth(purchase, '2026-12'), '33.3300')
 })
 
-test('movement month without a matching cycle uses the first installment, not purchase total', () => {
-  assert.equal(purchaseAllocationForMonth(purchase, '2026-10'), '33.3400')
+test('movement month without a matching cycle does not show another month installment', () => {
+  assert.equal(purchaseAllocationForMonth(purchase, '2026-10'), null)
+  assert.equal(purchaseAllocationForMonthExact(purchase, '2026-10'), null)
 })
 
 test('invoice detail amount is exact and does not use floating-point arithmetic', () => {
   assert.equal(purchaseAllocationForInvoice(purchase, 11), '33.3400')
   assert.equal(purchaseAllocationForInvoice(purchase, 12), '33.3300')
   assert.equal(purchaseAllocationForInvoice(purchase, 999), null)
+  assert.equal(purchaseInstallmentLabelForInvoice(purchase, 11), '1/3')
+  assert.equal(purchaseInstallmentLabelForInvoice(purchase, 12), '2/3')
+  assert.equal(purchaseInstallmentLabelForInvoice(purchase, 13), '3/3')
+  assert.equal(purchaseInstallmentLabelForMonth(purchase, '2026-12'), '2/3')
 })
 
 test('dashboard preview uses the installment allocated to the selected month only', () => {
