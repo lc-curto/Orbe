@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Operation;
-use Illuminate\Support\Facades\DB;
 use DateTimeImmutable;
+use Illuminate\Support\Facades\DB;
 
 final class DashboardReadService
 {
@@ -112,7 +112,7 @@ final class DashboardReadService
 
     private function firstInstallmentsForMonth(int $userId, string $start, string $end, string $dateColumn): string
     {
-        if (!in_array($dateColumn, ['effective_at', 'transaction_at'], true)) {
+        if (! in_array($dateColumn, ['effective_at', 'transaction_at'], true)) {
             throw new \InvalidArgumentException('Unsupported operation date column.');
         }
 
@@ -126,7 +126,7 @@ final class DashboardReadService
                     ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end]),
                 fn ($query) => $query->where($dateColumn, '>=', $start)->where($dateColumn, '<', $end),
             )
-            ->selectRaw("COALESCE(SUM((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1)), 0) as total")
+            ->selectRaw('COALESCE(SUM((SELECT pa.amount FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id ORDER BY ci.due_date, pa.id LIMIT 1)), 0) as total')
             ->value('total');
 
         return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
