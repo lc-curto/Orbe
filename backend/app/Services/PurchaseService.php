@@ -18,8 +18,6 @@ use InvalidArgumentException;
 
 final class PurchaseService
 {
-    private const MAX_INSTALLMENTS_PER_PURCHASE = 600;
-
     /**
      * Create a card purchase and allocate its installments to invoices on the server.
      */
@@ -35,7 +33,7 @@ final class PurchaseService
         ?string $notes = null,
     ): Operation {
         $totalCents = $this->amountToCents($amount);
-        if (bccomp($totalCents, '0', 0) <= 0 || $installmentsCount < 1 || $installmentsCount > self::MAX_INSTALLMENTS_PER_PURCHASE) {
+        if (bccomp($totalCents, '0', 0) <= 0 || $installmentsCount < 1) {
             throw new FinancialInvariantViolation('Compra e número de prestações devem ser positivos e tecnicamente suportados.');
         }
 
@@ -119,7 +117,8 @@ final class PurchaseService
                 $firstMonth = $firstMonth->addMonthNoOverflow();
             }
             $periodStart = $this->dateForDay($firstMonth->subMonthNoOverflow(), $closingDay)->addDay();
-            $installmentAmounts = $this->splitCents($totalCents, $installmentsCount);
+            $baseCents = bcdiv($totalCents, (string) $installmentsCount, 0);
+            $remainderCents = (int) bcmod($totalCents, (string) $installmentsCount);
 
             $operation = Operation::query()->create([
                 'user_id' => $userId,
@@ -181,7 +180,7 @@ final class PurchaseService
                 $allocation = PurchaseAllocation::query()->create([
                     'purchase_operation_id' => $operation->id,
                     'invoice_id' => $invoice->id,
-                    'amount' => $installmentAmounts[$index],
+                    'amount' => $this->installmentAmount($baseCents, $remainderCents, $index),
                 ]);
 
                 FinancialEntry::query()->create([
@@ -189,7 +188,7 @@ final class PurchaseService
                     'operation_id' => $operation->id,
                     'invoice_id' => $invoice->id,
                     'purchase_allocation_id' => $allocation->id,
-                    'amount' => $installmentAmounts[$index],
+                    'amount' => $this->installmentAmount($baseCents, $remainderCents, $index),
                     'effect' => 'DECREASE',
                     'state' => 'REALIZED',
                     'effective_at' => $purchaseDate,
@@ -279,19 +278,11 @@ final class PurchaseService
         return bcadd(bcmul($whole, '100', 0), $fraction, 0);
     }
 
-    /** @return array<int, string> */
-    private function splitCents(string $totalCents, int $count): array
+    private function installmentAmount(string $baseCents, int $remainderCents, int $index): string
     {
-        $baseCents = bcdiv($totalCents, (string) $count, 0);
-        $remainder = (int) bcmod($totalCents, (string) $count);
-        $installments = [];
+        $cents = $index < $remainderCents ? bcadd($baseCents, '1', 0) : $baseCents;
 
-        for ($index = 0; $index < $count; $index++) {
-            $cents = $index < $remainder ? bcadd($baseCents, '1', 0) : $baseCents;
-            $installments[] = bcadd(bcdiv($cents, '100', 2), '0', 4);
-        }
-
-        return $installments;
+        return bcadd(bcdiv($cents, '100', 2), '0', 4);
     }
 
     private function dateForDay(CarbonImmutable $month, int $day): CarbonImmutable
