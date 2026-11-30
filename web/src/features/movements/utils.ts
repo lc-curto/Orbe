@@ -49,7 +49,7 @@ export function groupOperationsByDate(operations: Operation[]): MovementDayGroup
   const groups = new Map<string, MovementDayGroup>()
   for (const operation of operations) {
     const value = movementDate(operation)
-    const key = value && /^\\d{4}-\\d{2}-\\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
+    const key = value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
     const group = groups.get(key) ?? { key, label: movementDayLabel(key), operations: [] }
     group.operations.push(operation)
     groups.set(key, group)
@@ -64,7 +64,7 @@ export function groupOperationsByDate(operations: Operation[]): MovementDayGroup
 type PurchaseInstallmentInfo = { amount: string; index: number; total: number }
 
 function amountToUnits(value: string | number): bigint | null {
-  const match = /^(\\d+)(?:\\.(\\d{1,4}))?$/.exec(String(value))
+  const match = /^(\d+)(?:\\.(\d{1,4}))?$/.exec(String(value))
   if (!match) return null
   return BigInt(match[1]) * 10000n + BigInt((match[2] ?? '').padEnd(4, '0'))
 }
