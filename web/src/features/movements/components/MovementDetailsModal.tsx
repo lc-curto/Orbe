@@ -140,7 +140,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
             return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{purchaseEntries.length > 1 ? ` · ${index + 1}/${purchaseEntries.length}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
-          <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`. O valor total é apresentado no movimento; cada prestação corresponde à alocação da respetiva fatura.</p>
+          <p className="movement-details-info">Compra de {operation.installments_count === 1 ? 'uma única prestação' : `${operation.installments_count ?? '—'} prestações`}. O valor total é apresentado no movimento; cada prestação corresponde à alocação da respetiva fatura.</p>
         </div> : <p className="movement-details-info">Compra de cartão. Não foram devolvidas alocações de fatura para esta operação.</p> : null}
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
