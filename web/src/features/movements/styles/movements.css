@@ -452,32 +452,6 @@
 }
 
 
-/* Confirmation action is visually grouped under the amount on every MovementRow surface. */
-.movement-amount-column {
-  display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  min-width: 0;
-}
-.movement-amount-column .movement-confirm-icon {
-  align-self: flex-end;
-  margin: 0;
-  width: 24px;
-  height: 22px;
-  flex-basis: 22px;
-}
-@media (max-width: 420px) {
-  .movement-amount-column {
-    gap: 1px;
-  }
-  .movement-amount-column .movement-confirm-icon {
-    width: 22px;
-    height: 20px;
-    flex-basis: 20px;
-  }
-}
 
 
 .movement-pagination {
@@ -599,21 +573,6 @@
 .movement-row-wrap.movement-row-compact {
   gap: 0;
   padding: 10px 14px;
-}
-.movement-row-wrap.movement-row-has-actions {
-  position: relative;
-}
-.movement-row-wrap.movement-row-has-actions .movement-row-toolbar-actions-only {
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  z-index: 3;
-  width: 30px;
-  height: 28px;
-  min-height: 0;
-}
-.movement-row-wrap.movement-row-has-actions .movement-content-main {
-  padding-right: 28px;
 }
 
 
