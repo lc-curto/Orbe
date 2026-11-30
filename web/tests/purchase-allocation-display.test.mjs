@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { purchaseAllocationForInvoice, purchaseAllocationForMonth } from '../src/features/movements/utils.ts'
+import { purchaseAllocationForInvoice, purchaseAllocationForMonth, purchaseAllocationForMonthExact } from '../src/features/movements/utils.ts'
+import { readFile } from 'node:fs/promises'
+
+const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
 
 const purchase = {
   operation_type: 'PURCHASE',
@@ -25,4 +28,12 @@ test('invoice detail amount is exact and does not use floating-point arithmetic'
   assert.equal(purchaseAllocationForInvoice(purchase, 11), '33.3400')
   assert.equal(purchaseAllocationForInvoice(purchase, 12), '33.3300')
   assert.equal(purchaseAllocationForInvoice(purchase, 999), null)
+})
+
+test('dashboard preview uses the installment allocated to the selected month only', () => {
+  assert.equal(purchaseAllocationForMonthExact(purchase, '2026-11'), '33.3400')
+  assert.equal(purchaseAllocationForMonthExact(purchase, '2026-12'), '33.3300')
+  assert.equal(purchaseAllocationForMonthExact(purchase, '2026-10'), null)
+  assert.match(dashboardSections, /purchaseAllocationForMonthExact\(operation, periodMonth\)/)
+  assert.match(dashboardSections, /amountOverride=\{operation\.operation_type === 'PURCHASE' \? purchaseAllocationForMonthExact/)
 })
