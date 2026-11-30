@@ -156,6 +156,7 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - `installments_count = 1` representa compra única. O cálculo é feito em cêntimos inteiros; o resto é distribuído deterministicamente pelas primeiras prestações e a soma é exatamente igual ao valor original. Valores com fração de cêntimo e prestações de valor zero são rejeitados. O total é persistido no núcleo financeiro `DECIMAL(19,4)`.
 - Sem limite comercial fixo; existe limite operacional de 600 prestações por pedido para proteger tempo de execução e recursos da transação. Este limite é técnico, não uma regra de produto.
 - A compra e todas as alocações/lançamentos de obrigação são atómicos. Não criam lançamento de caixa nem liquidam a fatura.
+- O modelo já admite `PURCHASE_REFUND` e `PURCHASE_REVERSAL` ligados à compra original por `source_operation_id`; lançamentos `INCREASE` na fatura reduzem a obrigação e são abatidos às despesas, não classificados como rendimento. Os endpoints de criação, cancelamento e devolução ficam para PRs posteriores.
 - A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
 
 ### Consulta paginada de prestações (implementado na PR #22)
