@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -61,7 +61,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [allocationPage, setAllocationPage] = useState(1)
+  const [allocationPageState, setAllocationPageState] = useState({ operationId: operation.id, page: 1 })
+  const allocationPage = allocationPageState.operationId === operation.id ? allocationPageState.page : 1
   const allocationPageSize = 5
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
@@ -83,10 +84,6 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const allocationPageCount = Math.max(1, Math.ceil(purchaseEntries.length / allocationPageSize))
   const currentAllocationPage = Math.min(allocationPage, allocationPageCount)
   const visiblePurchaseEntries = purchaseEntries.slice((currentAllocationPage - 1) * allocationPageSize, currentAllocationPage * allocationPageSize)
-
-  useEffect(() => {
-    setAllocationPage(1)
-  }, [operation.id])
 
   function editOperation() {
     onClose()
@@ -155,9 +152,9 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           })}
           {allocationPageCount > 1 ? <nav className="movement-details-allocation-pagination" aria-label="Paginação das alocações por fatura">
             <span>{(currentAllocationPage - 1) * allocationPageSize + 1}–{Math.min(currentAllocationPage * allocationPageSize, purchaseEntries.length)} de {purchaseEntries.length}</span>
-            <button type="button" disabled={currentAllocationPage <= 1} onClick={() => setAllocationPage((page) => Math.max(1, page - 1))}>Anterior</button>
+            <button type="button" disabled={currentAllocationPage <= 1} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.max(1, (current.operationId === operation.id ? current.page : 1) - 1) }))}>Anterior</button>
             <span>Página {currentAllocationPage} de {allocationPageCount}</span>
-            <button type="button" disabled={currentAllocationPage >= allocationPageCount} onClick={() => setAllocationPage((page) => Math.min(allocationPageCount, page + 1))}>Seguinte</button>
+            <button type="button" disabled={currentAllocationPage >= allocationPageCount} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.min(allocationPageCount, (current.operationId === operation.id ? current.page : 1) + 1) }))}>Seguinte</button>
           </nav> : null}
           {isPurchaseCredit
             ? <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
