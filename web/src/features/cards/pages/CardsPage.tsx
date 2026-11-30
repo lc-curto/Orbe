@@ -118,7 +118,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
-          <button className="cards-back-button" type="button" onClick={() => { setSelectedInvoiceId(null); setInvoiceSearch('') }}>‹ Voltar às faturas</button>
+          <button className="cards-back-button" type="button" onClick={() => { setSelectedInvoiceId(null);  }}>‹ Voltar às faturas</button>
           <h1 id="cards-page-title">Faturas</h1>
           <p className="cards-reference-subtitle">{selectedCard.name} · Cartão de crédito</p>
         </div>
@@ -139,7 +139,6 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
         {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="accounts-state">Sem movimentos nesta fatura.</div> : null}
-        {!loading && !error && false ? <div className="accounts-state">Nenhum movimento corresponde à pesquisa.</div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
           <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
           <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow key={operation.id} operation={operation} amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)} />)}</div>
