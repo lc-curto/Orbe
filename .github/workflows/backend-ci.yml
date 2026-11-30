@@ -51,7 +51,7 @@ jobs:
         run: php artisan key:generate --force
       - name: Check formatting of changed PHP files
         working-directory: backend
-        run: vendor/bin/pint --test -vvv app/Http/Controllers/Api/FinancialRouteController.php app/Http/Controllers/Api/ReadController.php app/Http/Controllers/Api/BasicOperationsController.php app/Http/Controllers/Api/TransferController.php app/Services/CardInvoiceSummaryService.php app/Services/FinancialRouteReadService.php app/Services/BasicOperationService.php app/Services/TransferService.php routes/api.php tests/Feature/FinancialRouteReadApiTest.php tests/Feature/ReadApiTest.php tests/Feature/BasicOperationsApiTest.php tests/Feature/TransferApiTest.php
+        run: vendor/bin/pint --test -vvv app/Http/Controllers/Api/FinancialController.php app/Http/Controllers/Api/FinancialRouteController.php app/Http/Controllers/Api/ReadController.php app/Http/Controllers/Api/BasicOperationsController.php app/Http/Controllers/Api/TransferController.php app/Models/Operation.php app/Services/CardInvoiceSummaryService.php app/Services/DashboardReadService.php app/Services/FinancialRouteReadService.php app/Services/BasicOperationService.php app/Services/PurchaseService.php app/Services/TransferService.php database/migrations/2026_11_30_130001_add_idempotency_payload_hash_to_operations.php routes/api.php tests/Feature/FinancialApiTest.php tests/Feature/FinancialRouteReadApiTest.php tests/Feature/ReadApiTest.php tests/Feature/BasicOperationsApiTest.php tests/Feature/TransferApiTest.php
       - name: Run backend tests
         working-directory: backend
         run: php artisan test
