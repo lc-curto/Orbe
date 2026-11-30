@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\Operation;
+use App\Models\PurchaseAllocation;
 use App\Services\CardInvoiceSummaryService;
 use App\Services\DashboardReadService;
 use Illuminate\Http\JsonResponse;
