@@ -1499,7 +1499,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ## Ajuda contextual — Rota Financeira (2026-11-30)
 - O componente partilhado `PageHeader` apresenta o ícone «i» junto ao título em todas as páginas que usam o cabeçalho comum, incluindo mobile/tablet.
-- Na Rota Financeira, o «i» abre o modal contextual aprovado: cabeçalho «Rota Financeira», botão «Fechar», secção «Como funciona a Rota», explicação da projeção, quatro estados de cobertura (Risco, Atenção, Protegido e Confortável) e nota de que a cor atua apenas no valor do saldo, sem alterar a zebra.
+- Na Rota Financeira, o «i» abre o modal contextual aprovado: cabeçalho «Rota Financeira», apenas controlo «×» para fechar, secção «Como funciona a Rota», explicação da projeção, quatro estados de cobertura (Risco, Atenção, Protegido e Confortável) e nota de que as cores se aplicam ao número na coluna «Saldo», sem alterar o fundo da célula ou a zebra.
 - O modal é responsivo e fecha pelo botão «Fechar», pelo «×» interno, por clique no backdrop ou pela tecla Esc. Mantém foco acessível e bloqueia o scroll do fundo enquanto está aberto.
 - O modal apresenta a especificação visual/semântica das cores. A aplicação efetiva dessas cores ao número do saldo continua pendente e não deve ser considerada implementada por esta entrega.
 - A ajuda de outras páginas permanece sem modal até serem definidos e aprovados os respetivos textos contextuais.
@@ -1530,3 +1530,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Ajuste final: em 320–445 px, os filtros rápidos de Movimentos permanecem numa única faixa com scroll horizontal por toque e indicador de scroll visível. Não ocultar a scrollbar nesta faixa.
 - Em 320–360 px, chips usam fonte 10 px e altura mínima 34 px; em 361–445 px, fonte 11 px e altura mínima 36 px. Reduzir padding antes de reduzir mais a área de toque.
 - Esta nota substitui a orientação anterior de wrap para a faixa de filtros; os cards continuam adaptáveis e sem overflow da página.
+
+
+## Ajuste do modal de ajuda da Rota — 2026-11-30
+- Remover o botão «Fechar» do cabeçalho; manter apenas o «×» junto ao título «Como funciona a Rota».
+- A legenda deve identificar explicitamente que as cores representam a cobertura financeira do número na coluna «Saldo».
+- Texto de esclarecimento: as cores aplicam-se somente ao número da coluna «Saldo»; não alteram o fundo da célula nem a zebra da tabela.
