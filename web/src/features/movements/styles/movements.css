@@ -620,3 +620,85 @@
 /* Original purchase date is supporting context for monthly card installments. */
 .movement-original-purchase-date { padding-left: 46px; margin-top: -2px; }
 .movement-original-purchase-date .movement-meta { color: var(--orbe-muted); font-size: 11px; }
+
+
+/* Shared movement row hierarchy: description/options on line one; state/actions/amount on line two. */
+.movement-row-wrap .movement-title-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.movement-row-wrap .movement-title-line > .movement-description {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.movement-row-wrap .movement-more-wrap {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+}
+.movement-row-wrap .movement-more-trigger {
+  width: 28px;
+  height: 28px;
+}
+.movement-row-wrap .movement-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+  min-width: 0;
+  width: 100%;
+}
+.movement-row-wrap .movement-status-left {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 6px;
+  overflow: hidden;
+}
+.movement-row-wrap .movement-status-left .movement-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.movement-row-wrap .movement-status-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 5px;
+  min-width: max-content;
+}
+.movement-row-wrap .movement-status-actions .movement-amount {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.movement-row-wrap .movement-status-actions .movement-confirm-icon {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  margin: 0;
+  border-radius: 6px;
+}
+@media (max-width: 420px) {
+  .movement-row-wrap .movement-title-line { gap: 5px; }
+  .movement-row-wrap .movement-more-wrap,
+  .movement-row-wrap .movement-more-trigger { width: 26px; height: 26px; }
+  .movement-row-wrap .movement-more-wrap { flex-basis: 26px; }
+  .movement-row-wrap .movement-status-line { gap: 5px; }
+  .movement-row-wrap .movement-status-left { gap: 5px; }
+  .movement-row-wrap .movement-status-actions { gap: 3px; }
+  .movement-row-wrap .movement-status-actions .movement-amount { font-size: 12px; }
+  .movement-row-wrap .movement-status-actions .movement-confirm-icon { width: 20px; height: 20px; flex-basis: 20px; }
+}
