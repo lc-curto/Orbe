@@ -1,5 +1,5 @@
 import { apiRequest } from './client'
-import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
+import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Operation, OperationPage, PurchaseInstallmentsPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
@@ -11,6 +11,23 @@ export async function fetchCard(cardId: number): Promise<Card> {
 
 export async function fetchInvoices(): Promise<CardInvoice[]> {
   return apiRequest<CardInvoice[]>('/invoices')
+}
+
+export type PurchaseInstallmentsQuery = {
+  cardId?: number
+  invoiceId?: number
+  page?: number
+  perPage?: number
+}
+
+export async function fetchPurchaseInstallments(query: PurchaseInstallmentsQuery = {}, signal?: AbortSignal): Promise<PurchaseInstallmentsPage> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    per_page: String(query.perPage ?? 25),
+  })
+  if (query.cardId) params.set('card_id', String(query.cardId))
+  if (query.invoiceId) params.set('invoice_id', String(query.invoiceId))
+  return apiRequest<PurchaseInstallmentsPage>(`/installments?${params.toString()}`, { signal })
 }
 
 export async function fetchOperations(signal?: AbortSignal): Promise<Operation[]> {
@@ -138,8 +155,10 @@ export async function confirmOperation(operationId: number, input: ConfirmOperat
 export type CardPurchaseWriteInput = {
   card_id: number
   amount: string
-  transaction_at: string
-  installment_count: number
+  purchased_at: string
+  installments_count: number
+  category_id: number
+  notes?: string
   description?: string
   idempotency_key?: string
 }
