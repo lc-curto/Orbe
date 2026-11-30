@@ -44,6 +44,13 @@ function formatDate(value: string | null | undefined) {
     .replace(/ de /g, ' ')
 }
 
+function formatMonth(value: string | null | undefined) {
+  if (!value) return '—'
+  const [year, month] = value.slice(0, 10).split('-').map(Number)
+  if (!year || !month) return '—'
+  return new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(new Date(year, month - 1, 1)).replace(/ de /g, ' ')
+}
+
 function accountName(operation: Operation) {
   return operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -70,6 +77,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [allocationResult, setAllocationResult] = useState<{ key: string; data?: Awaited<ReturnType<typeof fetchPurchaseInstallments>>; error?: string }>({ key: '' })
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const visibleDetailsTabs = detailsTabs.filter(({ value }) => value !== 'installments' || isPurchase)
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
@@ -122,13 +130,13 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       <nav className="movement-details-tabs" role="tablist" aria-label="Detalhes do movimento" onKeyDown={(event) => {
         if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
         event.preventDefault()
-        const currentIndex = detailsTabs.findIndex((tab) => tab.value === activeTab)
+        const currentIndex = visibleDetailsTabs.findIndex((tab) => tab.value === activeTab)
         const direction = event.key === 'ArrowRight' ? 1 : -1
-        const nextTab = detailsTabs[(currentIndex + direction + detailsTabs.length) % detailsTabs.length].value
+        const nextTab = visibleDetailsTabs[(currentIndex + direction + visibleDetailsTabs.length) % visibleDetailsTabs.length].value
         setActiveTab(nextTab)
         event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${nextTab}"]`)?.focus()
       }}>
-        {detailsTabs.filter(({ value: tab }) => tab !== 'installments' || isPurchase).map(({ value: tab, label }) => <button
+        {visibleDetailsTabs.map(({ value: tab, label }) => <button
           key={tab}
           type="button"
           role="tab"
@@ -198,11 +206,11 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           {allocationData?.items.map((entry, index) => {
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
             const installmentNumber = (allocationPage - 1) * allocationPageSize + index + 1
-            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{allocationData.meta.total_items > 1 ? ` · ${installmentNumber}/${allocationData.meta.total_items}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
+            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · Fatura {formatMonth(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}{allocationData.meta.total_items > 1 ? ` · ${installmentNumber}/${allocationData.meta.total_items}` : ''}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
           {allocationData && allocationData.meta.total_items === 0 ? <p className="movement-details-info">Não existem alocações associadas a esta compra.</p> : null}
           {allocationData && allocationData.meta.last_page > 1 ? <nav className="movement-details-allocation-pagination" aria-label="Paginação das alocações por fatura">
-            <span>{allocationData.meta.from ?? 0}–{allocationData.meta.to ?? 0} de {allocationData.meta.total_items}</span>
+            <span aria-live="polite">{allocationData.meta.from ?? 0}–{allocationData.meta.to ?? 0} de {allocationData.meta.total_items}</span>
             <button type="button" disabled={allocationPage <= 1 || allocationLoading} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.max(1, (current.operationId === operation.id ? current.page : 1) - 1) }))}>Anterior</button>
             <span>Página {allocationData.meta.current_page} de {allocationData.meta.last_page}</span>
             <button type="button" disabled={allocationPage >= allocationData.meta.last_page || allocationLoading} onClick={() => setAllocationPageState((current) => ({ operationId: operation.id, page: Math.min(allocationData.meta.last_page, (current.operationId === operation.id ? current.page : 1) + 1) }))}>Seguinte</button>
