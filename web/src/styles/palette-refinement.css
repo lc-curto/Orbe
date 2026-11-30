@@ -130,3 +130,28 @@
 :root[data-color-theme] .route-table tbody > tr.route-today > td {
   background-color: color-mix(in srgb, var(--orbe-accent) 11%, var(--orbe-surface)) !important;
 }
+
+/* Final route-table striping: every cell receives the same row color.
+   The route table has legacy per-cell fills (especially the balance column),
+   so styling only the <tr> is insufficient. Keep special-day decoration
+   limited to the first cell/border; do not replace the zebra background. */
+:root[data-color-theme] .route-table tbody > tr > td,
+:root[data-color-theme] .route-table tbody > tr > td.route-income-cell,
+:root[data-color-theme] .route-table tbody > tr > td.route-expense-cell,
+:root[data-color-theme] .route-table tbody > tr > td.route-balance-cell,
+:root[data-color-theme] .route-table tbody > tr > td:last-child {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td.route-income-cell,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td.route-expense-cell,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td.route-balance-cell,
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td:last-child {
+  background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
+}
+/* Current day stays identifiable by its left marker and label, not a full-row fill. */
+:root[data-color-theme] .route-table tbody > tr.route-today > td:first-child {
+  box-shadow: inset 3px 0 0 var(--orbe-selected-border);
+}
