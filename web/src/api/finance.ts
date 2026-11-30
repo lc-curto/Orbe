@@ -135,6 +135,19 @@ export async function confirmOperation(operationId: number, input: ConfirmOperat
   return apiRequest<Operation>(`/operations/${operationId}/confirm`, { method: 'POST', body: JSON.stringify(input) })
 }
 
+export type CardPurchaseWriteInput = {
+  card_id: number
+  amount: string
+  transaction_at: string
+  installment_count: number
+  description?: string
+  idempotency_key?: string
+}
+
+export async function createCardPurchase(input: CardPurchaseWriteInput): Promise<Operation> {
+  return apiRequest<Operation>('/purchases', { method: 'POST', body: JSON.stringify(input) })
+}
+
 export async function createExpense(input: OperationWriteInput): Promise<Operation> {
   return apiRequest<Operation>('/expenses', { method: 'POST', body: JSON.stringify(input) })
 }
