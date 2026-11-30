@@ -909,14 +909,14 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Adicionada contenção responsiva para telas de 320–445 CSS px, incluindo shell/conteúdo, cabeçalhos, filtros e linhas de movimento.
 - Ícone de ajuda do `PageHeader` oculto quando não há conteúdo/ação contextual; a Rota mantém o ícone porque abre o modal aprovado.
 - Validar em viewport real/emulação 320, 334, 375 e 445 px, além de tablet/desktop, antes de considerar QA concluído. Confirmar ausência de overflow horizontal da página e preservar scroll horizontal local dos filtros.
-- A correção foi incluída na PR #18; Web CI run #1381 e PR Quality Gate run #714 passaram. QA visual manual em larguras estreitas ainda está pendente.
+- A correção foi incluída na PR #18; Web CI run #1381 e PR Quality Gate run #714 passaram. QA visual manual foi validado pelo utilizador.
 
 
 ## Ajuste adicional — filtros mobile (2026-11-30)
 - QA visual reportou chips de filtro cortados em Movimentos apesar dos cards ajustados.
 - Corrigido CSS para viewport até 445 px: chips agora quebram em linhas e ficam todos visíveis, em vez de depender de scroll horizontal com scrollbar escondida.
 - Teste `mobile-responsive-layout.test.mjs` atualizado para validar wrap/overflow visível.
-- Revalidar manualmente em 320, 334, 375 e 445 px; atualizar estado de QA após confirmar no navegador.
+- QA visual validado pelo utilizador; não permanece pendência de responsividade para esta entrega.
 
 
 ## Decisão atualizada — filtros mobile de Movimentos (2026-11-30)
@@ -927,10 +927,16 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ## Estado atualizado — filtros rápidos mobile (2026-11-30)
 - Após nova captura, o comportamento foi ajustado para uma faixa horizontal com scroll táctil e scrollbar visível, evitando que chips seguintes pareçam simplesmente cortados.
 - Tipografia compacta: 10 px até 360 px; 11 px de 361 a 445 px, mantendo área de toque mínima de 34/36 px.
-- Teste de responsividade atualizado para validar scroll visível e escala tipográfica. QA visual em dispositivos/emulação continua necessário.
+- Teste de responsividade atualizado para validar scroll visível e escala tipográfica. QA visual em dispositivos/emulação foi confirmado pelo utilizador como validado.
 
 
 ## Modal da Rota — revisão visual (2026-11-30)
 - Modal atualizado para remover o botão «Fechar» e manter apenas o «×».
 - A legenda agora explicita «cores do saldo (coluna Saldo)» e declara que a cor é aplicada ao número dessa coluna, não ao fundo da célula nem à zebra.
 - Teste de contrato do modal atualizado.
+
+
+## QA final confirmado — PR #18 (2026-11-30)
+- O utilizador confirmou que o QA visual/responsivo está validado.
+- Considerar concluída a verificação manual pendente dos ajustes de responsividade e filtros mobile descritos nesta PR.
+- Estado da entrega: documentação, testes automatizados, lint/build e QA visual validados; aguardar/confirmar integração conforme estado da PR.
