@@ -1,7 +1,7 @@
 /* Refined palette tokens: identity colors are accents; app surfaces stay quiet and legible. */
 :root[data-color-theme="navy-gold"][data-theme="light"] {
   --orbe-bg: #F5F3EE; --orbe-surface: #FFFEFB; --orbe-border: #E1DCD2;
-  --orbe-text: #172D4D; --orbe-muted: #667286; --orbe-primary: #80602F;
+  --orbe-text: #172D4D; --orbe-muted: #626E80; --orbe-primary: #80602F;
   --orbe-primary-foreground: #FFFFFF; --orbe-teal: #94713B; --orbe-accent: #B58A45;
   --orbe-accent-foreground: #172D4D; --orbe-focus: #80602F; --orbe-selected-bg: #F0E8DA;
   --orbe-selected-border: #B58A45; --orbe-financial-highlight-start: #172D4D;
@@ -37,7 +37,7 @@
 }
 :root[data-color-theme="cream-olive"][data-theme="light"] {
   --orbe-bg: #F7F1E9; --orbe-surface: #FFFCF7; --orbe-border: #E5D8C9;
-  --orbe-text: #3F5228; --orbe-muted: #6C715F; --orbe-primary: #A34A35;
+  --orbe-text: #3F5228; --orbe-muted: #686F5A; --orbe-primary: #A34A35;
   --orbe-primary-foreground: #FFFFFF; --orbe-teal: #A34A35; --orbe-accent: #D8492E;
   --orbe-accent-foreground: #FFFFFF; --orbe-focus: #3F5228; --orbe-selected-bg: #EFE2D1;
   --orbe-selected-border: #B75B43; --orbe-financial-highlight-start: #3F5228;
