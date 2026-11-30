@@ -958,3 +958,4 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Corrigida a reserva de largura da descrição para impedir sobreposição do valor.
 - Bottom bar permanece visível no mobile durante scroll e sobre modais; modal sheet/dialog fica acima da área da navegação.
 - QA manual após CI continua obrigatório; não integrar PR #19 antes da aprovação do utilizador.
+- QA visual: compactar cartões da lista com menu contextual em posição absoluta, evitando altura excessiva e preservando espaço do valor.

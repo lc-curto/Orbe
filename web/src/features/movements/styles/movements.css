@@ -575,3 +575,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+
+/* Compact list rows: keep the contextual menu out of the content flow. */
+.movement-row-wrap.movement-row-has-actions {
+  position: relative;
+  gap: 0;
+  padding: 12px 14px 12px 16px;
+}
+.movement-row-wrap.movement-row-has-actions .movement-row-toolbar-actions-only {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 3;
+  width: 30px;
+  height: 28px;
+  min-height: 0;
+}
+.movement-row-wrap.movement-row-has-actions .movement-content-main {
+  padding-right: 28px;
+}

@@ -1557,3 +1557,4 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Na página Movimentos, toda a área da linha abre o modal de detalhes. O menu de opções e a ação de confirmar permanecem independentes do clique de detalhe.
 - A descrição é truncada no espaço disponível e nunca pode invadir/encobrir o valor, que permanece alinhado à direita.
 - A bottom bar mobile permanece fixa e visível também com modais abertos; os sheets e diálogos são posicionados acima da barra.
+- Ajuste visual de QA: nas linhas sem data individual, o menu fica posicionado no canto superior sem ocupar uma linha extra; cartão compacto com alvo aproximado de 76–84 px, mantendo descrição, valor e estado legíveis.
