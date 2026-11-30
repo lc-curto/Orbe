@@ -776,3 +776,20 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
     white-space: nowrap;
   }
 }
+
+/* Compact chip typography at narrow widths while preserving touch targets. */
+@media (max-width: 360px) {
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
+    min-height: 34px;
+    padding-inline: 8px;
+    font-size: 10px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 361px) and (max-width: 445px) {
+  .mobile-page-content .movements-page .movement-filter-row .filter-chips button {
+    min-height: 36px;
+    padding-inline: 9px;
+    font-size: 11px;
+  }
+}
