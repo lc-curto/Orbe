@@ -92,7 +92,7 @@
 .cards-carousel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
 .cards-carousel-heading h2 { margin: 0; color: var(--orbe-text); font-size: 14px; font-weight: 700; }
 .cards-carousel-heading > span { color: var(--orbe-muted); font-size: 10px; white-space: nowrap; }
-.cards-invoices-carousel { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 8px; -webkit-overflow-scrolling: touch; touch-action: pan-x; padding: 0 8px 8px; margin: 0 -8px; scrollbar-width: none; }
+.cards-invoices-carousel { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 8px; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 0 8px 8px; margin: 0 -8px; scrollbar-width: none; }
 .cards-invoices-carousel::-webkit-scrollbar { display: none; }
 .cards-invoice-carousel-item { position: relative; display: flex; flex: 0 0 clamp(208px, 76%, 252px); min-width: 0; min-height: 126px; flex-direction: column; align-items: stretch; gap: 7px; padding: 13px 12px 12px; border: 1px solid var(--orbe-border); border-radius: 14px; background: var(--orbe-surface); color: var(--orbe-text); text-align: left; scroll-snap-align: center; scroll-snap-stop: always; font: inherit; cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
 .cards-invoice-carousel-item.is-selected { border-color: #12465c; box-shadow: 0 1px 3px rgb(18 70 92 / 10%); background: #fbfefd; }
@@ -239,3 +239,18 @@
 .cards-row-limit-line { margin-top: 2px; }
 .cards-row .cards-usage-track { margin-top: 1px; }
 .cards-row-available-line { margin-top: -3px; }
+
+/* Regression fixes: keep card controls anchored and preserve vertical page touch scrolling. */
+.cards-row { position: relative; }
+.cards-row .accounts-row-actions { position: absolute; z-index: 6; top: 8px; right: 8px; bottom: auto; flex: 0 0 auto; }
+.cards-row .accounts-row-actions .accounts-menu-button { position: relative; }
+.cards-row.is-expanded .cards-row-open { padding-right: 42px; }
+.cards-invoices-carousel { touch-action: pan-x pan-y; overscroll-behavior-y: auto; scroll-snap-type: x proximity; }
+.cards-invoice-carousel-item.is-selected { border-color: var(--orbe-primary); background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 0 0 1px var(--orbe-primary); }
+.cards-invoice-carousel-amount, .cards-invoice-carousel-arrow { color: var(--orbe-text) !important; }
+.cards-invoice-tabs { background: var(--orbe-bg); border: 1px solid var(--orbe-border); }
+.cards-invoice-tabs button.is-active { border-color: var(--orbe-border); background: var(--orbe-surface); color: var(--orbe-text); }
+.cards-invoice-empty { border-color: var(--orbe-border); background: var(--orbe-bg); }
+.cards-invoice-button:hover { background: var(--orbe-bg); }
+.cards-advance-payment { width: 100%; min-height: 46px; }
+.cards-advance-payment:disabled { opacity: .58; }
