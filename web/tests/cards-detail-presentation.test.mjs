@@ -64,10 +64,12 @@ test('card overflow menu remains anchored when details expand', () => {
 })
 
 
-test('installment rows inside an invoice use the invoice cycle date and retain original purchase date', () => {
+test('invoice installment rows use invoice-cycle grouping and show only original purchase date', () => {
   assert.match(cardsPage, /isInstallmentForInvoice[\s\S]*selectedInvoice!\.period_end/)
-  assert.match(cardsPage, /dateOverride=\{operation\.operation_type === 'PURCHASE'[\s\S]*selectedInvoice\.period_end/)
+  assert.match(cardsPage, /`invoice-\$\{selectedInvoice!\.period_end\.slice\(0, 7\)\}`/)
+  assert.match(cardsPage, /showDate=\{!\(operation\.operation_type === 'PURCHASE'[\s\S]*installments_count/)
   assert.match(cardsPage, /purchaseOriginalDate=\{operation\.operation_type === 'PURCHASE'[\s\S]*operation\.purchased_at/)
+  assert.doesNotMatch(cardsPage, /dateOverride=\{operation\.operation_type === 'PURCHASE'[\s\S]*selectedInvoice\.period_end/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
 })
