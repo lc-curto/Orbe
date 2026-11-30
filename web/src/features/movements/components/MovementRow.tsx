@@ -31,6 +31,8 @@ type MovementRowProps = {
   onEditOperation?: (operation: Operation) => void
   /** Hide edit/options menu in compact dashboard previews. */
   showMoreActions?: boolean
+  /** Hide the per-row date when the parent renders date groups. */
+  showDate?: boolean
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -42,7 +44,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, showMoreActions = true }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, showMoreActions = true, showDate = true }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -105,7 +107,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
 
   return (
     <article className="movement-row movement-row-wrap">
-      <div className="movement-date-row">
+      {showDate ? <div className="movement-date-row">
         <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time>
         {showMoreActions ? <div className="movement-more-wrap">
           <button
@@ -127,7 +129,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
           </div> : null}
         </div> : null}
-      </div>
+      </div> : null}
 
       <div className="movement-content">
         <div className={`movement-icon ${isTransfer ? 'transfer' : isIncome ? 'income' : 'expense'}`} aria-hidden="true">
