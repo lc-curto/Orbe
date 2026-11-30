@@ -268,7 +268,7 @@ final class PurchaseService
 
     private function amountToCents(string $amount): string
     {
-        if (!preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', $amount)) {
+        if (! preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', $amount)) {
             throw new FinancialInvariantViolation('O valor deve ser expresso em cêntimos, com no máximo duas casas decimais.');
         }
 
