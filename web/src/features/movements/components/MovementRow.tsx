@@ -83,7 +83,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
 
   return (
     <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}`}>
-      {onViewDetails ? <button
+      {onViewDetails && !confirmOpen ? <button
         className="movement-row-details-overlay"
         type="button"
         onClick={() => onViewDetails(operation)}
