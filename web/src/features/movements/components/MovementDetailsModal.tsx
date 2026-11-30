@@ -42,13 +42,6 @@ function formatDate(value: string | null | undefined) {
     .replace(/ de /g, ' ')
 }
 
-function formatMonth(value: string | null | undefined) {
-  if (!value) return '—'
-  const [year, month] = value.slice(0, 10).split('-').map(Number)
-  if (!year || !month) return '—'
-  return new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(new Date(year, month - 1, 1)).replace(/ de /g, ' ')
-}
-
 function accountName(operation: Operation) {
   return operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -131,6 +124,10 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <div><span>Tipo</span><strong>{typeName}</strong></div>
           {isPurchase ? <div><span>Prestações</span><strong>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'}x`}</strong></div> : null}
         </div>
+        {isPurchase && (operation.installments_count ?? 0) > 1 ? <div className="movement-details-related movement-details-installment-summary">
+          <h3>Parcelamento</h3>
+          <p><span>{operation.installments_count} prestações distribuídas pelas faturas. Consulte cada prestação na fatura do respetivo mês.</span></p>
+        </div> : null}
         <dl className="movement-details-fields">
           <div><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
           <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
