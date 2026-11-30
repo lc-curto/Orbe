@@ -26,6 +26,7 @@ type MovementRowProps = {
   showMoreActions?: boolean
   /** Hide the per-row date when the parent renders date groups. */
   showDate?: boolean
+  amountOverride?: string | null
 }
 
 function transferAccountLabel(legs: TransferLeg[] | undefined) {
@@ -37,7 +38,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -118,7 +119,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
             <div className="movement-amount-column">
               <strong className={`movement-amount ${amountClass}`}>
-                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}
+                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}
               </strong>
               {canConfirm ? <button
                 className="movement-confirm-icon"
