@@ -231,3 +231,11 @@
   .cards-invoices-carousel { max-width: 760px; margin-inline: auto; padding-inline: max(16px, calc((100% - 252px) / 2)); scroll-padding-inline: max(16px, calc((100% - 252px) / 2)); }
   .cards-invoice-carousel-item { flex-basis: 252px; }
 }
+
+.cards-invoice-focus-meta { margin-top: 6px; color: #d1e2e8; font-size: 11px; }
+.cards-invoice-focus .cards-invoice-total-lines { display: none; }
+.cards-row-details { bottom: 10px; }
+.cards-row-open { padding-bottom: 36px; }
+.cards-row-limit-line { margin-top: 2px; }
+.cards-row .cards-usage-track { margin-top: 1px; }
+.cards-row-available-line { margin-top: -3px; }
