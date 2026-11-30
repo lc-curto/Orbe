@@ -271,6 +271,68 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
+    public function dashboard_counts_each_card_installment_in_its_invoice_month_not_purchase_month(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Lazer',
+            'nature' => 'EXPENSE',
+            'status' => 'ACTIVE',
+        ]);
+        $card = Card::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Cartão QA',
+            'credit_limit' => '2000.0000',
+            'closing_day' => 30,
+            'due_day' => 10,
+            'status' => 'ACTIVE',
+        ]);
+        $invoices = [];
+        foreach ([
+            ['2026-11-01', '2026-11-30', '2026-12-10'],
+            ['2026-12-01', '2026-12-30', '2027-01-10'],
+            ['2026-12-31', '2027-01-30', '2027-02-10'],
+        ] as [$start, $end, $due]) {
+            $invoices[] = CardInvoice::query()->create([
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'period_start' => $start,
+                'period_end' => $end,
+                'due_date' => $due,
+                'cycle_state' => 'PLANNED',
+            ]);
+        }
+        $purchase = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'PURCHASE',
+            'state' => 'REALIZED',
+            'amount' => '100.0000',
+            'category_id' => $category->id,
+            'transaction_at' => '2026-11-30 12:00:00',
+            'effective_at' => '2026-11-30 12:00:00',
+        ]);
+        foreach (['33.3400', '33.3300', '33.3300'] as $index => $amount) {
+            PurchaseAllocation::query()->create([
+                'purchase_operation_id' => $purchase->id,
+                'invoice_id' => $invoices[$index]->id,
+                'amount' => $amount,
+            ]);
+        }
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/dashboard?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.expenses', '33.3400')
+            ->assertJsonPath('data.categories.0.amount', '33.3400');
+        $this->getJson('/api/dashboard?month=2026-12')
+            ->assertOk()
+            ->assertJsonPath('data.expenses', '33.3300')
+            ->assertJsonPath('data.categories.0.amount', '33.3300');
+    }
+
+    #[Test]
     public function operations_summary_uses_transaction_date_and_excludes_pending_and_other_users(): void
     {
         $owner = User::factory()->create();
