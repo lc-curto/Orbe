@@ -1524,3 +1524,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Em viewport até 445 CSS px, os filtros rápidos ficam numa única linha, sem quebra.
 - A faixa dos chips usa scroll horizontal por toque, com scrollbar visível/perceptível; os chips não encolhem nem quebram o texto.
 - A página/card não deve expandir horizontalmente; o scroll fica confinado à faixa de filtros.
+
+
+## Nota de implementação — faixa de filtros mobile (2026-11-30)
+- Ajuste final: em 320–445 px, os filtros rápidos de Movimentos permanecem numa única faixa com scroll horizontal por toque e indicador de scroll visível. Não ocultar a scrollbar nesta faixa.
+- Em 320–360 px, chips usam fonte 10 px e altura mínima 34 px; em 361–445 px, fonte 11 px e altura mínima 36 px. Reduzir padding antes de reduzir mais a área de toque.
+- Esta nota substitui a orientação anterior de wrap para a faixa de filtros; os cards continuam adaptáveis e sem overflow da página.
