@@ -75,7 +75,8 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
   const visibleInvoiceOperations = filteredInvoiceOperations
   const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => { const dateValue = operation.effective_at ?? operation.planned_at; const key = dateValue ? dateValue.slice(0, 10) : 'sem-data'; (groups[key] ??= []).push(operation); return groups }, {})
-  const totalDebt = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Number(invoice.summary.open_amount || 0))), 0), 0)
+  const totalDebtCents = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Math.round(Number(invoice.summary.open_amount || 0) * 100))), 0), 0)
+  const totalDebt = totalDebtCents / 100
 
   useEffect(() => {
     if (openMenuId === null) return
