@@ -1497,7 +1497,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Tema Creme e oliva no modo escuro refinado com superfícies carvão quente e terracota mais suave; evitar fundo/superfície verdes dominantes.
 
 
-## Cabeçalho de página — ícone de informação (2026-11-30)
-- O componente partilhado `PageHeader` apresenta um pequeno ícone «i» junto ao título em todas as páginas que usam o cabeçalho comum, incluindo mobile/tablet.
-- Nesta entrega o ícone é apenas indicativo, com acessibilidade e tooltip; não abre modal nem altera o fluxo da página.
-- Não implementar conteúdo genérico ou inventado para a ajuda. O modal contextual e os textos específicos de cada ecrã ficam adiados para uma PR posterior.
+## Ajuda contextual — Rota Financeira (2026-11-30)
+- O componente partilhado `PageHeader` apresenta o ícone «i» junto ao título em todas as páginas que usam o cabeçalho comum, incluindo mobile/tablet.
+- Na Rota Financeira, o «i» abre o modal contextual aprovado: cabeçalho «Rota Financeira», botão «Fechar», secção «Como funciona a Rota», explicação da projeção, quatro estados de cobertura (Risco, Atenção, Protegido e Confortável) e nota de que a cor atua apenas no valor do saldo, sem alterar a zebra.
+- O modal é responsivo e fecha pelo botão «Fechar», pelo «×» interno, por clique no backdrop ou pela tecla Esc. Mantém foco acessível e bloqueia o scroll do fundo enquanto está aberto.
+- O modal apresenta a especificação visual/semântica das cores. A aplicação efetiva dessas cores ao número do saldo continua pendente e não deve ser considerada implementada por esta entrega.
+- A ajuda de outras páginas permanece sem modal até serem definidos e aprovados os respetivos textos contextuais.
