@@ -46,13 +46,13 @@ final class QaCardDataSeederTest extends TestCase
         self::assertCount(1, $invoices);
         self::assertSame('OPEN', $invoices->first()->cycle_state);
         $today = CarbonImmutable::today()->toDateString();
-        self::assertLessThanOrEqual(
-            $today,
+        self::assertGreaterThanOrEqual(
             $invoices->first()->period_start->toDateString(),
+            $today,
         );
         self::assertGreaterThanOrEqual(
-            $invoices->first()->period_end->toDateString(),
             $today,
+            $invoices->first()->period_end->toDateString(),
         );
         self::assertGreaterThan(
             $invoices->first()->period_end->toDateString(),
