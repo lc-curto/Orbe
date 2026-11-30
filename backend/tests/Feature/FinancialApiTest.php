@@ -59,6 +59,31 @@ final class FinancialApiTest extends TestCase
     }
 
     #[Test]
+    public function card_purchase_has_no_fixed_installment_count_cap_when_each_installment_is_positive(): void
+    {
+        $user = User::factory()->create();
+        $card = $this->card($user->id, 'Cartão sem limite fixo');
+
+        Sanctum::actingAs($user);
+        $response = $this->postJson('/api/purchases', [
+            'card_id' => $card->id,
+            'amount' => '1000.00',
+            'purchased_at' => '2027-02-20',
+            'installments_count' => 601,
+            'category_id' => $this->category($user->id)->id,
+        ]);
+
+        $response->assertCreated()->assertJsonPath('data.installments_count', 601);
+        $this->assertDatabaseCount('purchase_allocations', 601);
+        $this->assertDatabaseCount('financial_entries', 601);
+
+        $amounts = DB::table('purchase_allocations')
+            ->where('purchase_operation_id', $response->json('data.id'))
+            ->pluck('amount');
+        self::assertSame('1000.0000', bcadd((string) $amounts->reduce(fn (string $sum, string $amount): string => bcadd($sum, $amount, 4), '0.0000'), '0.0000', 4));
+    }
+
+    #[Test]
     public function purchase_on_day_after_close_is_allocated_to_next_invoice_cycle(): void
     {
         $user = User::factory()->create();
