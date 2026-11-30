@@ -112,3 +112,21 @@
 :root[data-color-theme][data-theme="dark"] .route-table tbody tr:nth-child(even) {
   background: color-mix(in srgb, var(--orbe-bg) 58%, var(--orbe-surface)) !important;
 }
+
+/* Definitive route striping: paint every cell because legacy balance-cell
+   styles can create a separate background layer in dark mode. */
+:root[data-color-theme] .route-table tbody > tr > td {
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td {
+  background-color: color-mix(in srgb, var(--orbe-bg) 58%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.has-movements:nth-child(odd) > td {
+  background-color: color-mix(in srgb, var(--orbe-primary) 5%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.has-movements:nth-child(even) > td {
+  background-color: color-mix(in srgb, var(--orbe-primary) 5%, var(--orbe-bg) 58%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.route-today > td {
+  background-color: color-mix(in srgb, var(--orbe-accent) 11%, var(--orbe-surface)) !important;
+}
