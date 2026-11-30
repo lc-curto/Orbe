@@ -160,12 +160,12 @@
    with !important. Match its full selector specificity and override each td.
    Stripe strictly by row parity; movement/today classes must not break zebra. */
 :root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative),
-:root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td.route-balance-cell:not(.route-balance-negative) {
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr > td.route-balance-cell {
   background: var(--orbe-surface) !important;
   background-color: var(--orbe-surface) !important;
 }
 :root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative),
-:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-balance-cell:not(.route-balance-negative) {
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td.route-balance-cell {
   background: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
   background-color: color-mix(in srgb, var(--orbe-bg) 55%, var(--orbe-surface)) !important;
 }
