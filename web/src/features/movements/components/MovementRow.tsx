@@ -46,8 +46,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isIncome = operation.operation_type === 'INCOME'
-  const isOutgoing = isExpense || isPurchase
+  const isOutgoing = isExpense || isPurchase || isPurchaseCredit
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const date = movementDate(operation)
@@ -57,7 +58,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
@@ -140,7 +141,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
               ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
               : isPurchase
                 ? <span className="movement-meta">Cartão{operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>
-                : accountLabel
+                : isPurchaseCredit
+                  ? <span className="movement-meta">Crédito cartão</span>
+                  : accountLabel
                   ? <span className="movement-meta">{accountLabel}</span>
                   : plannedAccountLabel
                     ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
