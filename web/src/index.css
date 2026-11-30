@@ -10,6 +10,7 @@
 @import './features/reports/styles/reports.css';
 @import './features/settings/styles/settings.css';
 @import './styles/theme.css';
+@import './features/theme/color-palettes.css';
 @import './styles/app-shell.css';
 @import './styles/visual-polish.css';
 @import './design-system/financial-highlight.css';

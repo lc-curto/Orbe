@@ -7,6 +7,7 @@ import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { useTheme } from '../../theme/useTheme'
 import type { ThemeMode } from '../../theme/types'
+import { colorPaletteOptions } from '../../theme/colorPalettes'
 
 type Props = { user: AuthUser; categories: Category[] }
 type SettingsCategory = 'preferences' | 'account' | 'security' | 'data' | 'about' | 'categories'
@@ -65,7 +66,7 @@ function SettingsPageTitle({ title }: { title: string }) {
 
 function PreferencesContent({ categories, onSelectCategories }: { categories: Category[]; onSelectCategories: () => void }) {
   const { symbol, setSymbol } = useCurrency()
-  const { theme, setTheme } = useTheme()
+  const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
 
   return <div className="settings-content-stack">
     <section className="settings-preference-group" aria-labelledby="settings-currency-title">
@@ -83,12 +84,21 @@ function PreferencesContent({ categories, onSelectCategories }: { categories: Ca
         {themeOptions.map((option) => <button key={option.value} type="button" className="settings-theme-option" aria-pressed={theme === option.value} onClick={() => setTheme(option.value)}><AppIcon name={option.icon} size={18} /><span>{option.label}</span></button>)}
       </div>
     </section>
+    <section className="settings-preference-group" aria-labelledby="settings-color-palette-title">
+      <div className="settings-preference-copy"><h3 id="settings-color-palette-title">Paleta de cores</h3><p>Personaliza as cores da interface sem alterar o modo claro ou escuro.</p></div>
+      <div className="settings-color-palette-grid" role="group" aria-label="Paleta de cores">
+        {colorPaletteOptions.map((option) => <button key={option.value} type="button" className="settings-color-palette" aria-label={option.label} aria-pressed={colorPalette === option.value} onClick={() => setColorPalette(option.value)}>
+          <span className="settings-color-palette-swatches" aria-hidden="true">{option.swatches.map((color) => <span key={color} style={{ backgroundColor: color }} />)}</span>
+          <strong>{option.label}</strong><small>{option.description}</small>
+        </button>)}
+      </div>
+    </section>
     <button type="button" className="settings-inline-navigation" onClick={onSelectCategories}>
       <span className="settings-inline-icon"><AppIcon name="tag" size={20} /></span>
       <span className="settings-inline-copy"><strong>Categorias</strong><small>{categories.length} categorias disponíveis · consulta</small></span>
       <AppIcon name="chevronRight" size={18} />
     </button>
-    <p className="settings-note">Moeda e tema são preferências locais deste navegador. A moeda altera apenas o símbolo; não modifica os dados financeiros.</p>
+    <p className="settings-note">Moeda, modo de aparência e paleta são preferências locais deste navegador. A moeda altera apenas o símbolo; não modifica os dados financeiros.</p>
   </div>
 }
 

@@ -885,3 +885,13 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ### Findings adiados
 - Cartões, Rota e Relatórios ainda requerem a leitura completa enquanto os seus contratos específicos não forem migrados. Critério: cada página passa a consultar os dados necessários com read model próprio; isso será fase posterior.
 - Cursor pagination não é introduzida nesta PR; a lista atual já usa paginação numerada no servidor e o foco aqui é eliminar dependências globais desnecessárias.
+
+## PR — paletas de cores nas Preferências (2026-11-30)
+
+**Branch `feat/settings-color-palettes`; PR em draft até CI e QA visual.**
+
+- Três paletas nas Preferências, independentes do modo Claro/Escuro/Sistema.
+- Persistência local em `orbe.color-palette`; preservar a chave `orbe.theme`.
+- Tokens semânticos por paleta/modo; sem alteração de API, dados, regras financeiras ou dependências.
+- Cores semânticas financeiras preservadas.
+- Web CI e testes de tokens; QA manual das seis combinações, desktop/mobile e persistência antes de integrar.

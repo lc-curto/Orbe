@@ -1472,3 +1472,14 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A ação não aparece na linha de status/conta; status e metadados permanecem à esquerda, sem deslocamento.
 - Implementado dentro do componente compartilhado `MovementRow`, portanto a posição é idêntica na página Movimentos e no detalhe diário da Rota Financeira.
 - O botão mantém área de interação, nome acessível, tooltip, estado expandido e comportamento existente; não altera regra de elegibilidade nem fluxo de confirmação.
+
+
+## Preferências de aparência — paletas de cores
+
+- Em **Configurações → Preferências**, selecionar Azul-marinho e dourado, Menta e coral ou Creme e oliva.
+- A paleta é independente do modo **Claro / Escuro / Sistema** e define tokens próprios para ambos os modos.
+- A preferência é local ao navegador/dispositivo, persistida separadamente do modo e não sincronizada com a conta.
+- As amostras mostram as cores originais; foreground/acento podem usar variantes acessíveis. Validar contraste antes de usar uma cor como texto.
+- Usar tokens semânticos (`--orbe-bg`, `--orbe-surface`, `--orbe-text`, `--orbe-muted`, `--orbe-primary`, `--orbe-primary-foreground`, `--orbe-focus`) em vez de cores de marca hardcoded.
+- Cores semânticas de receita, despesa, vencido, sucesso e erro mantêm significado independente da paleta.
+- QA: seis combinações (3 × 2), contraste, foco, navegação/formulários, 320 px/tablet/desktop e persistência após recarregar.
