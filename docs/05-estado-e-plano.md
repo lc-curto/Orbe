@@ -707,7 +707,7 @@ Estas melhorias não alteram o estado de QA aprovado da Fase 1; devem ser tratad
 - Seletores de categoria/conta/frequência passam a usar select nativo e acessível, evitando listas verticais extensas de opções. Estado vazio e seleção de destino dependente da origem têm mensagens explícitas.
 - Datas e estados da transferência ficam recolhidos com resumo do valor predefinido; validações de data abrem automaticamente os detalhes. Erros de fim de recorrência abrem “Mais opções”.
 - DateInput mantém apenas atalhos úteis Hoje/Ontem; removido “Escolher data” redundante, pois o input date já permite escolher.
-- Sem mudança de API/payloads/regra de negócio. Contas e Cartões/Faturas ainda não dispõem de formulários de criação/edição nesta fase; o padrão fica pronto para reutilização quando esses fluxos forem implementados.
+- Sem mudança de API/payloads/regra de negócio. Cartões/Faturas não têm endpoint de atualização de cartão; a ação «Editar cartão» fica desativada até o contrato de edição ser implementado. A listagem apresenta detalhes expandidos no próprio cartão, barra discreta de utilizado/limite e abre a fatura atual ao tocar no cartão. A fatura atual inicia centralizada no carrossel touch, com cartões adjacentes parcialmente visíveis; ações de fatura usam dois botões de mesma dimensão em duas colunas.
 - CI executado no commit anterior passou; após esta correção de defaults, CI deve voltar a executar e QA manual de estados pendentes/realizados em light/dark e 320–1024+ px continua necessário antes do merge.
 
 ## Decisão aprovada — formulário completo de gasto (2026-11-27)
@@ -1007,3 +1007,10 @@ O utilizador validou a criação de uma compra de cartão de 100 € em 3 presta
 Correções aplicadas na branch da PR #22: valor de alocação por mês/fatura em unidades decimais, resumo de Movimentos com primeira prestação, filtro de compra no detalhe da Rota, paginação de alocações no detalhe, confirmação de descarte na navegação e revisão de estilos/labels de faturas. Testes automatizados adicionados/atualizados; CI do head `3eedd69` verde (Laravel tests, Pint, Web lint/build e checklist de refatoração). QA visual do utilizador ainda por repetir.
 
 - Requisito explícito adicional de QA: não impor máximo fixo de prestações. A PR #22 removeu o limite 600 do controller/service, calcula a divisão em cêntimos incrementalmente e mantém a paginação na leitura/detalhe. Cada prestação tem de ser positiva; teste de regressão criado para 601 prestações.
+
+
+## Ajuste visual Cartões/Faturas — PR #22
+- Cartão na listagem: toque no corpo abre diretamente Faturas; «Detalhes» expande o resumo no próprio cartão. A barra indica proporção utilizada do limite e apresenta valores de utilizado/limite.
+- Faturas: ao entrar, selecionar preferencialmente a fatura «Aberta»; se não existir, usar «Fechada», depois «Previsão» ou a primeira disponível. Centralizar a seleção inicial no carrossel e deixar visíveis partes das faturas adjacentes como affordance de swipe.
+- Ações da fatura: «Opções de pagamento» e «Consultar movimentos» em duas colunas, mesma altura/largura; consultar movimentos navega para Movimentos. As ações efetivas de liquidação continuam dependentes da API/fluxo de pagamento.
+- Desktop: carrossel adaptado para espaço maior, mantendo a fatura selecionada centrada e navegação horizontal.
