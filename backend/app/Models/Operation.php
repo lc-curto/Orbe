@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Operation extends Model
 {
-    protected $fillable = ['user_id', 'category_id', 'account_id', 'planned_account_id', 'operation_type', 'description', 'state', 'amount', 'effective_at', 'planned_at', 'transaction_at', 'source_operation_id', 'idempotency_key'];
+    protected $fillable = ['user_id', 'category_id', 'account_id', 'planned_account_id', 'operation_type', 'description', 'state', 'amount', 'effective_at', 'planned_at', 'transaction_at', 'source_operation_id', 'idempotency_key', 'idempotency_payload_hash'];
 
     protected $casts = ['amount' => 'decimal:4', 'effective_at' => 'datetime', 'planned_at' => 'datetime', 'transaction_at' => 'datetime'];
 
