@@ -35,7 +35,7 @@ test('card list expands details inline, shows utilization, and opens current inv
   assert.match(cardsPage, /cards-usage-track/)
   assert.match(cardsPage, /initialInvoice/)
   assert.match(cardsPage, /scrollIntoView\(\{ block: 'nearest', inline: 'center'/)
-  assert.match(cardsStyles, /cards-row-usage-track/)
+  assert.match(cardsStyles, /\.cards-row \.cards-usage-track \{ display: block/)
 })
 
 test('invoice actions are equal touch targets in a two-column layout', () => {
