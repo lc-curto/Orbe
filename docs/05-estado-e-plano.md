@@ -992,3 +992,16 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Paginação do detalhe diário da Rota e reserva de espaço para o FAB/safe area ajustadas.
 - Web CI e PR Quality Gate passaram antes da integração.
 - A descrição original do PR registava QA visual manual pendente; após o merge, confirmar/atualizar esse registo caso haja validação manual adicional.
+
+## QA reprovado — PR #22: compra parcelada e consistência dos módulos (2026-11-30)
+
+O utilizador validou a criação de uma compra de cartão de 100 € em 3 prestações e reportou os seguintes findings, todos bloqueantes para integração:
+
+1. Precisão/formatagem monetária: valores de cartão apresentados com escala decimal bruta (ex. `2000.0000`) devem ser formatados pela moeda ativa; cálculo de alocações usa unidades decimais exatas, sem aritmética de ponto flutuante.
+2. Rota Financeira: excluir operação `PURCHASE` e créditos de cartão do detalhe diário; a Rota apresenta a fatura no respetivo vencimento, evitando duplicar a compra.
+3. Movimentos: uma compra continua sendo uma operação única na data da compra, mas o valor apresentado na linha e no resumo mensal é a prestação inicial/alocação correspondente, não o total da compra. O total original permanece no detalhe.
+4. Detalhe da compra: alocações paginadas em 5 itens por página, sem renderização ilimitada (ex. 120 prestações).
+5. Navegação: mudar de página pela sidebar ou bottom bar com diálogo aberto pede confirmação; cancelar mantém página e diálogo; confirmar fecha os overlays e descarta alterações não guardadas.
+6. Cartões: faturas apresentadas como cards independentes, sem estilos nativos de botão, e mês da fatura determinado por `period_end`.
+
+Correções aplicadas na branch da PR #22: valor de alocação por mês/fatura em unidades decimais, resumo de Movimentos com primeira prestação, filtro de compra no detalhe da Rota, paginação de alocações no detalhe, confirmação de descarte na navegação e revisão de estilos/labels de faturas. Testes automatizados adicionados/atualizados; CI pendente para o head de correção e QA visual do utilizador ainda por repetir.
