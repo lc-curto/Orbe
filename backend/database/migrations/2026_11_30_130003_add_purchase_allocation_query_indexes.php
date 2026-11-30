@@ -18,7 +18,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('card_invoices', function (Blueprint $table): void {
+            $table->dropForeign(['card_id']);
             $table->dropIndex('card_invoices_card_due_date_id_index');
+            $table->foreign('card_id')->references('id')->on('cards')->restrictOnDelete();
         });
     }
 };
