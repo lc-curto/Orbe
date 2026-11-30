@@ -183,3 +183,35 @@
 :root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today > td:first-child {
   box-shadow: inset 3px 0 0 var(--orbe-selected-border) !important;
 }
+
+/* Single source of truth for route zebra. Keep movement/today state from
+   replacing row parity; every cell, including date and balance, is painted. */
+:root[data-color-theme] .route-table tbody > tr > td,
+:root[data-color-theme] .route-table tbody > tr.has-movements > td,
+:root[data-color-theme] .route-table tbody > tr.route-today > td {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr.has-movements:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr.route-today:nth-child(even) > td,
+:root[data-color-theme] .route-table tbody > tr.has-movements.route-today:nth-child(even) > td {
+  background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+}
+:root[data-color-theme] .route-table tbody > tr.route-today > td:first-child {
+  box-shadow: inset 3px 0 0 var(--orbe-selected-border) !important;
+}
+/* Dark legacy selectors are more specific, so explicitly mirror parity here. */
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(odd) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.has-movements:nth-child(odd) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today:nth-child(odd) > td {
+  background: var(--orbe-surface) !important;
+  background-color: var(--orbe-surface) !important;
+}
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr:nth-child(even) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.has-movements:nth-child(even) > td,
+:root[data-color-theme][data-theme="dark"] .route-table tbody > tr.route-today:nth-child(even) > td {
+  background: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+  background-color: color-mix(in srgb, var(--orbe-bg) 68%, var(--orbe-surface)) !important;
+}
