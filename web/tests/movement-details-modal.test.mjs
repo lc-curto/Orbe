@@ -25,8 +25,8 @@ test('movement detail modal shares existing edit and confirmation flows', () => 
 test('detail modal uses persisted card installment and notes data without fabricating audit history', () => {
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /operation.transfer_legs/)
-  assert.match(modal, /purchaseEntries/)
-  assert.match(modal, /visiblePurchaseEntries/)
+  assert.match(modal, /fetchPurchaseInstallments/)
+  assert.match(modal, /allocationData\?\.items\.map/)
   assert.match(modal, /allocationPageSize = 5/)
   assert.match(modal, /movement-details-allocation-pagination/)
   assert.match(modal, /Alocações por fatura/)
