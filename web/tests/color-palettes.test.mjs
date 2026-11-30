@@ -47,3 +47,10 @@ test('financial route zebra is applied to complete rows, not individual cells', 
   assert.match(refinement, /\.route-table tbody > tr:nth-child\(even\) > td[\s\S]*?background-color:[\s\S]*?!important/)
   assert.match(refinement, /\.route-table tbody > tr > td[\s\S]*?background-color: var\(--orbe-surface\) !important/)
 })
+
+test('cream and olive dark mode uses warm neutral surfaces', () => {
+  const block = blockFor('cream-olive', 'dark')
+  assert.equal(token(block, '--orbe-bg'), '#211F1B')
+  assert.equal(token(block, '--orbe-surface'), '#2D2A24')
+  assert.equal(token(block, '--orbe-primary'), '#E58B72')
+})
