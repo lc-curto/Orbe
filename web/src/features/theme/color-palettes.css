@@ -45,11 +45,11 @@
   --orbe-financial-highlight-muted: #E0E8D4;
 }
 :root[data-color-theme="cream-olive"][data-theme="dark"] {
-  --orbe-bg: #1C2416; --orbe-surface: #28331E; --orbe-border: #46543A;
-  --orbe-text: #F5E8D9; --orbe-muted: #C9C5B8; --orbe-primary: #F09A80;
-  --orbe-primary-foreground: #28331E; --orbe-teal: #F09A80; --orbe-accent: #F09A80;
-  --orbe-accent-foreground: #28331E; --orbe-focus: #F6B19D; --orbe-selected-bg: #39462B;
-  --orbe-selected-border: #F09A80; --orbe-financial-highlight-start: #28331E;
+  --orbe-bg: #211F1B; --orbe-surface: #2D2A24; --orbe-border: #4A453B;
+  --orbe-text: #F5E8D9; --orbe-muted: #C9C1B5; --orbe-primary: #E58B72;
+  --orbe-primary-foreground: #211F1B; --orbe-teal: #D7A17E; --orbe-accent: #E58B72;
+  --orbe-accent-foreground: #211F1B; --orbe-focus: #F0AA91; --orbe-selected-bg: #40372D;
+  --orbe-selected-border: #D88A70; --orbe-financial-highlight-start: #2D2A24;
   --orbe-financial-highlight-end: #3F5228; --orbe-financial-highlight-text: #F5E8D9;
   --orbe-financial-highlight-muted: #D7DCCB;
 }
