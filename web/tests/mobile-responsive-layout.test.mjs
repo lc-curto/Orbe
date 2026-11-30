@@ -12,10 +12,11 @@ test('PageHeader hides the help indicator when no contextual action/content is s
   assert.doesNotMatch(header, /Ajuda contextual a disponibilizar/)
 })
 
-test('narrow mobile layout constrains page width and keeps movement filters locally scrollable', () => {
+test('narrow mobile layout constrains page width and wraps all movement quick filters', () => {
   const narrowRules = shell.slice(shell.lastIndexOf('@media (max-width: 445px)'))
   assert.ok(narrowRules.includes('width: 100%'))
   assert.ok(narrowRules.includes('min-width: 0'))
-  assert.match(narrowRules, /\.movement-filter-row \.filter-chips[\s\S]*?overflow-x: auto/)
+  assert.match(narrowRules, /\.movement-filter-row \.filter-chips[\s\S]*?flex-wrap: wrap/)
+  assert.match(narrowRules, /\.movement-filter-row \.filter-chips[\s\S]*?overflow: visible/)
   assert.match(narrowRules, /\.movement-row-wrap \.movement-content-main[\s\S]*?flex: 1 1 0/)
 })
