@@ -50,7 +50,7 @@ export function groupOperationsByDate(operations: Operation[], installmentMonth?
   for (const operation of operations) {
     const installment = installmentMonth ? purchaseAllocationForMonthInstallment(operation, installmentMonth) : null
     const value = movementDate(operation)
-    const key = installment?.date ?? (value && /^\\d{4}-\\d{2}-\\d{2}/.test(value) ? value.slice(0, 10) : 'undated')
+    const key = installment?.date ?? (value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated')
     const label = movementDayLabel(key)
     const group = groups.get(key) ?? { key, label, operations: [] }
     group.operations.push(operation)
@@ -79,7 +79,7 @@ function unitsToAmount(value: bigint): string {
 
 function installmentDateFromPurchase(operation: Operation, installmentIndex: number): string | null {
   const purchasedAt = operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
-  if (!purchasedAt || !/^\\d{4}-\\d{2}-\\d{2}$/.test(purchasedAt.slice(0, 10))) return null
+  if (!purchasedAt || !/^\d{4}-\d{2}-\d{2}$/.test(purchasedAt.slice(0, 10))) return null
   const [year, month, day] = purchasedAt.slice(0, 10).split('-').map(Number)
   const targetMonth = month - 1 + installmentIndex - 1
   const targetYear = year + Math.floor(targetMonth / 12)
