@@ -146,7 +146,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
             {isTransfer
               ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
               : isPurchase
-                ? <><span className="movement-meta">Cartão{installmentLabel ? ` · ${installmentLabel}` : operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>{purchaseOriginalDate ? <span className="movement-meta">Compra original: {formatMovementDate(purchaseOriginalDate)}</span> : null}</>
+                ? <span className="movement-meta">Cartão{installmentLabel ? ` · ${installmentLabel}` : operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}</span>
                 : isPurchaseCredit
                   ? <span className="movement-meta">Crédito cartão</span>
                   : accountLabel
@@ -156,6 +156,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
                     : null}
           </div>
         </div>
+        {isPurchase && purchaseOriginalDate ? <div className="movement-original-purchase-date"><span className="movement-meta">Compra original: {formatMovementDate(purchaseOriginalDate)}</span></div> : null}
       </div>
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
