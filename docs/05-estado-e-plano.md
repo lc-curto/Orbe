@@ -1047,3 +1047,9 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - A regra aplica-se a Movimentos, Dashboard, Cartões, Rota Financeira e detalhes que renderizam MovementRow; componentes específicos que não reutilizam MovementRow mantêm o seu layout próprio.
 - Para compras parceladas, o contexto mostra apenas o índice n/m; a data exibida é a data calculada da parcela, sem o prefixo “Prestação” nem “Compra original”.
 - Teste de regressão verifica a ordem dos elementos e o uso do CSS compartilhado. CI e QA visual mobile/desktop pendentes após estes commits.
+## Detalhes de compra parcelada — paginação de prestações — 2026-11-30
+- A lista de prestações saiu do separador Resumo para um separador dedicado Prestações (visível apenas em compras no cartão), mantendo o resumo compacto.
+- A listagem é paginada no servidor com 10 alocações por página. Navegação explícita Anterior/Seguinte, intervalo exibido (ex.: 1–10 de 120) e página atual/total; não usar scroll infinito nem carregar todas as prestações no cliente.
+- A consulta só é executada quando o separador Prestações está ativo e é cancelada ao sair/trocar de página ou fechar o detalhe.
+- Cada linha mostra cartão, mês da fatura, vencimento, índice da prestação e valor. O índice é calculado a partir da posição paginada e total retornado.
+- Testes cobrem separador dedicado, tamanho da página, query per_page, ciclo de carregamento e navegação. QA visual mobile/desktop e CI após os commits permanecem obrigatórios.
