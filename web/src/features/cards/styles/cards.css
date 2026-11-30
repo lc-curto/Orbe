@@ -192,3 +192,42 @@
 .cards-view-invoices-button { width: 100%; min-height: 42px; margin-top: 2px; padding: 10px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: var(--orbe-text); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
 .cards-view-invoices-button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 3px; }
 .cards-invoice-carousel-item { border-top: 1px solid var(--orbe-border); }
+
+
+/* Approved card overview: compact utilization and inline expansion */
+.cards-row.is-expanded { display: flex; flex-wrap: wrap; }
+.cards-row-open { flex: 1 1 100%; padding: 0 0 34px; }
+.cards-row-limit-line span:first-child { display: inline; color: #d7e6eb; }
+.cards-row-limit-line span:last-child { color: #fff; }
+.cards-row .cards-usage-track { display: block; height: 5px; background: rgb(255 255 255 / 22%); }
+.cards-row .cards-usage-track > span { background: #e6b23d; }
+.cards-row-available-line { display: flex; color: #e3eef1; font-size: 10px; font-weight: 500; }
+.cards-row-details { position: absolute; z-index: 3; right: 14px; bottom: 10px; padding: 4px 0 4px 10px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
+.cards-row-expanded-details { flex: 1 1 100%; min-width: 0; margin-top: 10px; padding: 13px; border: 1px solid var(--orbe-border); border-radius: 11px; background: var(--orbe-surface); color: var(--orbe-text); }
+.cards-row-expanded-details h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; }
+.cards-row-expanded-details .cards-facts-grid { gap: 10px 14px; }
+.cards-row-edit { min-height: 38px; margin-top: 13px; padding: 8px 13px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: var(--orbe-text); font: inherit; font-size: 11px; font-weight: 700; }
+.cards-row-edit:disabled { opacity: .6; cursor: not-allowed; }
+.cards-row .accounts-row-actions { top: 8px; right: 8px; }
+
+/* Invoice actions are equal touch targets, side by side on mobile and desktop */
+.cards-invoice-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.cards-invoice-actions > button { display: flex; min-width: 0; height: 46px; align-items: center; justify-content: center; padding: 8px 10px; border-radius: 9px; font: inherit; font-size: 11px; font-weight: 700; line-height: 1.25; text-align: center; overflow-wrap: anywhere; cursor: pointer; touch-action: manipulation; }
+.cards-invoice-action-secondary { border: 1px solid var(--orbe-border); background: var(--orbe-surface); color: var(--orbe-text); }
+.cards-invoice-action-primary { border: 1px solid var(--orbe-primary); background: var(--orbe-primary); color: #fff; }
+.cards-invoice-actions > button:disabled { opacity: .55; cursor: not-allowed; }
+.cards-invoice-actions > button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 3px; }
+.cards-payment-note { margin: 0; padding: 10px 12px; border: 1px solid var(--orbe-border); border-radius: 9px; color: var(--orbe-muted); background: var(--orbe-bg); font-size: 11px; line-height: 1.45; }
+
+@media (max-width: 1024px) {
+  .cards-invoices-carousel { padding-inline: max(12px, calc((100% - 252px) / 2)); scroll-padding-inline: max(12px, calc((100% - 252px) / 2)); }
+  .cards-invoice-carousel-item { flex-basis: min(68%, 252px); }
+  .cards-row { padding: 15px 14px 14px; }
+  .cards-row-open { padding: 0 0 34px; }
+  .cards-row-expanded-details { padding: 11px; }
+  .cards-invoice-actions > button { height: 46px; font-size: 10px; }
+}
+@media (min-width: 1025px) {
+  .cards-invoices-carousel { max-width: 760px; margin-inline: auto; padding-inline: max(16px, calc((100% - 252px) / 2)); scroll-padding-inline: max(16px, calc((100% - 252px) / 2)); }
+  .cards-invoice-carousel-item { flex-basis: 252px; }
+}
