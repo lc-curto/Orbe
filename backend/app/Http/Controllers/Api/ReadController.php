@@ -191,7 +191,7 @@ final class ReadController extends Controller
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
-            $end = (new \\DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+            $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
 
             $query->where(function ($monthQuery) use ($start, $end): void {
                 $monthQuery->where(function ($dateQuery) use ($start, $end): void {
