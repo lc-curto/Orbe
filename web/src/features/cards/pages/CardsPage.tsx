@@ -91,12 +91,12 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     const isInstallmentForInvoice = operation.operation_type === 'PURCHASE'
       && (operation.installments_count ?? 1) > 1
       && purchaseAllocationForInvoice(operation, selectedInvoice!.id) !== null
-    const dateValue = isInstallmentForInvoice
-      ? selectedInvoice!.period_end
-      : operation.operation_type === 'PURCHASE'
-        ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
-        : operation.effective_at ?? operation.planned_at
-    const key = dateValue ? dateValue.slice(0, 10) : 'sem-data'
+    const dateValue = operation.operation_type === 'PURCHASE'
+      ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
+      : operation.effective_at ?? operation.planned_at
+    const key = isInstallmentForInvoice
+      ? `invoice-${selectedInvoice!.period_end.slice(0, 7)}`
+      : dateValue ? dateValue.slice(0, 10) : 'sem-data'
     ;(groups[key] ??= []).push(operation)
     return groups
   }, {})
@@ -232,13 +232,13 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
         {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
         {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
-          <h3>{day === 'sem-data' ? 'Sem data' : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(day.length === 10 ? `${day}T00:00:00` : day))}</h3>
+          <h3>{day === 'sem-data' ? 'Sem data' : day.startsWith('invoice-') ? `Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${day.slice(8)}-01T00:00:00`))}` : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00:00`))}</h3>
           <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
               key={operation.id}
               operation={operation}
               amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
               installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
-              dateOverride={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 ? selectedInvoice.period_end : undefined}
+              showDate={!(operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1)}
               purchaseOriginalDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at : undefined}
             />)}</div>
         </section>) : null}
