@@ -951,3 +951,10 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Limitações do contrato atual explicitadas na UI: histórico de eventos e notas não são persistidos/devolvidos; alocações por fatura podem ser apresentadas a partir dos lançamentos relacionados; o contrato não identifica explicitamente o número de prestações nem devolve histórico de eventos. Não inventar ou simular esses dados.
 - Testes automatizados, lint, TypeScript/build e PR Quality Gate passaram no head 7dd81bc527bad74292e130bbc8570507511da742 (Web CI 46412222937; PR Quality Gate 46412222899). QA visual/responsivo manual permanece pendente.
 - Critérios: abrir em ambos os contextos; tabs acessíveis; X/backdrop/Esc; close guard quando confirmação está alterada; editar/confirmar via fluxos existentes; sem duplicar efeitos; QA em 320/375/768/1024/1440 px e claro/escuro.
+
+## PR #19 — agrupamento diário e correções de QA (2026-11-30)
+- Movimentos: agrupamento por dia com contagem; clique em toda a linha abre detalhes, preservando o menu contextual e a confirmação.
+- Dashboard: mesmo agrupamento, no máximo quatro movimentos; sem menu de edição/opções, somente confirmação de gasto/ganho pendente. Transferências e compras no cartão não ganham ações adicionais.
+- Corrigida a reserva de largura da descrição para impedir sobreposição do valor.
+- Bottom bar permanece visível no mobile durante scroll e sobre modais; modal sheet/dialog fica acima da área da navegação.
+- QA manual após CI continua obrigatório; não integrar PR #19 antes da aprovação do utilizador.

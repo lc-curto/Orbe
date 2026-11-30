@@ -513,3 +513,65 @@
 .movement-description-trigger { min-width: 0; max-width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .movement-description-trigger:hover { color: var(--orbe-primary); }
 .movement-description-trigger:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: 3px; border-radius: 3px; }
+
+
+/* Date-grouped movement history shared by Movements and Dashboard. */
+.movement-day-list { gap: 18px; }
+.movement-day-group { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.movement-day-heading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 2px 8px;
+  border-bottom: 1px solid var(--orbe-border);
+}
+.movement-day-title {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.movement-day-count {
+  flex: 0 0 auto;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.movement-day-items { display: grid; min-width: 0; gap: 8px; }
+.dashboard-movement-day-group { gap: 6px; }
+.dashboard-movement-day-heading { margin: 0; }
+.dashboard-movement-day-heading .movement-day-title { font-size: 12px; }
+.dashboard-movement-day-heading .movement-day-count { font-size: 10px; }
+
+/* Full-row detail target; contextual actions remain independently clickable. */
+.movement-row-clickable { position: relative; isolation: isolate; }
+.movement-row-details-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.movement-row-details-overlay:focus-visible {
+  outline: 3px solid var(--orbe-focus);
+  outline-offset: -3px;
+}
+.movement-row-toolbar-actions-only { justify-content: flex-end; min-height: 0; }
+.movement-row-wrap .movement-more-wrap { position: relative; z-index: 3; }
+.movement-row-wrap .movement-confirm-icon { position: relative; z-index: 3; }
+.movement-row-wrap .movement-title-line > .movement-description {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

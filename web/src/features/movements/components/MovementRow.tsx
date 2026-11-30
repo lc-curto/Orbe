@@ -2,14 +2,10 @@ import { useState } from 'react'
 import type { Account, Operation, TransferLeg } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
-import { movementName, typeLabel } from '../utils'
+import { movementDate, movementName, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
 
-function operationDate(operation: Operation) {
-  return operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
-}
-
-function formatMovementDate(value: string | null) {
+ function formatMovementDate(value: string | null) {
   if (!value) return 'Sem data'
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   if (!year || !month || !day) return 'Sem data'
@@ -54,7 +50,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isOutgoing = isExpense || isPurchase
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
-  const date = operationDate(operation)
+  const date = movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -81,9 +77,15 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
 
   return (
-    <article className="movement-row movement-row-wrap">
-      {showDate ? <div className="movement-date-row">
-        <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time>
+    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}`}>
+      {onViewDetails ? <button
+        className="movement-row-details-overlay"
+        type="button"
+        onClick={() => onViewDetails(operation)}
+        aria-label={`Ver detalhes de ${movementName(operation) || typeLabel(operation.operation_type)}`}
+      /> : null}
+      {showDate || showMoreActions ? <div className={`movement-date-row movement-row-toolbar${showDate ? '' : ' movement-row-toolbar-actions-only'}`}>
+        {showDate ? <time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time> : null}
         {showMoreActions ? <div className="movement-more-wrap">
           <button
             className="movement-more-trigger"
@@ -112,7 +114,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
         </div>
         <div className="movement-content-main">
           <div className="movement-title-line">
-            {onViewDetails ? <button type="button" className="movement-description-trigger" onClick={() => onViewDetails(operation)} aria-label={`Ver detalhes de ${movementName(operation) || typeLabel(operation.operation_type)}`}><strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong></button> : <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>}
+            <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
             <div className="movement-amount-column">
               <strong className={`movement-amount ${amountClass}`}>
                 {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(operation.amount, symbol)}

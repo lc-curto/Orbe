@@ -1549,3 +1549,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Transferências mostram as contas e estados das pernas quando as relações estão presentes. Ações e permissões seguem os fluxos já implementados.
 - CI: testes automatizados, lint, TypeScript e build passaram no Web CI do PR #19 (run 46413292381); PR Quality Gate passou (run 46413292295).
 - QA manual pendente: testar abrir a partir das duas páginas, X/backdrop/Esc, foco e scroll, editar/confirmar, estados sem ações, transferências, compra de cartão, tabs e larguras 320/375/768/1024/1440 px em claro/escuro.
+
+## Agrupamento diário e interação da linha — 2026-11-30
+- Movimentos agrupa a página por dia, com cabeçalho de data e contagem; as linhas não repetem a data individual.
+- Dashboard usa o mesmo agrupamento no bloco «Últimos movimentos», limitado às quatro operações mais recentes.
+- No Dashboard, manter menu de edição/opções oculto; apenas a confirmação de gastos/ganhos pendentes permanece disponível. Transferências e compras no cartão não recebem ações novas.
+- Na página Movimentos, toda a área da linha abre o modal de detalhes. O menu de opções e a ação de confirmar permanecem independentes do clique de detalhe.
+- A descrição é truncada no espaço disponível e nunca pode invadir/encobrir o valor, que permanece alinhado à direita.
+- A bottom bar mobile permanece fixa e visível também com modais abertos; os sheets e diálogos são posicionados acima da barra.
