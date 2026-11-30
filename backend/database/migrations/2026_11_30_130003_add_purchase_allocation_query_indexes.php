@@ -10,15 +10,15 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('purchase_allocations', function (Blueprint $table): void {
-            $table->index(['invoice_id', 'id'], 'purchase_allocations_invoice_id_id_index');
+        Schema::table('card_invoices', function (Blueprint $table): void {
+            $table->index(['card_id', 'due_date', 'id'], 'card_invoices_card_due_date_id_index');
         });
     }
 
     public function down(): void
     {
-        Schema::table('purchase_allocations', function (Blueprint $table): void {
-            $table->dropIndex('purchase_allocations_invoice_id_id_index');
+        Schema::table('card_invoices', function (Blueprint $table): void {
+            $table->dropIndex('card_invoices_card_due_date_id_index');
         });
     }
 };
