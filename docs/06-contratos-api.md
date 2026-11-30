@@ -449,3 +449,16 @@ Qualquer endpoint que liste prestações deve usar paginação server-side:
 
 Critérios mínimos da primeira PR: compra com qualquer quantidade tecnicamente válida de prestações; atribuição correta no dia de fecho; soma exata; vencimentos calculados pelo backend; paginação estável; totais independentes da página; testes de datas-limite, arredondamento, meses curtos/ano bissexto, idempotência, concorrência e CI verde.
 
+
+
+### Cartões — apresentação touch-first (PR #22)
+
+A experiência de cartão/fatura segue a referência mobile aprovada:
+- A página Cartões apresenta cartões visuais, resumo de dívida em aberto e utilização/disponibilidade do cartão.
+- O detalhe do cartão apresenta limite, saldo disponível/utilizado, dia de fecho e vencimento, com campos ausentes no read model indicados como indisponíveis (não inferidos).
+- O detalhe de fatura tem resumo superior e carrossel horizontal de cards com snap, cards adjacentes parcialmente visíveis e seleção sincronizada por toque/scroll.
+- A seleção da fatura atualiza o resumo, o valor pago/em aberto e a lista de operações da fatura.
+- O painel separa compras a pronto e compras parceladas. A lista permanece paginada/limitada conforme os contratos dos read models; o frontend não cria uma lista completa de prestações.
+- Estados de apresentação: paga, fechada, aberta e previsão. Faturas futuras são apresentadas como previsão e não como abertas.
+- O carrossel usa scroll nativo touch (overflow-x, scroll-snap, -webkit-overflow-scrolling) sem dependência adicional; respeita prefers-reduced-motion.
+- O fluxo de adiantamento/liquidação continua indisponível até à implementação da API de liquidação; o botão é apresentado desativado e não simula uma ação.
