@@ -489,6 +489,10 @@ export function MovementForm({
           planned_at: 'date',
           planned_account_id: 'plannedAccount',
           transaction_at: 'expenseDate',
+          purchased_at: 'expenseDate',
+          card_id: 'selectedCard',
+          installments_count: 'installmentCount',
+          notes: 'notes',
           first_occurrence_at: 'date',
           end_at: 'endAt',
           financial: 'form',
@@ -558,6 +562,7 @@ export function MovementForm({
             </> : <>
               <FormField label="Conta prevista para as prestações" name="plannedAccount" required error={errors.plannedAccount}><SelectInput id="plannedAccount" value={plannedAccount} onChange={setPlannedAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta prevista' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
               <FormField label="Quantidade de prestações" name="installmentCount" required error={errors.installmentCount}><input id="installmentCount" name="installmentCount" className="orbe-input" type="number" inputMode="numeric" min={2} step={1} value={installmentCount} onChange={(event) => setInstallmentCount(event.target.value)} placeholder="Ex.: 12" disabled={submitting} /></FormField>
+              <p className="orbe-form-helper" aria-live="polite">{installmentSummary(amount, installmentCount, symbol) ?? 'Introduz a quantidade de prestações para ver o resumo.'}.</p>
               <FormField label="Vencimento da primeira prestação" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
               <OrbeFormToggle id="firstInstallmentPaid" label="Já paguei a primeira prestação" description="Regista também o pagamento efetivo da primeira prestação." checked={firstInstallmentPaid} onChange={(checked) => { setFirstInstallmentPaid(checked); setFirstPaidAccount('') }} disabled={submitting} />
               {firstInstallmentPaid ? <>
