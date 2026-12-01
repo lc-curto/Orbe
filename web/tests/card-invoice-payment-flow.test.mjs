@@ -45,6 +45,9 @@ test('payment history exposes reversal and payment movement is classified as cas
 
 test('invoice detail uses clear financial status and a single newest-first movement list', () => {
   assert.match(cardsPage, /return 'Por pagar'/)
+  assert.match(cardsPage, /return 'Sem antecipação'/)
+  assert.match(cardsPage, /return 'Antecipada parcialmente'/)
+  assert.match(cardsPage, /return 'Antecipada'/)
   assert.match(cardsPage, /return 'Parcialmente paga'/)
   assert.match(cardsPage, /return 'Paga'/)
   assert.match(cardsPage, /return 'Cancelada'/)
@@ -53,6 +56,8 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.match(cardsPage, /timestamp\(operationDate\(right\)\) - timestamp\(operationDate\(left\)\)/)
   assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.match(cardsPage, /!\['INVOICE_PAYMENT', 'PAYMENT_REVERSAL'\]\.includes\(operation\.operation_type\)/)
+  assert.match(cardsPage, /Ciclo: \{invoiceKind\(selectedInvoice\)\} · Pagamento:/)
   assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
   assert.match(cardsPage, /showDate/)
 })
