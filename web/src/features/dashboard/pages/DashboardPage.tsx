@@ -23,6 +23,7 @@ type DashboardPageProps = {
   loading: boolean
   authError: string | null
   logoutError: string | null
+  onHelpClick: () => void
 }
 
 const border = { borderWidth: 1, borderColor: '#e4e7ec' as const }
@@ -41,9 +42,9 @@ function SummaryCard({ label, amount, detail, tone }: { label: string; amount: s
 
 
 
-export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError }: DashboardPageProps) {
+export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError, onHelpClick }: DashboardPageProps {
   return <>
-<PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" />
+<PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" onHelpClick={onHelpClick} />
 
             {authError || logoutError ? <Text className="auth-inline-error" color="#c2415d" fontSize={13} role="alert">{logoutError ?? authError}</Text> : null}
 
