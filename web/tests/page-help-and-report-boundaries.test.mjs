@@ -7,6 +7,7 @@ const header = await readFile(new URL('../src/shared/components/PageHeader.tsx',
 const modal = await readFile(new URL('../src/shared/components/PageHelpModal.tsx', import.meta.url), 'utf8')
 const helpCss = await readFile(new URL('../src/shared/components/page-help.css', import.meta.url), 'utf8')
 const dashboard = await readFile(new URL('../src/features/dashboard/pages/DashboardPage.tsx', import.meta.url), 'utf8')
+const dashboardReadModel = await readFile(new URL('../src/features/dashboard/hooks/useDashboardReadModel.ts', import.meta.url), 'utf8')
 const mobileDashboard = await readFile(new URL('../src/features/dashboard/components/MobileDashboard.tsx', import.meta.url), 'utf8')
 const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
 const reports = await readFile(new URL('../src/features/reports/pages/ReportsPage.tsx', import.meta.url), 'utf8')
@@ -21,31 +22,42 @@ test('contextual help reuses PageHeader info control across desktop and mobile p
   assert.ok(app.includes('<PageHelpModal page={helpPage} onClose={closePageHelp} />'))
 })
 
-test('page help explains purpose, functionality, KPIs and relevant states in concise sections', () => {
+test('page help is concise, colorful and explains the key values and states', () => {
   for (const phrase of [
     "title: 'Dashboard'",
     "title: 'Movimentos'",
     "title: 'Relatórios'",
-    'Soma do saldo atual das contas ativas',
-    'Rendimentos realizados no mês selecionado',
+    'atividade do mês atual',
+    'Saldo atual somado das contas ativas',
+    'Entradas realizadas neste mês',
+    'Saídas realizadas neste mês',
     'Ganhos menos gastos',
     'Pesquisa e filtros',
-    '25 movimentos por página',
     'Pendente',
     'Realizado',
     'Cancelado',
-    'Ativa cria ocorrências; pausada fica suspensa',
-    'até cinco categorias',
-    'A compra usa a categoria escolhida no registo',
-    'contabilizada uma vez pelo valor total',
-    'O pagamento da fatura não duplica a despesa',
-    'Meses futuros ficam bloqueados',
+    'categoria escolhida',
+    'Meses futuros estão bloqueados',
   ]) assert.ok(modal.includes(phrase), `Missing help copy: ${phrase}`)
+  assert.ok(modal.includes('page-help-symbol--'))
   assert.ok(modal.includes('content.sections.map'))
-  assert.ok(helpCss.includes('.page-help-section'))
+  assert.ok(helpCss.includes('.page-help-symbol--green'))
+  assert.ok(helpCss.includes('.page-help-symbol--red'))
+  assert.ok(helpCss.includes('max-height: min(78vh, 560px)'))
   assert.ok(modal.includes("event.key === 'Escape'"))
   assert.ok(modal.includes('aria-modal="true"'))
   assert.ok(modal.includes('event.target === event.currentTarget'))
+})
+
+test('dashboard always reads and displays the current month, independently from movement month selection', () => {
+  assert.ok(app.includes('const dashboardMonth = currentMonthKey()'))
+  assert.ok(app.includes('useDashboardReadModel(user, dashboardMonth)'))
+  assert.ok(app.includes('month={dashboardMonth}'))
+  assert.ok(app.includes('period={displayPeriod}'))
+  assert.ok(dashboardReadModel.includes('fetchDashboardReadModel(month, controller.signal)'))
+  assert.ok(dashboard.includes('Ganhos') && dashboard.includes('Gastos'))
+  assert.ok(!modal.includes('Ganhos: Rendimentos realizados no mês selecionado'))
+  assert.ok(!modal.includes('Gastos: Despesas realizadas no mês selecionado'))
 })
 
 test('reports are capped at current month and future month navigation has explanatory feedback', () => {
