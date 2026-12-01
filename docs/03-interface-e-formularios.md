@@ -1618,3 +1618,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A lista de movimentos da fatura não deve incluir operações técnicas de pagamento da fatura nem reversões de pagamento; essas permanecem no histórico de pagamentos.
 - Histórico de pagamentos em linhas compactas, com data/conta e valor original numa linha; indicar reversão apenas quando existir.
 - O menu «Mais» não pode bloquear os itens do bottom bar. Navegação global fecha menus transitórios; apenas formulários/detalhes com risco de perda pedem confirmação antes de fechar.
+
+
+### Ajustes de UX — cartões (2026-12-01)
+- A página Cartões não apresenta KPI agregado de «Faturas em aberto» no topo; a dívida e o estado são consultados no detalhe de cada fatura.
+- Detalhes expandidos de cartão fecham ao clicar/tocar fora e têm ação «Fechar» visível.
+- Histórico de pagamentos mostra data, montante e conta, sem ID técnico do pagamento nem etiqueta «Original» redundante. Reversões continuam identificadas com o montante revertido.
+- Bottom bar usa botões nativos com eventos click e permanece acima de overlays de páginas. Navegar fecha menus e detalhes apenas de leitura; confirmação é solicitada quando existe formulário editável com alterações por descartar.
