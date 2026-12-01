@@ -214,6 +214,8 @@ export type FinancialRouteReadModel = {
   reference_date: string
   reference_balance: string | null
   months: FinancialRouteMonthReadModel[]
+  operations: Operation[]
+  invoices: CardInvoice[]
   overdue_items: FinancialRouteOverdueItem[]
   overdue_total: string
 }

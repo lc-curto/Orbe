@@ -296,10 +296,38 @@ final class FinancialRouteReadService
                 ];
             }
 
+            $routeOperationIds = collect($operationIdsByDate)->flatten()->unique()->values()->all();
+            $routeOperations = Operation::query()
+                ->where('user_id', $userId)
+                ->whereIn('id', $routeOperationIds)
+                ->where('state', '!=', 'SUPERSEDED')
+                ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+                ->get()
+                ->values()
+                ->all();
+
+            $routeInvoiceIds = collect($invoiceIdsByDate)->flatten()->unique()->values()->all();
+            $routeInvoices = $invoices
+                ->whereIn('id', $routeInvoiceIds)
+                ->map(function (CardInvoice $invoice) use ($invoiceSummaries): array {
+                    $payload = $invoice->toArray();
+                    $payload['summary'] = $invoiceSummaries[$invoice->id] ?? [
+                        'obligation_amount' => '0.0000',
+                        'paid_amount' => '0.0000',
+                        'open_amount' => '0.0000',
+                    ];
+
+                    return $payload;
+                })
+                ->values()
+                ->all();
+
             return [
                 'reference_date' => $today,
                 'reference_balance' => $referenceBalanceValid ? $referenceBalance : null,
                 'months' => $months,
+                'operations' => $routeOperations,
+                'invoices' => $routeInvoices,
                 'overdue_items' => $overdueItems,
                 'overdue_total' => $overdueTotal,
             ];

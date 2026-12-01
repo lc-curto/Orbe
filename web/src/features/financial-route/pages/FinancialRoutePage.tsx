@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
-import type { Account, CardInvoice, Operation } from '../../../api/types'
+import type { Account, Operation } from '../../../api/types'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
 import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
@@ -26,9 +26,8 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
-  operations: Operation[]
-  invoices: CardInvoice[]
+export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
+  accounts: Account[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
@@ -37,6 +36,7 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
   error: string | null
   month: string
   onMonthChange: (month: string) => void
+  refreshKey: number
 }) {
   const { symbol } = useCurrency()
   const [isHelpOpen, setIsHelpOpen] = useState(false)
@@ -51,7 +51,7 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
   const [isDesktopRoute, setIsDesktopRoute] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1025px)').matches)
   const visibleMonthCount = isDesktopRoute ? DESKTOP_VISIBLE_MONTHS : MOBILE_VISIBLE_MONTHS
   const prefetchMonthCount = isDesktopRoute ? DESKTOP_PREFETCH_MONTHS : MOBILE_PREFETCH_MONTHS
-  const routeData = useFinancialRouteData(month, operations, invoices, visibleMonthCount, prefetchMonthCount)
+  const routeData = useFinancialRouteData(month, visibleMonthCount, prefetchMonthCount, refreshKey)
   const projection = routeData.projection
   const months = projection?.months
 
