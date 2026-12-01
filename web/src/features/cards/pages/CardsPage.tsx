@@ -448,7 +448,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
                   <span>{money(allocated, symbol)}</span>
                 </div>
                 <span className="cards-payment-history-account">{payment.account ?? 'Conta'}</span>
-                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido' : 'Reversão'} · {money(reversed, symbol)}</span> : null}
+                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente: ' : 'Reversão parcial: '}{money(reversed, symbol)}</span> : null}
               </div>
               <div className="cards-payment-history-actions">
                 {reversible > 0 ? <>
