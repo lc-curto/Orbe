@@ -11,7 +11,7 @@ export function dailyTotalsForMonth(operations: Operation[], month: string): Dai
 
   operations.forEach((operation) => {
     if (!isRealizedOperation(operation) || operationMonth(operation) !== month) return
-    if (operation.operation_type !== 'INCOME' && operation.operation_type !== 'EXPENSE') return
+    if (operation.operation_type !== 'INCOME' && !isReportableExpenseOperation(operation)) return
     const day = Number(operation.effective_at?.slice(8, 10))
     const amount = Number(operation.amount)
     if (!Number.isInteger(day) || day < 1 || day > daysInMonth || !Number.isFinite(amount)) return
@@ -45,13 +45,18 @@ export function isRealizedOperation(operation: Operation) {
   return operation.state === 'REALIZED' && Boolean(operation.effective_at)
 }
 
+/** Card purchases are expenses on the purchase date; invoice settlement is a separate operation type. */
+export function isReportableExpenseOperation(operation: Operation) {
+  return operation.operation_type === 'EXPENSE' || operation.operation_type === 'PURCHASE'
+}
+
 export function totalsFor(operations: Operation[]): PeriodTotals {
   return operations.reduce((totals, operation) => {
     if (!isRealizedOperation(operation)) return totals
     const amount = Number(operation.amount)
     if (!Number.isFinite(amount)) return totals
     if (operation.operation_type === 'INCOME') totals.income += amount
-    if (operation.operation_type === 'EXPENSE') totals.expenses += amount
+    if (isReportableExpenseOperation(operation)) totals.expenses += amount
     return totals
   }, { income: 0, expenses: 0 })
 }
@@ -59,7 +64,7 @@ export function totalsFor(operations: Operation[]): PeriodTotals {
 export function expensesByCategory(operations: Operation[]) {
   const grouped = new Map<string, number>()
   operations.forEach((operation) => {
-    if (!isRealizedOperation(operation) || operation.operation_type !== 'EXPENSE') return
+    if (!isRealizedOperation(operation) || !isReportableExpenseOperation(operation)) return
     const amount = Number(operation.amount)
     if (!Number.isFinite(amount)) return
     const name = operation.category?.name ?? 'Sem categoria'
