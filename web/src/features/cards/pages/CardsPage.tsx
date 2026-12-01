@@ -328,7 +328,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
-        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : state === 'Fechada' ? 'is-closed' : state === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{state} · {invoicePaymentStatus(invoice)}</span>
+        <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Futura' ? 'is-forecast' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
