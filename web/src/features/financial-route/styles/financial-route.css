@@ -356,8 +356,10 @@
 .route-detail-filters { flex: 0 0 auto; margin: 0 18px 8px; padding: 8px 0 10px; background: var(--orbe-surface); }
 .route-detail-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; gap: 7px; padding: 0 18px 12px; }
 .route-detail-list > .movement-row { padding: 10px 12px; border-radius: 12px; }
-.route-detail-list > .movement-row:has(.movement-more-trigger[aria-expanded="true"]) { position: relative; z-index: 30; }
-.route-detail-list .movement-more-menu { z-index: 31; }
+.route-detail-list > .movement-row-menu-open { position: relative; z-index: 40; }
+.route-detail-list .movement-row-menu-open .movement-more-wrap { position: relative; z-index: 50; }
+.route-detail-list .movement-row-menu-open .movement-status-actions { position: relative; z-index: 0; }
+.route-detail-list .movement-row-menu-open .movement-more-menu { z-index: 60; }
 .route-detail-list > .movement-row .movement-content { gap: 9px; }
 .route-detail-list > .movement-row .movement-content .movement-icon { width: 32px; height: 32px; flex-basis: 32px; border-radius: 10px; }
 .route-detail-list > .movement-row .movement-description { font-size: 12px; }

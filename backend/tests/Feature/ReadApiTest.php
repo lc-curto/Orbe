@@ -271,6 +271,76 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
+    public function dashboard_recent_operations_excludes_future_dated_movements_and_future_installments(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(12, 0));
+
+        $user = User::factory()->create();
+        $card = Card::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Cartão QA futuro',
+            'credit_limit' => '2000.0000',
+            'status' => 'ACTIVE',
+        ]);
+        $invoices = [];
+        foreach ([
+            ['2026-11-01', '2026-11-30', '2026-12-10'],
+            ['2026-12-01', '2026-12-30', '2027-01-10'],
+            ['2026-12-31', '2027-01-30', '2027-02-10'],
+        ] as [$start, $end, $due]) {
+            $invoices[] = CardInvoice::query()->create([
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'period_start' => $start,
+                'period_end' => $end,
+                'due_date' => $due,
+                'cycle_state' => 'PLANNED',
+            ]);
+        }
+
+        $purchase = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'PURCHASE',
+            'state' => 'REALIZED',
+            'amount' => '100.0000',
+            'installments_count' => 3,
+            'transaction_at' => '2026-11-30 12:00:00',
+            'effective_at' => '2026-11-30 12:00:00',
+        ]);
+        foreach (['33.3400', '33.3300', '33.3300'] as $index => $amount) {
+            PurchaseAllocation::query()->create([
+                'purchase_operation_id' => $purchase->id,
+                'invoice_id' => $invoices[$index]->id,
+                'amount' => $amount,
+            ]);
+        }
+
+        $todayOperation = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '25.0000',
+            'transaction_at' => '2026-12-01 10:00:00',
+            'effective_at' => '2026-12-01 10:00:00',
+        ]);
+        $futureOperation = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '90.0000',
+            'planned_at' => '2026-12-30 10:00:00',
+            'effective_at' => '2026-12-30 10:00:00',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/dashboard?month=2026-12')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.recent_operations')
+            ->assertJsonPath('data.recent_operations.0.id', $todayOperation->id);
+    }
+
+    #[Test]
     public function dashboard_counts_each_card_installment_in_its_invoice_month_not_purchase_month(): void
     {
         $user = User::factory()->create();

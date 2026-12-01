@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Account, Operation, TransferLeg } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -45,14 +45,34 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    function closeOnOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setMenuOpen(false)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsidePointer)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [menuOpen])
 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
+  const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
+  const isInvoicePaymentReversal = operation.operation_type === 'PAYMENT_REVERSAL'
   const isIncome = operation.operation_type === 'INCOME'
-  const isOutgoing = isExpense || isPurchase || isPurchaseCredit
+  const isCashIncrease = isIncome || isInvoicePaymentReversal
+  const isOutgoing = isExpense || isPurchase || isPurchaseCredit || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const date = dateOverride ?? movementDate(operation)
@@ -62,7 +82,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
@@ -72,7 +92,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
           : operation.state
   const stateText = statusLabel ?? defaultStateText
   const stateClass = operation.state.toLowerCase()
-  const amountClass = isOutgoing ? 'expense' : isIncome ? 'income' : 'transfer'
+  const amountClass = isOutgoing ? 'expense' : isCashIncrease ? 'income' : 'transfer'
 
   function openConfirmation() {
     setConfirmOpen((open) => !open)
@@ -82,7 +102,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const confirmationLabel = isIncome ? 'Registar recebimento' : 'Registar pagamento'
 
   return (
-    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}`}>
+    <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${menuOpen ? ' movement-row-menu-open' : ''}`}>
       {onViewDetails && !confirmOpen ? <button
         className="movement-row-details-overlay"
         type="button"
@@ -92,13 +112,13 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
       {showDate ? <div className="movement-date-row movement-row-toolbar"><time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time></div> : null}
 
       <div className="movement-content">
-        <div className={`movement-icon ${isTransfer ? 'transfer' : isIncome ? 'income' : 'expense'}`} aria-hidden="true">
-          {isTransfer ? '↔' : isIncome ? '↙' : '↗'}
+        <div className={`movement-icon ${isTransfer ? 'transfer' : isCashIncrease ? 'income' : 'expense'}`} aria-hidden="true">
+          {isTransfer ? '↔' : isCashIncrease ? '↙' : '↗'}
         </div>
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            {showMoreActions ? <div className="movement-more-wrap">
+            {showMoreActions ? <div className="movement-more-wrap" ref={menuRef}>
               <button
                 className="movement-more-trigger"
                 type="button"

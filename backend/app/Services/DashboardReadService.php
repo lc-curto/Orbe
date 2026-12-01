@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Operation;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -82,16 +83,67 @@ final class DashboardReadService
             return ['name' => (string) $row->name, 'amount' => $amount, 'percentage' => $percentage];
         })->values()->all();
 
-        $recentOperations = Operation::query()
+        $today = now()->toDateString();
+        $purchaseInvoicePeriods = collect();
+        $dashboardMovementDate = function (Operation $operation) use ($monthStart, &$purchaseInvoicePeriods): ?string {
+            $baseDate = $operation->transaction_at ?? $operation->effective_at ?? $operation->planned_at;
+            if ($operation->operation_type !== 'PURCHASE') {
+                return $baseDate?->toDateString();
+            }
+
+            $periods = $purchaseInvoicePeriods->get($operation->id, collect())->pluck('period_end')->values();
+            $currentMonthIndex = $periods->search(
+                fn ($period): bool => substr((string) $period, 0, 7) === substr($monthStart, 0, 7),
+            );
+
+            if ($currentMonthIndex !== false && $baseDate !== null) {
+                return CarbonImmutable::parse($baseDate)
+                    ->addMonthsNoOverflow((int) $currentMonthIndex)
+                    ->toDateString();
+            }
+
+            return $baseDate?->toDateString();
+        };
+
+        $recentOperationCandidates = Operation::query()
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where(function ($query) use ($today, $monthStart, $monthEnd): void {
+                $query->whereDate('transaction_at', '<=', $today)
+                    ->orWhereDate('effective_at', '<=', $today)
+                    ->orWhereDate('planned_at', '<=', $today)
+                    ->orWhereExists(function ($query) use ($monthStart, $monthEnd): void {
+                        $query->select(DB::raw('1'))
+                            ->from('purchase_allocations as pa')
+                            ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+                            ->whereColumn('pa.purchase_operation_id', 'operations.id')
+                            ->whereColumn('ci.user_id', 'operations.user_id')
+                            ->where('operations.operation_type', 'PURCHASE')
+                            ->where('ci.period_end', '>=', $monthStart)
+                            ->where('ci.period_end', '<', $monthEnd);
+                    });
+            })
             ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
             ->orderByRaw("CASE WHEN operation_type = 'PURCHASE' AND EXISTS (SELECT 1 FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?) THEN 0 ELSE 1 END", [$monthStart, $monthEnd])
-            ->orderByDesc('effective_at')
-            ->orderByDesc('planned_at')
+            ->orderByRaw('COALESCE(transaction_at, effective_at, planned_at) DESC')
             ->orderByDesc('id')
-            ->limit(4)
+            ->limit(100)
             ->get();
+
+        $purchaseInvoicePeriods = DB::table('purchase_allocations as pa')
+            ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+            ->whereIn('pa.purchase_operation_id', $recentOperationCandidates->pluck('id'))
+            ->select('pa.purchase_operation_id', 'ci.period_end', 'pa.invoice_id')
+            ->orderBy('ci.period_end')
+            ->orderBy('pa.invoice_id')
+            ->get()
+            ->groupBy('purchase_operation_id');
+
+        $recentOperations = $recentOperationCandidates
+            ->filter(fn (Operation $operation): bool => ($date = $dashboardMovementDate($operation)) === null || $date <= $today)
+            ->sortByDesc(fn (Operation $operation): string => $dashboardMovementDate($operation) ?? '')
+            ->take(4)
+            ->values();
 
         return [
             'income' => $income,

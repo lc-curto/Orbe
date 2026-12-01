@@ -204,3 +204,39 @@ export type RecurrenceWriteInput = {
 export async function createRecurrence(input: RecurrenceWriteInput): Promise<RecurrenceSchedule> {
   return apiRequest<RecurrenceSchedule>('/recurrences', { method: 'POST', body: JSON.stringify(input) })
 }
+
+
+export type CardInvoicePaymentInput = {
+  account_id: number
+  amount: string
+  paid_at: string
+  idempotency_key: string
+}
+
+export type CardInvoicePayment = {
+  allocation_id: number
+  amount: string
+  reversed_amount: string
+  reversible_amount: string
+  payment: {
+    id: number
+    amount: string
+    paid_at: string | null
+    account: string | null
+  }
+}
+
+export async function payCardInvoice(invoiceId: number, input: CardInvoicePaymentInput): Promise<Operation> {
+  return apiRequest<Operation>(`/invoices/${invoiceId}/payments`, { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function fetchCardInvoicePayments(invoiceId: number, signal?: AbortSignal): Promise<CardInvoicePayment[]> {
+  return apiRequest<CardInvoicePayment[]>(`/invoices/${invoiceId}/payments`, { signal })
+}
+
+export async function reverseCardInvoicePayment(invoiceId: number, paymentId: number, idempotencyKey: string): Promise<unknown> {
+  return apiRequest(`/invoices/${invoiceId}/payments/${paymentId}/reversal`, {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  })
+}

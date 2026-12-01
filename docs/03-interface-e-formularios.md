@@ -1585,3 +1585,64 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A Rota Financeira apresenta a obrigação em aberto da fatura uma única vez; nunca somar compra, prestações e total da fatura simultaneamente.
 - A regra de fecho é inclusiva: compra antes ou no dia do fecho → fatura atual; após o fecho → fatura seguinte.
 
+
+
+## Dashboard e período inicial — referência ao dia atual (2026-12-01)
+- «Últimos movimentos» apresenta no máximo quatro operações cuja data exibida não seja posterior a hoje. Para compras parceladas, considerar a data da prestação do mês selecionado, não apenas a data original da compra.
+- Movimentos, Rota Financeira e Relatórios iniciam no mês atual ao abrir/recarregar a aplicação; a seleção manual de outro mês mantém-se durante a sessão. Se a página continuar a seguir o mês atual, sincroniza após mudança de mês, foco ou retorno de visibilidade.
+- Não persistir o mês selecionado destas páginas em `localStorage`; dados antigos de sessão não podem definir o período inicial.
+
+
+## Navegação mensal e nova sessão
+- Movimentos permite navegar para meses anteriores e seguintes sem limites de calendário fixos no frontend; o mês selecionado continua a determinar o filtro dos dados.
+- Ao iniciar sessão ou trocar de utilizador, Movimentos, Rota e Relatórios reiniciam no mês atual e voltam a seguir o mês atual até o utilizador selecionar outro período.
+
+
+## Cartões/Faturas — revisão do fluxo de liquidação (2026-12-01)
+
+- O pagamento da fatura deve apresentar explicitamente duas escolhas no formulário: **Pagar total** e **Pagar parcialmente**. Na opção parcial, mostrar o campo de valor; validar valor positivo, precisão de cêntimos e limite igual ao saldo em aberto. O passo de revisão apresenta conta, data, valor e saldo restante antes de confirmar.
+- A confirmação de reversão é um diálogo próprio do Orbe (não usar `window.confirm()`). Deve identificar o valor ainda reversível, fatura, conta e data do pagamento; informar que o valor será devolvido à conta e reaberto na fatura; preservar o histórico original. A ação de reversão fica bloqueada enquanto a requisição está em curso, com erro apresentado no próprio diálogo.
+- O histórico de pagamentos é um disclosure discreto no resumo do saldo em aberto, alinhado à direita do rótulo, recolhido por padrão e expandido antes da ação de pagamento. Os registos ficam visualmente separados dos movimentos de compra; não usar um painel de histórico independente abaixo da lista.
+- QA obrigatório: pagamento total; pagamento parcial e segundo pagamento do saldo; cancelar a revisão; abrir/fechar histórico; reversão com diálogo próprio e cancelamento; confirmar valores, saldo da conta, saldo em aberto e histórico após sucesso; desktop/mobile e light/dark mode.
+
+ 
+## Cartões — detalhe da fatura
+- As faturas do cartão são navegadas num carrossel horizontal; a fatura selecionada fica em destaque.
+- O resumo de pagamento mostra o valor em aberto. O acesso ao histórico é discreto, alinhado à direita do rótulo, e expande os pagamentos antes da ação principal.
+- A ação disponível fica acima dos movimentos: «Pagar fatura» para faturas fechadas ou «Adiantar pagamento» para faturas abertas elegíveis. O pagamento total/parcial continua no fluxo de revisão existente.
+- Os movimentos ficam numa lista única abaixo da ação, sem abas por tipo nem agrupamento por dia, ordenada pela data mais recente. Compras imediatas e prestações aparecem juntas; cada compra parcelada mostra o índice (ex.: `1/12`) e o valor alocado à fatura selecionada.
+- A reversão no histórico mostra o valor original do pagamento e, em separado, o montante revertido; nunca apresentar `0,00 €` isoladamente como se fosse o valor do pagamento. Pagamento de fatura não duplica a despesa original.
+
+
+- Detalhe da fatura: mostrar separadamente o ciclo (Aberta/Fechada/Previsão) e o estado financeiro. Em faturas abertas, comunicar pagamento antecipado («Sem antecipação», «Antecipada parcialmente» ou «Antecipada»).
+- A lista de movimentos da fatura não deve incluir operações técnicas de pagamento da fatura nem reversões de pagamento; essas permanecem no histórico de pagamentos.
+- Histórico de pagamentos em linhas compactas, com data/conta e valor original numa linha; indicar reversão apenas quando existir.
+- O menu «Mais» não pode bloquear os itens do bottom bar. Navegação global fecha menus transitórios; apenas formulários/detalhes com risco de perda pedem confirmação antes de fechar.
+
+
+### Ajustes de UX — cartões (2026-12-01)
+- A página Cartões não apresenta KPI agregado de «Faturas em aberto» no topo; a dívida e o estado são consultados no detalhe de cada fatura.
+- Detalhes expandidos de cartão fecham ao clicar/tocar fora e têm ação «Fechar» visível.
+- Histórico de pagamentos mostra data, montante e conta, sem ID técnico do pagamento nem etiqueta «Original» redundante. Reversões continuam identificadas com o montante revertido.
+- Bottom bar usa botões nativos com eventos click e permanece acima de overlays de páginas. Navegar fecha menus e detalhes apenas de leitura; confirmação é solicitada quando existe formulário editável com alterações por descartar.
+
+
+### Faturas — acessibilidade do pagamento e layout adaptativo (2026-12-01)
+- O modal de pagamento usa uma área de conteúdo com rolagem vertical própria; cabeçalho permanece visível e ações de rever/confirmar ficam fixas no rodapé rolável, acima da navegação inferior e respeitando safe areas.
+- Carrossel de faturas adapta a apresentação à quantidade: uma fatura centralizada; duas em grelha responsiva; três ou mais em carrossel horizontal com snap. Em ecrãs pequenos, a fatura selecionada fica centrada, incluindo a primeira e a última.
+
+
+### Cartões — recolher detalhes e navegação de retorno à lista (2026-12-01)
+- O mesmo controlo «Detalhes / Recolher» muda para o cabeçalho do painel expandido; não existe botão de fechar separado. O controlo permanece dentro do painel e visível em mobile.
+- A ação global «Mais → Cartões» reabre a listagem de cartões mesmo quando a rota Cartões já está ativa e o utilizador se encontra no detalhe de uma fatura.
+
+
+### Faturas — datas no card e navegação para a listagem de cartões (2026-12-01)
+- Removido o KPI de resumo da fatura no detalhe; o valor e estados já são apresentados no card selecionável da fatura.
+- Cada card de fatura apresenta explicitamente a data de fecho (fim do período) e a data de vencimento, junto do valor e estados do ciclo/pagamento.
+- O painel expandido de detalhes do cartão usa apenas o controlo original «Detalhes»/«Detalhes ⌃» para expandir/recolher, sem ação separada «Fechar».
+- A seleção de «Cartões» no menu «Mais» incrementa o pedido de navegação e remonta a página para a listagem, mesmo se o utilizador já estiver dentro do detalhe de uma fatura.
+
+
+### Histórico de pagamento — texto de reversão (2026-12-01)
+- O histórico comunica explicitamente «Revertido integralmente: valor» quando o pagamento foi totalmente revertido e «Reversão parcial: valor» quando só parte foi revertida, evitando o rótulo ambíguo «Reversão».

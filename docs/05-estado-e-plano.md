@@ -2,21 +2,28 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
-## Posição atual do desenvolvimento (2026-11-30)
+## Posição atual do desenvolvimento (2026-12-01)
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
-- PR funcional em desenvolvimento: PR #22 — domínio/API para compra de cartão única/parcelada.
-- Fase 2 — Movimentos: fluxos comuns de escrita e modal de detalhes concluídos; a compra por cartão está a ser implementada no backend. Gastos por conta em prestações continuam pendentes.
-- Escopo da PR #22: contrato `POST /api/purchases` com cálculo server-side em cêntimos, categoria/notas, geração de faturas, idempotência com validação de payload e endpoint de prestações paginado com totais globais. O read model também representa `PURCHASE_REFUND`/`PURCHASE_REVERSAL` como créditos ligados à compra e abatidos à obrigação/despesa; os comandos de devolução/cancelamento ficam para PR posterior. Regra aprovada: dia de fecho incluído na fatura atual.
-- Fixture local de QA da PR #22: `QaCardDataSeeder` prepara cartão ativo QA e fatura aberta do ciclo atual para testar compra parcelada. Não equivale à implementação do CRUD/formulário de cartões; a gestão de cartões continua no plano da Fase 3. O seeder é idempotente e protege faturas QA com alocações existentes.
+- PR #22 — compra por cartão única/parcelada, cálculo server-side, alocação por fatura, idempotência e paginação de prestações: integrada na `main` (squash commit `56457725f47ef7005cdf0a2b410c7e0353a08c7e`).
+- PR #23 — correção do menu de ações no modal da Rota + liquidação de faturas de cartão (pagamento total/parcial, histórico e reversão): em implementação nesta branch; não considerar integrada até CI, QA e merge.
+- Fase 2 — Movimentos: fluxos comuns, detalhe partilhado e compra por cartão já integrados. Liquidação de faturas está em desenvolvimento na PR #23. Prestações por conta e restantes fluxos financeiros pendentes continuam por fechar.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
-- Correção bloqueante na PR #22 (2026-11-30): o CSS de `prefers-reduced-motion` em `web/src/features/cards/styles/cards.css` tinha um seletor terminado em vírgula e sem bloco, causando erro PostCSS/Vite e impedindo o carregamento da aplicação. Corrigido com regra válida que remove a transição do carrossel para utilizadores que preferem movimento reduzido; adicionada regressão em `web/tests/cards-detail-presentation.test.mjs`. CI/lint/build ainda devem ser confirmados no novo commit; não declarar QA visual concluído antes dessa validação.
-- Correção adicional de apresentação mensal de prestações (2026-11-30): a API e o cálculo de alocação já retornavam a prestação do mês e o índice, mas Movimentos/Dashboard agrupavam a compra pela `transaction_at` original. O agrupamento agora usa a competência da fatura quando existe alocação no mês; a linha identifica `Prestação n/m · Fatura mês ano` e mostra a data original da compra em contexto secundário, sem inventar uma data de pagamento. Teste de regressão acrescentado em `web/tests/cards-detail-presentation.test.mjs`; validar build/CI e QA visual mobile/desktop antes de aprovar. Na página de detalhe da fatura, as prestações também são agrupadas pelo ciclo (`Fatura mês ano`); a data do ciclo/vencimento não é apresentada como data da compra, e a linha mostra apenas a data original em contexto secundário.
+- A compra por cartão mantém a regra aprovada: dia de fecho incluído na fatura atual. A compra original é a despesa; o pagamento da fatura é liquidação de passivo e não deve gerar uma segunda despesa.
+- QA visual e funcional da liquidação: validar pagamento total e parcial, conta ativa, data não futura, saldo em aberto, histórico, reversão, atualização de Cartões/Movimentos/Dashboard/Rota e ausência de duplicação de despesas. O estado da fatura (aberta/fechada/prevista) permanece distinto do estado de pagamento (em aberto/parcial/paga).
+- A gestão CRUD de cartões continua no plano da Fase 3; o fluxo de liquidação usa as contas ativas existentes e não altera contratos de gestão.
 
+## PR #23 — liquidação de faturas (em implementação)
+- Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
+- Serviço de domínio dedicado `CardInvoicePaymentService`: valida utilizador, fatura, conta ativa, saldo em aberto e data; serializa por utilizador/fatura, calcula valores com BCMath e grava operação, saída de conta e alocações numa transação.
+- Operação `INVOICE_PAYMENT` e lançamento `DECREASE` na conta representam a saída de caixa. Alocações reduzem a obrigação da fatura. Não criar uma despesa `EXPENSE` adicional.
+- Pagamentos parciais são permitidos; não podem exceder o saldo em aberto. Chave de idempotência reutilizada com payload diferente é rejeitada.
+- Reversão integral do pagamento ainda reversível é atómica: cria efeitos compensatórios na conta e na fatura; não apaga histórico. Repetir a chave não duplica reversões.
+- Interface aprovada: carrossel horizontal de faturas; estado financeiro único e claro («Por pagar», «Parcialmente paga», «Paga», «Futura» ou «Cancelada»); histórico discreto junto ao saldo em aberto, recolhido por padrão; «Pagar fatura»/«Adiantar pagamento» acima dos movimentos; lista única compacta, sem abas por tipo ou agrupamento por dia, em ordem decrescente de data; compras parceladas identificadas pelo índice (ex.: `1/12`); pagamento total/parcial, conta, data, revisão e reversão secundária. O histórico de reversão mostra valor original e montante revertido separadamente. Atualizar os read models após sucesso.
+- Sem migration prevista: reutiliza `operations`, `financial_entries`, `payment_allocations` e `payment_reversal_allocations`. Confirmar esta premissa no CI e nos testes.
+- Gate de entrega: testes backend, Pint, lint/build frontend, CI verde e QA visual mobile/desktop antes de marcar PR pronta.
 
-
----
-
+##
 Registo central do que falta decidir ou especificar. Uma decisão só passa a aprovada após confirmação explícita.
 
 ## Estado das etapas
@@ -1070,3 +1077,9 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - Não renderizar paginação quando o resultado cabe numa única página.
 - Quando houver várias páginas, paginação numa única linha: intervalo, página atual/total e controlos compactos anterior/seguinte.
 - Modal com cabeçalho e filtros fixos no topo; lista ocupa a área rolável. Filtros ativos seguem a cor de tema.
+
+## Menu de ações no modal da Rota — 2026-11-30
+- Ao abrir o menu de ações de um movimento, elevar o movimento e o menu acima dos movimentos adjacentes.
+- O menu deve ficar acima do ícone de confirmação de pagamento/recebimento, sem sobreposição visual.
+- Fechar o menu ao clicar/tocar fora da área do menu ou ao pressionar Escape.
+- A regra de clique externo é reutilizável no componente de movimento, não exclusiva da Rota.

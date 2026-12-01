@@ -461,7 +461,70 @@ A experiência de cartão/fatura segue a referência mobile aprovada:
 - O detalhe de fatura tem resumo superior e carrossel horizontal de cards com snap, cards adjacentes parcialmente visíveis e seleção sincronizada por toque/scroll.
 - A seleção da fatura atualiza o resumo, o valor pago/em aberto e a lista de operações da fatura.
 - O painel separa compras a pronto e compras parceladas. A lista permanece paginada/limitada conforme os contratos dos read models; o frontend não cria uma lista completa de prestações.
-- Estados de apresentação: paga, fechada, aberta e previsão. Faturas futuras são apresentadas como previsão e não como abertas.
+- Estados do ciclo: fechada, aberta e previsão. O estado financeiro do pagamento (em aberto, parcial, paga) é apresentado separadamente e deriva do saldo líquido; faturas futuras são apresentadas como previsão e não como abertas.
 - O carrossel usa scroll nativo touch (overflow-x, scroll-snap, -webkit-overflow-scrolling) sem dependência adicional; faturas ordenadas por `period_end` crescente (anteriores à esquerda, futuras à direita), a fatura selecionada inicia centralizada e o scroll horizontal não bloqueia o scroll vertical; respeita prefers-reduced-motion.
-- Ações por estado: fatura fechada → «Pagar fatura»; fatura aberta → «Adiantar pagamento»; fatura prevista → sem ação de pagamento. O fluxo de liquidação continua indisponível até à API; ação, quando aplicável, fica desativada e não simula uma operação.
+- Ações por estado: fatura fechada → «Pagar fatura»; fatura aberta → «Adiantar pagamento»; fatura prevista → sem ação de pagamento. O fluxo real permite pagamento total ou parcial, escolha de conta ativa e data não futura, revisão antes de confirmar, histórico e reversão integral do pagamento ainda reversível.
 - O painel mostra movimentos apenas nas abas «Compras a pronto» e «Parcelamentos»; não apresenta ação duplicada para consultar Movimentos nem menu genérico de opções de pagamento.
+
+
+## Liquidação de faturas de cartão
+
+O pagamento de uma fatura liquida uma obrigação já reconhecida pelas compras do cartão. **Não cria uma segunda despesa** nem altera a data/competência da compra original.
+
+### Leitura do histórico
+
+`GET /api/invoices/{invoice}/payments`
+
+- Requer Sanctum e valida que a fatura pertence ao utilizador autenticado.
+- Devolve alocações de pagamentos da fatura, com operação de pagamento, data, conta, valor alocado, valor revertido e valor ainda reversível.
+- Os valores são derivados de `payment_allocations` e `payment_reversal_allocations`; o histórico não é editável nem apagado.
+
+### Registar pagamento total ou parcial
+
+`POST /api/invoices/{invoice}/payments`
+
+Payload:
+
+```json
+{
+  "account_id": 12,
+  "amount": "75.00",
+  "paid_at": "2026-12-01",
+  "idempotency_key": "uuid"
+}
+```
+
+Regras:
+- `account_id` tem de pertencer ao utilizador e estar `ACTIVE`.
+- `amount` é positivo, decimal com até duas casas e não pode exceder o saldo em aberto atual.
+- `paid_at` usa `Y-m-d` e não pode ser posterior à data local atual.
+- Pagamentos parciais são permitidos; o saldo remanescente é recalculado pelo read model.
+- O serviço bloqueia o utilizador/fatura durante a operação e grava, numa única transação, a operação `INVOICE_PAYMENT`, o lançamento `DECREASE` da conta e as alocações às obrigações da fatura.
+- A chave de idempotência guarda um hash do payload. Repetir a mesma chave e payload devolve a operação existente; reutilizar a chave com payload diferente é rejeitado.
+- A operação de pagamento não é classificada como `EXPENSE`; a despesa permanece na compra original. O lançamento da conta reduz o saldo de caixa e as alocações reduzem o saldo da obrigação.
+
+### Reverter um pagamento
+
+`POST /api/invoices/{invoice}/payments/{payment}/reversal`
+
+Payload:
+
+```json
+{
+  "idempotency_key": "uuid"
+}
+```
+
+- Reverte, atomicamente, o valor ainda reversível das alocações desse pagamento na fatura.
+- Cria operação e lançamentos compensatórios: entrada na conta e crédito de volta à obrigação da fatura. Não elimina o pagamento original.
+- Requer chave de idempotência; repetições não duplicam os efeitos.
+- A reversão aumenta o saldo em aberto e devolve o valor à conta. A fatura não passa a «paga» até o saldo em aberto ser zero.
+
+### Estados
+
+O estado do ciclo (`OPEN`, `CLOSED`, `PLANNED`, etc.) é independente do estado financeiro:
+- `Em aberto`: ainda não há valor pago líquido.
+- `Parcial`: existe pagamento líquido e saldo em aberto positivo.
+- `Paga`: saldo em aberto igual ou inferior a zero, com obrigação positiva.
+
+Não persistir um estado de pagamento duplicado; derivá-lo de `obligation_amount`, `paid_amount` e `open_amount` do resumo da fatura. Não permitir pagamento de fatura cancelada ou sem saldo em aberto.

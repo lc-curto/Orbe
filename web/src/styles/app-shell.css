@@ -793,3 +793,12 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
     font-size: 11px;
   }
 }
+
+
+/* Keep global navigation above page overlays and keep the More sheet above its dismiss layer. */
+@media (max-width: 1024px) {
+  .mobile-bottom-bar { position: fixed; bottom: 0; z-index: 2147483000; pointer-events: auto; isolation: isolate; }
+  .mobile-bottom-bar .mobile-nav-item { position: relative; z-index: 1; pointer-events: auto; }
+  .mobile-more-panel-dismiss { position: fixed; inset: 0 0 calc(var(--orbe-nav-height) + env(safe-area-inset-bottom)); z-index: 2147482000; }
+  .mobile-more-pages-panel { position: fixed; bottom: calc(var(--orbe-nav-height) + env(safe-area-inset-bottom)); z-index: 2147482500; max-height: calc(100dvh - 100px - env(safe-area-inset-bottom)); overflow-y: auto; }
+}

@@ -1,6 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState } from 'react'
-import type { Card, CardInvoice, Operation } from '../../../api/types'
+import type { Account, Card, CardInvoice, Operation } from '../../../api/types'
+import { fetchCardInvoicePayments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -10,12 +11,19 @@ import { purchaseAllocationForInvoice, purchaseInstallmentDateForInvoice, purcha
 type Props = {
   cards: Card[]
   operations: Operation[]
+  accounts: Account[]
   loading: boolean
   error: string | null
   onNavigateToMovements?: () => void
+  onPaymentComplete?: () => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
+
+function todayLocalDate(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
 
 function money(value: string | number, symbol: CurrencySymbol = '€'): string {
   return formatCurrency(value, symbol)
@@ -36,11 +44,27 @@ function invoiceMonth(value: string): string {
 
 function invoiceState(invoice: CardInvoice): string {
   const state = invoice.cycle_state.toUpperCase()
-  if (state.includes('PAID') || state.includes('PAGA')) return 'Paga'
-  if (state.includes('CLOSED') || state.includes('FECH')) return 'Fechada'
   if (state.includes('CANCEL')) return 'Cancelada'
-  if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
+  if (state.includes('CLOSED') || state.includes('FECH') || state.includes('PAID') || state.includes('PAGA')) return 'Fechada'
+  if (state.includes('PLANNED') || state.includes('FORECAST') || state.includes('PREV')) return 'Previsão'
   return 'Aberta'
+}
+
+function invoicePaymentStatus(invoice: CardInvoice): string {
+  const cycle = invoiceKind(invoice)
+  const open = Number(invoice.summary.open_amount)
+  const paid = Number(invoice.summary.paid_amount)
+  const obligation = Number(invoice.summary.obligation_amount)
+  if (cycle === 'Cancelada') return 'Cancelada'
+  if (cycle === 'Previsão') return 'Prevista'
+  if (cycle === 'Fechada') {
+    if (open <= 0 && obligation > 0) return 'Paga'
+    if (paid > 0) return 'Parcialmente paga'
+    return 'Por pagar'
+  }
+  if (open <= 0 && obligation > 0) return 'Antecipada'
+  if (paid > 0) return 'Antecipada parcialmente'
+  return 'Sem antecipação'
 }
 
 function invoiceKind(invoice: CardInvoice): string {
@@ -64,44 +88,108 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, operations, loading, error }: Props) {
+export function CardsPage({ cards, operations, accounts, loading, error, onPaymentComplete }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
-  const [invoiceTab, setInvoiceTab] = useState<'cash' | 'installments'>('cash')
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false)
+  const [paymentMode, setPaymentMode] = useState<'full' | 'partial'>('full')
+  const [paymentAmount, setPaymentAmount] = useState('')
+  const [paymentAccountId, setPaymentAccountId] = useState('')
+  const [paymentDate, setPaymentDate] = useState(() => todayLocalDate())
+  const [paymentStep, setPaymentStep] = useState<'form' | 'review'>('form')
+  const [paymentSaving, setPaymentSaving] = useState(false)
+  const [paymentError, setPaymentError] = useState('')
+  const [paymentHistory, setPaymentHistory] = useState<{ invoiceId: number | null; items: CardInvoicePayment[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
+  const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
+  const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
+  const [reversalError, setReversalError] = useState('')
+  const [expandedPaymentHistoryInvoiceId, setExpandedPaymentHistoryInvoiceId] = useState<number | null>(null)
+  const reversalCancelRef = useRef<HTMLButtonElement | null>(null)
+  const reversalTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
+  const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
+  const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
   const userScrollingRef = useRef(false)
   const scrollTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (expandedCardId === null) return
+    const handleOutsidePointer = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (expandedCardRef.current?.contains(target)) return
+      setExpandedCardId(null)
+    }
+    document.addEventListener('pointerdown', handleOutsidePointer, true)
+    return () => document.removeEventListener('pointerdown', handleOutsidePointer, true)
+  }, [expandedCardId])
 
   const activeCards = cards.filter((card) => card.status === 'ACTIVE')
   const closedCards = cards.filter((card) => card.status !== 'ACTIVE')
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
+  const invoicePayments = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.items : []
+  const paymentHistoryExpanded = expandedPaymentHistoryInvoiceId === selectedInvoiceId
+  const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
+  const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
-  const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
-  const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
-  const visibleInvoiceOperations = filteredInvoiceOperations
-  const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => {
-    const isInstallmentForInvoice = operation.operation_type === 'PURCHASE'
-      && (operation.installments_count ?? 1) > 1
-      && purchaseAllocationForInvoice(operation, selectedInvoice!.id) !== null
-    const dateValue = operation.operation_type === 'PURCHASE'
-      ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
-      : operation.effective_at ?? operation.planned_at
-    const key = isInstallmentForInvoice
-      ? `invoice-${selectedInvoice!.period_end.slice(0, 7)}`
-      : dateValue ? dateValue.slice(0, 10) : 'sem-data'
-    ;(groups[key] ??= []).push(operation)
-    return groups
-  }, {})
-  const totalDebtCents = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Math.round(Number(invoice.summary.open_amount || 0) * 100))), 0), 0)
-  const totalDebt = totalDebtCents / 100
+  const visibleInvoiceOperations = selectedInvoice ? operations
+    .filter((operation) => !['INVOICE_PAYMENT', 'PAYMENT_REVERSAL'].includes(operation.operation_type))
+    .filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id))
+    .sort((left, right) => {
+      const operationDate = (operation: Operation) => {
+        const installmentDate = operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1
+          ? purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)
+          : null
+        return installmentDate ?? operation.effective_at ?? operation.planned_at ?? operation.transaction_at ?? operation.purchased_at ?? ''
+      }
+      const timestamp = (value: string) => {
+        if (!value) return 0
+        const parsed = Date.parse(value.length === 10 ? `${value}T00:00:00` : value)
+        return Number.isNaN(parsed) ? 0 : parsed
+      }
+      return timestamp(operationDate(right)) - timestamp(operationDate(left)) || right.id - left.id
+    }) : []
+  useEffect(() => {
+    if (!selectedInvoiceId) return
+    const controller = new AbortController()
+    void fetchCardInvoicePayments(selectedInvoiceId, controller.signal)
+      .then((items) => {
+        if (!controller.signal.aborted) setPaymentHistory({ invoiceId: selectedInvoiceId, items, loading: false, error: '' })
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setPaymentHistory({
+          invoiceId: selectedInvoiceId,
+          items: [],
+          loading: false,
+          error: cause instanceof Error ? cause.message : 'Não foi possível carregar o histórico.',
+        })
+      })
+    return () => controller.abort()
+  }, [selectedInvoiceId])
+
+  useEffect(() => {
+    if (openPaymentMenuId === null) return
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('.cards-payment-history-actions')) setOpenPaymentMenuId(null)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenPaymentMenuId(null)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [openPaymentMenuId])
 
   useEffect(() => {
     if (openMenuId === null) return
@@ -119,6 +207,90 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
     }
   }, [openMenuId])
 
+  const activePaymentAccounts = accounts.filter((account) => account.status === 'ACTIVE')
+
+  function openInvoicePayment() {
+    if (!selectedInvoice) return
+    setPaymentMode('full')
+    setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2))
+    setPaymentAccountId(activePaymentAccounts[0] ? String(activePaymentAccounts[0].id) : '')
+    setPaymentDate(todayLocalDate())
+    setPaymentStep('form')
+    setPaymentError('')
+    setPaymentModalOpen(true)
+  }
+
+  async function submitInvoicePayment() {
+    if (!selectedInvoice || !paymentAccountId) return
+    setPaymentSaving(true)
+    setPaymentError('')
+    try {
+      await payCardInvoice(selectedInvoice.id, {
+        account_id: Number(paymentAccountId),
+        amount: paymentAmount,
+        paid_at: paymentDate,
+        idempotency_key: crypto.randomUUID(),
+      })
+      setPaymentModalOpen(false)
+      onPaymentComplete?.()
+      const refreshed = await fetchCardInvoicePayments(selectedInvoice.id)
+      setPaymentHistory({ invoiceId: selectedInvoice.id, items: refreshed, loading: false, error: '' })
+    } catch (cause) {
+      setPaymentError(cause instanceof Error ? cause.message : 'Não foi possível registar o pagamento.')
+      setPaymentStep('form')
+    } finally {
+      setPaymentSaving(false)
+    }
+  }
+
+  function requestReverseInvoicePayment(paymentId: number, trigger: HTMLButtonElement) {
+    if (!selectedInvoice) return
+    const allocations = invoicePayments.filter((item) => item.payment.id === paymentId)
+    const amount = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
+    if (amount <= 0 || allocations.length === 0) return
+    const payment = allocations[0].payment
+    reversalTriggerRef.current = trigger
+    setReversalError('')
+    setOpenPaymentMenuId(null)
+    setReversalPayment({ id: paymentId, amount, paidAt: payment.paid_at, account: payment.account })
+  }
+
+  useEffect(() => {
+    if (!reversalPayment) {
+      reversalTriggerRef.current?.focus()
+      return
+    }
+    reversalCancelRef.current?.focus()
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && reversingPaymentId === null) setReversalPayment(null)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [reversalPayment, reversingPaymentId])
+
+  async function reverseInvoicePayment() {
+    if (!selectedInvoice || !reversalPayment || reversingPaymentId !== null) return
+    const paymentId = reversalPayment.id
+    setReversingPaymentId(paymentId)
+    setReversalError('')
+    try {
+      await reverseCardInvoicePayment(selectedInvoice.id, paymentId, crypto.randomUUID())
+      setReversalPayment(null)
+      onPaymentComplete?.()
+      try {
+        const refreshed = await fetchCardInvoicePayments(selectedInvoice.id)
+        setPaymentHistory({ invoiceId: selectedInvoice.id, items: refreshed, loading: false, error: '' })
+      } catch {
+        setPaymentHistory((current) => ({ ...current, loading: false, error: 'Pagamento revertido. Não foi possível atualizar o histórico; volte a abrir a fatura para atualizar.' }))
+        setExpandedPaymentHistoryInvoiceId(selectedInvoice.id)
+      }
+    } catch (cause) {
+      setReversalError(cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.')
+    } finally {
+      setReversingPaymentId(null)
+    }
+  }
+
   function cardUsage(card: Card): number {
     const limit = Number(card.credit_limit)
     return limit > 0 ? Math.min(100, Math.max(0, Number(card.summary.used_amount) / limit * 100)) : 0
@@ -126,7 +298,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
 
   function selectCard(card: Card) {
     const invoices = card.invoices ?? []
-    const initialInvoice = invoices.find((invoice) => invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Previsão') ?? invoices[0]
+    const initialInvoice = invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Previsão') ?? invoices[0]
     setOpenMenuId(null)
     if (!initialInvoice) {
       setExpandedCardId(card.id)
@@ -175,14 +347,17 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
   }
 
   function renderInvoice(invoice: CardInvoice) {
-    const state = invoiceKind(invoice)
     return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id);  }}>
       <div className="cards-invoice-heading">
-        <div>
+        <div className="cards-invoice-heading-main">
           <strong>{invoiceMonth(invoice.period_end)}</strong>
-          <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
+          <span className="cards-invoice-status-group">
+            {invoiceKind(invoice) === 'Previsão' ? <span className="cards-invoice-status is-forecast">Prevista</span> : <>
+              <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoiceKind(invoice)}</span>
+              <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' || invoicePaymentStatus(invoice) === 'Antecipada' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
+            </>}
+          </span>
         </div>
-        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : state === 'Fechada' ? 'is-closed' : state === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{state}</span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
@@ -202,49 +377,136 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           <p className="cards-reference-subtitle">{selectedCard.name} · Cartão de crédito</p>
         </div>
       </header>
-      <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
-        <span className="cards-summary-label">FATURA {invoiceKind(selectedInvoice).toUpperCase()}</span>
-        <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · vence {date(selectedInvoice.due_date)}</div>
-      </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
-        <div className="cards-carousel-controls">
+        {orderedInvoices.length > 1 ? <div className="cards-carousel-controls">
           <button type="button" aria-label="Fatura anterior" onClick={() => scrollInvoice(-1)} disabled={orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) <= 0}>‹</button>
           <span>Deslize ou use as setas</span>
           <button type="button" aria-label="Fatura seguinte" onClick={() => scrollInvoice(1)} disabled={orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) >= orderedInvoices.length - 1}>›</button>
-        </div>
+        </div> : null}
       </div>
-      <div ref={carouselRef} className="cards-invoices-carousel" aria-label="Faturas do cartão" onScroll={(event) => handleCarouselScroll(event.currentTarget)}>
+      <div ref={carouselRef} className={`cards-invoices-carousel ${orderedInvoices.length === 1 ? 'is-single' : orderedInvoices.length === 2 ? 'is-double' : 'is-many'}`} aria-label="Faturas do cartão" onScroll={(event) => handleCarouselScroll(event.currentTarget)}>
         {orderedInvoices.map((invoice, index) => <button data-invoice-id={invoice.id} className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { userScrollingRef.current = false; setSelectedInvoiceId(invoice.id) }} aria-pressed={invoice.id === selectedInvoice.id}>
           <div className="cards-invoice-heading">
-            <div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div>
-            <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Paga' ? 'is-paid' : invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{invoiceKind(invoice)}</span>
+            <div className="cards-invoice-heading-main">
+              <strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong>
+              <span className="cards-invoice-status-group">
+                {invoiceKind(invoice) === 'Previsão' ? <span className="cards-invoice-status is-forecast">Prevista</span> : <>
+                  <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoiceKind(invoice)}</span>
+                  <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' || invoicePaymentStatus(invoice) === 'Antecipada' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
+                </>}
+              </span>
+            </div>
           </div>
           <strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong>
-          <span className="cards-invoice-carousel-cycle">{index < orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span>
+          <div className="cards-invoice-cycle-dates">
+            <span><small>Fecho</small><strong>{date(invoice.period_end)}</strong></span>
+            <span><small>Vencimento</small><strong>{date(invoice.due_date)}</strong></span>
+          </div>
+          <span className="cards-invoice-carousel-cycle">{invoiceKind(invoice) === 'Previsão' ? 'Fatura prevista' : index < orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span>
           <span className="cards-invoice-carousel-arrow">›</span>
         </button>)}
       </div>
-      <div className="cards-invoice-payment-panel"><div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div><div className="cards-payment-balance"><span>Valor em aberto</span><strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></div><div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
-      <div className="cards-invoice-movements">
+      <div className="cards-invoice-payment-panel">
+        <div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div>
+        <div className="cards-payment-balance">
+          <div className="cards-payment-balance-header">
+            <span>Valor em aberto</span>
+            <button type="button" className="cards-payment-history-inline-trigger" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setExpandedPaymentHistoryInvoiceId(paymentHistoryExpanded ? null : selectedInvoice.id)}>
+              Histórico de pagamentos <span className="cards-payment-history-inline-arrow" aria-hidden="true">{paymentHistoryExpanded ? '⌃' : '⌄'}</span>
+            </button>
+          </div>
+          <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong>
+        </div>
+        {paymentHistoryExpanded ? <div className="cards-payment-history-content" id="cards-payment-history-content">
+          {paymentsLoading ? <p role="status">A carregar pagamentos…</p> : null}
+          {paymentsError ? <p className="cards-payment-error" role="alert">{paymentsError}</p> : null}
+          {!paymentsLoading && !paymentsError && invoicePayments.length === 0 ? <p className="cards-payment-note">Ainda não existem pagamentos registados.</p> : null}
+          {!paymentsLoading && !paymentsError ? Object.entries(invoicePayments.reduce<Record<number, CardInvoicePayment[]>>((groups, item) => {
+            (groups[item.payment.id] ??= []).push(item)
+            return groups
+          }, {})).sort(([, left], [, right]) => (right[0].payment.paid_at ?? '').localeCompare(left[0].payment.paid_at ?? '')).map(([paymentId, allocations]) => {
+            const payment = allocations[0].payment
+            const allocated = allocations.reduce((sum, item) => sum + Number(item.amount), 0)
+            const reversed = allocations.reduce((sum, item) => sum + Number(item.reversed_amount), 0)
+            const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
+            const menuOpen = openPaymentMenuId === Number(paymentId)
+            const fullyReversed = allocated > 0 && reversed >= allocated
+            return <article className="cards-payment-history-row" key={paymentId}>
+              <div className="cards-payment-history-main">
+                <div className="cards-payment-history-primary">
+                  <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
+                  <span>{money(allocated, symbol)}</span>
+                </div>
+                <span className="cards-payment-history-account">{payment.account ?? 'Conta'}</span>
+                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente: ' : 'Reversão parcial: '}{money(reversed, symbol)}</span> : null}
+              </div>
+              <div className="cards-payment-history-actions">
+                {reversible > 0 ? <>
+                  <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
+                  {menuOpen ? <div className="cards-payment-history-menu" role="menu">
+                    <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter saldo de pagamento</button>
+                  </div> : null}
+                </> : null}
+              </div>
+            </article>
+          }) : null}
+        </div> : null}
+        {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
+        {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
+        <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
         {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
-        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
-        {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
-          <h3>{day === 'sem-data' ? 'Sem data' : day.startsWith('invoice-') ? `Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${day.slice(8)}-01T00:00:00`))}` : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00:00`))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
-              key={operation.id}
-              operation={operation}
-              amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
-              installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
-              showDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1}
-              dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
-            />)}</div>
-        </section>) : null}
+        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
+        {!loading && !error ? visibleInvoiceOperations.map((operation) => <MovementRow
+          key={operation.id}
+          operation={operation}
+          amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
+          installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
+          showDate
+          dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
+        />) : null}
       </div>
-        {paymentAction ? <><button type="button" className="cards-advance-payment" disabled title="O fluxo de liquidação será habilitado numa fase seguinte">{paymentAction}</button><p className="cards-payment-note" role="status">A ação de pagamento será habilitada quando a liquidação estiver implementada.</p></> : null}
       </div>
+      {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
+          <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="cards-payment-modal-title">
+            <header><h2 id="cards-payment-modal-title">{paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction}</h2><button type="button" aria-label="Fechar" onClick={() => setPaymentModalOpen(false)} disabled={paymentSaving}>×</button></header>
+            <div className="cards-payment-modal-scroll">
+            {paymentStep === 'form' ? <>
+              <p className="cards-payment-note">Escolha como pretende liquidar esta fatura:</p>
+              <div className="cards-payment-mode" role="group" aria-label="Tipo de pagamento">
+                <button type="button" aria-pressed={paymentMode === 'full'} className={paymentMode === 'full' ? 'is-active' : ''} onClick={() => { setPaymentMode('full'); setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2)) }}>Pagar total</button>
+                <button type="button" aria-pressed={paymentMode === 'partial'} className={paymentMode === 'partial' ? 'is-active' : ''} onClick={() => { setPaymentMode('partial'); setPaymentAmount('') }}>Pagar parcialmente</button>
+              </div>
+              {paymentMode === 'partial' ? <label>Valor do pagamento (€)<input type="number" min="0.01" max={selectedInvoice.summary.open_amount} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required autoFocus /></label> : <p className="cards-payment-amount-summary">Pagamento total: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>}
+              <label>Conta<select value={paymentAccountId} onChange={(event) => setPaymentAccountId(event.target.value)} required><option value="">Selecionar conta</option>{activePaymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+              <label>Data do pagamento<input type="date" max={todayLocalDate()} value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required /></label>
+              <p className="cards-payment-note">Saldo em aberto: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>
+              {paymentError ? <p className="cards-payment-error" role="alert">{paymentError}</p> : null}
+              <footer><button type="button" onClick={() => setPaymentModalOpen(false)}>Cancelar</button><button type="button" className="cards-advance-payment" disabled={!paymentAccountId || !paymentDate || Number(paymentAmount) <= 0 || Number(paymentAmount) > Number(selectedInvoice.summary.open_amount) || !/^\d+(?:\.\d{1,2})?$/.test(paymentAmount)} onClick={() => setPaymentStep('review')}>Rever pagamento</button></footer>
+            </> : <>
+              <p>Vai registar um pagamento de <strong>{money(paymentAmount, symbol)}</strong> da fatura {invoiceMonth(selectedInvoice.period_end)}.</p>
+              <p>Conta: <strong>{activePaymentAccounts.find((account) => String(account.id) === paymentAccountId)?.name}</strong></p>
+              <p>Data: <strong>{date(paymentDate)}</strong></p>
+              <p>Saldo restante: <strong>{money(Math.max(0, Number(selectedInvoice.summary.open_amount) - Number(paymentAmount)), symbol)}</strong></p>
+              {paymentError ? <p className="cards-payment-error" role="alert">{paymentError}</p> : null}
+              <footer><button type="button" onClick={() => setPaymentStep('form')} disabled={paymentSaving}>Voltar</button><button type="button" className="cards-advance-payment" onClick={() => void submitInvoicePayment()} disabled={paymentSaving}>{paymentSaving ? 'A registar…' : 'Confirmar pagamento'}</button></footer>
+            </>}
+            </div>
+          </section>
+        </div> : null}
+        {reversalPayment && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && reversingPaymentId === null) setReversalPayment(null) }}>
+          <section className="cards-payment-modal cards-payment-reversal-modal" role="alertdialog" aria-modal="true" aria-labelledby="cards-reversal-modal-title" aria-describedby="cards-reversal-modal-description">
+            <header><h2 id="cards-reversal-modal-title">Reverter pagamento?</h2><button type="button" aria-label="Fechar" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>×</button></header>
+            <p id="cards-reversal-modal-description">O valor será devolvido à conta e reaberto na fatura. O registo original será mantido no histórico.</p>
+            <div className="cards-payment-reversal-amount"><span>Valor a reverter</span><strong>{money(reversalPayment.amount, symbol)}</strong></div>
+            <p>Fatura: <strong>{invoiceMonth(selectedInvoice.period_end)}</strong></p>
+            <p>Conta: <strong>{reversalPayment.account ?? 'Conta'}</strong></p>
+            {reversalPayment.paidAt ? <p>Data do pagamento: <strong>{date(reversalPayment.paidAt)}</strong></p> : null}
+            {reversalError ? <p className="cards-payment-error" role="alert">{reversalError}</p> : null}
+            <footer><button ref={reversalCancelRef} type="button" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>Cancelar</button><button type="button" className="cards-advance-payment cards-payment-danger-action" onClick={() => void reverseInvoicePayment()} disabled={reversingPaymentId !== null}>{reversingPaymentId !== null ? 'A reverter…' : 'Reverter pagamento'}</button></footer>
+          </section>
+        </div> : null}
     </> : selectedCard ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
@@ -277,11 +539,6 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
       </div>
     </> : <>
       <PageHeader title="Cartões" titleId="cards-page-title" className="accounts-page-header" />
-      <div className="accounts-total-card cards-total-card orbe-financial-highlight-card">
-        <span className="accounts-total-label">FATURAS EM ABERTO</span>
-        <strong className="accounts-total-value">{money(totalDebt, symbol)}</strong>
-        <p className="accounts-readonly-note">{totalDebt > 0 ? 'Valor total por pagar' : 'Sem valores por pagar'}</p>
-      </div>
       <div className="accounts-filter-row">
         <label className="accounts-filter-label" htmlFor="cards-status-filter">Mostrar:</label>
         <select id="cards-status-filter" className="accounts-status-filter" value={filter} onChange={(event) => { setFilter(event.target.value as CardFilter); setOpenMenuId(null) }} disabled={loading || Boolean(error)}>
@@ -299,7 +556,7 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
           const menuOpen = openMenuId === card.id
           const usage = cardUsage(card)
           const menuId = `cards-menu-${card.id}`
-          return <article className={`accounts-row cards-row${expandedCardId === card.id ? ' is-expanded' : ''}`} key={card.id}>
+          return <article ref={expandedCardId === card.id ? expandedCardRef : undefined} className={`accounts-row cards-row${expandedCardId === card.id ? ' is-expanded' : ''}`} key={card.id}>
             <CardIcon />
             <button className="cards-row-open" type="button" onClick={() => selectCard(card)} aria-label={`Abrir faturas de ${card.name}`}>
               <div className="cards-row-top">
@@ -312,9 +569,9 @@ export function CardsPage({ cards, operations, loading, error }: Props) {
               <div className="cards-row-available-line"><span>Disponível {money(card.summary.available_amount, symbol)}</span><span>{usage.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}% utilizado</span></div>
               <div className="cards-cycle-line"><span>Fecho {card.closing_day ?? '—'} · Vence {card.due_day ?? '—'}</span></div>
             </button>
-            <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(expandedCardId === card.id ? null : card.id); setOpenMenuId(null) }} aria-expanded={expandedCardId === card.id}>Detalhes {expandedCardId === card.id ? '⌃' : '⌄'}</button>
+            {expandedCardId !== card.id ? <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={false}>Detalhes ⌄</button> : null}
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
-              <h3>Detalhes do cartão</h3>
+              <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Detalhes ⌃</button></div>
               <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
               <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
             </div> : null}

@@ -46,7 +46,7 @@ test('detail modal keeps card installment summary compact and does not fabricate
 test('Movements and Financial Route use the same operation detail callback', () => {
   assert.match(routeDay, /!\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'\]\.includes\(operation\.operation_type\)/)
   assert.match(app, /confirmDiscardOpenOverlay/)
-  assert.match(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
+  assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
   assert.match(movements, /onViewDetails={onViewOperation}/)
   assert.match(routeDay, /onViewDetails={onViewOperation}/)
   assert.match(routePage, /onViewOperation={onViewOperation}/)

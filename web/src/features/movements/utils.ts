@@ -1,7 +1,7 @@
 import type { Operation } from '../../api/types'
 
 export function typeLabel(type: string) {
-  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', PURCHASE_REFUND: 'Reembolso de cartão', PURCHASE_REVERSAL: 'Reversão de compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta' } as Record<string, string>)[type] ?? type
+  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', PURCHASE_REFUND: 'Reembolso de cartão', PURCHASE_REVERSAL: 'Reversão de compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta', INVOICE_PAYMENT: 'Pagamento de fatura', PAYMENT_REVERSAL: 'Reversão de pagamento de fatura' } as Record<string, string>)[type] ?? type
 }
 
 export function stateLabel(state: string) {
@@ -18,6 +18,28 @@ export function movementAccount(operation: Operation) {
 
 export function movementDate(operation: Operation) {
   return operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
+}
+
+/** Dashboard-only recent list: use the displayed installment date and never surface future-dated movements. */
+export function dashboardRecentOperations(operations: Operation[], month: string, todayKey: string): Operation[] {
+  return operations
+    .filter((operation) => operation.operation_type !== 'PURCHASE' || purchaseAllocationForMonthExact(operation, month) !== null)
+    .filter((operation) => {
+      const date = operation.operation_type === 'PURCHASE'
+        ? purchaseInstallmentDateForMonth(operation, month) ?? movementDate(operation)
+        : movementDate(operation)
+      return !date || date.slice(0, 10) <= todayKey
+    })
+    .sort((left, right) => {
+      const leftDate = (left.operation_type === 'PURCHASE'
+        ? purchaseInstallmentDateForMonth(left, month) ?? movementDate(left)
+        : movementDate(left))?.slice(0, 10) ?? ''
+      const rightDate = (right.operation_type === 'PURCHASE'
+        ? purchaseInstallmentDateForMonth(right, month) ?? movementDate(right)
+        : movementDate(right))?.slice(0, 10) ?? ''
+      return rightDate.localeCompare(leftDate) || right.id - left.id
+    })
+    .slice(0, 4)
 }
 
 type MovementDayGroup = {

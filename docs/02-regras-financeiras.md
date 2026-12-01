@@ -68,6 +68,10 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Planos de pagamento e parcelas de projeção devem ser reconciliados com o total da fatura: podem distribuir a projeção por datas quando existir plano válido, mas a soma projetada não pode exceder nem duplicar o montante ainda por pagar da fatura. Sem plano válido, projetar o montante por pagar na data prevista da fatura.
 - A projeção de pagamentos futuros é separada dos lançamentos de obrigação. Só a confirmação do pagamento cria os efeitos efetivos na conta e na fatura.
 - Pagamento da fatura é uma operação distinta: cria saída na conta e redução da obrigação da fatura; não cria uma segunda despesa.
+- O pagamento registado pela API da fatura é uma operação realizada `INVOICE_PAYMENT`: um lançamento `DECREASE` na conta selecionada e alocações explícitas às obrigações da fatura, todos atómicos. O valor não entra no total de despesas porque a compra original já reconheceu a despesa.
+- O fluxo por fatura admite pagamento total ou parcial, apenas por conta ativa, com data efetiva hoje ou passada e valor até ao saldo em aberto. A operação é idempotente por chave + hash do payload; concorrência não pode permitir sobrepagamento.
+- Estado financeiro da fatura é derivado: `Em aberto` sem pagamento líquido; `Parcial` com pagamento líquido e saldo positivo; `Paga` quando o saldo em aberto é zero. Este estado não substitui nem altera o estado do ciclo (aberta/fechada/prevista).
+- Reversão de pagamento é compensatória: entrada na conta e crédito à obrigação, com ligação ao pagamento/alocação original. Reversão integral ainda reversível é atómica e idempotente; não apagar operação ou lançamento de origem.
 - A redução de cada fatura é alocada explicitamente a um ou mais lançamentos de obrigação dessa mesma fatura, sem exceder o saldo de cada obrigação.
 - Um único pagamento pode abranger várias faturas: uma saída total na conta e uma redução por fatura; todos os efeitos e alocações são atómicos.
 - Reembolsos mantêm ligação à operação de origem e o respetivo destino é determinado pelos lançamentos ARC-001.

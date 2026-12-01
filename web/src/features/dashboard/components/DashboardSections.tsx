@@ -3,7 +3,7 @@ import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../
 import { MovementRow } from '../../movements/components/MovementRow'
 import { formatCurrency } from '../../currency/formatCurrency'
 import type { CurrencySymbol } from '../../currency/types'
-import { groupOperationsByDate, purchaseAllocationForMonthExact, purchaseInstallmentLabelForMonthExact } from '../../movements/utils'
+import { dashboardRecentOperations, groupOperationsByDate, purchaseAllocationForMonthExact, purchaseInstallmentLabelForMonthExact } from '../../movements/utils'
 
 type DashboardCategory = { name: string; amount: string; percentage: number }
 
@@ -39,7 +39,9 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
   setActiveKey,
 }: DashboardSectionsProps) {
   const cardName = invoice?.card?.name ?? card?.name
-  const recentMovements = movements.filter((operation) => operation.operation_type !== 'PURCHASE' || purchaseAllocationForMonthExact(operation, periodMonth) !== null).slice(0, 4)
+  const today = new Date()
+  const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const recentMovements = dashboardRecentOperations(movements, periodMonth, todayKey)
   const recentMovementGroups = groupOperationsByDate(recentMovements, periodMonth)
 
   return (
