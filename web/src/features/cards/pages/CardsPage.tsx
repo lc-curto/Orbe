@@ -321,7 +321,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   }
 
   function renderInvoice(invoice: CardInvoice) {
-    const state = invoiceKind(invoice)
     return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id);  }}>
       <div className="cards-invoice-heading">
         <div>
