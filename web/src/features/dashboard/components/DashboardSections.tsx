@@ -16,8 +16,6 @@ type DashboardSectionsProps = {
   invoice?: CardInvoice
   currencySymbol: CurrencySymbol
   movements: Operation[]
-  accounts: Account[]
-  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onViewReport: () => void
   setActiveKey: (value: string) => void
 }
@@ -33,8 +31,6 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
   invoice,
   currencySymbol,
   movements,
-  accounts,
-  onConfirmOperation,
   onViewReport,
   setActiveKey,
 }: DashboardSectionsProps) {
@@ -112,7 +108,7 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
                 </div>
                 <div className="movement-day-items">
                   {group.operations.map((operation) => (
-                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} installmentLabel={operation.operation_type === 'PURCHASE' ? purchaseInstallmentLabelForMonthExact(operation, periodMonth) : undefined} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
+                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} installmentLabel={operation.operation_type === 'PURCHASE' ? purchaseInstallmentLabelForMonthExact(operation, periodMonth) : undefined} showMoreActions={false} showDate={false} />
                   ))}
                 </div>
               </Stack>
