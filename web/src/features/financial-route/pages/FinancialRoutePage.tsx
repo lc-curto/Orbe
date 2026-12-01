@@ -28,7 +28,6 @@ function hasPositiveAmount(value: string): boolean {
 
 export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
   accounts: Account[]
-  accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
