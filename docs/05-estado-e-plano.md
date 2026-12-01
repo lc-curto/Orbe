@@ -1105,3 +1105,12 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 
 ### Fora do escopo
 Devoluções/cancelamentos avançados, prestações por conta, recorrências, classificação fixa/variável e estimativa variável permanecem nas etapas seguintes. Não iniciar a Fase 3 antes do fecho da Fase 2.
+
+## PR #25 — Rota Financeira: detalhe diário e ajustes (2026-12-01)
+
+- O saldo inicial de uma conta é registado na criação, é imutável diretamente e não constitui receita nem despesa. Correções posteriores usam o fluxo de ajuste/correção rastreável já definido no núcleo financeiro.
+- O saldo inicial e os ajustes devem ser consultáveis no detalhe do dia através do filtro **Ajustes**, sem contaminar os totais de ganhos/gastos. A alteração do saldo projetado deve ter uma origem visível no dia em que produz efeito.
+- O filtro **Todos** deve mostrar o conjunto completo de operações do dia. Foi adicionada uma recuperação defensiva: se a consulta não filtrada devolver zero, a interface consulta os tipos financeiros individualmente e compõe uma página ordenada, sem duplicar IDs.
+- Os filtros do detalhe diário devem adaptar-se a mobile e desktop sem scroll horizontal obrigatório; em telas estreitas, usar grelha com quebra de linha e alvos de toque adequados.
+- Critério de QA dos seeders: nenhuma operação REALIZED pode ter effective_at posterior à data atual do teste. Operações futuras permanecem PENDING.
+- Testes de regressão acrescentados para a presença do saldo inicial no detalhe diário, exclusão de receitas/despesas e consulta não filtrada por tipo.
