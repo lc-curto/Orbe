@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { dailyTotalsForMonth, expensesByCategory, totalsFor } from '../src/features/reports/utils.ts'
+import { readFile } from 'node:fs/promises'
+import * as ts from 'typescript'
+
+const source = await readFile(new URL('../src/features/reports/utils.ts', import.meta.url), 'utf8')
+const javascript = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
+const reports = await import(`data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`)
+const { dailyTotalsForMonth, expensesByCategory, totalsFor } = reports
 
 const category = { name: 'Alimentação' }
 const purchase = {
@@ -13,8 +19,7 @@ const purchase = {
 }
 
 test('realized card purchase is reported once at full amount and its selected category', () => {
-  const totals = totalsFor([purchase])
-  assert.deepEqual(totals, { income: 0, expenses: 100 })
+  assert.deepEqual(totalsFor([purchase]), { income: 0, expenses: 100 })
   assert.deepEqual(expensesByCategory([purchase]), [['Alimentação', 100]])
 })
 
