@@ -51,11 +51,20 @@ function invoiceState(invoice: CardInvoice): string {
 }
 
 function invoicePaymentStatus(invoice: CardInvoice): string {
-  if (invoiceKind(invoice) === 'Cancelada') return 'Cancelada'
-  if (invoiceKind(invoice) === 'Previsão') return 'Futura'
-  if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
-  if (Number(invoice.summary.paid_amount) > 0) return 'Parcialmente paga'
-  return 'Por pagar'
+  const cycle = invoiceKind(invoice)
+  const open = Number(invoice.summary.open_amount)
+  const paid = Number(invoice.summary.paid_amount)
+  const obligation = Number(invoice.summary.obligation_amount)
+  if (cycle === 'Cancelada') return 'Cancelada'
+  if (cycle === 'Previsão') return 'Prevista'
+  if (cycle === 'Fechada') {
+    if (open <= 0 && obligation > 0) return 'Paga'
+    if (paid > 0) return 'Parcialmente paga'
+    return 'Por pagar'
+  }
+  if (open <= 0 && obligation > 0) return 'Antecipada'
+  if (paid > 0) return 'Antecipada parcialmente'
+  return 'Sem antecipação'
 }
 
 function invoiceKind(invoice: CardInvoice): string {
@@ -119,6 +128,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const visibleInvoiceOperations = selectedInvoice ? operations
+    .filter((operation) => !['INVOICE_PAYMENT', 'PAYMENT_REVERSAL'].includes(operation.operation_type))
     .filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id))
     .sort((left, right) => {
       const operationDate = (operation: Operation) => {
@@ -333,7 +343,10 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
-        <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : invoicePaymentStatus(invoice) === 'Futura' ? 'is-forecast' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
+        <span className="cards-invoice-status-group">
+          <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : invoiceKind(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoiceKind(invoice)}</span>
+          <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' || invoicePaymentStatus(invoice) === 'Antecipada' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
+        </span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
@@ -356,7 +369,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
         <span className="cards-summary-label">FATURA DE {invoiceMonth(selectedInvoice.period_end).toUpperCase()}</span>
         <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-focus-meta">Vence {date(selectedInvoice.due_date)} · {invoicePaymentStatus(selectedInvoice)}</div>
+        <div className="cards-invoice-focus-meta">Ciclo: {invoiceKind(selectedInvoice)} · Pagamento: {invoicePaymentStatus(selectedInvoice)} · vence {date(selectedInvoice.due_date)}</div>
       </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
@@ -404,13 +417,12 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             const fullyReversed = allocated > 0 && reversed >= allocated
             return <article className="cards-payment-history-row" key={paymentId}>
               <div className="cards-payment-history-main">
-                <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
-                <span>{payment.account ?? 'Conta'} · #{payment.id}</span>
-                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente:' : 'Reversão parcial:'} {money(reversed, symbol)}</span> : null}
-              </div>
-              <div className="cards-payment-history-amount">
-                <strong>{money(allocated, symbol)}</strong>
-                <span>Valor original</span>
+                <div className="cards-payment-history-primary">
+                  <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
+                  <span>{money(allocated, symbol)}</span>
+                </div>
+                <span className="cards-payment-history-account">{payment.account ?? 'Conta'} · #{payment.id} · Original</span>
+                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido' : 'Reversão'} · {money(reversed, symbol)}</span> : null}
               </div>
               <div className="cards-payment-history-actions">
                 {reversible > 0 ? <>
