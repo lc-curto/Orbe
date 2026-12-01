@@ -94,7 +94,9 @@ final class FinancialRouteReadService
                         $nature = $entry->effect === 'INCREASE' ? 'income' : 'expenses';
                         $this->addFlow($actualFlowByDate, $effectiveDate, $nature, $amount);
                     }
-                    if ($operation !== null && $operationType !== 'ACCOUNT_OPENING_BALANCE') {
+                    if ($operation !== null) {
+                        // Opening balance affects the projected balance, not income/expenses,
+                        // but must remain visible in the selected day's adjustment details.
                         $this->addId($operationIdsByDate, $effectiveDate, (int) $operation->id);
                     }
                 }
