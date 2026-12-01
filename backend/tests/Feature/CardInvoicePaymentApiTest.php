@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\Category;
 use App\Models\FinancialAccount;
-use App\Models\PaymentAllocation;
+use App\Models\PurchaseAllocation;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
 use Carbon\Carbon;
@@ -61,7 +61,7 @@ final class CardInvoicePaymentApiTest extends TestCase
             $allocation = PaymentAllocation::query()
                 ->where('payment_operation_id', $purchase->json('data.id'))
                 ->firstOrFail();
-            $invoiceId = (int) $allocation->obligationEntry->invoice_id;
+            $invoiceId = (int) $allocation->invoice_id;
 
             $input = [
                 'account_id' => $account->id,
