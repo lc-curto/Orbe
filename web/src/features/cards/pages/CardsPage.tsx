@@ -349,14 +349,13 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   function renderInvoice(invoice: CardInvoice) {
     return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id);  }}>
       <div className="cards-invoice-heading">
-        <div>
+        <div className="cards-invoice-heading-main">
           <strong>{invoiceMonth(invoice.period_end)}</strong>
-          <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
-        </div>
-        <span className="cards-invoice-status-group">
+          <span className="cards-invoice-status-group">
           <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : invoiceKind(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoiceKind(invoice)}</span>
           <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' || invoicePaymentStatus(invoice) === 'Antecipada' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
-        </span>
+          </span>
+        </div>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
