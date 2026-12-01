@@ -79,8 +79,12 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     return () => window.clearTimeout(timeout)
   }, [search])
   const filtersKey = JSON.stringify([month, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
+  // Reset the page when the active month/filter key changes. This guarded render update
+  // avoids an effect-driven extra render and never restores a stale page for old filters.
+  if (pageState.key !== filtersKey) setPageState({ key: filtersKey, page: 1 })
   const page = pageState.key === filtersKey ? pageState.page : 1
   const queryKey = JSON.stringify([filtersKey, page])
+
   const operationsPage = pageResult.key === queryKey ? pageResult.data ?? null : null
   const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
   const pageLoading = tab === 'movements' && pageResult.key !== queryKey

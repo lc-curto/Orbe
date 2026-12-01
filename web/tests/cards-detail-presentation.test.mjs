@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+const readController = await readFile(new URL('../../backend/app/Http/Controllers/Api/ReadController.php', import.meta.url), 'utf8')
 const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
 const movementForm = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
 const movementsPage = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
@@ -10,6 +11,7 @@ const dashboardSections = await readFile(new URL('../src/features/dashboard/comp
 const movementRow = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
 const movementStyles = await readFile(new URL('../src/features/movements/styles/movements.css', import.meta.url), 'utf8')
 const movementsUtils = await readFile(new URL('../src/features/movements/utils.ts', import.meta.url), 'utf8')
+const qaCardSeeder = await readFile(new URL('../../backend/database/seeders/QaCardDataSeeder.php', import.meta.url), 'utf8')
 
 test('card invoices use cycle end month and independent themed cards', () => {
   assert.match(cardsPage, /invoiceMonth\(invoice\.period_end\)/)
@@ -30,7 +32,8 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /cards-invoices-carousel/)
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
-  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
   assert.match(cardsStyles, /touch-action: pan-x pan-y/)
@@ -66,13 +69,14 @@ test('card overflow menu remains anchored when details expand', () => {
 
 
 test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
-  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
-  assert.match(cardsPage, /timestamp\(operationDate\(right\)\) - timestamp\(operationDate\(left\)\)/)
-  assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
-  assert.match(cardsPage, /dateOverride=\{purchaseInstallmentDateForInvoice\(operation, selectedInvoice\.id\)\}/)
-  assert.match(cardsPage, /showDate\n/)
+  assert.match(readController, /orderByRaw\('COALESCE\(operations\.transaction_at, operations\.effective_at, operations\.planned_at\) DESC'\)/)
+  assert.match(cardsPage, /installmentLabel=\{installmentLabel\}/)
+  assert.match(cardsPage, /dateOverride=\{installmentDate \?\? installment\.invoice\?\.due_date \?\? null\}/)
+  assert.match(cardsPage, /showDate/)
   assert.doesNotMatch(cardsPage, /purchaseOriginalDate=/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
@@ -81,7 +85,8 @@ test('monthly installments use purchase-day date and compact row actions', () =>
   assert.match(movementsPage, /groupOperationsByDate\(visibleOperations, month\)/)
   assert.match(movementsPage, /dateOverride=\{purchaseInstallmentDateForMonth\(operation, month\)\}/)
   assert.match(movementsPage, /showDate=\{false\}/)
-  assert.match(dashboardSections, /groupOperationsByDate\(recentMovements, periodMonth\)/)
+  assert.match(dashboardSections, /groupOperationsByDate\(recentMovements\)/)
+  assert.match(dashboardSections, /grouped by the real transaction date/)
   assert.match(movementsUtils, /installment\?\.date/)
   assert.match(movementRow, /movement-title-line/)
   assert.match(movementRow, /movement-more-wrap/)
@@ -109,3 +114,31 @@ test('movement details overlay is disabled while confirmation form is open', () 
   assert.match(movementRow, /onViewDetails && !confirmOpen \? <button/)
   assert.match(movementRow, /onCancel=\{\(\) => setConfirmOpen\(false\)\}/)
 })
+
+test('invoice movements use numbered previous/next pagination without accumulating rows', () => {
+  assert.match(cardsPage, /async function loadInvoiceInstallmentPage\(page: number\)/)
+  assert.match(cardsPage, /items: result\.items, page: result\.meta\.current_page/)
+  assert.match(cardsPage, /Página \{invoiceInstallments\.page\} de \{invoiceInstallments\.lastPage\}/)
+  assert.match(cardsPage, />Anterior<\/button>/)
+  assert.match(cardsPage, /: 'Próxima'\}<\/button>/)
+  assert.doesNotMatch(cardsPage, /loadMoreInvoiceInstallments|Ver mais movimentos/)
+  assert.match(cardsStyles, /\.cards-invoice-pagination/)
+})
+
+test('dashboard recent list is realized-only, read-only, and card purchases have no status badge', () => {
+  assert.match(movementsUtils, /\.filter\(\(operation\) => operation\.state === 'REALIZED'\)/)
+  assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
+  assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
+  assert.match(dashboardSections, /showMoreActions=\{false\}/)
+  assert.match(movementRow, /!isPurchase \? <em className/)
+})
+test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
+  assert.match(dashboardSections, /function dashboardInvoiceLabel\(invoice: CardInvoice\)/)
+  assert.doesNotMatch(dashboardSections, /invoice\.cycle_state\}/)
+  assert.match(dashboardSections, /Fatura em aberto/)
+  assert.match(dashboardSections, /Saldo da fatura/)
+  assert.match(dashboardSections, /QA — Cartão Crédito.*Cartão de crédito/)
+  assert.match(qaCardSeeder, /private const CARD_NAME = 'Cartão de crédito'/)
+  assert.match(qaCardSeeder, /private const LEGACY_CARD_NAME = 'QA — Cartão Crédito'/)
+ })
+

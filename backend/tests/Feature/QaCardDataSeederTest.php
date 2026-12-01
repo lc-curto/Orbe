@@ -6,7 +6,11 @@ namespace Tests\Feature;
 
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\Operation;
+use App\Models\PurchaseAllocation;
 use App\Models\User;
+use Laravel\Sanctum\Sanctum;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\QaCardDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -19,7 +23,38 @@ final class QaCardDataSeederTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function qa_card_seeder_is_repeatable_and_creates_one_active_card_with_current_open_invoice(): void
+    public function qa_seeders_never_mark_a_future_effective_date_as_realized(): void
+    {
+        Carbon::setTestNow('2026-12-01 12:00:00');
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        try {
+            Artisan::call('db:seed', [
+                '--class' => \Database\Seeders\QaFinancialDataSeeder::class,
+                '--no-interaction' => true,
+            ]);
+            Artisan::call('db:seed', [
+                '--class' => QaCardDataSeeder::class,
+                '--no-interaction' => true,
+            ]);
+
+            $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+            self::assertFalse(
+                Operation::query()
+                    ->where('user_id', $user->id)
+                    ->where('state', 'REALIZED')
+                    ->whereDate('effective_at', '>', '2026-12-01')
+                    ->exists(),
+                'Nenhuma operação REALIZED pode ter data efetiva futura.',
+            );
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function qa_card_seeder_is_repeatable_and_creates_open_invoice_and_three_month_installment_fixture(): void
     {
         Artisan::call('db:seed', [
             '--class' => QaCardDataSeeder::class,
@@ -33,7 +68,7 @@ final class QaCardDataSeederTest extends TestCase
         $user = User::query()->where('email', 'test@example.com')->firstOrFail();
         $card = Card::query()
             ->where('user_id', $user->id)
-            ->where('name', 'QA — Cartão Crédito')
+            ->where('name', 'Cartão de crédito')
             ->firstOrFail();
 
         self::assertSame('ACTIVE', $card->status);
@@ -42,10 +77,34 @@ final class QaCardDataSeederTest extends TestCase
         self::assertSame('2000.0000', $card->credit_limit);
         self::assertSame(1, Card::query()->where('user_id', $user->id)->count());
 
-        $invoices = CardInvoice::query()->where('card_id', $card->id)->get();
-        self::assertCount(1, $invoices);
-        self::assertSame('OPEN', $invoices->first()->cycle_state);
         $today = CarbonImmutable::today()->toDateString();
+        $invoices = CardInvoice::query()->where('card_id', $card->id)->orderBy('period_start')->get();
+        self::assertCount(3, $invoices);
+        self::assertSame('OPEN', $invoices->first()->cycle_state);
+        self::assertSame(['OPEN', 'PLANNED', 'PLANNED'], $invoices->pluck('cycle_state')->all());
+
+        $installmentKey = 'qa:installment:card-purchase:three-months:'.CarbonImmutable::today()->format('Y-m');
+        $purchase = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('idempotency_key', $installmentKey)
+            ->firstOrFail();
+        self::assertSame('90.0000', $purchase->amount);
+        self::assertSame(3, $purchase->installments_count);
+        self::assertSame(3, PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->count());
+        self::assertSame(
+            ['30.0000', '30.0000', '30.0000'],
+            PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->join('card_invoices', 'card_invoices.id', '=', 'purchase_allocations.invoice_id')
+                ->orderBy('card_invoices.period_start')
+                ->pluck('purchase_allocations.amount')
+                ->all(),
+        );
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/dashboard?month='.CarbonImmutable::today()->format('Y-m'))
+            ->assertOk()
+            ->assertJsonPath('data.recent_operations.0.description', 'QA — Compra parcelada cartão (€90 / 3 prestações)');
         self::assertGreaterThanOrEqual(
             $invoices->first()->period_start->toDateString(),
             $today,

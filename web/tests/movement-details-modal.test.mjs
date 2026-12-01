@@ -34,7 +34,8 @@ test('detail modal keeps card installment summary compact and does not fabricate
   assert.doesNotMatch(modal, /movement-details-panel-installments/)
   assert.match(modal, /invoices\.find/)
   assert.match(modal, /operation\.installments_count/)
-  assert.match(row, /operation\.installments_count/)
+  assert.match(row, /Cartão/)
+  assert.match(row, /!isPurchase \? <em className/)
   assert.match(modal, /não disponibiliza o histórico de eventos/)
   assert.match(modal, /operation\.notes/)
   assert.match(modal, /Não existem observações registadas/)
@@ -44,7 +45,7 @@ test('detail modal keeps card installment summary compact and does not fabricate
 })
 
 test('Movements and Financial Route use the same operation detail callback', () => {
-  assert.match(routeDay, /!\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'\]\.includes\(operation\.operation_type\)/)
+  assert.match(routeDay, /\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'\]\.includes\(operation\.operation_type\)/)
   assert.match(app, /confirmDiscardOpenOverlay/)
   assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
   assert.match(movements, /onViewDetails={onViewOperation}/)
@@ -59,4 +60,15 @@ test('detail view includes responsive mobile layout and accessible tabs', () => 
   assert.ok(modal.includes('tabIndex={activeTab === tab ? 0 : -1}'))
   assert.ok(styles.includes('@media (max-width: 520px)'))
   assert.match(styles, /movement-details-fields/)
+})
+
+
+test('Financial Route daily details use the projection read model for all filters', () => {
+  assert.match(routePage, /operations=\{activeDay\.operations\}/)
+  assert.match(routeDay, /const detailOperations = useMemo\(\(\) => \[\.\.\.operations\]/)
+  assert.match(routeDay, /filter === 'INCOME'\) return operation\.operation_type === 'INCOME'/)
+  assert.match(routeDay, /filter === 'ADJUSTMENTS'\) return operation\.operation_type === 'ACCOUNT_OPENING_BALANCE'/)
+  assert.match(routeDay, /Saldo inicial/)
+  assert.match(routeDay, /route-detail-adjustment/)
+  assert.doesNotMatch(routeDay, /fetchOperationsPage/)
 })

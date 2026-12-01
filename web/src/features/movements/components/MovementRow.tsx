@@ -141,11 +141,11 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
           </div>
           <div className="movement-status-line">
             <div className="movement-status-left">
-              <em className={`state-badge ${stateClass}`}>{stateText}</em>
+              {!isPurchase ? <em className={`state-badge ${stateClass}`}>{stateText}</em> : null}
               {isTransfer
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
-                  ? <span className="movement-meta">{installmentLabel ? installmentLabel : `Cartão${operation.installments_count && operation.installments_count > 1 ? ` · ${operation.installments_count} prestações` : ''}`}</span>
+                  ? <span className="movement-meta">{`Cartão${installmentLabel ? ` · ${installmentLabel}` : ''}`}</span>
                   : isPurchaseCredit
                     ? <span className="movement-meta">Crédito cartão</span>
                     : accountLabel

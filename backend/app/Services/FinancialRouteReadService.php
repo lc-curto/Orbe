@@ -94,7 +94,9 @@ final class FinancialRouteReadService
                         $nature = $entry->effect === 'INCREASE' ? 'income' : 'expenses';
                         $this->addFlow($actualFlowByDate, $effectiveDate, $nature, $amount);
                     }
-                    if ($operation !== null && $operationType !== 'ACCOUNT_OPENING_BALANCE') {
+                    if ($operation !== null) {
+                        // Opening balance affects the projected balance, not income/expenses,
+                        // but must remain visible in the selected day's adjustment details.
                         $this->addId($operationIdsByDate, $effectiveDate, (int) $operation->id);
                     }
                 }
@@ -296,10 +298,38 @@ final class FinancialRouteReadService
                 ];
             }
 
+            $routeOperationIds = collect($operationIdsByDate)->flatten()->unique()->values()->all();
+            $routeOperations = Operation::query()
+                ->where('user_id', $userId)
+                ->whereIn('id', $routeOperationIds)
+                ->where('state', '!=', 'SUPERSEDED')
+                ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+                ->get()
+                ->values()
+                ->all();
+
+            $routeInvoiceIds = collect($invoiceIdsByDate)->flatten()->unique()->values()->all();
+            $routeInvoices = $invoices
+                ->whereIn('id', $routeInvoiceIds)
+                ->map(function (CardInvoice $invoice) use ($invoiceSummaries): array {
+                    $payload = $invoice->toArray();
+                    $payload['summary'] = $invoiceSummaries[$invoice->id] ?? [
+                        'obligation_amount' => '0.0000',
+                        'paid_amount' => '0.0000',
+                        'open_amount' => '0.0000',
+                    ];
+
+                    return $payload;
+                })
+                ->values()
+                ->all();
+
             return [
                 'reference_date' => $today,
                 'reference_balance' => $referenceBalanceValid ? $referenceBalance : null,
                 'months' => $months,
+                'operations' => $routeOperations,
+                'invoices' => $routeInvoices,
                 'overdue_items' => $overdueItems,
                 'overdue_total' => $overdueTotal,
             ];

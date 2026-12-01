@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
-import { fetchOperationsPage } from '../../../api/finance'
-import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, OperationPage } from '../../../api/types'
+import { useMemo, useState } from 'react'
+import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatFullDate } from '../utils'
 import { formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
+
+function openingBalanceSign(operation: Operation): string {
+  const entry = operation.entries?.find((item) => item.account_id === operation.account_id) ?? operation.entries?.[0]
+  return entry?.effect === 'DECREASE' ? '−' : '+'
+}
 
 function displayAmount(value: string, symbol: string): string {
   const units = parseMoneyUnits(value)
@@ -19,8 +23,9 @@ function formatDayModalTitle(value: string): string {
   return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
 }
 
-export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
+  operations: Operation[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
@@ -33,32 +38,26 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
 }) {
   const { symbol } = useCurrency()
   const [pageState, setPageState] = useState({ key: '', page: 1 })
-  const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
   const filtersKey = JSON.stringify([date, filter])
   const page = pageState.key === filtersKey ? pageState.page : 1
-  const queryKey = JSON.stringify([filtersKey, page])
-  const emptyPage: OperationPage = { items: [], meta: { current_page: 1, last_page: 1, per_page: 20, total: 0, from: null, to: null } }
-  const pageData = pageResult.key === queryKey ? pageResult.data ?? emptyPage : emptyPage
-  const detailError = pageResult.key === queryKey ? pageResult.error ?? null : null
-  const detailLoading = filter !== 'FIXED' && filter !== 'VARIABLE' && pageResult.key !== queryKey
-  useEffect(() => {
-    if (filter === 'FIXED' || filter === 'VARIABLE') return
-    const controller = new AbortController()
-    void fetchOperationsPage({
-      date,
-      page,
-      perPage: 20,
-      type: filter === 'INCOME' ? 'INCOME' : undefined,
-    }, controller.signal)
-      .then((response) => setPageResult({ key: queryKey, data: response }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos do dia.' })
-      })
-    return () => controller.abort()
-  }, [date, page, filter, queryKey])
+  const pageSize = 20
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
-  const detailOperations = pageData.items.filter((operation) => !['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type) && (filter !== 'INCOME' || operation.operation_type === 'INCOME'))
-  const detailInvoices = page === 1 && filter !== 'INCOME' && filter !== 'FIXED' && filter !== 'VARIABLE' ? invoices : []
+  const detailOperations = useMemo(() => [...operations]
+    .sort((left, right) => {
+      const leftDate = left.transaction_at ?? left.effective_at ?? left.planned_at ?? ''
+      const rightDate = right.transaction_at ?? right.effective_at ?? right.planned_at ?? ''
+      return rightDate.localeCompare(leftDate) || right.id - left.id
+    })
+    .filter((operation) => {
+      if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'].includes(operation.operation_type)) return false
+      if (filter === 'INCOME') return operation.operation_type === 'INCOME'
+      if (filter === 'ADJUSTMENTS') return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
+      return true
+    }), [operations, filter])
+  const lastPage = Math.max(1, Math.ceil(detailOperations.length / pageSize))
+  const currentPage = Math.min(page, lastPage)
+  const visibleOperations = detailOperations.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+  const detailInvoices = currentPage === 1 && filter !== 'INCOME' && filter !== 'FIXED' && filter !== 'VARIABLE' && filter !== 'ADJUSTMENTS' ? invoices : []
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="route-day-modal" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
@@ -66,29 +65,35 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
-      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailLoading ? <div className="route-detail-empty">A carregar movimentos do dia…</div> : detailError ? <div className="route-detail-empty" role="alert">{detailError}</div> : detailOperations.length || detailInvoices.length ? <>
+      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailOperations.length || detailInvoices.length ? <>
         <div className="route-detail-list">
-          {detailOperations.map((operation) => <MovementRow
-            key={'operation-' + operation.id}
-            operation={operation}
-            accounts={accounts}
-            onConfirm={onConfirmOperation}
-            onEditOperation={onEditOperation}
-            onViewDetails={onViewOperation}
-            statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
-            showDate={false}
-          />)}
+          {visibleOperations.map((operation) => operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
+            ? <article className="route-detail-row route-detail-adjustment" key={'operation-' + operation.id}>
+                <div className="route-detail-icon adjustment" aria-hidden="true">↔</div>
+                <div className="route-detail-description"><strong>Saldo inicial</strong><span>{operation.account?.name ?? 'Conta'}</span></div>
+                <strong className="route-detail-adjustment-amount">{openingBalanceSign(operation)} {displayAmount(operation.amount, symbol)}</strong>
+              </article>
+            : <MovementRow
+                key={'operation-' + operation.id}
+                operation={operation}
+                accounts={accounts}
+                onConfirm={onConfirmOperation}
+                onEditOperation={onEditOperation}
+                onViewDetails={onViewOperation}
+                statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
+                showDate={false}
+              />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
             <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fatura</strong><span>Vencimento {formatFullDate(invoice.due_date)} · Projeção consolidada</span></div>
             <strong className="route-detail-expense">− {displayAmount(invoice.summary.open_amount, symbol)}</strong>
           </article>)}
         </div>
-        {pageData.meta.last_page > 1 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
-          <span>{pageData.meta.from ?? 0}–{pageData.meta.to ?? 0} de {pageData.meta.total}</span>
-          <span>Página {pageData.meta.current_page}/{pageData.meta.last_page}</span>
-          <button type="button" aria-label="Página anterior" disabled={detailLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>‹</button>
-          <button type="button" aria-label="Página seguinte" disabled={detailLoading || page >= pageData.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(pageData.meta.last_page, page + 1) })}>›</button>
+        {lastPage > 1 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
+          <span>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, detailOperations.length)} de {detailOperations.length}</span>
+          <span>Página {currentPage}/{lastPage}</span>
+          <button type="button" aria-label="Página anterior" disabled={currentPage <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, currentPage - 1) })}>‹</button>
+          <button type="button" aria-label="Página seguinte" disabled={currentPage >= lastPage} onClick={() => setPageState({ key: filtersKey, page: Math.min(lastPage, currentPage + 1) })}>›</button>
         </nav> : null}
       </> : <div className="route-detail-empty">Não existem movimentos para este filtro.</div>}
     </section>

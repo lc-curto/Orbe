@@ -1,5 +1,6 @@
 import { Button, Card, Text, Row, Stack } from '../../../design-system/primitives'
-import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
+import type { Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
+import { dashboardCardSummary } from '../utils'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { formatCurrency } from '../../currency/formatCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -12,37 +13,45 @@ type DashboardSectionsProps = {
   periodMonth: string
   categories: DashboardCategory[]
   loading: boolean
-  card?: FinancialCard
-  invoice?: CardInvoice
+  cards: FinancialCard[]
+  invoices: CardInvoice[]
   currencySymbol: CurrencySymbol
   movements: Operation[]
-  accounts: Account[]
-  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onViewReport: () => void
   setActiveKey: (value: string) => void
 }
 
 const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
 
+function dashboardInvoiceLabel(invoice: CardInvoice): string {
+  const state = invoice.cycle_state.toUpperCase()
+  if (state.includes('CANCEL')) return 'Fatura cancelada'
+  if (state.includes('PLANNED') || state.includes('FORECAST') || state.includes('PREV')) return 'Fatura prevista'
+  if (state.includes('CLOSED') || state.includes('PAID') || state.includes('FECH') || state.includes('PAGA')) {
+    return Number(invoice.summary.open_amount) > 0 ? 'Fatura fechada · por pagar' : 'Fatura paga'
+  }
+  return 'Fatura em aberto'
+}
+
  export function DashboardSections({
   periodLabel,
   periodMonth,
   categories,
   loading,
-  card,
-  invoice,
+  cards,
+  invoices,
   currencySymbol,
   movements,
-  accounts,
-  onConfirmOperation,
   onViewReport,
   setActiveKey,
 }: DashboardSectionsProps) {
-  const cardName = invoice?.card?.name ?? card?.name
+  const cardSummary = dashboardCardSummary(cards, invoices, periodMonth)
+  const visibleCards = cardSummary.cards.slice(0, 3)
   const today = new Date()
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const recentMovements = dashboardRecentOperations(movements, periodMonth, todayKey)
-  const recentMovementGroups = groupOperationsByDate(recentMovements, periodMonth)
+  // Recent dashboard activity is grouped by the real transaction date; invoice-cycle dates belong to Movimentos/Faturas.
+  const recentMovementGroups = groupOperationsByDate(recentMovements)
 
   return (
     <>
@@ -80,18 +89,43 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
           <Text className="dashboard-shared-card-title" fontWeight="700">Cartões</Text>
           <Button className="dashboard-card-view-all" onPress={() => setActiveKey('Cartões')} borderWidth={0} backgroundColor="transparent" padding={0} marginLeft="auto" flexShrink={0} color="var(--orbe-teal)" fontWeight="700">Ver todos</Button>
         </Row>
-        {invoice ? (
-          <Row className="dashboard-card-preview" style={{ alignItems: 'center', justifyContent: 'space-between' }} gap={12}>
-            <Stack gap={4} minWidth={0}>
-              <Text className="dashboard-card-preview-name" color="var(--orbe-muted)">{cardName ?? 'Fatura do cartão'}</Text>
-              <Text className="dashboard-card-preview-amount" fontWeight="800">{formatCurrency(invoice.summary.open_amount, currencySymbol)}</Text>
-              <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">Em aberto · {invoice.cycle_state}</Text>
-            </Stack>
-          </Row>
-        ) : card ? (
-          <Text className="dashboard-shared-state" color="var(--orbe-muted)">{card.name} · sem faturas disponíveis.</Text>
+        {loading ? (
+          <Text className="dashboard-shared-state" color="var(--orbe-muted)">A carregar faturas…</Text>
+        ) : cardSummary.cards.length === 0 ? (
+          <Text className="dashboard-shared-state" color="var(--orbe-muted)">Sem cartões ativos.</Text>
         ) : (
-          <Text className="dashboard-shared-state" color="var(--orbe-muted)">Sem cartões disponíveis.</Text>
+          <div className="dashboard-card-summary">
+            <div className="dashboard-card-summary-total">
+              <div>
+                <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">Saldo em aberto · {periodLabel}</Text>
+                <Text className="dashboard-card-preview-amount" fontWeight="800">{formatCurrency(cardSummary.totalOpenAmount, currencySymbol)}</Text>
+              </div>
+              <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)" textAlign="right">{cardSummary.cards.length} {cardSummary.cards.length === 1 ? 'cartão ativo' : 'cartões ativos'}<br />{cardSummary.openInvoiceCount} {cardSummary.openInvoiceCount === 1 ? 'fatura por pagar' : 'faturas por pagar'}</Text>
+            </div>
+            <div className="dashboard-card-invoice-list">
+              {visibleCards.map(({ card, invoices: cardInvoices, openAmount }) => {
+                const rawName = card.name
+                const displayName = rawName === 'QA — Cartão Crédito' ? 'Cartão de crédito' : rawName
+                const invoice = cardInvoices[0]
+                const status = invoice ? dashboardInvoiceLabel(invoice) : 'Sem fatura neste mês'
+                return (
+                  <div className="dashboard-card-invoice-row" key={card.id}>
+                    <div className="dashboard-card-invoice-name">
+                      <Text className="dashboard-card-preview-name" color="var(--orbe-text)" fontWeight="700">{displayName}</Text>
+                      <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">{status}</Text>
+                    </div>
+                    <div className="dashboard-card-invoice-amount">
+                      <Text className="dashboard-card-preview-amount" fontWeight="800">{formatCurrency(openAmount, currencySymbol)}</Text>
+                      <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">{invoice ? 'Saldo da fatura' : 'Sem valor a pagar'}</Text>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+            {cardSummary.cards.length > visibleCards.length ? (
+              <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">+ {cardSummary.cards.length - visibleCards.length} {cardSummary.cards.length - visibleCards.length === 1 ? 'cartão' : 'cartões'} · Ver todos para consultar</Text>
+            ) : null}
+          </div>
         )}
       </Card>
 
@@ -112,7 +146,7 @@ const border = { borderWidth: 1, borderColor: 'var(--orbe-border)' as const }
                 </div>
                 <div className="movement-day-items">
                   {group.operations.map((operation) => (
-                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} installmentLabel={operation.operation_type === 'PURCHASE' ? purchaseInstallmentLabelForMonthExact(operation, periodMonth) : undefined} accounts={accounts} onConfirm={onConfirmOperation} showMoreActions={false} showDate={false} />
+                    <MovementRow key={operation.id} operation={operation} amountOverride={operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonthExact(operation, periodMonth) : undefined} installmentLabel={operation.operation_type === 'PURCHASE' ? purchaseInstallmentLabelForMonthExact(operation, periodMonth) : undefined} showMoreActions={false} showDate={false} />
                   ))}
                 </div>
               </Stack>

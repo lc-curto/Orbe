@@ -541,3 +541,32 @@
   overflow-wrap: anywhere;
 }
 
+
+.cards-invoice-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0 4px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.cards-invoice-pagination > button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 8px;
+  color: var(--orbe-text);
+  background: var(--orbe-surface);
+  font: inherit;
+  cursor: pointer;
+}
+.cards-invoice-pagination > button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.cards-invoice-pagination > span {
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

@@ -528,3 +528,21 @@ O estado do ciclo (`OPEN`, `CLOSED`, `PLANNED`, etc.) é independente do estado 
 - `Paga`: saldo em aberto igual ou inferior a zero, com obrigação positiva.
 
 Não persistir um estado de pagamento duplicado; derivá-lo de `obligation_amount`, `paid_amount` e `open_amount` do resumo da fatura. Não permitir pagamento de fatura cancelada ou sem saldo em aberto.
+
+
+## Integração dos read models após liquidação de faturas — PR em revisão (2026-12-01)
+
+- `GET /api/financial-route?month=YYYY-MM&months=N` mantém os IDs por dia e passa também a devolver `operations` e `invoices` limitados às entidades referenciadas pelo read model da projeção. O cliente resolve os IDs com estes detalhes, não com `GET /api/operations` global.
+- `GET /api/installments?invoice_id=&page=&per_page=` permanece paginado. Cada item inclui `installment_number`, calculado por compra e ordenação cronológica da fatura, para que o número da prestação não dependa da página/filtro solicitado.
+- Relatórios usa `GET /api/operations/page?month=YYYY-MM&page=&per_page=100` e percorre todas as páginas do mês. A paginação limita cada resposta; o relatório agrega o conjunto completo do mês, não apenas os itens visíveis.
+- O frontend deixa de carregar `GET /api/operations` global para Cartões, Rota ou Relatórios. O endpoint permanece por compatibilidade, mas não é o contrato de leitura destas páginas.
+- A regra financeira permanece: compra é despesa original; pagamento/reversão da fatura altera caixa e obrigação, nunca cria despesa adicional. A Rota projeta apenas o saldo em aberto da fatura.
+
+## Rota Financeira — detalhe diário e ajustes
+
+- O saldo projetado segue a continuidade diária: saldo projetado do fim do dia anterior + entradas planeadas para o dia − saídas planeadas para o dia. Os lançamentos realizados até à data de referência já integram o saldo de referência e não podem ser aplicados uma segunda vez.
+- O saldo inicial de conta é um efeito patrimonial, não uma receita/despesa. É imutável diretamente após a criação; correções posteriores devem ser operações de ajuste rastreáveis.
+- ACCOUNT_OPENING_BALANCE deve ser consultável em GET /api/operations/page pelo filtro type=ACCOUNT_OPENING_BALANCE. O endpoint aceita esse tipo na validação.
+- A Rota inclui o ID do saldo inicial no dia da sua data efetiva para que o detalhe diário apresente a origem do saldo. O tipo não entra nos totais income nem expenses.
+- Os filtros do detalhe são Todos, Receitas, Gastos fixos, Gastos variáveis e Ajustes. Todos não envia filtro de tipo e representa a união de operações do dia; Ajustes consulta o saldo inicial de conta. A correção manual do saldo de conta exige endpoint/fluxo rastreável próprio, ainda não exposto, e não pode ser implementada como edição direta.
+- O modal diário usa as operações associadas a operation_ids[] no read model da Rota; filtros e paginação são aplicados localmente sobre essa lista. GET /api/operations/page sem type continua a ser uma leitura geral que deve devolver todos os tipos da data, sem exclusão implícita de receitas/despesas.

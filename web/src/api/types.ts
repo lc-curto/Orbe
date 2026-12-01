@@ -55,6 +55,7 @@ export type Operation = {
   planned_account_id?: number | null
   planned_account?: Account | null
   entries?: FinancialEntry[]
+  purchase_allocations?: Array<{ id: number; invoice_id: number; amount: string; invoice?: CardInvoice | null }>
   transfer_legs?: TransferLeg[]
 }
 
@@ -163,6 +164,7 @@ export type PurchaseInstallment = {
   id: number
   purchase_operation_id: number
   invoice_id: number
+  installment_number: number
   amount: string
   operation?: Operation | null
   invoice?: CardInvoice | null
@@ -214,6 +216,8 @@ export type FinancialRouteReadModel = {
   reference_date: string
   reference_balance: string | null
   months: FinancialRouteMonthReadModel[]
+  operations: Operation[]
+  invoices: CardInvoice[]
   overdue_items: FinancialRouteOverdueItem[]
   overdue_total: string
 }

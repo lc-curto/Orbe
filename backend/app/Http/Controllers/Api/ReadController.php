@@ -112,7 +112,9 @@ final class ReadController extends Controller
             ->where('card_invoices.user_id', $userId)
             ->where('cards.user_id', $userId)
             ->where('operations.user_id', $userId)
+            ->where('operations.operation_type', 'PURCHASE')
             ->select('purchase_allocations.*')
+            ->selectRaw('(SELECT COUNT(*) FROM purchase_allocations pa2 INNER JOIN card_invoices ci2 ON ci2.id = pa2.invoice_id WHERE pa2.purchase_operation_id = purchase_allocations.purchase_operation_id AND (ci2.period_end < card_invoices.period_end OR (ci2.period_end = card_invoices.period_end AND pa2.id <= purchase_allocations.id))) as installment_number')
             ->with(['operation.category', 'invoice.card']);
 
         if (isset($filters['card_id'])) {
@@ -132,8 +134,8 @@ final class ReadController extends Controller
             ->first();
 
         $page = $query
-            ->orderBy('card_invoices.due_date')
-            ->orderBy('purchase_allocations.id')
+            ->orderByRaw('COALESCE(operations.transaction_at, operations.effective_at, operations.planned_at) DESC')
+            ->orderByDesc('purchase_allocations.id')
             ->paginate((int) ($filters['per_page'] ?? 25))
             ->withQueryString();
 
@@ -159,7 +161,7 @@ final class ReadController extends Controller
         $operations = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
             ->orderByDesc('id')
@@ -174,7 +176,7 @@ final class ReadController extends Controller
             'month' => ['sometimes', 'required', 'date_format:Y-m'],
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'state' => ['sometimes', 'required', 'in:PENDING,REALIZED,CANCELLED'],
-            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL'],
+            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL,ACCOUNT_OPENING_BALANCE'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
@@ -187,7 +189,7 @@ final class ReadController extends Controller
         $query = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account']);
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account']);
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';

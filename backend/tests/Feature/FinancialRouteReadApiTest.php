@@ -61,17 +61,55 @@ final class FinancialRouteReadApiTest extends TestCase
     }
 
     #[Test]
+    public function realized_opening_balance_carries_continuously_from_november_to_december(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $this->openingBalance($user, $account, '1200.0000', '2026-10-01 09:00:00');
+        $income = $this->operation($user, 'INCOME', 'REALIZED', '300.0000', '2026-11-15 10:00:00');
+        $this->entry($user, $income, $account, '300.0000', 'INCREASE', '2026-11-15 10:00:00');
+        $expense = $this->operation($user, 'EXPENSE', 'REALIZED', '50.0000', '2026-11-25 10:00:00');
+        $this->entry($user, $expense, $account, '50.0000', 'DECREASE', '2026-11-25 10:00:00');
+
+        $this->getJson('/api/financial-route?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.reference_balance', '1450.0000')
+            ->assertJsonPath('data.months.0.ending_balance', '1450.0000')
+            ->assertJsonPath('data.months.1.opening_balance', '1450.0000');
+    }
+
+    #[Test]
+    public function opening_balance_is_visible_in_day_details_without_becoming_income_or_expense(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $opening = $this->operation($user, 'ACCOUNT_OPENING_BALANCE', 'REALIZED', '450.0000', '2026-11-27 09:00:00');
+        $this->entry($user, $opening, $account, '450.0000', 'INCREASE', '2026-11-27 09:00:00');
+
+        $this->getJson('/api/financial-route?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.months.0.days.26.income', '0.0000')
+            ->assertJsonPath('data.months.0.days.26.expenses', '0.0000')
+            ->assertJsonPath('data.months.0.days.26.balance', '450.0000')
+            ->assertJsonPath('data.months.0.days.26.operation_ids.0', $opening->id)
+            ->assertJsonPath('data.operations.0.id', $opening->id);
+    }
+
+    #[Test]
     public function pending_operation_planned_for_reference_date_is_included_in_same_day_balance(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $account = $this->account($user);
         $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
-        $this->operation($user, 'EXPENSE', 'PENDING', '100.0000', null, '2026-11-27 12:00:00', 'Supermercado');
+        $pending = $this->operation($user, 'EXPENSE', 'PENDING', '100.0000', null, '2026-11-27 12:00:00', 'Supermercado');
 
         $this->getJson('/api/financial-route?month=2026-11')
             ->assertOk()
             ->assertJsonPath('data.reference_date', '2026-11-27')
+            ->assertJsonFragment(['id' => $pending->id])
             ->assertJsonPath('data.reference_balance', '1000.0000')
             ->assertJsonPath('data.months.0.days.26.expenses', '100.0000')
             ->assertJsonPath('data.months.0.days.26.balance', '900.0000')
@@ -155,7 +193,9 @@ final class FinancialRouteReadApiTest extends TestCase
             ->assertJsonPath('data.months.0.days.19.expenses', '0.0000')
             ->assertJsonPath('data.months.1.days.4.expenses', '150.0000')
             ->assertJsonPath('data.months.1.days.4.invoice_ids.0', $invoice->id)
-            ->assertJsonPath('data.months.1.days.4.balance', '850.0000');
+            ->assertJsonPath('data.months.1.days.4.balance', '850.0000')
+            ->assertJsonPath('data.invoices.0.id', $invoice->id)
+            ->assertJsonPath('data.invoices.0.summary.open_amount', '150.0000');
     }
 
     #[Test]

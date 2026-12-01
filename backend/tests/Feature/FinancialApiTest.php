@@ -466,12 +466,13 @@ final class FinancialApiTest extends TestCase
         self::assertCount(2, $firstPage->json('data.items'));
 
         $invoiceId = $firstPage->json('data.items.0.invoice_id');
+        $invoiceAmount = $firstPage->json('data.items.0.amount');
         Sanctum::actingAs($user);
         $this->getJson('/api/installments?card_id='.$card->id.'&invoice_id='.$invoiceId.'&per_page=1&page=1')
             ->assertOk()
             ->assertJsonPath('data.meta.total', 1)
             ->assertJsonPath('data.meta.total_items', 1)
-            ->assertJsonPath('data.meta.total_amount', '33.3400');
+            ->assertJsonPath('data.meta.total_amount', $invoiceAmount);
 
         Sanctum::actingAs($user);
         $this->getJson('/api/installments?card_id='.$card->id.'&per_page=2&page=2')

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
-import type { Account, CardInvoice, Operation } from '../../../api/types'
+import type { Account, Operation } from '../../../api/types'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
 import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
 import { RouteMonthCard } from '../components/RouteMonthCard'
 import { useFinancialRouteData } from '../hooks/useFinancialRouteData'
-import type { RouteFlowFilter } from '../types'
+import type { RouteFilter, RouteFlowFilter } from '../types'
 import { formatDay, formatMonth, formatMonthRange, shiftMonth } from '../utils'
 import { formatMoneyUnits, isDisplayedNegative, localDateKey, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
@@ -26,9 +26,7 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange }: {
-  operations: Operation[]
-  invoices: CardInvoice[]
+export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
@@ -37,6 +35,7 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
   error: string | null
   month: string
   onMonthChange: (month: string) => void
+  refreshKey: number
 }) {
   const { symbol } = useCurrency()
   const [isHelpOpen, setIsHelpOpen] = useState(false)
@@ -44,14 +43,14 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
   const [onlyMovementDays, setOnlyMovementDays] = useState(false)
   const [flowFilter, setFlowFilter] = useState<RouteFlowFilter>('ALL')
   const [selectedDay, setSelectedDay] = useState<{ date: string; periodMonth: string } | null>(null)
-  const [detailFilter, setDetailFilter] = useState<'ALL' | 'INCOME' | 'FIXED' | 'VARIABLE'>('ALL')
+  const [detailFilter, setDetailFilter] = useState<RouteFilter>('ALL')
   const desktopMonthsRef = useRef<HTMLDivElement>(null)
   const mobileMonthRef = useRef<HTMLDivElement>(null)
   const initialTodayPositioned = useRef(false)
   const [isDesktopRoute, setIsDesktopRoute] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1025px)').matches)
   const visibleMonthCount = isDesktopRoute ? DESKTOP_VISIBLE_MONTHS : MOBILE_VISIBLE_MONTHS
   const prefetchMonthCount = isDesktopRoute ? DESKTOP_PREFETCH_MONTHS : MOBILE_PREFETCH_MONTHS
-  const routeData = useFinancialRouteData(month, operations, invoices, visibleMonthCount, prefetchMonthCount)
+  const routeData = useFinancialRouteData(month, visibleMonthCount, prefetchMonthCount, refreshKey)
   const projection = routeData.projection
   const months = projection?.months
 
@@ -168,6 +167,6 @@ export function FinancialRoutePage({ operations, invoices, accounts, onConfirmOp
 
     {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }

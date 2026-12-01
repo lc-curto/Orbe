@@ -41,6 +41,11 @@ class Operation extends Model
         return $this->hasMany(FinancialEntry::class);
     }
 
+    public function purchaseAllocations()
+    {
+        return $this->hasMany(PurchaseAllocation::class, 'purchase_operation_id');
+    }
+
     public function transferLegs()
     {
         return $this->hasMany(TransferLeg::class);

@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { fetchFinancialRouteReadModel } from '../../../api/finance'
-import type { CardInvoice, FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation } from '../../../api/types'
+import type { FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation } from '../../../api/types'
 import type { RouteDay, RouteMonth, RouteProjection } from '../types'
 import { shiftMonth } from '../utils'
 
 type RouteDataState = {
   month: string | null
   visibleCount: number | null
-  operations: Operation[] | null
-  invoices: CardInvoice[] | null
+  refreshKey: number | null
   response: FinancialRouteReadModel | null
   loading: boolean
   error: string | null
@@ -19,6 +18,8 @@ type CachedMonth = {
   month: FinancialRouteMonthReadModel
   referenceDate: string
   referenceBalance: string | null
+  operations: Operation[]
+  invoices: FinancialRouteReadModel['invoices']
   overdueItems: FinancialRouteReadModel['overdue_items']
   overdueTotal: string
   loadedAt: number
@@ -26,16 +27,7 @@ type CachedMonth = {
 
 const MONTH_CACHE_TTL_MS = 60_000
 const monthCache = new Map<string, CachedMonth>()
-let cacheOperations: Operation[] | null = null
-let cacheInvoices: CardInvoice[] | null = null
-
-function invalidateMonthCacheIfFinanceChanged(operations: Operation[], invoices: CardInvoice[]) {
-  if (cacheOperations !== operations || cacheInvoices !== invoices) {
-    monthCache.clear()
-    cacheOperations = operations
-    cacheInvoices = invoices
-  }
-}
+let cacheRefreshKey: number | null = null
 
 function isCached(month: string): boolean {
   const cached = monthCache.get(month)
@@ -48,14 +40,23 @@ function isCached(month: string): boolean {
 }
 
 function cachedResponse(month: string, count: number): FinancialRouteReadModel | null {
-  const months = Array.from({ length: count }, (_, index) => shiftMonth(month, index))
-  if (!months.every(isCached)) return null
+  const keys = Array.from({ length: count }, (_, index) => shiftMonth(month, index))
+  if (!keys.every(isCached)) return null
+  const cached = keys.map((key) => monthCache.get(key)!)
   const first = monthCache.get(month)
   if (!first) return null
+  const operations = new Map<number, Operation>()
+  const invoices = new Map<number, FinancialRouteReadModel['invoices'][number]>()
+  cached.forEach((item) => {
+    item.operations.forEach((operation) => operations.set(operation.id, operation))
+    item.invoices.forEach((invoice) => invoices.set(invoice.id, invoice))
+  })
   return {
     reference_date: first.referenceDate,
     reference_balance: first.referenceBalance,
-    months: months.map((key) => monthCache.get(key)!.month),
+    months: cached.map((item) => item.month),
+    operations: [...operations.values()],
+    invoices: [...invoices.values()],
     overdue_items: first.overdueItems,
     overdue_total: first.overdueTotal,
   }
@@ -68,6 +69,8 @@ function storeResponse(response: FinancialRouteReadModel) {
       month,
       referenceDate: response.reference_date,
       referenceBalance: response.reference_balance,
+      operations: response.operations,
+      invoices: response.invoices,
       overdueItems: response.overdue_items,
       overdueTotal: response.overdue_total,
       loadedAt,
@@ -80,23 +83,23 @@ function messageFor(error: unknown): string {
   return error instanceof Error ? error.message : 'Não foi possível carregar a projeção financeira.'
 }
 
-export function useFinancialRouteData(
-  month: string,
-  operations: Operation[],
-  invoices: CardInvoice[],
-  visibleCount: number,
-  prefetchCount: number,
-) {
+export function useFinancialRouteData(month: string, visibleCount: number, prefetchCount: number, refreshKey = 0) {
   const [refreshTick, setRefreshTick] = useState(0)
   const [state, setState] = useState<RouteDataState>({
     month: null,
     visibleCount: null,
-    operations: null,
-    invoices: null,
+    refreshKey: null,
     response: null,
     loading: true,
     error: null,
   })
+
+  useEffect(() => {
+    if (cacheRefreshKey !== refreshKey) {
+      monthCache.clear()
+      cacheRefreshKey = refreshKey
+    }
+  }, [refreshKey])
 
   useEffect(() => {
     const refresh = () => {
@@ -113,10 +116,8 @@ export function useFinancialRouteData(
   }, [])
 
   useEffect(() => {
-    invalidateMonthCacheIfFinanceChanged(operations, invoices)
     const controller = new AbortController()
     let cancelled = false
-
     const load = async () => {
       try {
         let visibleResponse = cachedResponse(month, visibleCount)
@@ -126,11 +127,7 @@ export function useFinancialRouteData(
           storeResponse(response)
           visibleResponse = cachedResponse(month, visibleCount) ?? response
         }
-
-        if (!cancelled) {
-          setState({ month, visibleCount, operations, invoices, response: visibleResponse, loading: false, error: null })
-        }
-
+        if (!cancelled) setState({ month, visibleCount, refreshKey, response: visibleResponse, loading: false, error: null })
         if (prefetchCount > 0) {
           const prefetchMonth = shiftMonth(month, visibleCount)
           if (!cachedResponse(prefetchMonth, prefetchCount)) {
@@ -143,28 +140,22 @@ export function useFinancialRouteData(
           }
         }
       } catch (error) {
-        if (!controller.signal.aborted && !cancelled) {
-          setState({ month, visibleCount, operations, invoices, response: null, loading: false, error: messageFor(error) })
-        }
+        if (!controller.signal.aborted && !cancelled) setState({ month, visibleCount, refreshKey, response: null, loading: false, error: messageFor(error) })
       }
     }
-
     void load()
     return () => {
       cancelled = true
       controller.abort()
     }
-  }, [month, visibleCount, prefetchCount, operations, invoices, refreshTick])
+  }, [month, visibleCount, prefetchCount, refreshKey, refreshTick])
 
-  const stateMatchesRequest = state.month === month
-    && state.visibleCount === visibleCount
-    && state.operations === operations
-    && state.invoices === invoices
+  const stateMatchesRequest = state.month === month && state.visibleCount === visibleCount && state.refreshKey === refreshKey
   const response = stateMatchesRequest ? state.response : null
   const projection = useMemo<RouteProjection | null>(() => {
     if (!response) return null
-    const operationById = new Map(operations.map((operation) => [operation.id, operation]))
-    const invoiceById = new Map(invoices.map((invoice) => [invoice.id, invoice]))
+    const operationById = new Map(response.operations.map((operation) => [operation.id, operation]))
+    const invoiceById = new Map(response.invoices.map((invoice) => [invoice.id, invoice]))
     const months: RouteMonth[] = response.months.map((monthData) => {
       const days: RouteDay[] = monthData.days.map((day) => ({
         date: day.date,
@@ -173,7 +164,7 @@ export function useFinancialRouteData(
         overdueItems: response.overdue_items.filter((item) => item.date === day.date),
         balance: day.balance,
         operations: day.operation_ids.map((id) => operationById.get(id)).filter((operation): operation is Operation => operation !== undefined),
-        invoices: day.invoice_ids.map((id) => invoiceById.get(id)).filter((invoice): invoice is CardInvoice => invoice !== undefined),
+        invoices: day.invoice_ids.map((id) => invoiceById.get(id)).filter((invoice) => invoice !== undefined),
       }))
       return {
         month: monthData.month,
@@ -190,7 +181,7 @@ export function useFinancialRouteData(
       overdueItems: response.overdue_items,
       overdueTotal: response.overdue_total,
     }
-  }, [response, operations, invoices])
+  }, [response])
 
   return {
     projection,
