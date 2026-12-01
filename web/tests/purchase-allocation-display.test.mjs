@@ -6,6 +6,7 @@ import { readFile } from 'node:fs/promises'
 const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
 
 const purchase = {
+  state: 'REALIZED',
   operation_type: 'PURCHASE',
   purchased_at: '2026-11-30',
   transaction_at: '2026-11-30',
