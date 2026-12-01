@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\FinancialInvariantViolation;
+use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
@@ -76,6 +77,7 @@ final class PurchaseCancellationService
             $allocationTotal = '0.0000';
             $today = now()->toDateString();
             $entriesByAllocation = [];
+            $invoicesByAllocation = [];
 
             foreach ($allocations as $allocation) {
                 $invoice = CardInvoice::query()
@@ -83,9 +85,10 @@ final class PurchaseCancellationService
                     ->lockForUpdate()
                     ->findOrFail($allocation->invoice_id);
 
-                if ((int) $invoice->card_id !== (int) $allocation->invoice->card_id) {
-                    throw new FinancialInvariantViolation('A fatura não corresponde ao cartão da compra.');
-                }
+                Card::query()
+                    ->where('user_id', $userId)
+                    ->lockForUpdate()
+                    ->findOrFail($invoice->card_id);
 
                 if (! in_array(strtoupper((string) $invoice->cycle_state), ['OPEN', 'PLANNED'], true)
                     || $invoice->period_end->toDateString() < $today) {
@@ -111,6 +114,7 @@ final class PurchaseCancellationService
                 }
 
                 $entriesByAllocation[$allocation->id] = $entry;
+                $invoicesByAllocation[$allocation->id] = $invoice;
                 $allocationTotal = bcadd($allocationTotal, (string) $allocation->amount, 4);
             }
 
@@ -133,8 +137,7 @@ final class PurchaseCancellationService
             ]);
 
             foreach ($allocations as $allocation) {
-                $invoice = $allocation->invoice;
-                $entry = $entriesByAllocation[$allocation->id];
+                $invoice = $invoicesByAllocation[$allocation->id];
 
                 FinancialEntry::query()->create([
                     'user_id' => $userId,
