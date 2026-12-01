@@ -7,6 +7,7 @@ const financeApi = await readFile(new URL('../src/api/finance.ts', import.meta.u
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const movementUtils = await readFile(new URL('../src/features/movements/utils.ts', import.meta.url), 'utf8')
 const movementRow = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
+const appShellStyles = await readFile(new URL('../src/styles/app-shell.css', import.meta.url), 'utf8')
 
 test('invoice payment UI supports full and partial payment with a review step', () => {
   assert.match(cardsPage, /Pagar total/)
@@ -69,4 +70,14 @@ test('reversed invoice payment shows original amount and explicitly communicates
   assert.match(cardsPage, /Valor original/)
   assert.match(cardsPage, /money\(reversed, symbol\)/)
   assert.match(cardsPage, /Reverter saldo de pagamento/)
+})
+
+
+test('global bottom navigation remains accessible while More sheet is open', () => {
+  const navigateStart = app.indexOf('function navigateTo(page: string)')
+  const navigateEnd = app.indexOf('function changeMovementTab', navigateStart)
+  const navigateBlock = app.slice(navigateStart, navigateEnd)
+  assert.ok(navigateBlock.indexOf('setMorePagesOpen(false)') < navigateBlock.indexOf('confirmDiscardOpenOverlay()'))
+  assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; z-index: 10030; bottom: 0;/)
+  assert.match(appShellStyles, /\.mobile-more-panel-dismiss \{ position: fixed; inset: 0 0 calc\(64px \+ env\(safe-area-inset-bottom\)\); z-index: 10000;/)
 })
