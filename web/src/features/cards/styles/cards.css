@@ -462,3 +462,82 @@
     width: 100%;
   }
 }
+
+
+/* Invoice carousel layout is container-width driven and consistent at every viewport.
+   Keep cards readable at intermediate widths; never size them as a percentage of a
+   potentially narrow carousel track. */
+.cards-invoices-carousel {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  box-sizing: border-box;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0 8px 8px;
+  margin: 0;
+  scroll-padding-inline: 8px;
+  scroll-snap-type: x mandatory;
+}
+.cards-invoices-carousel.is-single {
+  justify-content: center;
+  overflow-x: hidden;
+  scroll-snap-type: none;
+  padding-inline: 8px;
+}
+.cards-invoices-carousel.is-single .cards-invoice-carousel-item {
+  flex: 0 1 min(100%, 360px);
+  width: min(100%, 360px);
+}
+.cards-invoices-carousel.is-double,
+.cards-invoices-carousel.is-many {
+  display: flex;
+  justify-content: flex-start;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-inline: max(8px, calc((100% - min(320px, 100%)) / 2));
+  scroll-padding-inline: max(8px, calc((100% - min(320px, 100%)) / 2));
+  margin-inline: 0;
+}
+.cards-invoices-carousel.is-double .cards-invoice-carousel-item,
+.cards-invoices-carousel.is-many .cards-invoice-carousel-item {
+  flex: 0 0 min(320px, calc(100% - 16px));
+  width: min(320px, calc(100% - 16px));
+  min-width: 0;
+  box-sizing: border-box;
+}
+.cards-invoice-carousel-item {
+  box-sizing: border-box;
+}
+.cards-invoice-carousel-item .cards-invoice-heading-main {
+  width: 100%;
+  min-width: 0;
+}
+.cards-invoice-carousel-item .cards-invoice-status-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+}
+.cards-invoice-carousel-item .cards-invoice-status-group .cards-invoice-status {
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.cards-invoice-cycle-dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  min-width: 0;
+}
+.cards-invoice-cycle-dates > span {
+  min-width: 0;
+}
+.cards-invoice-cycle-dates strong {
+  overflow-wrap: anywhere;
+}
+
