@@ -107,6 +107,8 @@ test('More > Cards resets the Cards page to its card list even when already on C
 })
 
 test('invoice detail removes duplicate KPI and shows closing and due dates on each invoice card', () => {
+  assert.match(cardsPage, /className="cards-invoice-heading-main"[\s\S]*?<strong>\{invoiceMonth\(invoice\.period_end\)\}<\/strong>[\s\S]*?<span className="cards-invoice-status-group">[\s\S]*?invoicePaymentStatus\(invoice\)/)
+  assert.match(cardsStyles, /\.cards-invoice-heading-main \.cards-invoice-status-group \{ display: flex; flex-wrap: nowrap;[\s\S]*?justify-content: flex-start;/)
   assert.doesNotMatch(cardsPage, /cards-invoice-focus orbe-financial-highlight-card/)
   assert.match(cardsPage, /<small>Fecho<\/small><strong>\{date\(invoice\.period_end\)\}<\/strong>/)
   assert.match(cardsPage, /<small>Vencimento<\/small><strong>\{date\(invoice\.due_date\)\}<\/strong>/)
