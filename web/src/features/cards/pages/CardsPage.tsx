@@ -91,9 +91,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [paymentStep, setPaymentStep] = useState<'form' | 'review'>('form')
   const [paymentSaving, setPaymentSaving] = useState(false)
   const [paymentError, setPaymentError] = useState('')
-  const [invoicePayments, setInvoicePayments] = useState<CardInvoicePayment[]>([])
-  const [paymentsLoading, setPaymentsLoading] = useState(false)
-  const [paymentsError, setPaymentsError] = useState('')
+  const [paymentHistory, setPaymentHistory] = useState<{ invoiceId: number | null; items: CardInvoicePayment[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
@@ -107,6 +105,9 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
+  const invoicePayments = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.items : []
+  const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
+  const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
   const invoicePaymentStatusLabel = selectedInvoice ? invoicePaymentStatus(selectedInvoice) : 'Em aberto'
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
@@ -130,20 +131,20 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const totalDebt = totalDebtCents / 100
 
   useEffect(() => {
-    if (!selectedInvoiceId) {
-      setInvoicePayments([])
-      setPaymentsLoading(false)
-      return
-    }
+    if (!selectedInvoiceId) return
     const controller = new AbortController()
-    setPaymentsLoading(true)
-    setPaymentsError('')
     void fetchCardInvoicePayments(selectedInvoiceId, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setInvoicePayments(items) })
-      .catch((cause: unknown) => {
-        if (!controller.signal.aborted) setPaymentsError(cause instanceof Error ? cause.message : 'Não foi possível carregar o histórico.')
+      .then((items) => {
+        if (!controller.signal.aborted) setPaymentHistory({ invoiceId: selectedInvoiceId, items, loading: false, error: '' })
       })
-      .finally(() => { if (!controller.signal.aborted) setPaymentsLoading(false) })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setPaymentHistory({
+          invoiceId: selectedInvoiceId,
+          items: [],
+          loading: false,
+          error: cause instanceof Error ? cause.message : 'Não foi possível carregar o histórico.',
+        })
+      })
     return () => controller.abort()
   }, [selectedInvoiceId])
 
@@ -190,7 +191,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       setPaymentModalOpen(false)
       onPaymentComplete?.()
       const refreshed = await fetchCardInvoicePayments(selectedInvoice.id)
-      setInvoicePayments(refreshed)
+      setPaymentHistory({ invoiceId: selectedInvoice.id, items: refreshed, loading: false, error: '' })
     } catch (cause) {
       setPaymentError(cause instanceof Error ? cause.message : 'Não foi possível registar o pagamento.')
       setPaymentStep('form')
@@ -202,13 +203,13 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   async function reverseInvoicePayment(paymentId: number) {
     if (!selectedInvoice || !window.confirm('Reverter este pagamento integralmente? O valor será devolvido à conta e reaberto na fatura.')) return
     setReversingPaymentId(paymentId)
-    setPaymentsError('')
+    setPaymentHistory((current) => ({ ...current, error: '' }))
     try {
       await reverseCardInvoicePayment(selectedInvoice.id, paymentId, crypto.randomUUID())
-      setInvoicePayments(await fetchCardInvoicePayments(selectedInvoice.id))
+      setPaymentHistory({ invoiceId: selectedInvoice.id, items: await fetchCardInvoicePayments(selectedInvoice.id), loading: false, error: '' })
       onPaymentComplete?.()
     } catch (cause) {
-      setPaymentsError(cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.')
+      setPaymentHistory((current) => ({ ...current, error: cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.' }))
     } finally {
       setReversingPaymentId(null)
     }
