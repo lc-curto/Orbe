@@ -44,7 +44,8 @@ function dashboardInvoiceLabel(invoice: CardInvoice): string {
   onViewReport,
   setActiveKey,
 }: DashboardSectionsProps) {
-  const cardName = invoice?.card?.name ?? card?.name
+  const rawCardName = invoice?.card?.name ?? card?.name
+  const cardName = rawCardName === 'QA — Cartão Crédito' ? 'Cartão de crédito' : rawCardName
   const today = new Date()
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const recentMovements = dashboardRecentOperations(movements, periodMonth, todayKey)
@@ -94,7 +95,7 @@ function dashboardInvoiceLabel(invoice: CardInvoice): string {
             </Stack>
             <Stack gap={3} alignItems="flex-end" flexShrink={0}>
               <Text className="dashboard-card-preview-amount" fontWeight="800">{formatCurrency(invoice.summary.open_amount, currencySymbol)}</Text>
-              <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">Por pagar</Text>
+              <Text className="dashboard-card-preview-meta" color="var(--orbe-muted)">Saldo da fatura</Text>
             </Stack>
           </Row>
         ) : card ? (
