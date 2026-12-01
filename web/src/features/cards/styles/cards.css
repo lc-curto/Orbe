@@ -207,7 +207,9 @@
 .cards-row-available-line { display: flex; color: #e3eef1; font-size: 10px; font-weight: 500; }
 .cards-row-details { position: absolute; z-index: 3; right: 14px; bottom: 10px; padding: 4px 0 4px 10px; border: 0; background: transparent; color: #fff; font: inherit; font-size: 11px; font-weight: 700; text-decoration: underline; cursor: pointer; touch-action: manipulation; }
 .cards-row-expanded-details { flex: 1 1 100%; min-width: 0; margin-top: 10px; padding: 13px; border: 1px solid var(--orbe-border); border-radius: 11px; background: var(--orbe-surface); color: var(--orbe-text); }
-.cards-row-expanded-details h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; }
+.cards-row-expanded-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.cards-row-expanded-details h3 { margin: 0; font-size: 13px; font-weight: 700; }
+.cards-row-details-inline { position: static; flex: 0 0 auto; padding: 6px 8px; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-surface); color: var(--orbe-primary); font-size: 11px; text-decoration: none; }
 .cards-row-expanded-details .cards-facts-grid { gap: 10px 14px; }
 .cards-row-edit { min-height: 38px; margin-top: 13px; padding: 8px 13px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: var(--orbe-text); font: inherit; font-size: 11px; font-weight: 700; }
 .cards-row-edit:disabled { opacity: .6; cursor: not-allowed; }
@@ -248,6 +250,7 @@
 .cards-row .accounts-row-actions { position: absolute; z-index: 6; top: 8px; right: 8px; bottom: auto; flex: 0 0 auto; }
 .cards-row .accounts-row-actions .accounts-menu-button { position: relative; }
 .cards-row.is-expanded .cards-row-open { padding-right: 42px; }
+.cards-row.is-expanded .cards-row-details-inline { position: static; right: auto; bottom: auto; z-index: auto; }
 .cards-invoices-carousel { touch-action: pan-x pan-y; overscroll-behavior-y: auto; scroll-snap-type: x mandatory; }
 .cards-invoice-carousel-item.is-selected { border-color: var(--orbe-primary); background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 0 0 1px var(--orbe-primary); }
 .cards-invoice-carousel-amount, .cards-invoice-carousel-arrow { color: var(--orbe-text); }
