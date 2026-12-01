@@ -44,7 +44,7 @@ function SummaryCard({ label, amount, detail, tone }: { label: string; amount: s
 
 export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError, onHelpClick }: DashboardPageProps) {
   return <>
-<PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" onHelpClick={onHelpClick} />
+<PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" onHelpClick={onHelpClick} helpLabel="Ajuda sobre o Dashboard" />
 
             {authError || logoutError ? <Text className="auth-inline-error" color="#c2415d" fontSize={13} role="alert">{logoutError ?? authError}</Text> : null}
 
