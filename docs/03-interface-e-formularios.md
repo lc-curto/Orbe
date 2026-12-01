@@ -1612,3 +1612,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A ação disponível fica acima dos movimentos: «Pagar fatura» para faturas fechadas ou «Adiantar pagamento» para faturas abertas elegíveis. O pagamento total/parcial continua no fluxo de revisão existente.
 - Os movimentos ficam numa lista única abaixo da ação, sem abas por tipo nem agrupamento por dia, ordenada pela data mais recente. Compras imediatas e prestações aparecem juntas; cada compra parcelada mostra o índice (ex.: `1/12`) e o valor alocado à fatura selecionada.
 - A reversão no histórico mostra o valor original do pagamento e, em separado, o montante revertido; nunca apresentar `0,00 €` isoladamente como se fosse o valor do pagamento. Pagamento de fatura não duplica a despesa original.
+
+
+- Detalhe da fatura: mostrar separadamente o ciclo (Aberta/Fechada/Previsão) e o estado financeiro. Em faturas abertas, comunicar pagamento antecipado («Sem antecipação», «Antecipada parcialmente» ou «Antecipada»).
+- A lista de movimentos da fatura não deve incluir operações técnicas de pagamento da fatura nem reversões de pagamento; essas permanecem no histórico de pagamentos.
+- Histórico de pagamentos em linhas compactas, com data/conta e valor original numa linha; indicar reversão apenas quando existir.
+- O menu «Mais» não pode bloquear os itens do bottom bar. Navegação global fecha menus transitórios; apenas formulários/detalhes com risco de perda pedem confirmação antes de fechar.
