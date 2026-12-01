@@ -151,4 +151,7 @@ test('invoice carousel adapts for one, two, and multiple invoices and centers se
   assert.match(cardsStyles, /\.cards-invoices-carousel\.is-single \{ justify-content: center;/)
   assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
   assert.match(cardsStyles, /\.cards-invoices-carousel\.is-many \{ padding-inline: calc\(\(100% - min\(76%, 252px\)\) \/ 2\);/)
+  assert.match(cardsStyles, /@media \(min-width: 1025px\) \{[\s\S]*?\.cards-invoices-carousel\.is-many \{[\s\S]*?justify-content: flex-start;[\s\S]*?padding-inline: 8px;/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-many \.cards-invoice-carousel-item \{ flex: 0 0 clamp\(280px, 24vw, 340px\);/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(280px, 340px\)\);[\s\S]*?justify-content: start;/)
 })
