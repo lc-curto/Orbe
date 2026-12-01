@@ -125,7 +125,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   }
 
   return <section className="movements-page">
-    <PageHeader title="Movimentos" className="movements-header" onHelpClick={onHelpClick} period={<MonthSelector month={month} onMonthChange={onMonthChange} className="movement-month-selector" />} />
+    <PageHeader title="Movimentos" className="movements-header" onHelpClick={onHelpClick} helpLabel="Ajuda sobre Movimentos" period={<MonthSelector month={month} onMonthChange={onMonthChange} className="movement-month-selector" />} />
     <div className="movement-tabs" role="tablist"><button type="button" role="tab" aria-selected={tab === 'movements'} className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}>Movimentos</button><button type="button" role="tab" aria-selected={tab === 'schedules'} className={tab === 'schedules' ? 'active' : ''} onClick={() => setTab('schedules')}>Programações</button></div>
     {tab === 'movements' ? <>
       {summaryState.month !== month ? <div className="empty-state" role="status">A carregar resumo financeiro…</div> : summaryState.error ? <div className="empty-state" role="alert">{summaryState.error}</div> : <MovementFinancialSummary income={kpis.income} expenses={kpis.expenses} symbol={symbol} />}
