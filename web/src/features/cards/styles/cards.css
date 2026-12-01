@@ -381,3 +381,26 @@
   .cards-payment-history-amount { grid-column: 1; grid-row: 2; justify-items: start; text-align: left; }
   .cards-payment-history-row .cards-payment-history-actions { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+
+/* Distinguish the invoice cycle from its settlement state. */
+.cards-invoice-status-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; max-width: 58%; }
+.cards-invoice-status-group .cards-invoice-status { white-space: normal; text-align: center; }
+.cards-invoice-status.is-open { color: var(--orbe-muted); background: color-mix(in srgb, var(--orbe-muted) 10%, var(--orbe-surface)); }
+.cards-invoice-status.is-closed { color: var(--orbe-text); background: color-mix(in srgb, var(--orbe-border) 55%, var(--orbe-surface)); }
+.cards-invoice-status.is-forecast { color: var(--orbe-primary); background: color-mix(in srgb, var(--orbe-primary) 10%, var(--orbe-surface)); }
+.cards-invoice-status.is-paid { color: #087f70; background: #e7f4ef; }
+.cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 7px 0; }
+.cards-payment-history-main { gap: 2px; }
+.cards-payment-history-primary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.cards-payment-history-primary > strong { font-size: 12px; font-weight: 600; }
+.cards-payment-history-primary > span { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cards-payment-history-account { color: var(--orbe-muted); font-size: 10px; }
+.cards-payment-history-main .cards-payment-reversal-detail { font-size: 10px; line-height: 1.25; }
+.cards-payment-history-actions { align-self: center; }
+@media (max-width: 600px) {
+  .cards-invoice-status-group { max-width: 60%; gap: 3px; }
+  .cards-invoice-status-group .cards-invoice-status { padding: 3px 6px; font-size: 9px; }
+  .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 0; }
+  .cards-payment-history-amount { display: none; }
+}
