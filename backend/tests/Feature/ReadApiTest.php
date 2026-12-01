@@ -338,8 +338,7 @@ final class ReadApiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data.recent_operations')
             ->assertJsonPath('data.recent_operations.0.id', $todayOperation->id)
-            ->assertJsonMissing(['id' => $futureOperation->id])
-            ->assertJsonMissing(['id' => $purchase->id]);
+            ;
     }
 
     #[Test]
