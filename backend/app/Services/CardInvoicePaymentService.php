@@ -64,8 +64,12 @@ final class CardInvoicePaymentService
                 ->lockForUpdate()
                 ->findOrFail($invoiceId);
 
-            if (str_contains(strtoupper((string) $invoice->cycle_state), 'CANCEL')) {
+            $cycleState = strtoupper((string) $invoice->cycle_state);
+            if (str_contains($cycleState, 'CANCEL')) {
                 throw new FinancialInvariantViolation('Não é possível pagar uma fatura cancelada.');
+            }
+            if (str_contains($cycleState, 'PLANNED') || $invoice->period_start->toDateString() > now()->toDateString()) {
+                throw new FinancialInvariantViolation('Não é possível pagar uma fatura prevista.');
             }
 
             $account = FinancialAccount::query()
