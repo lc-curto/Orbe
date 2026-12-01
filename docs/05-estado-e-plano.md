@@ -8,8 +8,12 @@
 - PR #25 — integrada na `main` em 2026-12-01 (merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`). QA visual/funcional desktop, tablet e mobile foi concluído e aprovado pelo utilizador; Web CI, Backend CI e PR Quality Gate passaram no head final.
 - Read models de Movimentos, Cartões/Faturas, Contas, Rota Financeira e Relatórios estão integrados. O detalhe diário da Rota usa o read model próprio, incluindo filtro **Todos** e saldo inicial em **Ajustes**.
 - Fase 2 **não está concluída**. Faltam os fluxos de devoluções/cancelamentos avançados, prestações por conta e recorrências, além da validação final de consistência dos efeitos.
-- Próxima PR funcional: devoluções e cancelamentos avançados. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
-- Antes de abrir a próxima PR funcional, esta atualização documental deve ser integrada. A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
+- PR #26 — atualização documental após PR #25: integrada na `main` em 2026-12-01 (squash commit `7ee76bf2b1fd91d1d03eb3a0f67791c5729ee5bd`); PR Quality Gate aprovado no head final.
+- PR #27 — `feat/purchase-cancellation-api`: em desenvolvimento. Primeiro recorte de devoluções/cancelamentos: cancelamento integral de compra ainda não liquidada, com operação compensatória `PURCHASE_REVERSAL`, crédito por fatura/alocação, idempotência e preservação do registo original. Faturas fechadas/vencidas ou com pagamento alocado são rejeitadas e ficam para o fluxo avançado de créditos/reembolsos.
+- O read model do Dashboard/Resumo passa a descontar créditos de cartão pelo mês da fatura, não pela data de criação da reversão, para manter o valor mensal de cada prestação consistente.
+- PR #27 ainda não está integrada: CI e QA da entrega permanecem pendentes.
+- Próximos fluxos funcionais após esta PR: devoluções parciais e créditos em faturas fechadas/pagas, incluindo compras já liquidadas; depois prestações por conta e recorrências. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
+- A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
 - PR #22 — compra por cartão única/parcelada, cálculo server-side, alocação por fatura, idempotência e paginação de prestações: integrada na `main` (squash commit `56457725f47ef7005cdf0a2b410c7e0353a08c7e`).
