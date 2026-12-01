@@ -53,7 +53,7 @@ Movimentos realizados criados pelo seeder financeiro:
 - Supermercado novembro: −110,00 € (04/11/2026)
 - Lazer novembro: −40,00 € (21/11/2026)
 
-Saldo esperado da conta banco após o seed financeiro: **3.040,00 €**.
+Saldo esperado da conta banco após o seed financeiro: **3.040,00 €**. Os movimentos adicionais de volume são pares de receita/despesa com o mesmo valor, pelo que não alteram o saldo líquido.
 
 Movimentos pendentes:
 - Despesa para confirmar: 25,00 € (planeada para hoje)
@@ -72,10 +72,19 @@ Projeções fixas adicionais:
 - Fevereiro 2027: salário 2.200 €, renda 850 €, supermercado 145 €
 - Março 2027: salário 2.200 €, renda 850 €, supermercado 160 €
 
+Volume determinístico para paginação (operações):
+- Outubro 2026: 30 operações realizadas de baixo valor (15 pares receita/despesa).
+- Novembro 2026: 30 operações realizadas de baixo valor (15 pares receita/despesa).
+- Dezembro 2026: 30 operações realizadas de baixo valor (15 pares receita/despesa) e 30 pendentes.
+- Janeiro 2027: 30 operações pendentes.
+- Os valores unitários do volume ficam entre 1 € e 9 €; os pares realizados têm impacto líquido zero no saldo.
+- Total de volume adicionado: 150 operações, distribuídas por meses e estados.
+
 Cartões e faturas:
 - QA — Cartão Crédito: limite 2.000 €, fecho dia 30, vencimento dia 10; cria a fatura aberta do ciclo atual.
+- A fatura aberta recebe 60 compras de 1,50 € cada, totalizando 90 € e 60 alocações de prestação/compra.
+- Com 25 itens por página, as 60 alocações devem ocupar 3 páginas (25 + 25 + 10).
 - QA — Cartão Fatura Outubro: fatura fechada de outubro de 2026 com compra de 100,00 € e vencimento em 10/11/2026, para testar pagamento.
-- Os seeders atuais não definem uma compra de cartão na fatura aberta nem um cartão secundário.
 
 ## Oráculo inicial por página
 
@@ -87,8 +96,10 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 - Pendências: 25,00 € de despesa, 75,00 € de rendimento, 100,00 € vencidos, 850,00 € de renda futura e 2.200,00 € de salário futuro.
 
 ### Movimentos
-- 7 operações realizadas no seeder financeiro (saldo inicial, salário, combustível e quatro movimentos históricos fixos de outubro/novembro).
-- 5 operações pendentes de curto prazo, 10 operações pendentes mensais de outubro a janeiro e 9 operações fixas de janeiro a março de 2027.
+- Mais de 25 operações por mês entre outubro de 2026 e janeiro de 2027, para exercitar paginação com filtro mensal.
+- 30 operações realizadas em outubro, 30 em novembro e 30 em dezembro; os 15 pares por mês têm receita e despesa de igual valor.
+- 30 operações pendentes de volume em dezembro e 30 em janeiro, além das pendências fixas de confirmação e projeção.
+- O seed QA completo cria aproximadamente 240 operações, incluindo compras de cartão; a quantidade exata também inclui fixtures relativas e compras da fatura fechada de outubro.
 - A compra de 100,00 € do cartão está associada à fatura fechada de outubro e não reduz o saldo da conta banco.
 - Confirmação de despesa/rendimento pendente deve criar o efeito uma única vez; execute novamente o reset para restaurar o estado inicial.
 
@@ -98,7 +109,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 - QA — Conta Encerrada: 0,00 € e estado CLOSED.
 
 ### Cartões
-- Cartão Crédito: limite 2.000,00 €, fatura aberta sem compra QA predefinida.
+- Cartão Crédito: limite 2.000,00 €, fatura aberta com 60 compras de 1,50 € (total 90,00 €) e 3 páginas de itens.
 - Cartão Fatura Outubro: fatura fechada com 100,00 € em aberto antes do pagamento.
 - O pagamento da fatura deve reduzir a conta selecionada e liquidar a obrigação, sem contabilizar novamente a compra como despesa.
 
@@ -119,7 +130,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 
 ## Limitações conhecidas do cenário atual
 
-Os seeders existentes ainda não cobrem todos os cenários listados no roadmap (transferências, parcelamentos, pagamento parcial, múltiplas faturas e volume de paginação). Não considerar esses mecanismos validados apenas por este reset. A expansão dos fixtures deve ser feita em etapas, com resultados esperados próprios.
+Este seed cobre volume de paginação para Movimentos/Relatórios e 60 alocações na fatura aberta (3 páginas a 25 itens). Ainda não substitui QA específico de transferências, compras parceladas com múltiplas prestações, pagamento parcial, reversão, múltiplas faturas, última página vazia/inválida ou volumes extremos. A paginação deve ser validada também com filtros e ordenação.
 
 ## Checklist de execução e QA
 
@@ -129,6 +140,9 @@ Os seeders existentes ainda não cobrem todos os cenários listados no roadmap (
 - [ ] Verificar que existe apenas `test@example.com`.
 - [ ] Login com `test@example.com` / `password`.
 - [ ] Conferir saldo banco de 3.040,00 € antes de ações manuais.
+- [ ] Em Movimentos, validar outubro, novembro, dezembro e janeiro; cada mês deve ter mais de 25 registos e permitir avançar/voltar entre páginas sem duplicados ou omissões.
+- [ ] Em Relatórios, conferir outubro, novembro e dezembro; validar totais com todas as páginas carregadas.
+- [ ] Em Cartões/Faturas, conferir 60 itens na fatura QA aberta, total de 90,00 €, 3 páginas e última página com 10 itens.
 - [ ] Conferir Dashboard, Movimentos, Contas, Cartões, Rota Financeira e Relatórios.
 - [ ] Executar reset uma segunda vez e confirmar que não duplica fixtures.
 
