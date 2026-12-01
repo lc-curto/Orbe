@@ -66,7 +66,7 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.doesNotMatch(cardsPage, /Ciclo: \{invoiceKind\(selectedInvoice\)\} · Pagamento:/)
   assert.match(cardsPage, /<small>Fecho<\/small>/)
   assert.match(cardsPage, /<small>Vencimento<\/small>/)
-  assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
+  assert.match(cardsPage, /installmentLabel=\{installmentLabel\}/)
   assert.match(cardsPage, /showDate/)
 })
 
