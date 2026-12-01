@@ -1630,3 +1630,8 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 ### Faturas — acessibilidade do pagamento e layout adaptativo (2026-12-01)
 - O modal de pagamento usa uma área de conteúdo com rolagem vertical própria; cabeçalho permanece visível e ações de rever/confirmar ficam fixas no rodapé rolável, acima da navegação inferior e respeitando safe areas.
 - Carrossel de faturas adapta a apresentação à quantidade: uma fatura centralizada; duas em grelha responsiva; três ou mais em carrossel horizontal com snap. Em ecrãs pequenos, a fatura selecionada fica centrada, incluindo a primeira e a última.
+
+
+### Cartões — recolher detalhes e navegação de retorno à lista (2026-12-01)
+- O mesmo controlo «Detalhes / Recolher» muda para o cabeçalho do painel expandido; não existe botão de fechar separado. O controlo permanece dentro do painel e visível em mobile.
+- A ação global «Mais → Cartões» reabre a listagem de cartões mesmo quando a rota Cartões já está ativa e o utilizador se encontra no detalhe de uma fatura.
