@@ -337,8 +337,7 @@ final class ReadApiTest extends TestCase
         $this->getJson('/api/dashboard?month=2026-12')
             ->assertOk()
             ->assertJsonCount(1, 'data.recent_operations')
-            ->assertJsonPath('data.recent_operations.0.id', $todayOperation->id)
-            ;
+            ->assertJsonPath('data.recent_operations.0.id', $todayOperation->id);
     }
 
     #[Test]
