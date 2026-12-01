@@ -6,6 +6,10 @@ namespace Database\Seeders;
 
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\Category;
+use App\Models\FinancialEntry;
+use App\Models\Operation;
+use App\Models\PurchaseAllocation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -97,6 +101,56 @@ final class QaCardDataSeeder extends Seeder
             'cycle_state' => 'OPEN',
         ]);
         $invoice->save();
+
+        // 60 small, single-installment purchases create more than two pages
+        // (25 rows/page) in invoice detail without distorting the QA balance.
+        $category = Category::query()->updateOrCreate(
+            ['user_id' => $user->id, 'name' => 'QA — Compras pequenas', 'nature' => 'EXPENSE'],
+            ['status' => 'ACTIVE'],
+        );
+
+        $periodStart = CarbonImmutable::parse($invoice->period_start->toDateString());
+        $periodDays = $periodStart->diffInDays(CarbonImmutable::parse($invoice->period_end->toDateString())) + 1;
+
+        for ($index = 1; $index <= 60; $index++) {
+            $key = 'qa:pagination:card-purchase:'.$index;
+            $purchaseDate = $periodStart->addDays(($index - 1) % $periodDays)->setTime(10 + ($index % 8), $index % 60);
+            $operation = Operation::query()->firstOrNew([
+                'user_id' => $user->id,
+                'idempotency_key' => $key,
+            ]);
+            $operation->fill([
+                'category_id' => $category->id,
+                'account_id' => null,
+                'operation_type' => 'PURCHASE',
+                'state' => 'REALIZED',
+                'amount' => '1.5000',
+                'description' => 'QA — Compra pequena cartão #'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                'effective_at' => $purchaseDate,
+                'planned_at' => null,
+                'transaction_at' => $purchaseDate,
+                'purchased_at' => $purchaseDate->toDateString(),
+                'installments_count' => 1,
+            ]);
+            $operation->save();
+
+            PurchaseAllocation::query()->updateOrCreate(
+                ['purchase_operation_id' => $operation->id, 'invoice_id' => $invoice->id],
+                ['amount' => '1.5000'],
+            );
+
+            FinancialEntry::query()->updateOrCreate(
+                ['operation_id' => $operation->id, 'invoice_id' => $invoice->id],
+                [
+                    'user_id' => $user->id,
+                    'account_id' => null,
+                    'amount' => '1.5000',
+                    'effect' => 'DECREASE',
+                    'state' => 'REALIZED',
+                    'effective_at' => $purchaseDate,
+                ],
+            );
+        }
     }
 
     private function dateForDay(CarbonImmutable $month, int $day): CarbonImmutable
