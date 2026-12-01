@@ -1,7 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { Card, Text, Row, Stack } from '../../../design-system/primitives'
 import type { CurrencySymbol } from '../../currency/types'
-import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
+import type { Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
 import { DashboardSections } from '../components/DashboardSections'
 
 
