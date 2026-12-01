@@ -112,6 +112,7 @@ final class ReadController extends Controller
             ->where('card_invoices.user_id', $userId)
             ->where('cards.user_id', $userId)
             ->where('operations.user_id', $userId)
+            ->where('operations.operation_type', 'PURCHASE')
             ->select('purchase_allocations.*')
             ->selectRaw('ROW_NUMBER() OVER (PARTITION BY purchase_allocations.purchase_operation_id ORDER BY card_invoices.period_end, purchase_allocations.id) as installment_number')
             ->with(['operation.category', 'invoice.card']);
@@ -133,8 +134,8 @@ final class ReadController extends Controller
             ->first();
 
         $page = $query
-            ->orderBy('card_invoices.due_date')
-            ->orderBy('purchase_allocations.id')
+            ->orderByRaw('COALESCE(operations.transaction_at, operations.effective_at, operations.planned_at) DESC')
+            ->orderByDesc('purchase_allocations.id')
             ->paginate((int) ($filters['per_page'] ?? 25))
             ->withQueryString();
 
