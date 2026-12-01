@@ -20,6 +20,28 @@ export function movementDate(operation: Operation) {
   return operation.transaction_at ?? operation.effective_at ?? operation.planned_at ?? null
 }
 
+/** Dashboard-only recent list: use the displayed installment date and never surface future-dated movements. */
+export function dashboardRecentOperations(operations: Operation[], month: string, todayKey: string): Operation[] {
+  return operations
+    .filter((operation) => operation.operation_type !== 'PURCHASE' || purchaseAllocationForMonthExact(operation, month) !== null)
+    .filter((operation) => {
+      const date = operation.operation_type === 'PURCHASE'
+        ? purchaseInstallmentDateForMonth(operation, month) ?? movementDate(operation)
+        : movementDate(operation)
+      return !date || date.slice(0, 10) <= todayKey
+    })
+    .sort((left, right) => {
+      const leftDate = (left.operation_type === 'PURCHASE'
+        ? purchaseInstallmentDateForMonth(left, month) ?? movementDate(left)
+        : movementDate(left))?.slice(0, 10) ?? ''
+      const rightDate = (right.operation_type === 'PURCHASE'
+        ? purchaseInstallmentDateForMonth(right, month) ?? movementDate(right)
+        : movementDate(right))?.slice(0, 10) ?? ''
+      return rightDate.localeCompare(leftDate) || right.id - left.id
+    })
+    .slice(0, 4)
+}
+
 type MovementDayGroup = {
   key: string
   label: string
