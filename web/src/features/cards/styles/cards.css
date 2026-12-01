@@ -344,14 +344,13 @@
 .cards-payment-reversal-amount span { color: var(--orbe-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .cards-payment-reversal-amount strong { font-size: 24px; font-variant-numeric: tabular-nums; }
 .cards-payment-danger-action { background: var(--orbe-danger, #c2415d); color: #fff; }
-.cards-payment-modal > footer { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding: 12px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--orbe-border); background: var(--orbe-surface); }
+.cards-payment-modal-scroll > footer { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding: 12px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--orbe-border); background: var(--orbe-surface); }
 .cards-payment-modal > footer > button:not(.cards-advance-payment) { min-height: 40px; padding: 0 14px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .cards-payment-modal .cards-advance-payment { min-height: 40px; width: auto; margin: 0; padding: 0 16px; border-radius: 10px; font-size: 13px; }
 .cards-payment-modal button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 600px) {
-  .cards-payment-modal-backdrop { align-items: flex-end; padding: 8px; }
+  .cards-payment-modal-backdrop { align-items: flex-end; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
   .cards-payment-modal { max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 16px 16px 8px; border-radius: 20px 20px 14px 14px; }
-  .cards-payment-modal-backdrop { align-items: flex-end; }
   .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .cards-payment-history-row .cards-payment-history-actions { grid-column: 2; justify-self: end; }
   .cards-payment-history-row .cards-payment-reversed { grid-column: 2; justify-self: end; }
