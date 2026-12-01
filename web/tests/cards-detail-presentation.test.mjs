@@ -30,8 +30,8 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /cards-invoices-carousel/)
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
-  assert.match(cardsPage, /Compras a pronto/)
-  assert.match(cardsPage, /Parcelamentos/)
+  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
   assert.match(cardsStyles, /touch-action: pan-x pan-y/)
   assert.match(cardsStyles, /touch-action: pan-x/)
@@ -65,11 +65,14 @@ test('card overflow menu remains anchored when details expand', () => {
 })
 
 
-test('invoice installment rows show purchase-day-derived date and invoice allocation', () => {
-  assert.match(cardsPage, /isInstallmentForInvoice[\s\S]*selectedInvoice!\.period_end/)
-  assert.match(cardsPage, /`invoice-\$\{selectedInvoice!\.period_end\.slice\(0, 7\)\}`/)
-  assert.match(cardsPage, /showDate=\{operation\.operation_type === 'PURCHASE'[\s\S]*installments_count/)
+test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
+  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
+  assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
+  assert.match(cardsPage, /timestamp\(operationDate\(right\)\) - timestamp\(operationDate\(left\)\)/)
+  assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
   assert.match(cardsPage, /dateOverride=\{purchaseInstallmentDateForInvoice\(operation, selectedInvoice\.id\)\}/)
+  assert.match(cardsPage, /showDate\n/)
   assert.doesNotMatch(cardsPage, /purchaseOriginalDate=/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
