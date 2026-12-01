@@ -165,6 +165,57 @@ final class QaFinancialDataSeeder extends Seeder
                 'planned_at' => now()->addDays(10)->setTime(9, 0),
             ]);
 
+            // Additional realized movements across October and November 2026.
+            // Fixed dates and idempotency keys keep reports and account balances repeatable.
+            $historicalMovements = [
+                ['2026-10-07 10:00:00', 'qa:history:oct:freelance-income', 'INCOME', '300.0000', 'QA — Trabalho extra outubro', $categoryModels['QA — Outros rendimentos']->id, 'INCREASE'],
+                ['2026-10-12 18:30:00', 'qa:history:oct:restaurant', 'EXPENSE', '65.0000', 'QA — Restaurante outubro', $categoryModels['QA — Lazer']->id, 'DECREASE'],
+                ['2026-11-04 13:00:00', 'qa:history:nov:grocery', 'EXPENSE', '110.0000', 'QA — Supermercado novembro', $food->id, 'DECREASE'],
+                ['2026-11-21 20:00:00', 'qa:history:nov:cinema', 'EXPENSE', '40.0000', 'QA — Lazer novembro', $categoryModels['QA — Lazer']->id, 'DECREASE'],
+            ];
+
+            foreach ($historicalMovements as [$date, $key, $type, $amount, $description, $categoryId, $effect]) {
+                $operation = $this->upsertOperation($user->id, $key, [
+                    'category_id' => $categoryId,
+                    'account_id' => $bank->id,
+                    'operation_type' => $type,
+                    'state' => 'REALIZED',
+                    'amount' => $amount,
+                    'description' => $description,
+                    'effective_at' => CarbonImmutable::parse($date),
+                    'planned_at' => null,
+                ]);
+                $this->upsertEntry($user->id, $operation->id, $bank->id, $amount, $effect, $operation->effective_at);
+            }
+
+            // Fixed pending fixtures provide a month-by-month view from October
+            // 2026 through January 2027, including overdue, current and future cases.
+            $monthlyPending = [
+                ['2026-10-20 09:00:00', 'qa:monthly:oct:rent', 'EXPENSE', '820.0000', 'QA — Renda outubro pendente', $categoryModels['QA — Habitação']->id],
+                ['2026-10-24 12:00:00', 'qa:monthly:oct:food', 'EXPENSE', '95.0000', 'QA — Compras outubro pendentes', $food->id],
+                ['2026-11-10 09:00:00', 'qa:monthly:nov:salary', 'INCOME', '1900.0000', 'QA — Salário novembro previsto', $salary->id],
+                ['2026-11-25 16:00:00', 'qa:monthly:nov:utilities', 'EXPENSE', '135.0000', 'QA — Contas novembro pendentes', $categoryModels['QA — Habitação']->id],
+                ['2026-12-06 09:00:00', 'qa:monthly:dec:rent', 'EXPENSE', '850.0000', 'QA — Renda dezembro', $categoryModels['QA — Habitação']->id],
+                ['2026-12-14 09:00:00', 'qa:monthly:dec:salary', 'INCOME', '2200.0000', 'QA — Salário dezembro', $salary->id],
+                ['2026-12-19 12:00:00', 'qa:monthly:dec:food', 'EXPENSE', '175.0000', 'QA — Supermercado dezembro', $food->id],
+                ['2027-01-06 09:00:00', 'qa:monthly:jan:rent', 'EXPENSE', '850.0000', 'QA — Renda janeiro', $categoryModels['QA — Habitação']->id],
+                ['2027-01-15 09:00:00', 'qa:monthly:jan:salary', 'INCOME', '2200.0000', 'QA — Salário janeiro', $salary->id],
+                ['2027-01-22 12:00:00', 'qa:monthly:jan:food', 'EXPENSE', '155.0000', 'QA — Supermercado janeiro', $food->id],
+            ];
+
+            foreach ($monthlyPending as [$date, $key, $type, $amount, $description, $categoryId]) {
+                $this->upsertOperation($user->id, $key, [
+                    'category_id' => $categoryId,
+                    'account_id' => null,
+                    'operation_type' => $type,
+                    'state' => 'PENDING',
+                    'amount' => $amount,
+                    'description' => $description,
+                    'effective_at' => null,
+                    'planned_at' => CarbonImmutable::parse($date),
+                ]);
+            }
+
             // Fixed, deterministic next-quarter entries for the 3-month route view.
             // Idempotency keys prevent duplicates when this seeder is rerun.
             $nextQuarter = [
