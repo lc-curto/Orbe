@@ -111,10 +111,23 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
+  const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
   const userScrollingRef = useRef(false)
   const scrollTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (expandedCardId === null) return
+    const handleOutsidePointer = (event: PointerEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (expandedCardRef.current?.contains(target)) return
+      setExpandedCardId(null)
+    }
+    document.addEventListener('pointerdown', handleOutsidePointer, true)
+    return () => document.removeEventListener('pointerdown', handleOutsidePointer, true)
+  }, [expandedCardId])
 
   const activeCards = cards.filter((card) => card.status === 'ACTIVE')
   const closedCards = cards.filter((card) => card.status !== 'ACTIVE')
@@ -144,9 +157,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       }
       return timestamp(operationDate(right)) - timestamp(operationDate(left)) || right.id - left.id
     }) : []
-  const totalDebtCents = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Math.round(Number(invoice.summary.open_amount || 0) * 100))), 0), 0)
-  const totalDebt = totalDebtCents / 100
-
   useEffect(() => {
     if (!selectedInvoiceId) return
     const controller = new AbortController()
@@ -424,7 +434,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
                   <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
                   <span>{money(allocated, symbol)}</span>
                 </div>
-                <span className="cards-payment-history-account">{payment.account ?? 'Conta'} · #{payment.id} · Original</span>
+                <span className="cards-payment-history-account">{payment.account ?? 'Conta'}</span>
                 {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido' : 'Reversão'} · {money(reversed, symbol)}</span> : null}
               </div>
               <div className="cards-payment-history-actions">
@@ -523,11 +533,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       </div>
     </> : <>
       <PageHeader title="Cartões" titleId="cards-page-title" className="accounts-page-header" />
-      <div className="accounts-total-card cards-total-card orbe-financial-highlight-card">
-        <span className="accounts-total-label">FATURAS EM ABERTO</span>
-        <strong className="accounts-total-value">{money(totalDebt, symbol)}</strong>
-        <p className="accounts-readonly-note">{totalDebt > 0 ? 'Valor total por pagar' : 'Sem valores por pagar'}</p>
-      </div>
       <div className="accounts-filter-row">
         <label className="accounts-filter-label" htmlFor="cards-status-filter">Mostrar:</label>
         <select id="cards-status-filter" className="accounts-status-filter" value={filter} onChange={(event) => { setFilter(event.target.value as CardFilter); setOpenMenuId(null) }} disabled={loading || Boolean(error)}>
@@ -545,7 +550,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           const menuOpen = openMenuId === card.id
           const usage = cardUsage(card)
           const menuId = `cards-menu-${card.id}`
-          return <article className={`accounts-row cards-row${expandedCardId === card.id ? ' is-expanded' : ''}`} key={card.id}>
+          return <article ref={expandedCardId === card.id ? expandedCardRef : undefined} className={`accounts-row cards-row${expandedCardId === card.id ? ' is-expanded' : ''}`} key={card.id}>
             <CardIcon />
             <button className="cards-row-open" type="button" onClick={() => selectCard(card)} aria-label={`Abrir faturas de ${card.name}`}>
               <div className="cards-row-top">
@@ -560,7 +565,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             </button>
             <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(expandedCardId === card.id ? null : card.id); setOpenMenuId(null) }} aria-expanded={expandedCardId === card.id}>Detalhes {expandedCardId === card.id ? '⌃' : '⌄'}</button>
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
-              <h3>Detalhes do cartão</h3>
+              <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button type="button" className="cards-row-expanded-close" aria-label="Fechar detalhes do cartão" onClick={() => setExpandedCardId(null)}>Fechar <span aria-hidden="true">×</span></button></div>
               <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
               <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
             </div> : null}
