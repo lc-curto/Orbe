@@ -78,7 +78,7 @@ final class QaFinancialDataSeeder extends Seeder
                 'state' => 'REALIZED',
                 'amount' => '1200.0000',
                 'description' => 'QA — Saldo inicial banco',
-                'effective_at' => now()->subMonths(2)->startOfMonth()->setTime(9, 0),
+                'effective_at' => CarbonImmutable::parse('2026-10-01 09:00:00'),
                 'planned_at' => null,
             ]);
             $this->upsertEntry($user->id, $opening->id, $bank->id, '1200.0000', 'INCREASE', $opening->effective_at);
