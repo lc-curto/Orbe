@@ -118,7 +118,7 @@ test('invoice movements use numbered previous/next pagination without accumulati
   assert.match(cardsPage, /items: result\.items, page: result\.meta\.current_page/)
   assert.match(cardsPage, /Página \{invoiceInstallments\.page\} de \{invoiceInstallments\.lastPage\}/)
   assert.match(cardsPage, />Anterior<\/button>/)
-  assert.match(cardsPage, />Próxima<\/button>/)
+  assert.match(cardsPage, /: 'Próxima'\}<\/button>/)
   assert.doesNotMatch(cardsPage, /loadMoreInvoiceInstallments|Ver mais movimentos/)
   assert.match(cardsStyles, /\.cards-invoice-pagination/)
 })
