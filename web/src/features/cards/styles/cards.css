@@ -27,7 +27,9 @@
 .cards-invoice-row { padding: 18px 20px; border: 1px solid var(--orbe-border); border-radius: 14px; background: var(--orbe-surface); box-shadow: none; appearance: none; }
 .cards-invoice-row + .cards-invoice-row { border-top: 1px solid var(--orbe-border); }
 .cards-invoice-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.cards-invoice-heading > div { display: flex; flex-direction: column; gap: 5px; }
+.cards-invoice-heading-main { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.cards-invoice-heading-main .cards-invoice-status-group { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; max-width: 100%; }
+.cards-invoice-heading-main .cards-invoice-status { white-space: nowrap; text-align: left; }
 .cards-invoice-heading strong { font-size: 14px; }
 .cards-invoice-heading span:not(.cards-invoice-status) { color: var(--orbe-muted); font-size: 12px; }
 .cards-invoice-status { display: inline-flex; align-items: center; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
