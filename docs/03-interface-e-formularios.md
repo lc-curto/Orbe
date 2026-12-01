@@ -1591,3 +1591,8 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - «Últimos movimentos» apresenta no máximo quatro operações cuja data exibida não seja posterior a hoje. Para compras parceladas, considerar a data da prestação do mês selecionado, não apenas a data original da compra.
 - Movimentos, Rota Financeira e Relatórios iniciam no mês atual ao abrir/recarregar a aplicação; a seleção manual de outro mês mantém-se durante a sessão. Se a página continuar a seguir o mês atual, sincroniza após mudança de mês, foco ou retorno de visibilidade.
 - Não persistir o mês selecionado destas páginas em `localStorage`; dados antigos de sessão não podem definir o período inicial.
+
+
+## Navegação mensal e nova sessão
+- Movimentos permite navegar para meses anteriores e seguintes sem limites de calendário fixos no frontend; o mês selecionado continua a determinar o filtro dos dados.
+- Ao iniciar sessão ou trocar de utilizador, Movimentos, Rota e Relatórios reiniciam no mês atual e voltam a seguir o mês atual até o utilizador selecionar outro período.
