@@ -99,10 +99,13 @@ Estes valores correspondem aos seeders QA atuais. Datas relativas são recalcula
 - Janeiro, fevereiro e março de 2027 têm os valores de entradas/saídas indicados acima.
 
 ### Relatórios
-- Receita realizada no período em que ocorre o salário: 1.800,00 €.
-- Despesa realizada no período em que ocorre o combustível: 45,00 €.
+- Outubro de 2026: a compra QA de cartão de 100,00 € deve aparecer como despesa em 15/10, na categoria `QA — Fatura cartão` (a categoria escolhida no registo da compra).
+- A compra de cartão é contabilizada pelo valor total uma única vez na data da compra, mesmo quando parcelada; as prestações não devem voltar a somar o valor no relatório.
+- O pagamento da fatura (`INVOICE_PAYMENT`) liquida a obrigação e não deve gerar uma segunda despesa no relatório.
+- No mês em que ocorre o salário: receita realizada de 1.800,00 €.
+- No mês em que ocorre o combustível: despesa realizada de 45,00 €.
 - Saldo inicial de 1.200,00 € é operação de abertura, não receita operacional.
-- Compra do cartão de 100,00 € deve seguir as regras de competência/relatórios do Orbe e não pode ser duplicada pelo pagamento da fatura.
+- Os relatórios permitem selecionar meses até ao mês atual. Meses posteriores ficam bloqueados e devem apresentar explicação ao utilizador.
 
 ## Limitações conhecidas do cenário atual
 
@@ -118,3 +121,12 @@ Os seeders existentes ainda não cobrem todos os cenários listados no roadmap (
 - [ ] Conferir saldo banco de 2.955,00 € antes de ações manuais.
 - [ ] Conferir Dashboard, Movimentos, Contas, Cartões, Rota Financeira e Relatórios.
 - [ ] Executar reset uma segunda vez e confirmar que não duplica fixtures.
+
+## Ajuda contextual nas páginas
+
+O ícone de informação (`i`) do cabeçalho reutiliza o controlo existente em `PageHeader` e abre uma ajuda curta:
+- Dashboard: saldo disponível, ganhos/gastos do mês e visão geral dos movimentos, contas e cartões.
+- Movimentos: consulta, pesquisa, filtros, confirmação e programações de gastos, rendimentos e transferências.
+- Relatórios: operações realizadas, evolução diária e despesas por categoria, incluindo compras no cartão na categoria selecionada e sem duplicar o pagamento da fatura.
+
+A ajuda é acessível por teclado, fecha com `Escape`, pelo botão de fechar ou ao clicar fora do diálogo.
