@@ -6,8 +6,9 @@
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
 - PR #22 — compra por cartão única/parcelada, cálculo server-side, alocação por fatura, idempotência e paginação de prestações: integrada na `main` (squash commit `56457725f47ef7005cdf0a2b410c7e0353a08c7e`).
-- PR #23 — correção do menu de ações no modal da Rota + liquidação de faturas de cartão (pagamento total/parcial, histórico e reversão): em implementação nesta branch; não considerar integrada até CI, QA e merge.
-- Fase 2 — Movimentos: fluxos comuns, detalhe partilhado e compra por cartão já integrados. Liquidação de faturas está em desenvolvimento na PR #23. Prestações por conta e restantes fluxos financeiros pendentes continuam por fechar.
+- PR #23 — liquidação de faturas de cartão (pagamento total/parcial, histórico e reversão): etapa concluída/fechada; não encerra a Fase 2.
+- PR #25 — integração dos read models de Movimentos, Cartões/Faturas, Contas, Rota e Relatórios: aberta em draft, aguardando CI e QA visual/funcional; não fazer merge antes da validação do utilizador.
+- Fase 2 — Movimentos: fluxos comuns, detalhe partilhado, compra por cartão e liquidação de faturas concluídos. A integração dos read models está na PR #25; prestações por conta e restantes fluxos financeiros continuam pendentes.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
 - A compra por cartão mantém a regra aprovada: dia de fecho incluído na fatura atual. A compra original é a despesa; o pagamento da fatura é liquidação de passivo e não deve gerar uma segunda despesa.
 - QA visual e funcional da liquidação: validar pagamento total e parcial, conta ativa, data não futura, saldo em aberto, histórico, reversão, atualização de Cartões/Movimentos/Dashboard/Rota e ausência de duplicação de despesas. O estado da fatura (aberta/fechada/prevista) permanece distinto do estado de pagamento (em aberto/parcial/paga).
@@ -1109,7 +1110,7 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 ## PR #25 — Rota Financeira: detalhe diário e ajustes (2026-12-01)
 
 - O saldo inicial de uma conta é registado na criação, é imutável diretamente e não constitui receita nem despesa. Correções posteriores usam o fluxo de ajuste/correção rastreável já definido no núcleo financeiro.
-- O saldo inicial e os ajustes devem ser consultáveis no detalhe do dia através do filtro **Ajustes**, sem contaminar os totais de ganhos/gastos. A alteração do saldo projetado deve ter uma origem visível no dia em que produz efeito.
+- O saldo inicial deve ser consultável no detalhe do dia através do filtro **Ajustes**, sem contaminar os totais de ganhos/gastos. A alteração do saldo projetado deve ter uma origem visível no dia em que produz efeito. O fluxo de ajuste manual de saldo de conta está especificado, mas o endpoint/UI ainda não está exposto; não permitir edição direta nem simular o ajuste como receita/despesa.
 - O filtro **Todos** deve mostrar o conjunto completo de operações do dia. Foi adicionada uma recuperação defensiva: se a consulta não filtrada devolver zero, a interface consulta os tipos financeiros individualmente e compõe uma página ordenada, sem duplicar IDs.
 - Os filtros do detalhe diário devem adaptar-se a mobile e desktop sem scroll horizontal obrigatório; em telas estreitas, usar grelha com quebra de linha e alvos de toque adequados.
 - Critério de QA dos seeders: nenhuma operação REALIZED pode ter effective_at posterior à data atual do teste. Operações futuras permanecem PENDING.
