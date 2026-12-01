@@ -33,7 +33,7 @@ final class QaCardDataSeederTest extends TestCase
         $user = User::query()->where('email', 'test@example.com')->firstOrFail();
         $card = Card::query()
             ->where('user_id', $user->id)
-            ->where('name', 'QA — Cartão Crédito')
+            ->where('name', 'Cartão de crédito')
             ->firstOrFail();
 
         self::assertSame('ACTIVE', $card->status);
