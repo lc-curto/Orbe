@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\Operation;
+use App\Models\PurchaseAllocation;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
@@ -52,7 +53,7 @@ final class QaCardDataSeederTest extends TestCase
     }
 
     #[Test]
-    public function qa_card_seeder_is_repeatable_and_creates_one_active_card_with_current_open_invoice(): void
+    public function qa_card_seeder_is_repeatable_and_creates_open_invoice_and_three_month_installment_fixture(): void
     {
         Artisan::call('db:seed', [
             '--class' => QaCardDataSeeder::class,
@@ -75,10 +76,29 @@ final class QaCardDataSeederTest extends TestCase
         self::assertSame('2000.0000', $card->credit_limit);
         self::assertSame(1, Card::query()->where('user_id', $user->id)->count());
 
-        $invoices = CardInvoice::query()->where('card_id', $card->id)->get();
-        self::assertCount(1, $invoices);
-        self::assertSame('OPEN', $invoices->first()->cycle_state);
         $today = CarbonImmutable::today()->toDateString();
+        $invoices = CardInvoice::query()->where('card_id', $card->id)->orderBy('period_start')->get();
+        self::assertCount(3, $invoices);
+        self::assertSame('OPEN', $invoices->first()->cycle_state);
+        self::assertSame(['OPEN', 'PLANNED', 'PLANNED'], $invoices->pluck('cycle_state')->all());
+
+        $installmentKey = 'qa:installment:card-purchase:three-months:'.CarbonImmutable::today()->format('Y-m');
+        $purchase = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('idempotency_key', $installmentKey)
+            ->firstOrFail();
+        self::assertSame('90.0000', $purchase->amount);
+        self::assertSame(3, $purchase->installments_count);
+        self::assertSame(3, PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->count());
+        self::assertSame(
+            ['30.0000', '30.0000', '30.0000'],
+            PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->join('card_invoices', 'card_invoices.id', '=', 'purchase_allocations.invoice_id')
+                ->orderBy('card_invoices.period_start')
+                ->pluck('purchase_allocations.amount')
+                ->all(),
+        );
         self::assertGreaterThanOrEqual(
             $invoices->first()->period_start->toDateString(),
             $today,

@@ -11,6 +11,7 @@ use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PurchaseAllocation;
 use App\Models\User;
+use App\Services\PurchaseService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -158,6 +159,28 @@ final class QaCardDataSeeder extends Seeder
                     'state' => 'REALIZED',
                     'effective_at' => $purchaseDate,
                 ],
+            );
+        }
+
+        // Add one genuine three-month purchase so QA can verify monthly
+        // allocation amounts and the 1/3, 2/3, 3/3 installment labels.
+        // Keep one fixture per month and skip it on repeated seeder runs.
+        $installmentKey = 'qa:installment:card-purchase:three-months:'.$today->format('Y-m');
+        $installmentPurchaseExists = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('idempotency_key', $installmentKey)
+            ->exists();
+
+        if (!$installmentPurchaseExists) {
+            app(PurchaseService::class)->createForCard(
+                userId: $user->id,
+                cardId: $card->id,
+                amount: '90.00',
+                purchasedAt: $today->toDateString(),
+                installmentsCount: 3,
+                categoryId: $category->id,
+                idempotencyKey: $installmentKey,
+                description: 'QA — Compra parcelada cartão (€90 / 3 prestações)',
             );
         }
     }
