@@ -109,9 +109,6 @@ final class QaCardDataSeeder extends Seeder
             ['status' => 'ACTIVE'],
         );
 
-        $periodStart = CarbonImmutable::parse($invoice->period_start->toDateString());
-        $periodDays = $periodStart->diffInDays(CarbonImmutable::parse($invoice->period_end->toDateString())) + 1;
-
         for ($index = 1; $index <= 60; $index++) {
             $key = 'qa:pagination:card-purchase:'.$index;
             $purchaseDate = $today->setTime(8 + ($index % 12), $index % 60);
