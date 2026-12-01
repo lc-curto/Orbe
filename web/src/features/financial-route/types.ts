@@ -1,6 +1,6 @@
 import type { CardInvoice, FinancialRouteOverdueItem, FinancialRouteReadModel, Operation } from '../../api/types'
 
-export type RouteFilter = 'ALL' | 'INCOME' | 'FIXED' | 'VARIABLE'
+export type RouteFilter = 'ALL' | 'INCOME' | 'FIXED' | 'VARIABLE' | 'ADJUSTMENTS'
 export type RouteFlowFilter = 'ALL' | 'INCOME' | 'EXPENSE'
 
 export type RouteDay = {
@@ -36,4 +36,5 @@ export const routeFilterOptions: Array<{ value: RouteFilter; label: string }> = 
   { value: 'INCOME', label: 'Receitas' },
   { value: 'FIXED', label: 'G. fixos' },
   { value: 'VARIABLE', label: 'G. variáveis' },
+  { value: 'ADJUSTMENTS', label: 'Ajustes' },
 ]
