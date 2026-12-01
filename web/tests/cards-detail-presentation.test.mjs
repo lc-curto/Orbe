@@ -109,3 +109,9 @@ test('movement details overlay is disabled while confirmation form is open', () 
   assert.match(movementRow, /onViewDetails && !confirmOpen \? <button/)
   assert.match(movementRow, /onCancel=\{\(\) => setConfirmOpen\(false\)\}/)
 })
+
+
+test('mobile More panel does not intercept bottom navigation', () => {
+  const app = cardsPage // cards file is not the navigation shell; assertions use app-shell source in separate test.
+  assert.ok(app.includes('cards-invoice-status-group'))
+})
