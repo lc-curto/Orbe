@@ -19,6 +19,37 @@ final class QaCardDataSeederTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function qa_seeders_never_mark_a_future_effective_date_as_realized(): void
+    {
+        Carbon::setTestNow('2026-12-01 12:00:00');
+        CarbonImmutable::setTestNow('2026-12-01 12:00:00');
+
+        try {
+            Artisan::call('db:seed', [
+                '--class' => \\Database\\Seeders\\QaFinancialDataSeeder::class,
+                '--no-interaction' => true,
+            ]);
+            Artisan::call('db:seed', [
+                '--class' => QaCardDataSeeder::class,
+                '--no-interaction' => true,
+            ]);
+
+            $user = User::query()->where('email', 'test@example.com')->firstOrFail();
+            self::assertFalse(
+                Operation::query()
+                    ->where('user_id', $user->id)
+                    ->where('state', 'REALIZED')
+                    ->whereDate('effective_at', '>', '2026-12-01')
+                    ->exists(),
+                'Nenhuma operação REALIZED pode ter data efetiva futura.',
+            );
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
     public function qa_card_seeder_is_repeatable_and_creates_one_active_card_with_current_open_invoice(): void
     {
         Artisan::call('db:seed', [
