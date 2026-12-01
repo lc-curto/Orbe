@@ -86,6 +86,12 @@
 .cards-carousel-heading h2 { margin: 0; color: var(--orbe-text); font-size: 14px; font-weight: 700; }
 .cards-carousel-heading > span { color: var(--orbe-muted); font-size: 10px; white-space: nowrap; }
 .cards-invoices-carousel { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: 8px; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; padding: 0 8px 8px; margin: 0 -8px; scrollbar-width: none; }
+.cards-invoices-carousel.is-single { justify-content: center; overflow-x: hidden; scroll-snap-type: none; padding-inline: 8px; margin-inline: -8px; }
+.cards-invoices-carousel.is-single .cards-invoice-carousel-item { flex: 0 1 min(100%, 360px); }
+.cards-invoices-carousel.is-double { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; overflow: visible; scroll-snap-type: none; padding: 0; margin: 0; }
+.cards-invoices-carousel.is-double .cards-invoice-carousel-item { min-width: 0; min-height: 126px; }
+.cards-invoices-carousel.is-many { padding-inline: calc((100% - min(76%, 252px)) / 2); margin-inline: 0; scroll-padding-inline: calc((100% - min(76%, 252px)) / 2); }
+.cards-invoices-carousel.is-many .cards-invoice-carousel-item { flex-basis: min(76%, 252px); }
 .cards-invoices-carousel::-webkit-scrollbar { display: none; }
 .cards-invoice-carousel-item { position: relative; display: flex; flex: 0 0 clamp(208px, 76%, 252px); min-width: 0; min-height: 126px; flex-direction: column; align-items: stretch; gap: 7px; padding: 13px 12px 12px; border: 1px solid var(--orbe-border); border-radius: 14px; background: var(--orbe-surface); color: var(--orbe-text); text-align: left; scroll-snap-align: center; scroll-snap-stop: always; font: inherit; cursor: pointer; transition: border-color .16s ease, box-shadow .16s ease, background .16s ease; }
 .cards-invoice-carousel-item.is-selected { border-color: #12465c; box-shadow: 0 1px 3px rgb(18 70 92 / 10%); background: #fbfefd; }
@@ -320,8 +326,9 @@
 .cards-payment-reverse:disabled { opacity: .6; cursor: wait; }
 .cards-payment-reversed { color: var(--orbe-muted); font-size: 11px; }
 .cards-payment-error { margin: 8px 0; color: var(--orbe-danger, #c2415d); font-size: 12px; }
-.cards-payment-modal-backdrop { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgb(0 0 0 / 48%); }
-.cards-payment-modal { display: grid; gap: 16px; width: min(100%, 480px); max-height: min(90dvh, 760px); overflow-y: auto; padding: 22px; border: 1px solid var(--orbe-border); border-radius: 20px; background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 24px 80px rgb(0 0 0 / 24%); }
+.cards-payment-modal-backdrop { position: fixed; inset: 0; z-index: 2147483647; display: flex; align-items: center; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom)); background: rgb(0 0 0 / 48%); }
+.cards-payment-modal { display: flex; flex-direction: column; gap: 16px; width: min(100%, 480px); max-height: min(92dvh, 760px); min-height: 0; overflow: hidden; padding: 22px; border: 1px solid var(--orbe-border); border-radius: 20px; background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 24px 80px rgb(0 0 0 / 24%); }
+.cards-payment-modal-scroll { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 0 2px 4px 0; }
 .cards-payment-modal > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cards-payment-modal > header h2 { margin: 0; font-size: 18px; font-weight: 700; }
 .cards-payment-modal > header button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; background: transparent; color: inherit; font-size: 24px; cursor: pointer; }
@@ -337,13 +344,14 @@
 .cards-payment-reversal-amount span { color: var(--orbe-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .cards-payment-reversal-amount strong { font-size: 24px; font-variant-numeric: tabular-nums; }
 .cards-payment-danger-action { background: var(--orbe-danger, #c2415d); color: #fff; }
-.cards-payment-modal > footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+.cards-payment-modal > footer { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding: 12px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--orbe-border); background: var(--orbe-surface); }
 .cards-payment-modal > footer > button:not(.cards-advance-payment) { min-height: 40px; padding: 0 14px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .cards-payment-modal .cards-advance-payment { min-height: 40px; width: auto; margin: 0; padding: 0 16px; border-radius: 10px; font-size: 13px; }
 .cards-payment-modal button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 600px) {
   .cards-payment-modal-backdrop { align-items: flex-end; padding: 8px; }
-  .cards-payment-modal { max-height: 92dvh; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 20px 20px 14px 14px; }
+  .cards-payment-modal { max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 16px 16px 8px; border-radius: 20px 20px 14px 14px; }
+  .cards-payment-modal-backdrop { align-items: flex-end; }
   .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .cards-payment-history-row .cards-payment-history-actions { grid-column: 2; justify-self: end; }
   .cards-payment-history-row .cards-payment-reversed { grid-column: 2; justify-self: end; }
@@ -410,3 +418,13 @@
 .cards-row-expanded-heading h3 { margin: 0; }
 .cards-row-expanded-close { display: inline-flex; min-height: 32px; align-items: center; gap: 7px; padding: 5px 9px; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-surface); color: var(--orbe-muted); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
 .cards-row-expanded-close span { font-size: 17px; line-height: 1; }
+
+
+@media (min-width: 768px) {
+  .cards-invoices-carousel.is-many { padding-inline: calc((100% - min(32%, 300px)) / 2); scroll-padding-inline: calc((100% - min(32%, 300px)) / 2); }
+  .cards-invoices-carousel.is-many .cards-invoice-carousel-item { flex-basis: min(32%, 300px); }
+}
+@media (max-width: 380px) {
+  .cards-invoices-carousel.is-double { grid-template-columns: 1fr; }
+  .cards-invoices-carousel.is-double .cards-invoice-carousel-item { min-height: 112px; }
+}
