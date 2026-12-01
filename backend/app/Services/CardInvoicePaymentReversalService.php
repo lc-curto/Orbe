@@ -28,19 +28,30 @@ final class CardInvoicePaymentReversalService
                 ->lockForUpdate()
                 ->findOrFail($paymentId);
 
+            $idempotencyHash = hash('sha256', $idempotencyKey);
             $previous = Operation::query()
                 ->where('user_id', $userId)
                 ->where('operation_type', 'PAYMENT_REVERSAL')
-                ->where('idempotency_key', 'like', $idempotencyKey.'-allocation-%')
+                ->where('idempotency_key', 'like', $idempotencyHash.'-%')
+                ->with('entries')
                 ->get(['id', 'source_operation_id']);
 
             if ($previous->isNotEmpty()) {
-                if ($previous->contains(fn (Operation $operation): bool => (int) $operation->source_operation_id !== $payment->id)) {
-                    throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada noutro pagamento.');
+                $previousInvoiceIds = $previous
+                    ->flatMap(fn (Operation $operation) => $operation->entries->pluck('invoice_id'))
+                    ->filter()
+                    ->unique()
+                    ->values();
+
+                if ($previous->contains(fn (Operation $operation): bool => (int) $operation->source_operation_id !== $payment->id)
+                    || !$previousInvoiceIds->contains($invoice->id)) {
+                    throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada noutro pagamento/fatura.');
                 }
 
                 return ['reversed_allocations' => $previous->count(), 'already_reversed' => true];
             }
+
+            $allocationKeyPrefix = $idempotencyHash.'-invoice-'.$invoice->id.'-payment-'.$payment->id;
 
             $allocations = PaymentAllocation::query()
                 ->where('payment_operation_id', $payment->id)
@@ -66,7 +77,7 @@ final class CardInvoicePaymentReversalService
                     $userId,
                     $allocation,
                     $remaining,
-                    $idempotencyKey.'-allocation-'.$allocation->id,
+                    $allocationKeyPrefix.'-allocation-'.$allocation->id,
                 );
                 $reversedCount++;
             }
