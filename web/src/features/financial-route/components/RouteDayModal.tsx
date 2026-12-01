@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
@@ -42,12 +42,18 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
   const page = pageState.key === filtersKey ? pageState.page : 1
   const pageSize = 20
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
-  const detailOperations = operations.filter((operation) => {
-    if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'].includes(operation.operation_type)) return false
-    if (filter === 'INCOME') return operation.operation_type === 'INCOME'
-    if (filter === 'ADJUSTMENTS') return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
-    return true
-  })
+  const detailOperations = useMemo(() => [...operations]
+    .sort((left, right) => {
+      const leftDate = left.transaction_at ?? left.effective_at ?? left.planned_at ?? ''
+      const rightDate = right.transaction_at ?? right.effective_at ?? right.planned_at ?? ''
+      return rightDate.localeCompare(leftDate) || right.id - left.id
+    })
+    .filter((operation) => {
+      if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'].includes(operation.operation_type)) return false
+      if (filter === 'INCOME') return operation.operation_type === 'INCOME'
+      if (filter === 'ADJUSTMENTS') return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
+      return true
+    }), [operations, filter])
   const lastPage = Math.max(1, Math.ceil(detailOperations.length / pageSize))
   const currentPage = Math.min(page, lastPage)
   const visibleOperations = detailOperations.slice((currentPage - 1) * pageSize, currentPage * pageSize)
