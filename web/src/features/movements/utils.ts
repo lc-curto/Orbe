@@ -25,19 +25,16 @@ export function dashboardRecentOperations(operations: Operation[], month: string
   return operations
     .filter((operation) => operation.state === 'REALIZED')
     .filter((operation) => operation.operation_type !== 'PURCHASE' || purchaseAllocationForMonthExact(operation, month) !== null)
+    // Dashboard shows realized activity by the actual purchase date.
+    // The invoice cycle date can be later in the month and must not hide a purchase
+    // that has already happened or make it appear as a future movement.
     .filter((operation) => {
-      const date = operation.operation_type === 'PURCHASE'
-        ? purchaseInstallmentDateForMonth(operation, month) ?? movementDate(operation)
-        : movementDate(operation)
+      const date = movementDate(operation)
       return date !== null && date.slice(0, 10) <= todayKey
     })
     .sort((left, right) => {
-      const leftDate = (left.operation_type === 'PURCHASE'
-        ? purchaseInstallmentDateForMonth(left, month) ?? movementDate(left)
-        : movementDate(left))?.slice(0, 10) ?? ''
-      const rightDate = (right.operation_type === 'PURCHASE'
-        ? purchaseInstallmentDateForMonth(right, month) ?? movementDate(right)
-        : movementDate(right))?.slice(0, 10) ?? ''
+      const leftDate = movementDate(left)?.slice(0, 10) ?? ''
+      const rightDate = movementDate(right)?.slice(0, 10) ?? ''
       return rightDate.localeCompare(leftDate) || right.id - left.id
     })
     .slice(0, 4)
