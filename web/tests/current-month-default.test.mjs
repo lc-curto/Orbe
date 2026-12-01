@@ -19,3 +19,13 @@ test('month-following pages resync on focus and visibility return', () => {
   assert.match(appSource, /document\.addEventListener\('visibilitychange', syncCurrentMonths\)/)
   assert.equal((appSource.match(/onMonthChange=\{changeReportsMonth\}/g) ?? []).length, 2)
 })
+
+test('Movements month selector has no hardcoded November/December bounds', async () => {
+  const movementsSource = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
+  assert.match(movementsSource, /<MonthSelector month=\{month\} onMonthChange=\{onMonthChange\} className="movement-month-selector" \/>/)
+  assert.doesNotMatch(movementsSource, /minMonth="2026-11"|maxMonth="2026-12"/)
+})
+
+test('authenticated session changes reset all finance pages to current month', () => {
+  assert.match(appSource, /useEffect\(\(\) => \{\s*const month = currentMonthKey\(\)\s*periodMonthFollowsCurrent\.current = true\s*routeMonthFollowsCurrent\.current = true\s*reportsMonthFollowsCurrent\.current = true\s*setPeriodMonth\(month\)\s*setRouteMonth\(month\)\s*setReportsMonth\(month\)\s*\}, \[user\?\.id\]\)/)
+})
