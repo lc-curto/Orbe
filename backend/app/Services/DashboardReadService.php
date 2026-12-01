@@ -84,6 +84,7 @@ final class DashboardReadService
         })->values()->all();
 
         $today = now()->toDateString();
+        $purchaseInvoicePeriods = collect();
         $dashboardMovementDate = function (Operation $operation) use ($monthStart, &$purchaseInvoicePeriods): ?string {
             $baseDate = $operation->transaction_at ?? $operation->effective_at ?? $operation->planned_at;
             if ($operation->operation_type !== 'PURCHASE') {
