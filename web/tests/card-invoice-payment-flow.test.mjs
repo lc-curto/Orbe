@@ -65,7 +65,7 @@ test('invoice detail uses clear financial status and a single newest-first movem
 
 test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
   assert.match(cardsPage, /money\(allocated, symbol\)/)
-  assert.match(cardsPage, /Revertido integralmente/)
+  assert.match(cardsPage, /fullyReversed \? 'Revertido' : 'Reversão'/)
   assert.match(cardsPage, /Reversão parcial:/)
   assert.match(cardsPage, /Valor original/)
   assert.match(cardsPage, /money\(reversed, symbol\)/)
