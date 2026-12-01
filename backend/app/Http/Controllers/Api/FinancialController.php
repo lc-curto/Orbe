@@ -76,7 +76,6 @@ final class FinancialController extends Controller
         }
     }
 
-
     public function cancelPurchase(Request $request, Operation $purchase, PurchaseCancellationService $service): JsonResponse
     {
         $user = $request->user();
