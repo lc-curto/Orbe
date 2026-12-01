@@ -47,6 +47,7 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.match(cardsPage, /return 'Por pagar'/)
   assert.match(cardsPage, /return 'Parcialmente paga'/)
   assert.match(cardsPage, /return 'Paga'/)
+  assert.match(cardsPage, /return 'Cancelada'/)
   assert.doesNotMatch(cardsPage, /invoiceKind\(invoice\)} · \{invoicePaymentStatus\(invoice\)}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
@@ -59,7 +60,8 @@ test('invoice detail uses clear financial status and a single newest-first movem
 test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
   assert.match(cardsPage, /money\(allocated, symbol\)/)
   assert.match(cardsPage, /Revertido integralmente/)
-  assert.match(cardsPage, /Reversão parcial/)
+  assert.match(cardsPage, /Reversão parcial:/)
+  assert.match(cardsPage, /Valor original/)
   assert.match(cardsPage, /money\(reversed, symbol\)/)
   assert.match(cardsPage, /Reverter saldo de pagamento/)
 })
