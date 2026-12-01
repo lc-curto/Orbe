@@ -23,7 +23,8 @@ use RuntimeException;
  */
 final class QaCardDataSeeder extends Seeder
 {
-    private const CARD_NAME = 'QA — Cartão Crédito';
+    private const CARD_NAME = 'Cartão de crédito';
+    private const LEGACY_CARD_NAME = 'QA — Cartão Crédito';
 
     public function run(): void
     {
@@ -38,6 +39,18 @@ final class QaCardDataSeeder extends Seeder
             ['email' => 'test@example.com'],
             ['name' => 'Orbe QA', 'password' => 'password'],
         );
+
+        $legacyCard = Card::query()
+            ->where('user_id', $user->id)
+            ->where('name', self::LEGACY_CARD_NAME)
+            ->first();
+
+        if ($legacyCard !== null && !Card::query()
+            ->where('user_id', $user->id)
+            ->where('name', self::CARD_NAME)
+            ->exists()) {
+            $legacyCard->update(['name' => self::CARD_NAME]);
+        }
 
         $card = Card::query()->updateOrCreate(
             ['user_id' => $user->id, 'name' => self::CARD_NAME],
