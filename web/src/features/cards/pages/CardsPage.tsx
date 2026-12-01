@@ -116,7 +116,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
   const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
-  const invoicePaymentStatusLabel = selectedInvoice ? invoicePaymentStatus(selectedInvoice) : 'Em aberto'
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const visibleInvoiceOperations = selectedInvoice ? operations
     .filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id))
