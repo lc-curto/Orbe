@@ -12,7 +12,7 @@ const reports = await readFile(new URL('../src/features/reports/pages/ReportsPag
 const monthSelector = await readFile(new URL('../src/shared/components/MonthSelector.tsx', import.meta.url), 'utf8')
 
 test('contextual help reuses PageHeader info control across desktop and mobile pages', () => {
-  assert.match(header, /onHelpClick ? <button className="orbe-page-header-info"/)
+  assert.match(header, /\\{onHelpClick \\? <button className="orbe-page-header-info"/)
   assert.match(dashboard, /onHelpClick={onHelpClick}/)
   assert.match(mobileDashboard, /onHelpClick={onHelpClick}/)
   assert.match(movements, /onHelpClick={onHelpClick}/)
@@ -43,7 +43,7 @@ test('reports are capped at current month and future month navigation has explan
   assert.match(reports, /Relatório ainda indisponível/)
   assert.match(reports, /Os relatórios estão disponíveis até/)
   assert.match(monthSelector, /disabled={!canGoNext}/)
-  assert.match(monthSelector, /title={!canGoNext ? nextDisabledReason : undefined}/)
+  assert.match(monthSelector, /title=\\{!canGoNext \\? nextDisabledReason : undefined\\}/)
   assert.match(app, /if (value > currentMonth)/)
   assert.match(app, /Os relatórios só estão disponíveis até ao mês atual/)
 })
