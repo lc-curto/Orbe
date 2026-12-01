@@ -234,9 +234,9 @@ export async function fetchCardInvoicePayments(invoiceId: number, signal?: Abort
   return apiRequest<CardInvoicePayment[]>(`/invoices/${invoiceId}/payments`, { signal })
 }
 
-export async function reverseCardInvoicePayment(allocationId: number, amount: string, idempotencyKey: string): Promise<unknown> {
-  return apiRequest(`/payment-allocations/${allocationId}/reversals`, {
+export async function reverseCardInvoicePayment(invoiceId: number, paymentId: number, idempotencyKey: string): Promise<unknown> {
+  return apiRequest(`/invoices/${invoiceId}/payments/${paymentId}/reversal`, {
     method: 'POST',
-    body: JSON.stringify({ amount, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
   })
 }
