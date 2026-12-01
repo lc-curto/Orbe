@@ -80,7 +80,7 @@ Endpoints autenticados:
 - `POST /api/invoices/{invoice}/payments` — pagamento total ou parcial. Body: `account_id`, `amount`, `paid_at` (`Y-m-d`) e `idempotency_key` opcional.
 - `POST /api/invoices/{invoice}/payments/{payment}/reversal` — reversão integral do saldo ainda reversível do pagamento na fatura; exige `idempotency_key`.
 
-A implementação está em `CardInvoicePaymentService` e `CardInvoicePaymentController`. Operação, lançamento da conta e alocações são gravados numa transação. Valores monetários usam BCMath; pagamentos não podem exceder o saldo em aberto, usar conta inativa ou data futura. Reversões são compensatórias e não eliminam o histórico.
+A implementação está em `CardInvoicePaymentService`, `CardInvoicePaymentReversalService` e `CardInvoicePaymentController`; o último mantém-se fino e delega invariantes/transações nos serviços de domínio. Operação, lançamento da conta e alocações são gravados numa transação. Valores monetários usam BCMath; pagamentos não podem exceder o saldo em aberto, usar conta inativa ou data futura. Reversões são compensatórias e não eliminam o histórico.
 
 Executar testes do domínio:
 ```powershell
