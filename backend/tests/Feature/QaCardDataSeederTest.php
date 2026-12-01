@@ -104,7 +104,7 @@ final class QaCardDataSeederTest extends TestCase
         Sanctum::actingAs($user);
         $this->getJson('/api/dashboard?month='.CarbonImmutable::today()->format('Y-m'))
             ->assertOk()
-            ->assertJsonPath('data.recent_operations.0.description', 'QA — Compra parcelada cartão (€90 / 3 prestações');
+            ->assertJsonPath('data.recent_operations.0.description', 'QA — Compra parcelada cartão (€90 / 3 prestações)');
         self::assertGreaterThanOrEqual(
             $invoices->first()->period_start->toDateString(),
             $today,
