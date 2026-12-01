@@ -67,7 +67,7 @@ final class FinancialRouteReadApiTest extends TestCase
         Sanctum::actingAs($user);
         $account = $this->account($user);
         $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
-        $this->operation($user, 'EXPENSE', 'PENDING', '100.0000', null, '2026-11-27 12:00:00', 'Supermercado');
+        $pending = $this->operation($user, 'EXPENSE', 'PENDING', '100.0000', null, '2026-11-27 12:00:00', 'Supermercado');
 
         $this->getJson('/api/financial-route?month=2026-11')
             ->assertOk()
