@@ -32,6 +32,7 @@ export function MobileDashboard({ period, availableBalance, month, card, invoice
           title={`Bom dia, ${userName.split(' ')[0]}`}
           className="mobile-dashboard-header"
           onHelpClick={onHelpClick}
+          helpLabel="Ajuda sobre o Dashboard"
         />
         {authError || logoutError ? <Text className="auth-inline-error" color="#c2415d" fontSize={13} role="alert">{logoutError ?? authError}</Text> : null}
         <UiCard
