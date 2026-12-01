@@ -110,6 +110,7 @@ test('invoice detail removes duplicate KPI and shows closing and due dates on ea
   assert.doesNotMatch(cardsPage, /cards-invoice-focus orbe-financial-highlight-card/)
   assert.match(cardsPage, /<small>Fecho<\/small><strong>\{date\(invoice\.period_end\)\}<\/strong>/)
   assert.match(cardsPage, /<small>Vencimento<\/small><strong>\{date\(invoice\.due_date\)\}<\/strong>/)
+  assert.doesNotMatch(cardsPage, /<strong>\{invoiceMonth\(invoice\.period_end\)\.split\(' '\)\[0\]<\/strong><span>\{date\(invoice\.due_date\)\}<\/span>/)
   assert.match(cardsStyles, /\.cards-invoice-cycle-dates \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
 })
 
