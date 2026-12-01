@@ -72,6 +72,7 @@ final class FinancialRouteReadApiTest extends TestCase
         $this->getJson('/api/financial-route?month=2026-11')
             ->assertOk()
             ->assertJsonPath('data.reference_date', '2026-11-27')
+            ->assertJsonPath('data.operations.0.id', $pending->id)
             ->assertJsonPath('data.reference_balance', '1000.0000')
             ->assertJsonPath('data.months.0.days.26.expenses', '100.0000')
             ->assertJsonPath('data.months.0.days.26.balance', '900.0000')
@@ -155,7 +156,9 @@ final class FinancialRouteReadApiTest extends TestCase
             ->assertJsonPath('data.months.0.days.19.expenses', '0.0000')
             ->assertJsonPath('data.months.1.days.4.expenses', '150.0000')
             ->assertJsonPath('data.months.1.days.4.invoice_ids.0', $invoice->id)
-            ->assertJsonPath('data.months.1.days.4.balance', '850.0000');
+            ->assertJsonPath('data.months.1.days.4.balance', '850.0000')
+            ->assertJsonPath('data.invoices.0.id', $invoice->id)
+            ->assertJsonPath('data.invoices.0.summary.open_amount', '150.0000');
     }
 
     #[Test]
