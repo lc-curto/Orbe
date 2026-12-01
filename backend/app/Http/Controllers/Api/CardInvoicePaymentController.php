@@ -7,10 +7,13 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Http\Controllers\Controller;
 use App\Models\CardInvoice;
+use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Services\CardInvoicePaymentService;
+use App\Services\PaymentReversalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class CardInvoicePaymentController extends Controller
@@ -57,7 +60,7 @@ final class CardInvoicePaymentController extends Controller
             ->where('operation_type', 'INVOICE_PAYMENT')
             ->findOrFail($payment);
         $data = $request->validate([
-            'idempotency_key' => ['required', 'string', 'max:191'],
+            'idempotency_key' => ['required', 'string', 'max:150'],
         ]);
 
         try {
