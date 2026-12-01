@@ -17,18 +17,19 @@ test('invoice payment UI supports full and partial payment with a review step', 
   assert.match(cardsPage, /max=\{todayLocalDate\(\)\}/)
 })
 
-test('invoice payment is submitted to the API with account, amount, date and idempotency key', () => {
-  assert.match(financeApi, /POST.*\/invoices.*payments/)
+test('invoice payment is submitted with account, amount, date and idempotency key', () => {
+  assert.ok(financeApi.includes('invoices/${invoiceId}/payments'))
+  assert.ok(financeApi.includes("method: 'POST'"))
   assert.match(cardsPage, /account_id: Number\(paymentAccountId\)/)
   assert.match(cardsPage, /paid_at: paymentDate/)
   assert.match(cardsPage, /idempotency_key: crypto\.randomUUID\(\)/)
   assert.match(app, /onPaymentComplete=\{\(\) => \{ finance\.refresh\(\); operationsData\.refresh\(\) \}\}/)
 })
 
-test('payment history exposes full reversal and payment movement is classified as cash outflow', () => {
+test('payment history exposes reversal and payment movement is classified as cash outflow', () => {
   assert.match(cardsPage, /Histórico de pagamentos/)
   assert.match(cardsPage, /Reverter/)
-  assert.match(financeApi, /payments\/\$\{paymentId\}\/reversal/)
+  assert.ok(financeApi.includes('payments/${paymentId}/reversal'))
   assert.match(movementUtils, /INVOICE_PAYMENT: 'Pagamento de fatura'/)
   assert.match(movementRow, /isInvoicePayment/)
 })
