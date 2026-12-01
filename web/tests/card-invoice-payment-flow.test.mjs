@@ -92,6 +92,20 @@ test('cards page removes debt KPI and expanded details close by outside click or
   assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
 })
 
+test('expanded card details keep the original collapse control visible in the details header', () => {
+  assert.match(cardsPage, /expandedCardId !== card\.id \? <button className="cards-row-details"/)
+  assert.match(cardsPage, /className="cards-row-details cards-row-details-inline"[^>]*>Recolher ⌃/)
+  assert.doesNotMatch(cardsPage, /cards-row-expanded-close/)
+  assert.match(cardsStyles, /\.cards-row-expanded-heading \{ display: flex; align-items: center; justify-content: space-between;/)
+})
+
+test('More > Cards resets the Cards page to its card list even when already on Cards', () => {
+  assert.match(app, /const \[cardListNavigationRequest, setCardListNavigationRequest\] = useState\(0\)/)
+  assert.match(app, /if \(page === 'Cartões'\) setCardListNavigationRequest\(\(request\) => request \+ 1\)/)
+  assert.match(app, /cardListNavigationRequest=\{cardListNavigationRequest\}/)
+  assert.match(cardsPage, /useEffect\(\(\) => \{\n    if \(cardListNavigationRequest === 0\) return\n    setSelectedCardId\(null\)\n    setSelectedInvoiceId\(null\)/)
+})
+
 test('bottom navigation uses native click targets and only prompts for unsaved forms', () => {
   assert.match(app, /return <button key=\{item\.label\} type="button" onClick=\{\(\) =>/)
   assert.match(app, /const hasUnsavedForm = Boolean\(activeForm \|\| editingOperation\)/)
