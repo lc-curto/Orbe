@@ -1642,3 +1642,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Cada card de fatura apresenta explicitamente a data de fecho (fim do período) e a data de vencimento, junto do valor e estados do ciclo/pagamento.
 - O painel expandido de detalhes do cartão usa apenas o controlo original «Detalhes»/«Detalhes ⌃» para expandir/recolher, sem ação separada «Fechar».
 - A seleção de «Cartões» no menu «Mais» incrementa o pedido de navegação e remonta a página para a listagem, mesmo se o utilizador já estiver dentro do detalhe de uma fatura.
+
+
+### Histórico de pagamento — texto de reversão (2026-12-01)
+- O histórico comunica explicitamente «Revertido integralmente: valor» quando o pagamento foi totalmente revertido e «Reversão parcial: valor» quando só parte foi revertida, evitando o rótulo ambíguo «Reversão».
