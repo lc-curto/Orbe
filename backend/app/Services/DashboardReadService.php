@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\Operation;
+use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -83,6 +84,29 @@ final class DashboardReadService
         })->values()->all();
 
         $today = now()->toDateString();
+        $dashboardMovementDate = function (Operation $operation) use ($monthStart): ?string {
+            $baseDate = $operation->transaction_at ?? $operation->effective_at ?? $operation->planned_at;
+            if ($operation->operation_type !== 'PURCHASE') {
+                return $baseDate?->toDateString();
+            }
+
+            $invoiceEntries = $operation->entries
+                ->filter(fn ($entry): bool => $entry->invoice?->period_end !== null)
+                ->sortBy(fn ($entry): string => (string) $entry->invoice->period_end)
+                ->values();
+            $currentMonthIndex = $invoiceEntries->search(
+                fn ($entry): bool => substr((string) $entry->invoice->period_end, 0, 7) === substr($monthStart, 0, 7),
+            );
+
+            if ($currentMonthIndex !== false && $baseDate !== null) {
+                return CarbonImmutable::parse($baseDate)
+                    ->addMonthsNoOverflow((int) $currentMonthIndex)
+                    ->toDateString();
+            }
+
+            return $baseDate?->toDateString();
+        };
+
         $recentOperations = Operation::query()
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
@@ -106,7 +130,11 @@ final class DashboardReadService
             ->orderByRaw('COALESCE(transaction_at, effective_at, planned_at) DESC')
             ->orderByDesc('id')
             ->limit(100)
-            ->get();
+            ->get()
+            ->filter(fn (Operation $operation): bool => ($date = $dashboardMovementDate($operation)) === null || $date <= $today)
+            ->sortByDesc(fn (Operation $operation): string => $dashboardMovementDate($operation) ?? '')
+            ->take(4)
+            ->values();
 
         return [
             'income' => $income,
