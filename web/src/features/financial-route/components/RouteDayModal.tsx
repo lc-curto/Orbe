@@ -26,7 +26,7 @@ async function fetchAllDayOperations(date: string, page: number, signal: AbortSi
     return rightDate.localeCompare(leftDate) || right.id - left.id
   })
   const perPage = 20
-  const offset = (1 - 1) * perPage
+  const offset = (page - 1) * perPage
   return {
     items: items.slice(offset, offset + perPage),
     meta: { current_page: page, last_page: Math.max(1, Math.ceil(items.length / perPage)), per_page: perPage, total: items.length, from: items.length ? offset + 1 : null, to: Math.min(offset + perPage, items.length) || null },
