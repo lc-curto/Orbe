@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
