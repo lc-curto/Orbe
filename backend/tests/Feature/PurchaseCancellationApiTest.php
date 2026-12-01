@@ -133,7 +133,6 @@ final class PurchaseCancellationApiTest extends TestCase
         try {
             $user = User::factory()->create();
             $card = $this->card($user->id);
-            $category = $this->category($user->id);
             $account = FinancialAccount::query()->create([
                 'user_id' => $user->id, 'name' => 'Conta pagamento', 'account_type' => 'BANK', 'status' => 'ACTIVE',
             ]);
