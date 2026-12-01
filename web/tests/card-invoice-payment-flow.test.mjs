@@ -104,7 +104,7 @@ test('invoice payment modal keeps review and confirmation actions reachable on s
   assert.match(cardsPage, /cards-payment-modal-scroll/)
   assert.match(cardsStyles, /\.cards-payment-modal-backdrop \{ position: fixed; inset: 0; z-index: 2147483647;/)
   assert.match(cardsStyles, /\.cards-payment-modal-scroll \{ display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; overflow-y: auto;/)
-  assert.match(cardsStyles, /\.cards-payment-modal > footer \{ position: sticky; bottom: 0;/)
+  assert.match(cardsStyles, /\.cards-payment-modal-scroll > footer \{ position: sticky; bottom: 0;/)
 })
 
 test('invoice carousel adapts for one, two, and multiple invoices and centers selected on mobile', () => {
