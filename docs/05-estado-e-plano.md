@@ -3,18 +3,25 @@
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
 ## Posição atual do desenvolvimento (2026-12-01)
+
+### Estado confirmado após integração da PR #25
+- PR #25 — integrada na `main` em 2026-12-01 (merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`). QA visual/funcional desktop, tablet e mobile foi concluído e aprovado pelo utilizador; Web CI, Backend CI e PR Quality Gate passaram no head final.
+- Read models de Movimentos, Cartões/Faturas, Contas, Rota Financeira e Relatórios estão integrados. O detalhe diário da Rota usa o read model próprio, incluindo filtro **Todos** e saldo inicial em **Ajustes**.
+- Fase 2 **não está concluída**. Faltam os fluxos de devoluções/cancelamentos avançados, prestações por conta e recorrências, além da validação final de consistência dos efeitos.
+- Próxima PR funcional: devoluções e cancelamentos avançados. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
+- Antes de abrir a próxima PR funcional, esta atualização documental deve ser integrada. A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
 - PR #22 — compra por cartão única/parcelada, cálculo server-side, alocação por fatura, idempotência e paginação de prestações: integrada na `main` (squash commit `56457725f47ef7005cdf0a2b410c7e0353a08c7e`).
 - PR #23 — liquidação de faturas de cartão (pagamento total/parcial, histórico e reversão): etapa concluída/fechada; não encerra a Fase 2.
-- PR #25 — integração dos read models de Movimentos, Cartões/Faturas, Contas, Rota e Relatórios: aberta em draft, aguardando CI e QA visual/funcional; não fazer merge antes da validação do utilizador.
-- Fase 2 — Movimentos: fluxos comuns, detalhe partilhado, compra por cartão e liquidação de faturas concluídos. A integração dos read models está na PR #25; prestações por conta e restantes fluxos financeiros continuam pendentes.
+- PR #25 — integração dos read models de Movimentos, Cartões/Faturas, Contas, Rota e Relatórios: integrada na `main` em 2026-12-01 (merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`); CI e QA visual/funcional aprovados.
+- Fase 2 — Movimentos: fluxos comuns, detalhe partilhado, compra por cartão, liquidação de faturas e integração dos read models concluídos. Devoluções/cancelamentos avançados, prestações por conta, recorrências e validação final continuam pendentes.
 - Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
 - A compra por cartão mantém a regra aprovada: dia de fecho incluído na fatura atual. A compra original é a despesa; o pagamento da fatura é liquidação de passivo e não deve gerar uma segunda despesa.
 - QA visual e funcional da liquidação: validar pagamento total e parcial, conta ativa, data não futura, saldo em aberto, histórico, reversão, atualização de Cartões/Movimentos/Dashboard/Rota e ausência de duplicação de despesas. O estado da fatura (aberta/fechada/prevista) permanece distinto do estado de pagamento (em aberto/parcial/paga).
 - A gestão CRUD de cartões continua no plano da Fase 3; o fluxo de liquidação usa as contas ativas existentes e não altera contratos de gestão.
 
-## PR #23 — liquidação de faturas (em implementação)
+## PR #23 — liquidação de faturas (integrada na main)
 - Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
 - Serviço de domínio dedicado `CardInvoicePaymentService`: valida utilizador, fatura, conta ativa, saldo em aberto e data; serializa por utilizador/fatura, calcula valores com BCMath e grava operação, saída de conta e alocações numa transação.
 - Operação `INVOICE_PAYMENT` e lançamento `DECREASE` na conta representam a saída de caixa. Alocações reduzem a obrigação da fatura. Não criar uma despesa `EXPENSE` adicional.
@@ -1086,9 +1093,9 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - A regra de clique externo é reutilizável no componente de movimento, não exclusiva da Rota.
 
 
-## PR — integração dos read models após liquidação de faturas (2026-12-01)
+## PR #25 — integração dos read models após liquidação de faturas (2026-12-01)
 
-**Estado:** implementação em revisão na branch `feat/read-model-consistency-invoice-settlement`. Esta atualização supersede as notas da PR #17 que indicavam que Cartões, Rota e Relatórios continuavam a depender do conjunto global completo de operações.
+**Estado: integrada na `main`** por merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`. CI Web, Backend e PR Quality Gate passaram no head final; QA visual/funcional desktop/tablet/mobile, claro/escuro foi concluído e aprovado pelo utilizador. Esta atualização supersede as notas históricas que indicavam revisão/CI/QA pendentes e as notas da PR #17 sobre dependência do conjunto global de operações.
 
 ### Contrato financeiro aprovado
 - Compra no cartão: uma despesa original; Cartões/Faturas aumenta a obrigação; Contas não altera caixa; Rota projeta a fatura uma única vez.
