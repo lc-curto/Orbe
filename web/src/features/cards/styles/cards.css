@@ -104,7 +104,7 @@
 .cards-invoice-status.is-forecast { color: #526b79; background: #edf2f5; }
 .cards-invoice-carousel-amount { color: #12465c; font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: -.3px; }
 .cards-invoice-carousel-item > span:not(.cards-carousel-item-top) { color: var(--orbe-muted); font-size: 10px; }
-.cards-invoice-carousel-arrow { position: absolute; right: 12px; bottom: 10px; color: #12465c !important; font-size: 17px !important; }
+.cards-invoice-carousel-arrow { position: absolute; right: 12px; bottom: 10px; color: #12465c; font-size: 17px; }
 
 
 
@@ -254,7 +254,7 @@
 .cards-row.is-expanded .cards-row-open { padding-right: 42px; }
 .cards-invoices-carousel { touch-action: pan-x pan-y; overscroll-behavior-y: auto; scroll-snap-type: x mandatory; }
 .cards-invoice-carousel-item.is-selected { border-color: var(--orbe-primary); background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 0 0 1px var(--orbe-primary); }
-.cards-invoice-carousel-amount, .cards-invoice-carousel-arrow { color: var(--orbe-text) !important; }
+.cards-invoice-carousel-amount, .cards-invoice-carousel-arrow { color: var(--orbe-text); }
 .cards-invoice-tabs { background: var(--orbe-bg); border: 1px solid var(--orbe-border); }
 .cards-invoice-tabs button.is-active { border-color: var(--orbe-border); background: var(--orbe-surface); color: var(--orbe-text); }
 .cards-invoice-empty { border-color: var(--orbe-border); background: var(--orbe-bg); }
