@@ -59,15 +59,16 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.match(cardsPage, /timestamp\(operationDate\(right\)\) - timestamp\(operationDate\(left\)\)/)
   assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
   assert.match(cardsPage, /!\['INVOICE_PAYMENT', 'PAYMENT_REVERSAL'\]\.includes\(operation\.operation_type\)/)
-  assert.match(cardsPage, /Ciclo: \{invoiceKind\(selectedInvoice\)\} · Pagamento:/)
+  assert.doesNotMatch(cardsPage, /Ciclo: \{invoiceKind\(selectedInvoice\)\} · Pagamento:/)
+  assert.match(cardsPage, /<small>Fecho<\/small>/)
+  assert.match(cardsPage, /<small>Vencimento<\/small>/)
   assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
   assert.match(cardsPage, /showDate/)
 })
 
 test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
   assert.match(cardsPage, /money\(allocated, symbol\)/)
-  assert.match(cardsPage, /fullyReversed \? 'Revertido' : 'Reversão'/)
-  assert.match(cardsPage, /Reversão parcial:/)
+  assert.match(cardsPage, /fullyReversed \? 'Revertido integralmente: ' : 'Reversão parcial: '/)
   assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
   assert.match(cardsPage, /money\(reversed, symbol\)/)
   assert.match(cardsPage, /Reverter saldo de pagamento/)
@@ -94,7 +95,7 @@ test('cards page removes debt KPI and expanded details close by outside click', 
 
 test('expanded card details keep the original collapse control visible in the details header', () => {
   assert.match(cardsPage, /expandedCardId !== card\.id \? <button className="cards-row-details"/)
-  assert.match(cardsPage, /className="cards-row-details cards-row-details-inline"[^>]*>Detalhes ⌃/)
+  assert.match(cardsPage, /Detalhes ⌃<\/button><\/div>/)
   assert.doesNotMatch(cardsPage, /cards-row-expanded-close/)
   assert.match(cardsStyles, /\.cards-row-expanded-heading \{ display: flex; align-items: center; justify-content: space-between;/)
 })
@@ -114,7 +115,7 @@ test('invoice detail removes duplicate KPI and shows closing and due dates on ea
 })
 
 test('card details use a single Details toggle, not a separate close button', () => {
-  assert.match(cardsPage, /cards-row-details cards-row-details-inline[^>]*>Detalhes ⌃/)
+  assert.match(cardsPage, /Detalhes ⌃<\/button><\/div>/)
   assert.doesNotMatch(cardsPage, /cards-row-expanded-close|Fechar detalhes do cartão/)
   assert.doesNotMatch(cardsStyles, /cards-row-expanded-close/)
 })
