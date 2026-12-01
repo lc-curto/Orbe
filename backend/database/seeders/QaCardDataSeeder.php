@@ -129,7 +129,6 @@ final class QaCardDataSeeder extends Seeder
                 'effective_at' => $purchaseDate,
                 'planned_at' => null,
                 'transaction_at' => $purchaseDate,
-                'purchased_at' => $purchaseDate->toDateString(),
                 'installments_count' => 1,
             ]);
             $operation->save();
