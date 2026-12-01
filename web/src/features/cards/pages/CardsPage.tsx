@@ -51,6 +51,7 @@ function invoiceState(invoice: CardInvoice): string {
 }
 
 function invoicePaymentStatus(invoice: CardInvoice): string {
+  if (invoiceKind(invoice) === 'Cancelada') return 'Cancelada'
   if (invoiceKind(invoice) === 'Previsão') return 'Futura'
   if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
   if (Number(invoice.summary.paid_amount) > 0) return 'Parcialmente paga'
