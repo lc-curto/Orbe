@@ -10,9 +10,11 @@ import { purchaseAllocationForInvoice, purchaseInstallmentDateForInvoice, purcha
 type Props = {
   cards: Card[]
   operations: Operation[]
+  accounts: Account[]
   loading: boolean
   error: string | null
   onNavigateToMovements?: () => void
+  onPaymentComplete?: () => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -138,7 +140,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
     setPaymentMode('full')
     setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2))
     setPaymentAccountId(activePaymentAccounts[0] ? String(activePaymentAccounts[0].id) : '')
-    setPaymentDate(new Date().toLocaleDateString('en-CA'))
+    setPaymentDate(todayLocalDate())
     setPaymentStep('form')
     setPaymentError('')
     setPaymentModalOpen(true)
