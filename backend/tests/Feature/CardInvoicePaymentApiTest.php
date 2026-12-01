@@ -7,7 +7,6 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\Category;
 use App\Models\FinancialAccount;
-use App\Models\FinancialEntry;
 use App\Models\PaymentAllocation;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
