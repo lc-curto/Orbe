@@ -1635,3 +1635,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 ### Cartões — recolher detalhes e navegação de retorno à lista (2026-12-01)
 - O mesmo controlo «Detalhes / Recolher» muda para o cabeçalho do painel expandido; não existe botão de fechar separado. O controlo permanece dentro do painel e visível em mobile.
 - A ação global «Mais → Cartões» reabre a listagem de cartões mesmo quando a rota Cartões já está ativa e o utilizador se encontra no detalhe de uma fatura.
+
+
+### Faturas — datas no card e navegação para a listagem de cartões (2026-12-01)
+- Removido o KPI de resumo da fatura no detalhe; o valor e estados já são apresentados no card selecionável da fatura.
+- Cada card de fatura apresenta explicitamente a data de fecho (fim do período) e a data de vencimento, junto do valor e estados do ciclo/pagamento.
+- O painel expandido de detalhes do cartão usa apenas o controlo original «Detalhes»/«Detalhes ⌃» para expandir/recolher, sem ação separada «Fechar».
+- A seleção de «Cartões» no menu «Mais» incrementa o pedido de navegação e remonta a página para a listagem, mesmo se o utilizador já estiver dentro do detalhe de uma fatura.
