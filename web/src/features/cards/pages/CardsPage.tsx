@@ -139,16 +139,15 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete }
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
   const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
-  async function loadMoreInvoiceInstallments() {
+  async function loadInvoiceInstallmentPage(page: number) {
     const invoiceId = selectedInvoiceId
-    const nextPage = invoiceInstallments.page + 1
-    if (!invoiceId || invoiceInstallments.loading || nextPage > invoiceInstallments.lastPage) return
+    if (!invoiceId || invoiceInstallments.loading || page < 1 || page > invoiceInstallments.lastPage || page === invoiceInstallments.page) return
     setInvoiceInstallments((current) => ({ ...current, loading: true, error: '' }))
     try {
-      const result = await fetchPurchaseInstallments({ invoiceId, page: nextPage, perPage: 25 })
-      setInvoiceInstallments((current) => current.invoiceId === invoiceId ? { ...current, items: [...current.items, ...result.items], page: result.meta.current_page, lastPage: result.meta.last_page, loading: false, error: '' } : current)
+      const result = await fetchPurchaseInstallments({ invoiceId, page, perPage: 25 })
+      setInvoiceInstallments((current) => current.invoiceId === invoiceId ? { ...current, items: result.items, page: result.meta.current_page, lastPage: result.meta.last_page, loading: false, error: '' } : current)
     } catch (cause) {
-      setInvoiceInstallments((current) => current.invoiceId === invoiceId ? { ...current, loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar mais prestações.' } : current)
+      setInvoiceInstallments((current) => current.invoiceId === invoiceId ? { ...current, loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar a página de prestações.' } : current)
     }
   }
 
@@ -480,7 +479,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete }
           const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
           return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} />
         })}
-        {invoiceInstallments.page < invoiceInstallments.lastPage ? <button type="button" className="cards-invoice-load-more" onClick={() => void loadMoreInvoiceInstallments()} disabled={invoiceInstallments.loading}>{invoiceInstallments.loading ? 'A carregar…' : 'Ver mais movimentos'}</button> : null}
+        {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
+          <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
+          <span aria-live="polite">Página {invoiceInstallments.page} de {invoiceInstallments.lastPage}</span>
+          <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page + 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page >= invoiceInstallments.lastPage}>{invoiceInstallments.loading ? 'A carregar…' : 'Próxima'}</button>
+        </nav> : null}
       </div>
       </div>
       {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
