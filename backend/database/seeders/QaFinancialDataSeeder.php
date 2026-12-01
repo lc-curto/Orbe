@@ -215,6 +215,60 @@ final class QaFinancialDataSeeder extends Seeder
                 ]);
             }
 
+            // Pagination stress fixtures: 30 operations per month (Oct 2026-Jan 2027).
+            // Past months use paired low-value realized income/expense operations (net zero);
+            // December and January use small pending operations for route and state filters.
+            $volumeMonths = [
+                ['2026-10', 'REALIZED'],
+                ['2026-11', 'REALIZED'],
+                ['2026-12', 'PENDING'],
+                ['2027-01', 'PENDING'],
+            ];
+
+            foreach ($volumeMonths as [$month, $state]) {
+                if ($state === 'REALIZED') {
+                    for ($index = 1; $index <= 15; $index++) {
+                        $amount = number_format(1 + ($index % 9), 4, '.', '');
+                        $date = CarbonImmutable::parse($month.'-'.str_pad((string) (1 + $index), 2, '0', STR_PAD_LEFT));
+                        foreach ([
+                            ['INCOME', 'INCREASE', $salary->id, 'rendimento'],
+                            ['EXPENSE', 'DECREASE', $food->id, 'despesa'],
+                        ] as [$type, $effect, $categoryId, $label]) {
+                            $key = 'qa:pagination:'.$month.':'.$index.':'.$type;
+                            $operation = $this->upsertOperation($user->id, $key, [
+                                'category_id' => $categoryId,
+                                'account_id' => $bank->id,
+                                'operation_type' => $type,
+                                'state' => 'REALIZED',
+                                'amount' => $amount,
+                                'description' => 'QA — Movimento pequeno '.$label.' '.str_replace('-', '/', $month).' #'.$index,
+                                'effective_at' => $date->setTime($type === 'INCOME' ? 9 : 18, $index),
+                                'planned_at' => null,
+                            ]);
+                            $this->upsertEntry($user->id, $operation->id, $bank->id, $amount, $effect, $operation->effective_at);
+                        }
+                    }
+                    continue;
+                }
+
+                for ($index = 1; $index <= 30; $index++) {
+                    $type = $index % 2 === 0 ? 'EXPENSE' : 'INCOME';
+                    $categoryId = $type === 'EXPENSE' ? $food->id : $salary->id;
+                    $amount = number_format(1 + ($index % 9), 4, '.', '');
+                    $date = CarbonImmutable::parse($month.'-'.str_pad((string) min($index, 28), 2, '0', STR_PAD_LEFT));
+                    $this->upsertOperation($user->id, 'qa:pagination:'.$month.':'.$index, [
+                        'category_id' => $categoryId,
+                        'account_id' => null,
+                        'operation_type' => $type,
+                        'state' => 'PENDING',
+                        'amount' => $amount,
+                        'description' => 'QA — Movimento pendente pequeno '.str_replace('-', '/', $month).' #'.$index,
+                        'effective_at' => null,
+                        'planned_at' => $date->setTime(8 + ($index % 10), $index % 60),
+                    ]);
+                }
+            }
+
             // Fixed, deterministic next-quarter entries for the 3-month route view.
             // Idempotency keys prevent duplicates when this seeder is rerun.
             $nextQuarter = [
