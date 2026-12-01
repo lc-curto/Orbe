@@ -116,10 +116,7 @@ export function ReportsPage({ month, onMonthChange, onHelpClick }: Props) {
   const [readModel, setReadModel] = useState<{ month: string; operations: Operation[]; loading: boolean; error: string | null }>({ month: '', operations: [], loading: true, error: null })
 
   useEffect(() => {
-    if (isFutureMonth) {
-      setReadModel({ month, operations: [], loading: false, error: null })
-      return
-    }
+    if (isFutureMonth) return
     const controller = new AbortController()
     setReadModel((current) => ({ month, operations: current.month === month ? current.operations : [], loading: true, error: null }))
     void fetchOperationsForMonth(month, controller.signal)
@@ -132,9 +129,12 @@ export function ReportsPage({ month, onMonthChange, onHelpClick }: Props) {
     return () => controller.abort()
   }, [month, isFutureMonth])
 
-  const operations = readModel.month === month ? readModel.operations : []
+  const operations = useMemo(
+    () => isFutureMonth || readModel.month !== month ? [] : readModel.operations,
+    [isFutureMonth, readModel.month, readModel.operations, month],
+  )
   const loading = !isFutureMonth && (readModel.month !== month || readModel.loading)
-  const error = readModel.month === month ? readModel.error : null
+  const error = isFutureMonth ? null : readModel.month === month ? readModel.error : null
   const monthOperations = useMemo(
     () => operations.filter((operation) => !isFutureMonth && isRealizedOperation(operation) && operationMonth(operation) === month),
     [operations, month, isFutureMonth],
