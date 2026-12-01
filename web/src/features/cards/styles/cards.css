@@ -103,6 +103,11 @@
 .cards-invoice-status.is-forecast { color: #526b79; background: #edf2f5; }
 .cards-invoice-carousel-amount { color: #12465c; font-size: 21px; line-height: 1.15; font-weight: 800; letter-spacing: -.3px; }
 .cards-invoice-carousel-item > span:not(.cards-carousel-item-top) { color: var(--orbe-muted); font-size: 10px; }
+.cards-invoice-cycle-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+.cards-invoice-cycle-dates > span { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.cards-invoice-cycle-dates small { color: var(--orbe-muted); font-size: 10px; line-height: 1.2; }
+.cards-invoice-cycle-dates strong { color: var(--orbe-text); font-size: 11px; line-height: 1.2; font-weight: 700; }
+.cards-invoice-carousel-cycle { margin-top: auto; padding-top: 2px; }
 .cards-invoice-carousel-arrow { position: absolute; right: 12px; bottom: 10px; color: #12465c; font-size: 17px; }
 
 
@@ -418,8 +423,6 @@
 
 .cards-row-expanded-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .cards-row-expanded-heading h3 { margin: 0; }
-.cards-row-expanded-close { display: inline-flex; min-height: 32px; align-items: center; gap: 7px; padding: 5px 9px; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-surface); color: var(--orbe-muted); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
-.cards-row-expanded-close span { font-size: 17px; line-height: 1; }
 
 
 @media (min-width: 768px) {
