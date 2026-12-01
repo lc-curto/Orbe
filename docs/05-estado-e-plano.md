@@ -1099,7 +1099,7 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 
 ### Implementação desta PR
 - Rota Financeira recebe do seu endpoint as operações e faturas referenciadas pelos dias da projeção; deixa de depender do array global de operações para resolver os IDs.
-- Cartões/Faturas consulta as prestações da fatura selecionada pelo endpoint paginado `GET /api/installments`; a lista carrega 25 itens por vez e permite carregar mais.
+- Cartões/Faturas consulta as prestações da fatura selecionada pelo endpoint paginado `GET /api/installments`; a lista apresenta 25 itens por página com navegação **Anterior/Próxima** e indicador de página.
 - Relatórios consulta `GET /api/operations/page?month=YYYY-MM` e percorre as páginas do mês selecionado, sem carregar o histórico global.
 - Refresh financeiro invalida a cache da Rota após confirmação, edição, pagamento ou reversão.
 - Testes de regressão cobrem índice da prestação, detalhe do read model da Rota e alteração da obrigação projetada após pagamento parcial e reversão.
@@ -1109,7 +1109,7 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 
 ## PR #25 — Rota Financeira: detalhe diário e ajustes (2026-12-01)
 
-- O saldo inicial de uma conta é registado na criação, é imutável diretamente e não constitui receita nem despesa. Correções posteriores usam o fluxo de ajuste/correção rastreável já definido no núcleo financeiro.
+- O saldo inicial de uma conta é registado na criação, é imutável diretamente e não constitui receita nem despesa. Correções posteriores exigem fluxo de ajuste/correção rastreável; endpoint/UI de ajuste manual de saldo de conta ainda não está exposto.
 - O saldo inicial deve ser consultável no detalhe do dia através do filtro **Ajustes**, sem contaminar os totais de ganhos/gastos. A alteração do saldo projetado deve ter uma origem visível no dia em que produz efeito. O fluxo de ajuste manual de saldo de conta está especificado, mas o endpoint/UI ainda não está exposto; não permitir edição direta nem simular o ajuste como receita/despesa.
 - O filtro **Todos** deve mostrar o conjunto completo de operações do dia. Foi adicionada uma recuperação defensiva: se a consulta não filtrada devolver zero, a interface consulta os tipos financeiros individualmente e compõe uma página ordenada, sem duplicar IDs.
 - Os filtros do detalhe diário devem adaptar-se a mobile e desktop sem scroll horizontal obrigatório; em telas estreitas, usar grelha com quebra de linha e alvos de toque adequados.
