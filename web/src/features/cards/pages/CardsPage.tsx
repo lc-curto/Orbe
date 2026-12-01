@@ -95,7 +95,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
   const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
   const [reversalError, setReversalError] = useState('')
-  const [paymentHistoryExpanded, setPaymentHistoryExpanded] = useState(false)
+  const [expandedPaymentHistoryInvoiceId, setExpandedPaymentHistoryInvoiceId] = useState<number | null>(null)
   const reversalCancelRef = useRef<HTMLButtonElement | null>(null)
   const reversalTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
@@ -112,6 +112,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
   const invoicePayments = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.items : []
+  const paymentHistoryExpanded = expandedPaymentHistoryInvoiceId === selectedInvoiceId
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
   const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
@@ -137,7 +138,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const totalDebt = totalDebtCents / 100
 
   useEffect(() => {
-    setPaymentHistoryExpanded(false)
     if (!selectedInvoiceId) return
     const controller = new AbortController()
     void fetchCardInvoicePayments(selectedInvoiceId, controller.signal)
@@ -262,7 +262,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
         setPaymentHistory({ invoiceId: selectedInvoice.id, items: refreshed, loading: false, error: '' })
       } catch {
         setPaymentHistory((current) => ({ ...current, loading: false, error: 'Pagamento revertido. Não foi possível atualizar o histórico; volte a abrir a fatura para atualizar.' }))
-        setPaymentHistoryExpanded(true)
+        setExpandedPaymentHistoryInvoiceId(selectedInvoice.id)
       }
     } catch (cause) {
       setReversalError(cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.')
@@ -399,7 +399,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
         {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
       </div>
       <section className="cards-payment-history-panel" aria-labelledby="cards-payment-history-title">
-        <button type="button" className="cards-payment-history-toggle" id="cards-payment-history-title" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setPaymentHistoryExpanded((expanded) => !expanded)}>
+        <button type="button" className="cards-payment-history-toggle" id="cards-payment-history-title" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setExpandedPaymentHistoryInvoiceId(paymentHistoryExpanded ? null : selectedInvoice.id)}>
           <span><strong>Histórico de pagamentos</strong><small>{new Set(invoicePayments.map((item) => item.payment.id)).size} {new Set(invoicePayments.map((item) => item.payment.id)).size === 1 ? 'pagamento' : 'pagamentos'} · {money(selectedInvoice.summary.paid_amount, symbol)} pagos</small></span>
           <span className="cards-payment-history-chevron" aria-hidden="true">{paymentHistoryExpanded ? '−' : '+'}</span>
         </button>
