@@ -156,8 +156,33 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - `installments_count = 1` representa compra única. O cálculo é feito em cêntimos inteiros; o resto é distribuído deterministicamente pelas primeiras prestações e a soma é exatamente igual ao valor original. Valores com fração de cêntimo e prestações de valor zero são rejeitados. O total é persistido no núcleo financeiro `DECIMAL(19,4)`.
 - Não existe limite fixo comercial nem limite operacional arbitrário de quantidade. O backend calcula e persiste as alocações incrementalmente, dentro da transação, sem materializar um array de todas as prestações. Cada prestação deve ser positiva em cêntimos; por isso, a quantidade não pode exceder o total em cêntimos. A leitura/detalhe usa paginação e os recursos de execução/armazenamento continuam sujeitos aos limites naturais da plataforma.
 - A compra e todas as alocações/lançamentos de obrigação são atómicos. Não criam lançamento de caixa nem liquidam a fatura.
-- O modelo já admite `PURCHASE_REFUND` e `PURCHASE_REVERSAL` ligados à compra original por `source_operation_id`; lançamentos `INCREASE` na fatura reduzem a obrigação e são abatidos às despesas, não classificados como rendimento. Os endpoints de criação, cancelamento e devolução ficam para PRs posteriores.
+- O modelo já admite `PURCHASE_REFUND` e `PURCHASE_REVERSAL` ligados à compra original por `source_operation_id`; lançamentos `INCREASE` na fatura reduzem a obrigação e são abatidos às despesas, não classificados como rendimento.
+- `POST /api/purchases/{purchase}/cancel` regista cancelamento integral de uma compra ainda não liquidada. Requer autenticação e chave de idempotência recomendada; devolve a operação compensatória `PURCHASE_REVERSAL` com `source_operation_id` para a compra original.
+- O cancelamento simples só é permitido quando todas as faturas envolvidas estão `OPEN` ou `PLANNED`, com período ainda não encerrado, e nenhuma prestação tem pagamento alocado. A transação cria um lançamento `INCREASE` por alocação original, na mesma fatura, com o mesmo `purchase_allocation_id`; não cria movimento de caixa nem rendimento. A compra e os lançamentos originais permanecem imutáveis.
+- O mesmo pedido idempotente devolve a reversão já criada; chave reutilizada com outro pedido é rejeitada. Uma compra só pode ter um cancelamento integral.
+- Faturas fechadas, compras parcialmente devolvidas e compras com qualquer pagamento alocado são rejeitadas neste endpoint; exigem o fluxo avançado de crédito/reembolso, que deve preservar pagamentos históricos e encaminhar o crédito conforme a obrigação atual.
 - A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
+
+### Cancelamento integral de compra antes da liquidação (PR #27)
+`POST /api/purchases/{purchase}/cancel`
+
+Body:
+- `idempotency_key`: string opcional (máximo 191 caracteres); recomendada para evitar duplicação em retries.
+
+Comportamento:
+- Isolar compra, utilizador, prestações, faturas e lançamentos dentro de uma transação; serializar por utilizador e bloquear as entidades financeiras relevantes.
+- Aceitar apenas operação original `PURCHASE` realizada, com alocações e lançamentos válidos que totalizem exatamente o valor original.
+- Todas as faturas precisam estar `OPEN` ou `PLANNED`, com `period_end` igual ou posterior à data atual; nenhuma prestação pode ter alocação de pagamento.
+- Criar uma operação `PURCHASE_REVERSAL` realizada, com `source_operation_id` apontando à compra original e hash de payload para idempotência.
+- Criar lançamento compensatório `INCREASE` em cada fatura, associado à alocação original. O read model da fatura reduz a obrigação; a conta e a caixa não são alteradas.
+- Não alterar nem apagar a compra original, as alocações ou os lançamentos originais. Uma segunda reversão integral é rejeitada.
+
+Respostas e erros:
+- `201`: operação compensatória e lançamentos associados.
+- `422`: compra inválida, fatura fechada/vencida, pagamento alocado, total inconsistente ou chave idempotente incompatível.
+- `403`: compra pertencente a outro utilizador.
+
+Fora deste endpoint: devolução parcial, crédito de fatura fechada/paga, reembolso em conta e reversão de pagamentos. Esses casos exigem contratos e alocações próprias; não devem ser representados como cancelamento simples.
 
 ### Consulta paginada de prestações (implementado na PR #22)
 - `GET /api/installments?card_id=&invoice_id=&purchase_operation_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
