@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { purchaseAllocationForInvoice, purchaseAllocationForMonth, purchaseAllocationForMonthExact, purchaseInstallmentLabelForInvoice, purchaseInstallmentLabelForMonth, purchaseOriginalDateForMonth, purchaseInstallmentDateForInvoice, purchaseInstallmentDateForMonth, groupOperationsByDate } from '../src/features/movements/utils.ts'
+import { purchaseAllocationForInvoice, purchaseAllocationForMonth, purchaseAllocationForMonthExact, purchaseInstallmentLabelForInvoice, purchaseInstallmentLabelForMonth, purchaseOriginalDateForMonth, purchaseInstallmentDateForInvoice, purchaseInstallmentDateForMonth, groupOperationsByDate, dashboardRecentOperations } from '../src/features/movements/utils.ts'
 import { readFile } from 'node:fs/promises'
 
 const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
@@ -61,4 +61,25 @@ test('installment dates preserve the purchase day and clamp month overflow', () 
   assert.equal(purchaseInstallmentDateForInvoice(endOfMonthPurchase, 21), '2027-01-31')
   assert.equal(purchaseInstallmentDateForInvoice(endOfMonthPurchase, 22), '2027-02-28')
   assert.equal(purchaseInstallmentDateForInvoice(endOfMonthPurchase, 23), '2027-03-31')
+})
+
+test('dashboard recent movements exclude future installment dates before selecting four', () => {
+  const futureInstallment = { ...purchase, id: 33 }
+  const todayOperation = { ...purchase, id: 32, operation_type: 'EXPENSE', effective_at: '2026-12-01T10:00:00Z', entries: [] }
+  const olderOperation = { ...purchase, id: 31, operation_type: 'EXPENSE', effective_at: '2026-11-30T10:00:00Z', entries: [] }
+
+  const result = dashboardRecentOperations([futureInstallment, olderOperation, todayOperation], '2026-12', '2026-12-01')
+  assert.deepEqual(result.map((operation) => operation.id), [32, 31])
+  assert.equal(result.some((operation) => operation.id === 33), false)
+})
+
+test('dashboard recent movements sorts by display date and caps at four', () => {
+  const operations = ['2026-11-28', '2026-12-01', '2026-11-30', '2026-11-29', '2026-11-27'].map((date, index) => ({
+    ...purchase,
+    id: index + 1,
+    operation_type: 'EXPENSE',
+    effective_at: date + 'T10:00:00Z',
+    entries: [],
+  }))
+  assert.deepEqual(dashboardRecentOperations(operations, '2026-12', '2026-12-01').map((operation) => operation.id), [2, 3, 4, 1])
 })
