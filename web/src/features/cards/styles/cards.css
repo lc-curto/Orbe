@@ -348,3 +348,9 @@
   .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .cards-payment-history-row .cards-payment-reverse, .cards-payment-history-row .cards-payment-reversed { grid-column: 1 / -1; justify-self: end; }
 }
+
+.cards-payment-history-actions { position: relative; display: flex; justify-content: flex-end; align-items: center; min-width: 28px; }
+.cards-payment-history-menu-trigger { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: inherit; font-size: 19px; line-height: 1; cursor: pointer; }
+.cards-payment-history-menu { position: absolute; z-index: 20; top: calc(100% + 5px); right: 0; min-width: 170px; padding: 5px; border: 1px solid var(--orbe-border); border-radius: 11px; background: var(--orbe-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 16%); }
+.cards-payment-history-menu > button { display: block; width: 100%; padding: 10px 11px; border: 0; border-radius: 7px; background: transparent; color: var(--orbe-text); text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+.cards-payment-history-menu > button:hover { background: var(--orbe-bg); }
