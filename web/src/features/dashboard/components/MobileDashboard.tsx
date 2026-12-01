@@ -5,12 +5,12 @@ import type { Card as FinancialCard, CardInvoice, Operation } from '../../../api
 import type { CurrencySymbol } from '../../currency/types'
 
 
-export function MobileDashboard({ period, availableBalance, month, card, invoice, setActiveKey, userName, currencySymbol, movements, onViewReport, categories, loading, authError, logoutError, onHelpClick }: {
+export function MobileDashboard({ period, availableBalance, month, cards, invoices, setActiveKey, userName, currencySymbol, movements, onViewReport, categories, loading, authError, logoutError, onHelpClick }: {
   period: { label: string; shortLabel: string; date: string; income: string; expenses: string }
   availableBalance: string | null
   month: string
-  card?: FinancialCard
-  invoice?: CardInvoice
+  cards: FinancialCard[]
+  invoices: CardInvoice[]
   setActiveKey: (value: string) => void
   categories: Array<{ name: string; amount: string; percentage: number }>
   loading: boolean
@@ -46,7 +46,7 @@ export function MobileDashboard({ period, availableBalance, month, card, invoice
             <Row className="dashboard-card-header" width="100%" style={{ justifyContent: 'space-between' }}>{[['Ganhos', period.income], ['Gastos', period.expenses]].map(([label, value]) => <Stack key={label} gap={3} flex={1}><Text color="#dbeafe" fontSize={11}>{label}</Text><Text color="#ffffff" fontSize={13} fontWeight="800">{value}</Text></Stack>)}</Row>
           </Stack>
         </UiCard>
-        <DashboardSections periodLabel={period.label} periodMonth={month} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} onViewReport={onViewReport} setActiveKey={setActiveKey} />
+        <DashboardSections periodLabel={period.label} periodMonth={month} categories={categories} loading={loading} cards={cards} invoices={invoices} currencySymbol={currencySymbol} movements={movements} onViewReport={onViewReport} setActiveKey={setActiveKey} />
       </Stack>
     </Stack>
   )

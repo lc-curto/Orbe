@@ -802,3 +802,21 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
   .mobile-more-panel-dismiss { position: fixed; inset: 0 0 calc(var(--orbe-nav-height) + env(safe-area-inset-bottom)); z-index: 2147482000; }
   .mobile-more-pages-panel { position: fixed; bottom: calc(var(--orbe-nav-height) + env(safe-area-inset-bottom)); z-index: 2147482500; max-height: calc(100dvh - 100px - env(safe-area-inset-bottom)); overflow-y: auto; }
 }
+
+.dashboard-card-summary { display: flex; flex-direction: column; gap: var(--orbe-space-3); margin-top: var(--orbe-space-4); }
+.dashboard-card-summary-total { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: var(--orbe-space-3); border-radius: var(--orbe-radius-control); background: var(--orbe-bg); }
+.dashboard-card-summary-total .dashboard-card-preview-amount { display: block; margin-top: 4px; }
+.dashboard-card-invoice-list { display: flex; flex-direction: column; gap: 0; }
+.dashboard-card-invoice-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--orbe-border); }
+.dashboard-card-invoice-row:last-child { border-bottom: 0; }
+.dashboard-card-invoice-name, .dashboard-card-invoice-amount { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dashboard-card-invoice-name { flex: 1; }
+.dashboard-card-invoice-amount { align-items: flex-end; flex-shrink: 0; text-align: right; }
+.dashboard-card-invoice-name .dashboard-card-preview-name { overflow-wrap: anywhere; }
+.dashboard-card-invoice-amount .dashboard-card-preview-amount { font-size: 18px; }
+@media (max-width: 600px) {
+  .dashboard-card-summary-total { align-items: flex-start; }
+  .dashboard-card-summary-total > :last-child { max-width: 48%; }
+  .dashboard-card-invoice-row { gap: 10px; }
+  .dashboard-card-invoice-amount .dashboard-card-preview-amount { font-size: 16px; }
+}

@@ -14,8 +14,8 @@ type DashboardPageProps = {
   currencySymbol: CurrencySymbol
   movements: Operation[]
   onViewReport: () => void
-  card?: FinancialCard
-  invoice?: CardInvoice
+  cards: FinancialCard[]
+  invoices: CardInvoice[]
   setActiveKey: (value: string) => void
   categories: Array<{ name: string; amount: string; percentage: number }>
   loading: boolean
@@ -40,7 +40,7 @@ function SummaryCard({ label, amount, detail, tone }: { label: string; amount: s
 
 
 
-export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, currencySymbol, movements, onViewReport, categories, loading, card, invoice, setActiveKey, authError, logoutError, onHelpClick }: DashboardPageProps) {
+export function DashboardPage({ period, userName, availableBalance, displayPeriod, month, currencySymbol, movements, onViewReport, categories, loading, cards, invoices, setActiveKey, authError, logoutError, onHelpClick }: DashboardPageProps) {
   return <>
 <PageHeader title={`Bom dia, ${userName.split(' ')[0]}`} className="desktop-dashboard-header" onHelpClick={onHelpClick} helpLabel="Ajuda sobre o Dashboard" />
 
@@ -58,7 +58,7 @@ export function DashboardPage({ period, userName, availableBalance, displayPerio
               <SummaryCard label="Gastos" amount={displayPeriod.expenses} detail={`Realizadas em ${period.label}`} tone="#c2415d" />
             </Row>
 
-            <DashboardSections periodLabel={period.label} periodMonth={month} categories={categories} loading={loading} card={card} invoice={invoice} currencySymbol={currencySymbol} movements={movements} onViewReport={onViewReport} setActiveKey={setActiveKey} />
+            <DashboardSections periodLabel={period.label} periodMonth={month} categories={categories} loading={loading} cards={cards} invoices={invoices} currencySymbol={currencySymbol} movements={movements} onViewReport={onViewReport} setActiveKey={setActiveKey} />
 
   </>
 }
