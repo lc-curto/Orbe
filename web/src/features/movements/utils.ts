@@ -111,6 +111,10 @@ function installmentDateFromPurchase(operation: Operation, installmentIndex: num
   return String(targetYear) + '-' + String(normalizedMonth + 1).padStart(2, '0') + '-' + String(targetDay).padStart(2, '0')
 }
 
+export function purchaseInstallmentDateFromIndex(operation: Operation, installmentIndex: number): string | null {
+  return installmentDateFromPurchase(operation, installmentIndex)
+}
+
 function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number): PurchaseInstallmentInfo | null {
   if (operation.operation_type !== 'PURCHASE') return null
   const allocations = (operation.entries ?? [])

@@ -113,6 +113,7 @@ final class ReadController extends Controller
             ->where('cards.user_id', $userId)
             ->where('operations.user_id', $userId)
             ->select('purchase_allocations.*')
+            ->selectRaw('ROW_NUMBER() OVER (PARTITION BY purchase_allocations.purchase_operation_id ORDER BY card_invoices.period_end, purchase_allocations.id) as installment_number')
             ->with(['operation.category', 'invoice.card']);
 
         if (isset($filters['card_id'])) {

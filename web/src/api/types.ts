@@ -163,6 +163,7 @@ export type PurchaseInstallment = {
   id: number
   purchase_operation_id: number
   invoice_id: number
+  installment_number: number
   amount: string
   operation?: Operation | null
   invoice?: CardInvoice | null
