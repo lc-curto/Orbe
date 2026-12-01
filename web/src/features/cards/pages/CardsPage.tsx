@@ -125,6 +125,23 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const totalDebt = totalDebtCents / 100
 
   useEffect(() => {
+    if (!selectedInvoiceId) {
+      setInvoicePayments([])
+      return
+    }
+    const controller = new AbortController()
+    setPaymentsLoading(true)
+    setPaymentsError('')
+    void fetchCardInvoicePayments(selectedInvoiceId, controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setInvoicePayments(items) })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setPaymentsError(cause instanceof Error ? cause.message : 'Não foi possível carregar o histórico.')
+      })
+      .finally(() => { if (!controller.signal.aborted) setPaymentsLoading(false) })
+    return () => controller.abort()
+  }, [selectedInvoiceId])
+
+  useEffect(() => {
     if (openMenuId === null) return
     function closeOnOutsideClick(event: PointerEvent) {
       if (!pageRef.current?.contains(event.target as Node)) setOpenMenuId(null)
