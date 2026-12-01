@@ -149,13 +149,12 @@ test('invoice payment modal keeps review and confirmation actions reachable on s
   assert.match(cardsStyles, /\.cards-payment-modal-scroll > footer \{ position: sticky; bottom: 0;/)
 })
 
-test('invoice carousel adapts for one, two, and multiple invoices and centers selected on mobile', () => {
+test('invoice carousel remains readable at every viewport width and adapts to invoice count', () => {
   assert.match(cardsPage, /orderedInvoices\.length === 1 \? 'is-single' : orderedInvoices\.length === 2 \? 'is-double' : 'is-many'/)
   assert.match(cardsPage, /orderedInvoices\.length > 1 \? <div className="cards-carousel-controls">/)
-  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-single \{ justify-content: center;/)
-  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
-  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-many \{ padding-inline: calc\(\(100% - min\(76%, 252px\)\) \/ 2\);/)
-  assert.match(cardsStyles, /@media \(min-width: 1025px\) \{[\s\S]*?\.cards-invoices-carousel\.is-many \{[\s\S]*?justify-content: flex-start;[\s\S]*?padding-inline: 8px;/)
-  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-many \.cards-invoice-carousel-item \{ flex: 0 0 clamp\(280px, 24vw, 340px\);/)
-  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(280px, 340px\)\);[\s\S]*?justify-content: start;/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel \{[\s\S]*?width: 100%;[\s\S]*?max-width: none;[\s\S]*?box-sizing: border-box;/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double,\s*\.cards-invoices-carousel\.is-many \{[\s\S]*?display: flex;[\s\S]*?padding-inline: max\(8px, calc\(\(100% - min\(320px, 100%\)\) \/ 2\)\);/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \.cards-invoice-carousel-item,\s*\.cards-invoices-carousel\.is-many \.cards-invoice-carousel-item \{[\s\S]*?flex: 0 0 min\(320px, calc\(100% - 16px\)\);/)
+  assert.match(cardsStyles, /\.cards-invoice-carousel-item \.cards-invoice-status-group \{[\s\S]*?flex-wrap: wrap;[\s\S]*?max-width: 100%;/)
+  assert.match(cardsStyles, /\.cards-invoice-cycle-dates \{[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);[\s\S]*?width: 100%;/)
 })
