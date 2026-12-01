@@ -103,8 +103,7 @@ test('expanded card details keep the original collapse control visible in the de
 test('More > Cards resets the Cards page to its card list even when already on Cards', () => {
   assert.match(app, /const \[cardListNavigationRequest, setCardListNavigationRequest\] = useState\(0\)/)
   assert.match(app, /if \(page === 'Cartões'\) setCardListNavigationRequest\(\(request\) => request \+ 1\)/)
-  assert.match(app, /cardListNavigationRequest=\{cardListNavigationRequest\}/)
-  assert.match(cardsPage, /useEffect\(\(\) => \{\n    if \(cardListNavigationRequest === 0\) return\n    setSelectedCardId\(null\)\n    setSelectedInvoiceId\(null\)/)
+  assert.equal((app.match(/<CardsPage key=\{cardListNavigationRequest\}/g) || []).length, 2)
 })
 
 test('invoice detail removes duplicate KPI and shows closing and due dates on each invoice card', () => {
