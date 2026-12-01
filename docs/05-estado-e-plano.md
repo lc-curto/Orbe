@@ -1111,7 +1111,7 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 
 - O saldo inicial de uma conta é registado na criação, é imutável diretamente e não constitui receita nem despesa. Correções posteriores exigem fluxo de ajuste/correção rastreável; endpoint/UI de ajuste manual de saldo de conta ainda não está exposto.
 - O saldo inicial deve ser consultável no detalhe do dia através do filtro **Ajustes**, sem contaminar os totais de ganhos/gastos. A alteração do saldo projetado deve ter uma origem visível no dia em que produz efeito. O fluxo de ajuste manual de saldo de conta está especificado, mas o endpoint/UI ainda não está exposto; não permitir edição direta nem simular o ajuste como receita/despesa.
-- O filtro **Todos** deve mostrar o conjunto completo de operações do dia. Foi adicionada uma recuperação defensiva: se a consulta não filtrada devolver zero, a interface consulta os tipos financeiros individualmente e compõe uma página ordenada, sem duplicar IDs.
+- O filtro **Todos** mostra o conjunto de operações do dia fornecido pelo read model da própria Rota. Os filtros e a paginação são aplicados sobre essa lista, evitando divergência entre uma consulta não filtrada e uma consulta de receitas.
 - Os filtros do detalhe diário devem adaptar-se a mobile e desktop sem scroll horizontal obrigatório; em telas estreitas, usar grelha com quebra de linha e alvos de toque adequados.
 - Critério de QA dos seeders: nenhuma operação REALIZED pode ter effective_at posterior à data atual do teste. Operações futuras permanecem PENDING.
 - Testes de regressão acrescentados para a presença do saldo inicial no detalhe diário, exclusão de receitas/despesas e consulta não filtrada por tipo.
