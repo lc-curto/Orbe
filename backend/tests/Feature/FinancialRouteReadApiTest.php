@@ -80,6 +80,24 @@ final class FinancialRouteReadApiTest extends TestCase
     }
 
     #[Test]
+    public function opening_balance_is_visible_in_day_details_without_becoming_income_or_expense(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $opening = $this->operation($user, 'ACCOUNT_OPENING_BALANCE', 'REALIZED', '450.0000', '2026-11-27 09:00:00');
+        $this->entry($user, $opening, $account, '450.0000', 'INCREASE', '2026-11-27 09:00:00');
+
+        $this->getJson('/api/financial-route?month=2026-11')
+            ->assertOk()
+            ->assertJsonPath('data.months.0.days.26.income', '0.0000')
+            ->assertJsonPath('data.months.0.days.26.expenses', '0.0000')
+            ->assertJsonPath('data.months.0.days.26.balance', '450.0000')
+            ->assertJsonPath('data.months.0.days.26.operation_ids.0', $opening->id)
+            ->assertJsonPath('data.operations.0.id', $opening->id);
+    }
+
+    #[Test]
     public function pending_operation_planned_for_reference_date_is_included_in_same_day_balance(): void
     {
         $user = User::factory()->create();
