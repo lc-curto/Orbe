@@ -76,7 +76,6 @@ final class PurchaseCancellationService
 
             $allocationTotal = '0.0000';
             $today = now()->toDateString();
-            $entriesByAllocation = [];
             $invoicesByAllocation = [];
 
             foreach ($allocations as $allocation) {
@@ -113,7 +112,6 @@ final class PurchaseCancellationService
                     throw new FinancialInvariantViolation('A compra já tem pagamento alocado; use o fluxo de devolução/reversão avançada.');
                 }
 
-                $entriesByAllocation[$allocation->id] = $entry;
                 $invoicesByAllocation[$allocation->id] = $invoice;
                 $allocationTotal = bcadd($allocationTotal, (string) $allocation->amount, 4);
             }
