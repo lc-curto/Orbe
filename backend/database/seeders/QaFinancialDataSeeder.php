@@ -195,12 +195,11 @@ final class QaFinancialDataSeeder extends Seeder
                 ['2026-10-24 12:00:00', 'qa:monthly:oct:food', 'EXPENSE', '95.0000', 'QA — Compras outubro pendentes', $food->id],
                 ['2026-11-10 09:00:00', 'qa:monthly:nov:salary', 'INCOME', '1900.0000', 'QA — Salário novembro previsto', $salary->id],
                 ['2026-11-25 16:00:00', 'qa:monthly:nov:utilities', 'EXPENSE', '135.0000', 'QA — Contas novembro pendentes', $categoryModels['QA — Habitação']->id],
-                ['2026-12-06 09:00:00', 'qa:monthly:dec:rent', 'EXPENSE', '850.0000', 'QA — Renda dezembro', $categoryModels['QA — Habitação']->id],
-                ['2026-12-14 09:00:00', 'qa:monthly:dec:salary', 'INCOME', '2200.0000', 'QA — Salário dezembro', $salary->id],
+                ['2026-12-16 09:00:00', 'qa:monthly:dec:bonus', 'INCOME', '450.0000', 'QA — Rendimento extra dezembro', $categoryModels['QA — Outros rendimentos']->id],
                 ['2026-12-19 12:00:00', 'qa:monthly:dec:food', 'EXPENSE', '175.0000', 'QA — Supermercado dezembro', $food->id],
-                ['2027-01-06 09:00:00', 'qa:monthly:jan:rent', 'EXPENSE', '850.0000', 'QA — Renda janeiro', $categoryModels['QA — Habitação']->id],
-                ['2027-01-15 09:00:00', 'qa:monthly:jan:salary', 'INCOME', '2200.0000', 'QA — Salário janeiro', $salary->id],
-                ['2027-01-22 12:00:00', 'qa:monthly:jan:food', 'EXPENSE', '155.0000', 'QA — Supermercado janeiro', $food->id],
+                ['2027-01-11 09:00:00', 'qa:monthly:jan:utilities', 'EXPENSE', '135.0000', 'QA — Contas janeiro', $categoryModels['QA — Habitação']->id],
+                ['2027-01-20 09:00:00', 'qa:monthly:jan:side-income', 'INCOME', '450.0000', 'QA — Rendimento extra janeiro', $categoryModels['QA — Outros rendimentos']->id],
+                ['2027-01-27 20:00:00', 'qa:monthly:jan:leisure', 'EXPENSE', '70.0000', 'QA — Lazer janeiro', $categoryModels['QA — Lazer']->id],
             ];
 
             foreach ($monthlyPending as [$date, $key, $type, $amount, $description, $categoryId]) {
