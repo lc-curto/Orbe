@@ -84,8 +84,8 @@
 .route-modal-header span { color: var(--orbe-muted); font-size: 12px; font-weight: 700; }
 .route-modal-header h2 { margin: 6px 0 0; color: var(--orbe-text); font-size: 19px; line-height: 1.3; text-transform: capitalize; }
 .route-modal-close { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-surface); color: var(--orbe-muted); cursor: pointer; font-size: 26px; line-height: 1; }
-.route-detail-filters { display: flex; gap: 6px; margin: 0 22px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--orbe-border); }
-.route-detail-filters button { min-height: 36px; flex: 1; padding: 0 10px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.route-detail-filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 0 22px 14px; padding-bottom: 12px; border-bottom: 1px solid var(--orbe-border); }
+.route-detail-filters button { min-width: 0; min-height: 38px; padding: 4px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 12px; font-weight: 700; white-space: normal; line-height: 1.2; cursor: pointer; }
 .route-detail-filters button.active { border-color: var(--orbe-teal); background: color-mix(in srgb, var(--orbe-teal) 14%, var(--orbe-surface)); color: var(--orbe-text); }
 .route-detail-list { display: flex; flex-direction: column; gap: 10px; padding: 0 22px 18px; }
 .route-detail-list > .movement-row { width: 100%; }
@@ -95,6 +95,8 @@
 .route-detail-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 12px; font-size: 18px; font-weight: 800; }
 .route-detail-icon.income { background: #e5f7ed; color: #31855b; }
 .route-detail-icon.expense { background: color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface)); color: var(--orbe-danger); }
+.route-detail-icon.adjustment { background: color-mix(in srgb, var(--orbe-teal) 14%, var(--orbe-surface)); color: var(--orbe-teal); }
+.route-detail-adjustment-amount { color: var(--orbe-text); font-variant-numeric: tabular-nums; }
 .route-detail-icon.transfer { background: color-mix(in srgb, var(--orbe-muted) 12%, var(--orbe-surface)); color: var(--orbe-muted); }
 .route-detail-description { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 4px; }
 .route-detail-description strong { overflow: hidden; color: var(--orbe-text); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
@@ -152,8 +154,8 @@
   .route-month-card-mobile .route-table th, .route-month-card-mobile .route-table td { padding-left: 6px; padding-right: 6px; font-size: 10px; }
   .route-month-card-mobile .route-table th:first-child, .route-month-card-mobile .route-table td:first-child { width: 24%; }
   .route-month-card-mobile .route-table th:last-child, .route-month-card-mobile .route-table td:last-child { width: 17%; }
-  .route-detail-filters { margin-left: 14px; margin-right: 14px; gap: 2px; }
-  .route-detail-filters button { padding: 0 5px; font-size: 11px; }
+  .route-detail-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-left: 14px; margin-right: 14px; gap: 4px; }
+  .route-detail-filters button { padding: 5px 4px; font-size: 11px; }
   .route-modal-header { padding: 18px 14px 14px; }
   .route-detail-list { padding-left: 14px; padding-right: 14px; }
   .route-detail-list .movement-confirm-panel { grid-template-columns: 1fr; }
