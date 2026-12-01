@@ -378,31 +378,17 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           <span className="cards-invoice-carousel-arrow">›</span>
         </button>)}
       </div>
-      <div className="cards-invoice-payment-panel"><div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div><div className="cards-payment-balance"><span>Valor em aberto</span><strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></div><div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
-      <div className="cards-invoice-movements">
-        {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
-        {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
-        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
-        {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
-          <h3>{day === 'sem-data' ? 'Sem data' : day.startsWith('invoice-') ? `Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${day.slice(8)}-01T00:00:00`))}` : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00:00`))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
-              key={operation.id}
-              operation={operation}
-              amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
-              installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
-              showDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1}
-              dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
-            />)}</div>
-        </section>) : null}
-      </div>
-        {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
-        {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
-      </div>
-      <section className="cards-payment-history-panel" aria-labelledby="cards-payment-history-title">
-        <button type="button" className="cards-payment-history-toggle" id="cards-payment-history-title" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setExpandedPaymentHistoryInvoiceId(paymentHistoryExpanded ? null : selectedInvoice.id)}>
-          <span><strong>Histórico de pagamentos</strong><small>{new Set(invoicePayments.map((item) => item.payment.id)).size} {new Set(invoicePayments.map((item) => item.payment.id)).size === 1 ? 'pagamento' : 'pagamentos'} · {money(selectedInvoice.summary.paid_amount, symbol)} pagos</small></span>
-          <span className="cards-payment-history-chevron" aria-hidden="true">{paymentHistoryExpanded ? '−' : '+'}</span>
-        </button>
+      <div className="cards-invoice-payment-panel">
+        <div className="cards-payment-heading"><h2>Pagamentos</h2><span>{money(selectedInvoice.summary.paid_amount, symbol)} pagos</span></div>
+        <div className="cards-payment-balance">
+          <div className="cards-payment-balance-header">
+            <span>Valor em aberto</span>
+            <button type="button" className="cards-payment-history-inline-trigger" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setExpandedPaymentHistoryInvoiceId(paymentHistoryExpanded ? null : selectedInvoice.id)}>
+              Histórico de pagamentos <span className="cards-payment-history-inline-arrow" aria-hidden="true">{paymentHistoryExpanded ? '⌃' : '⌄'}</span>
+            </button>
+          </div>
+          <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong>
+        </div>
         {paymentHistoryExpanded ? <div className="cards-payment-history-content" id="cards-payment-history-content">
           {paymentsLoading ? <p role="status">A carregar pagamentos…</p> : null}
           {paymentsError ? <p className="cards-payment-error" role="alert">{paymentsError}</p> : null}
@@ -431,8 +417,27 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             </article>
           }) : null}
         </div> : null}
-      </section>
-        {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
+        {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
+        {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
+        <div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
+      <div className="cards-invoice-movements">
+        {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
+        {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
+        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
+        {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
+          <h3>{day === 'sem-data' ? 'Sem data' : day.startsWith('invoice-') ? `Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${day.slice(8)}-01T00:00:00`))}` : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00:00`))}</h3>
+          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
+              key={operation.id}
+              operation={operation}
+              amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
+              installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
+              showDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1}
+              dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
+            />)}</div>
+        </section>) : null}
+      </div>
+      </div>
+      {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
           <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="cards-payment-modal-title">
             <header><h2 id="cards-payment-modal-title">{paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction}</h2><button type="button" aria-label="Fechar" onClick={() => setPaymentModalOpen(false)} disabled={paymentSaving}>×</button></header>
             {paymentStep === 'form' ? <>
