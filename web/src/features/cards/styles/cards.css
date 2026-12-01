@@ -441,3 +441,24 @@
   .cards-invoices-carousel.is-double { grid-template-columns: 1fr; }
   .cards-invoices-carousel.is-double .cards-invoice-carousel-item { min-height: 112px; }
 }
+
+
+/* Desktop invoice carousel: fixed readable card widths, no percentage squeeze from centering gutters. */
+@media (min-width: 1025px) {
+  .cards-invoices-carousel.is-many {
+    justify-content: flex-start;
+    padding-inline: 8px;
+    margin-inline: 0;
+    scroll-padding-inline: 8px;
+  }
+  .cards-invoices-carousel.is-many .cards-invoice-carousel-item {
+    flex: 0 0 clamp(280px, 24vw, 340px);
+  }
+  .cards-invoices-carousel.is-double {
+    grid-template-columns: repeat(2, minmax(280px, 340px));
+    justify-content: start;
+  }
+  .cards-invoices-carousel.is-double .cards-invoice-carousel-item {
+    width: 100%;
+  }
+}
