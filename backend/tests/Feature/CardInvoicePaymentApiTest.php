@@ -80,6 +80,16 @@ final class CardInvoicePaymentApiTest extends TestCase
                 ->assertCreated()
                 ->assertJsonPath('data.id', $paymentId);
 
+            $this->getJson('/api/invoices/'.$invoiceId.'/payments')
+                ->assertOk()
+                ->assertJsonPath('data.0.payment.id', $paymentId)
+                ->assertJsonPath('data.0.reversible_amount', '40.0000');
+
+            $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
+                ...$input,
+                'amount' => '41.00',
+            ])->assertStatus(422)->assertJsonValidationErrors('financial');
+
             $summary = app(CardInvoiceSummaryService::class)->forInvoice($invoiceId);
             self::assertSame('40.0000', $summary['paid_amount']);
             self::assertSame('60.0000', $summary['open_amount']);
@@ -104,6 +114,9 @@ final class CardInvoicePaymentApiTest extends TestCase
             $summary = app(CardInvoiceSummaryService::class)->forInvoice($invoiceId);
             self::assertSame('0.0000', $summary['paid_amount']);
             self::assertSame('100.0000', $summary['open_amount']);
+            $this->getJson('/api/invoices/'.$invoiceId.'/payments')
+                ->assertOk()
+                ->assertJsonPath('data.0.reversible_amount', '0.0000');
             $this->assertDatabaseHas('financial_entries', [
                 'operation_id' => DB::table('operations')->where('operation_type', 'PAYMENT_REVERSAL')->value('id'),
                 'account_id' => $account->id,
