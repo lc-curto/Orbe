@@ -82,8 +82,10 @@ Volume determinístico para paginação (operações):
 
 Cartões e faturas:
 - QA — Cartão Crédito: limite 2.000 €, fecho dia 30, vencimento dia 10; cria a fatura aberta do ciclo atual.
-- A fatura aberta recebe 60 compras de 1,50 € cada, totalizando 90 € e 60 alocações de prestação/compra.
-- Com 25 itens por página, as 60 alocações devem ocupar 3 páginas (25 + 25 + 10), navegáveis por “Anterior” e “Próxima” com indicador de página.
+- A fatura aberta recebe 60 compras únicas de 1,50 € cada, totalizando 90 € e 60 alocações para testar paginação.
+- O seeder também cria uma compra parcelada de 90,00 € em 3 prestações de 30,00 €, alocadas à fatura atual e às duas faturas mensais seguintes.
+- A compra parcelada deve aparecer nos Movimentos como uma operação, com o valor da prestação do ciclo selecionado e a indicação 1/3, 2/3 ou 3/3.
+- Com 25 itens por página, as 60 compras únicas ocupam 3 páginas (25 + 25 + 10), navegáveis por “Anterior” e “Próxima” com indicador de página. A compra parcelada é fixture adicional e não deve alterar a contagem de 60 itens.
 - QA — Cartão Fatura Outubro: fatura fechada de outubro de 2026 com compra de 100,00 € e vencimento em 10/11/2026, para testar pagamento.
 
 ## Oráculo inicial por página
@@ -109,7 +111,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 - QA — Conta Encerrada: 0,00 € e estado CLOSED.
 
 ### Cartões
-- Cartão Crédito: limite 2.000,00 €, fatura aberta com 60 compras de 1,50 € (total 90,00 €) e 3 páginas de itens; validar navegação numerada anterior/próxima.
+- Cartão Crédito: limite 2.000,00 €, fatura aberta com 60 compras únicas de 1,50 € (total 90,00 €) e uma compra parcelada de 90,00 € (3 × 30,00 €) que atravessa três ciclos. Validar 3 páginas para os 60 itens de paginação e a compra parcelada como `Parcela 1/3` no ciclo atual, `2/3` no próximo e `3/3` no seguinte.
 - Cartão Fatura Outubro: fatura fechada com 100,00 € em aberto antes do pagamento.
 - O pagamento da fatura deve reduzir a conta selecionada e liquidar a obrigação, sem contabilizar novamente a compra como despesa.
 
@@ -130,7 +132,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 
 ## Limitações conhecidas do cenário atual
 
-Este seed cobre volume de paginação para Movimentos/Relatórios e 60 alocações na fatura aberta (3 páginas a 25 itens). Ainda não substitui QA específico de transferências, compras parceladas com múltiplas prestações, pagamento parcial, reversão, múltiplas faturas, última página vazia/inválida ou volumes extremos. A paginação deve ser validada também com filtros e ordenação.
+Este seed cobre volume de paginação para Movimentos/Relatórios, 60 compras únicas na fatura aberta (3 páginas a 25 itens) e uma compra parcelada em 3 ciclos. Ainda não substitui QA específico de transferências, pagamento parcial, reversão, múltiplas compras parceladas, última página vazia/inválida ou volumes extremos. A paginação deve ser validada também com filtros e ordenação.
 
 ## Checklist de execução e QA
 
@@ -139,8 +141,8 @@ Este seed cobre volume de paginação para Movimentos/Relatórios e 60 alocaçõ
 - [ ] Ao avançar/retroceder o mês estando na página 2+, Movimentos reinicia na página 1.
 - [ ] Ao trocar filtros (estado, tipo, conta, categoria ou pesquisa) estando em página 2+, a lista volta à página 1; retornar a um mês/filtro anterior não restaura a página antiga.
 - [ ] Combinar estado + tipo + conta + categoria retorna somente operações que satisfazem todos os critérios.
-- [ ] Filtrar "Compras no cartão" no mês de uma fatura mostra a compra e o valor da prestação daquele ciclo, não o valor total.
-- [ ] Cada prestação mostra n/total (ex.: 2/3) e é agrupada no mês do ciclo da fatura.
+- [ ] Filtrar "Compras no cartão" no mês de uma fatura mostra a compra parcelada de QA e o valor da prestação daquele ciclo (30,00 €), não o valor total (90,00 €).
+- [ ] A compra parcelada mostra 1/3 no ciclo atual, 2/3 no mês seguinte e 3/3 no terceiro ciclo, agrupada no mês da fatura.
 - [ ] Avançar os meses mostra cada alocação uma vez; Todos e filtros específicos não duplicam compra nem pagamento de fatura.
 - [ ] O Dashboard identifica a prestação do mês usando as mesmas alocações e mantém apenas os 4 movimentos recentes definidos.
 
