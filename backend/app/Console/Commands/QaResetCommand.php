@@ -6,7 +6,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 use Throwable;
 
 final class QaResetCommand extends Command
@@ -70,28 +69,34 @@ final class QaResetCommand extends Command
         $this->setForeignKeyChecks($driver, false);
 
         try {
-            foreach ($tables as $table) {
-                $connection->table($table)->delete();
-            }
+            DB::transaction(function () use ($connection, $tables): void {
+                foreach ($tables as $table) {
+                    $connection->table($table)->delete();
+                }
+
+                foreach ([
+                    'Database\\Seeders\\QaFinancialDataSeeder',
+                    'Database\\Seeders\\QaCardDataSeeder',
+                    'Database\\Seeders\\QaClosedOctoberInvoiceSeeder',
+                ] as $seeder) {
+                    if ($this->call('db:seed', ['--class' => $seeder, '--force' => true]) !== self::SUCCESS) {
+                        throw new RuntimeException("Falha ao executar {$seeder}.");
+                    }
+                }
+
+                $userCount = DB::table('users')->count();
+                $qaUser = DB::table('users')->where('email', 'test@example.com')->count();
+
+                if ($userCount !== 1 || $qaUser !== 1) {
+                    throw new RuntimeException("Reset terminou com {$userCount} utilizadores; esperado: apenas test@example.com.");
+                }
+            });
         } catch (Throwable $exception) {
-            $this->error('Falha ao limpar a base: '.$exception->getMessage());
+            $this->error('Reset QA falhou e a transação foi revertida: '.$exception->getMessage());
 
             return self::FAILURE;
         } finally {
             $this->setForeignKeyChecks($driver, true);
-        }
-
-        $this->call('db:seed', ['--class' => 'Database\\Seeders\\QaFinancialDataSeeder', '--force' => true]);
-        $this->call('db:seed', ['--class' => 'Database\\Seeders\\QaCardDataSeeder', '--force' => true]);
-        $this->call('db:seed', ['--class' => 'Database\\Seeders\\QaClosedOctoberInvoiceSeeder', '--force' => true]);
-
-        $userCount = DB::table('users')->count();
-        $qaUser = DB::table('users')->where('email', 'test@example.com')->count();
-
-        if ($userCount !== 1 || $qaUser !== 1) {
-            $this->error("Reset terminou com {$userCount} utilizadores; esperado: apenas test@example.com.");
-
-            return self::FAILURE;
         }
 
         $this->info('Reset QA concluído. Existe apenas o utilizador test@example.com.');
