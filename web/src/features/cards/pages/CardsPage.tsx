@@ -375,7 +375,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
             const menuOpen = openPaymentMenuId === Number(paymentId)
             return <article className="cards-payment-history-row" key={paymentId}>
-              <div><strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong><span>{payment.account ?? 'Conta'} · #${payment.id}</span></div>
+              <div><strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong><span>{payment.account ?? 'Conta'} · #{payment.id}</span></div>
               <strong>{money(netPaid, symbol)}</strong>
               <div className="cards-payment-history-actions">
                 {reversible > 0 ? <>
