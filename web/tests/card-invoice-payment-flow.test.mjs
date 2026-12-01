@@ -106,6 +106,24 @@ test('More > Cards resets the Cards page to its card list even when already on C
   assert.match(cardsPage, /useEffect\(\(\) => \{\n    if \(cardListNavigationRequest === 0\) return\n    setSelectedCardId\(null\)\n    setSelectedInvoiceId\(null\)/)
 })
 
+test('invoice detail removes duplicate KPI and shows closing and due dates on each invoice card', () => {
+  assert.doesNotMatch(cardsPage, /cards-invoice-focus orbe-financial-highlight-card/)
+  assert.match(cardsPage, /<small>Fecho<\/small><strong>\{date\(invoice\.period_end\)\}<\/strong>/)
+  assert.match(cardsPage, /<small>Vencimento<\/small><strong>\{date\(invoice\.due_date\)\}<\/strong>/)
+  assert.match(cardsStyles, /\.cards-invoice-cycle-dates \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+})
+
+test('card details use a single Details toggle, not a separate close button', () => {
+  assert.match(cardsPage, /cards-row-details cards-row-details-inline[^>]*>Detalhes ⌃/)
+  assert.doesNotMatch(cardsPage, /cards-row-expanded-close|Fechar detalhes do cartão/)
+  assert.doesNotMatch(cardsStyles, /cards-row-expanded-close/)
+})
+
+test('More > Cards remounts the Cards page to reset invoice detail state', () => {
+  assert.equal((app.match(/<CardsPage key=\{cardListNavigationRequest\}/g) || []).length, 2)
+  assert.match(app, /if \(page === 'Cartões'\) setCardListNavigationRequest\(\(request\) => request \+ 1\)/)
+})
+
 test('bottom navigation uses native click targets and only prompts for unsaved forms', () => {
   assert.match(app, /return <button key=\{item\.label\} type="button" onClick=\{\(\) =>/)
   assert.match(app, /const hasUnsavedForm = Boolean\(activeForm \|\| editingOperation\)/)
