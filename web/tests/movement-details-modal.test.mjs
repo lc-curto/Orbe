@@ -63,10 +63,12 @@ test('detail view includes responsive mobile layout and accessible tabs', () => 
 })
 
 
-test('Financial Route daily Todos recovers typed operations and exposes opening balance as adjustment', () => {
-  assert.match(routeDay, /filter === 'ALL' && response\.meta\.total === 0/)
-  assert.match(routeDay, /fetchAllDayOperations\(date, page, controller\.signal\)/)
-  assert.match(routeDay, /filter === 'ADJUSTMENTS' \? 'ACCOUNT_OPENING_BALANCE'/)
+test('Financial Route daily details use the projection read model for all filters', () => {
+  assert.match(routePage, /operations=\{activeDay\.operations\}/)
+  assert.match(routeDay, /const detailOperations = operations\.filter/)
+  assert.match(routeDay, /filter === 'INCOME'\) return operation\.operation_type === 'INCOME'/)
+  assert.match(routeDay, /filter === 'ADJUSTMENTS'\) return operation\.operation_type === 'ACCOUNT_OPENING_BALANCE'/)
   assert.match(routeDay, /Saldo inicial/)
   assert.match(routeDay, /route-detail-adjustment/)
+  assert.doesNotMatch(routeDay, /fetchOperationsPage/)
 })
