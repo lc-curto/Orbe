@@ -1,134 +1,120 @@
-# QA financeiro determinístico — contrato de implementação
+# Reset QA financeiro do Orbe
 
-## Objetivo
+## Objetivo e escopo
 
-Disponibilizar uma base de QA reproduzível para validar os módulos financeiros do Orbe com valores conhecidos e resultados esperados por página.
+Ainda não existem utilizadores reais neste ambiente. O reset QA deve, por isso, eliminar **todos os utilizadores e todos os dados de aplicação** da base local/de teste e recriar apenas o utilizador de QA e os fixtures controlados.
 
-Esta especificação não autoriza apagar dados de utilizadores reais. O reset deve atuar exclusivamente sobre o utilizador dedicado `test@example.com` e fixtures identificadas por chave `qa:`.
+Este reset é global na base selecionada. Não o execute numa base partilhada nem em qualquer ambiente com dados que devam ser preservados.
 
-## Regras de segurança obrigatórias
+## Segurança
 
-- O comando de reset deve recusar execução em produção, incluindo quando `--force` for informado.
-- `--dry-run` deve ser o comportamento padrão: listar o utilizador e as entidades QA que serão afetadas, sem alterar dados.
-- Exigir `--force` para efetivar a limpeza.
-- Nunca usar `migrate:fresh`, truncar tabelas, apagar utilizadores em lote ou apagar dados sem filtro de utilizador/fixture.
-- Efetuar a operação numa transação.
-- Preservar dados de outros utilizadores e estrutura da base.
-- Apagar/recriar dependências financeiras na ordem correta, respeitando foreign keys e integridade de pagamentos.
-- Se o utilizador QA tiver relações não reconhecidas ou dados sem marcador de fixture, abortar e explicar; não tentar limpeza heurística.
-- Não reutilizar fixtures com pagamentos já realizados de modo a alterar o histórico. O reset completo deve recriar o cenário QA em base local dedicada, com confirmação explícita.
-- O seeder deve ser idempotente: executar duas vezes resulta no mesmo conjunto de fixtures e nos mesmos valores.
+- O comando só funciona com `APP_ENV=local` ou `APP_ENV=testing`; outros ambientes são recusados.
+- A execução efetiva exige `--force` e confirmação interativa.
+- `--dry-run` não escreve nem apaga dados; lista as tabelas que seriam limpas.
+- O reset preserva a estrutura e a tabela `migrations`; não executa migrations nem `migrate:fresh`.
+- As verificações de foreign keys são desativadas temporariamente durante a limpeza e reativadas em seguida.
+- O comando suporta MySQL e SQLite. Outros drivers são recusados.
+- Depois do seed, valida que existe exatamente um utilizador: `test@example.com`.
+- O reset deve ser executado apenas numa base local descartável.
 
-## Interface esperada
+## Comandos
 
-Comandos de desenvolvimento:
+Na pasta `backend`:
 
 ```bash
 php artisan qa:reset --dry-run
 php artisan qa:reset --force
 ```
 
-O comando deve mostrar o ambiente, o utilizador QA, contagens por entidade e uma mensagem de conclusão. Deve disponibilizar também uma opção de validação sem escrita, se apropriado.
+O segundo comando pede confirmação. A password criada pelos seeders QA é `password` (somente para ambiente local/teste).
 
-## Dados-base do cenário
+## Dados recriados pelos seeders QA existentes
 
-Utilizador QA:
+Utilizador:
 - Nome: Orbe QA
 - E-mail: test@example.com
-- Moeda: EUR
 
 Contas:
 - QA — Conta Banco: saldo inicial de 1.200,00 €
-- QA — Conta Dinheiro: saldo inicial de 300,00 €
-- QA — Conta Encerrada: saldo inicial de 500,00 €, estado CLOSED
+- QA — Conta Dinheiro: sem saldo inicial definido pelo seeder atual
+- QA — Conta Encerrada: conta CLOSED, sem saldo inicial definido pelo seeder atual
 
 Categorias:
-- Alimentação, Transportes, Habitação, Lazer
-- Salário, Investimentos, Outros rendimentos
-- Categoria arquivada para validar filtros
+- QA — Alimentação, Transportes, Habitação, Lazer
+- QA — Salário, Investimentos, Outros rendimentos
+- QA — Categoria arquivada
 
-Cartões:
-- QA — Cartão Crédito: limite 2.000 €, fecho dia 30, vencimento dia 10
-- QA — Cartão Secundário: limite 1.000 €, fecho dia 15, vencimento dia 25
+Movimentos realizados criados pelo seeder financeiro:
+- Saldo inicial banco: +1.200,00 €
+- Salário recebido: +1.800,00 € (data: 15 dias antes da execução)
+- Combustível pago: −45,00 € (data: 3 dias antes da execução)
 
-## Cenários financeiros a cobrir
+Saldo esperado da conta banco após o seed financeiro: **2.955,00 €**.
 
-- Receita realizada e receita pendente
-- Despesa realizada, pendente e vencida
-- Transferência realizada entre contas
-- Compra de cartão a pronto
-- Compra parcelada, com prestações em diferentes faturas
-- Fatura aberta, fechada, futura e vencida
-- Pagamento parcial e pagamento total de fatura
-- Confirmação de movimento pendente
-- Operação cancelada/revertida, conforme suportado pelo domínio
-- Datas no limite de fecho do cartão e primeiro dia após fecho
-- Paginação com mais registos do que o tamanho de página
-- Períodos anteriores, mês atual e meses futuros
-- Centavos e arredondamento de prestações sem perda ou criação de valor
+Movimentos pendentes:
+- Despesa para confirmar: 25,00 € (planeada para hoje)
+- Rendimento para confirmar: 75,00 € (planeado para hoje)
+- Supermercado vencido: 100,00 € (planeado para ontem)
+- Renda futura: 850,00 € (planeada para daqui a 5 dias)
+- Salário previsto: 2.200,00 € (planeado para daqui a 10 dias)
 
-Usar datas relativas à data de execução para os cenários atuais, e datas fixas somente para fixtures históricas explicitamente nomeadas. Evitar misturar um calendário fixo de 2026/2027 com cenários correntes sem documentação.
+Projeções fixas:
+- Janeiro 2027: salário 2.200 €, renda 850 €, supermercado 120 €
+- Fevereiro 2027: salário 2.200 €, renda 850 €, supermercado 145 €
+- Março 2027: salário 2.200 €, renda 850 €, supermercado 160 €
 
-## Oráculo de resultados esperados
+Cartões e faturas:
+- QA — Cartão Crédito: limite 2.000 €, fecho dia 30, vencimento dia 10; cria a fatura aberta do ciclo atual.
+- QA — Cartão Fatura Outubro: fatura fechada de outubro de 2026 com compra de 100,00 € e vencimento em 10/11/2026, para testar pagamento.
+- Os seeders atuais não definem uma compra de cartão na fatura aberta nem um cartão secundário.
 
-Criar uma fonte versionada de resultados esperados, separada dos serviços de leitura que estão sendo testados. Não calcular o esperado chamando os mesmos serviços de produção.
+## Oráculo inicial por página
 
-Validar pelo menos:
+Estes valores correspondem aos seeders QA atuais. Datas relativas são recalculadas na execução.
 
 ### Dashboard
-- Saldo disponível consolidado
-- Totais realizados de receitas e despesas do período
-- Últimos movimentos, ordenação e paginação
+- Saldo total das contas: 2.955,00 € (antes de qualquer ação manual de QA).
+- Movimentos realizados recentes: saldo inicial + salário + combustível, sujeitos ao intervalo de datas e ordenação da interface.
+- Pendências: 25,00 € de despesa, 75,00 € de rendimento, 100,00 € vencidos, 850,00 € de renda futura e 2.200,00 € de salário futuro.
 
 ### Movimentos
-- Totais por estado e natureza
-- Inclusão das compras e prestações conforme regra aprovada
-- Confirmação altera estado e saldo uma única vez
-- Filtros de mês, ano, categoria e estado
+- 3 operações financeiras realizadas no seeder financeiro (saldo inicial, salário, combustível).
+- 5 operações pendentes no seeder financeiro.
+- A compra de 100,00 € do cartão está associada à fatura fechada de outubro e não reduz o saldo da conta banco.
+- Confirmação de despesa/rendimento pendente deve criar o efeito uma única vez; execute novamente o reset para restaurar o estado inicial.
 
 ### Contas
-- Saldo inicial + entradas realizadas − saídas realizadas
-- Transferência reduz a origem e aumenta o destino pelo mesmo valor
-- Conta encerrada não recebe novos lançamentos
+- QA — Conta Banco: 2.955,00 €.
+- QA — Conta Dinheiro: 0,00 €.
+- QA — Conta Encerrada: 0,00 € e estado CLOSED.
 
-### Cartões e faturas
-- Compras alocadas à fatura correta pelo dia de fecho
-- Total da fatura, valor pago e saldo em aberto
-- Limite disponível coerente com compras e pagamentos
-- Pagamento reduz a conta bancária e a obrigação, sem duplicar despesa
+### Cartões
+- Cartão Crédito: limite 2.000,00 €, fatura aberta sem compra QA predefinida.
+- Cartão Fatura Outubro: fatura fechada com 100,00 € em aberto antes do pagamento.
+- O pagamento da fatura deve reduzir a conta selecionada e liquidar a obrigação, sem contabilizar novamente a compra como despesa.
 
 ### Rota Financeira
-- Saldo projetado = saldo projetado anterior + entradas planeadas − saídas planeadas
-- Considerar saldos das contas elegíveis, excluindo cartões de crédito
-- Operações realizadas não permanecem como projeções pendentes
-- Paginação/visualização não altera o saldo acumulado
-- Projeção de até 24 meses e navegação de volta a hoje
+- Projeção inicial parte do saldo agregado das contas: 2.955,00 €.
+- Deve incluir as operações pendentes nas datas planeadas e não incluir novamente as operações realizadas.
+- Janeiro, fevereiro e março de 2027 têm os valores de entradas/saídas indicados acima.
 
 ### Relatórios
-- Totais de receitas/despesas realizados por período e categoria
-- Transferências não classificadas como receita ou despesa
-- Consistência com Movimentos e com as regras de competência das compras parceladas
+- Receita realizada no período em que ocorre o salário: 1.800,00 €.
+- Despesa realizada no período em que ocorre o combustível: 45,00 €.
+- Saldo inicial de 1.200,00 € é operação de abertura, não receita operacional.
+- Compra do cartão de 100,00 € deve seguir as regras de competência/relatórios do Orbe e não pode ser duplicada pelo pagamento da fatura.
 
-## Testes obrigatórios
+## Limitações conhecidas do cenário atual
 
-- Teste de segurança: bloqueio em produção.
-- Teste de dry-run: nenhuma escrita.
-- Teste de isolamento: dados de outro utilizador permanecem intactos.
-- Teste de idempotência: segunda execução não duplica fixtures.
-- Teste de integridade: sem entradas órfãs, allocations duplicadas ou saldo inconsistente.
-- Testes de API/read models para cada módulo.
-- Teste de reconciliação entre Dashboard, Contas, Cartões, Rota e Relatórios.
+Os seeders existentes ainda não cobrem todos os cenários listados no roadmap (transferências, parcelamentos, pagamento parcial, múltiplas faturas e volume de paginação). Não considerar esses mecanismos validados apenas por este reset. A expansão dos fixtures deve ser feita em etapas, com resultados esperados próprios.
 
-## Checklist de QA manual
+## Checklist de execução e QA
 
-- [ ] Executar dry-run e conferir escopo.
-- [ ] Executar reset somente em banco local/QA.
-- [ ] Login com test@example.com.
-- [ ] Conferir Dashboard.
-- [ ] Conferir Movimentos e filtros de períodos.
-- [ ] Conferir Contas e transferências.
-- [ ] Conferir Cartões, faturas e pagamentos.
-- [ ] Conferir Rota Financeira em desktop e mobile.
-- [ ] Conferir Relatórios.
-- [ ] Confirmar que os valores esperados coincidem.
-- [ ] Executar reset novamente e verificar ausência de duplicados.
+- [ ] Confirmar que a base é local/teste e descartável.
+- [ ] Executar `php artisan qa:reset --dry-run` e conferir as tabelas listadas.
+- [ ] Executar `php artisan qa:reset --force` e confirmar a operação.
+- [ ] Verificar que existe apenas `test@example.com`.
+- [ ] Login com `test@example.com` / `password`.
+- [ ] Conferir saldo banco de 2.955,00 € antes de ações manuais.
+- [ ] Conferir Dashboard, Movimentos, Contas, Cartões, Rota Financeira e Relatórios.
+- [ ] Executar reset uma segunda vez e confirmar que não duplica fixtures.
