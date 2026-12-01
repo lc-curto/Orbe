@@ -141,7 +141,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
           </div>
           <div className="movement-status-line">
             <div className="movement-status-left">
-              <em className={`state-badge ${stateClass}`}>{stateText}</em>
+              {!isPurchase ? <em className={`state-badge ${stateClass}`}>{stateText}</em> : null}
               {isTransfer
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
