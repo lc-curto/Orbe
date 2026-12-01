@@ -64,14 +64,15 @@ test('installment dates preserve the purchase day and clamp month overflow', () 
   assert.equal(purchaseInstallmentDateForInvoice(endOfMonthPurchase, 23), '2027-03-31')
 })
 
-test('dashboard recent movements exclude future installment dates before selecting four', () => {
+test('dashboard recent movements use purchase date and exclude future transactions before selecting four', () => {
   const futureInstallment = { ...purchase, id: 33 }
   const todayOperation = { ...purchase, id: 32, operation_type: 'EXPENSE', effective_at: '2026-12-01T10:00:00Z', transaction_at: '2026-12-01T10:00:00Z', entries: [] }
   const olderOperation = { ...purchase, id: 31, operation_type: 'EXPENSE', effective_at: '2026-11-30T10:00:00Z', transaction_at: '2026-11-30T10:00:00Z', entries: [] }
 
-  const result = dashboardRecentOperations([futureInstallment, olderOperation, todayOperation], '2026-12', '2026-12-01')
-  assert.deepEqual(result.map((operation) => operation.id), [32, 31])
-  assert.equal(result.some((operation) => operation.id === 33), false)
+  const futurePurchase = { ...purchase, id: 34, transaction_at: '2026-12-02T10:00:00Z', purchased_at: '2026-12-02' }
+  const result = dashboardRecentOperations([futureInstallment, olderOperation, todayOperation, futurePurchase], '2026-12', '2026-12-01')
+  assert.deepEqual(result.map((operation) => operation.id), [32, 33, 31])
+  assert.equal(result.some((operation) => operation.id === 34), false)
 })
 
 test('dashboard recent movements sorts by display date and caps at four', () => {
