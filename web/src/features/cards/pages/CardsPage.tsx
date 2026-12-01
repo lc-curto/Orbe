@@ -383,11 +383,11 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
-        <div className="cards-carousel-controls">
+        {orderedInvoices.length > 1 ? <div className="cards-carousel-controls">
           <button type="button" aria-label="Fatura anterior" onClick={() => scrollInvoice(-1)} disabled={orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) <= 0}>‹</button>
           <span>Deslize ou use as setas</span>
           <button type="button" aria-label="Fatura seguinte" onClick={() => scrollInvoice(1)} disabled={orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) >= orderedInvoices.length - 1}>›</button>
-        </div>
+        </div> : null}
       </div>
       <div ref={carouselRef} className={`cards-invoices-carousel ${orderedInvoices.length === 1 ? 'is-single' : orderedInvoices.length === 2 ? 'is-double' : 'is-many'}`} aria-label="Faturas do cartão" onScroll={(event) => handleCarouselScroll(event.currentTarget)}>
         {orderedInvoices.map((invoice, index) => <button data-invoice-id={invoice.id} className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { userScrollingRef.current = false; setSelectedInvoiceId(invoice.id) }} aria-pressed={invoice.id === selectedInvoice.id}>
