@@ -70,8 +70,8 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
   const isInvoicePaymentReversal = operation.operation_type === 'PAYMENT_REVERSAL'
-  const isCashIncrease = isIncome || isInvoicePaymentReversal
   const isIncome = operation.operation_type === 'INCOME'
+  const isCashIncrease = isIncome || isInvoicePaymentReversal
   const isOutgoing = isExpense || isPurchase || isPurchaseCredit || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
