@@ -43,12 +43,23 @@ test('payment history exposes reversal and payment movement is classified as cas
   assert.match(movementRow, /isInvoicePayment/)
 })
 
-test('invoice history is discreet beside the open balance and payment action precedes movements', () => {
-  const historyTrigger = cardsPage.indexOf('cards-payment-history-inline-trigger')
-  const paymentAction = cardsPage.indexOf('{paymentAction ? <button type="button" className="cards-advance-payment"')
-  const movementTabs = cardsPage.indexOf('<div className="cards-invoice-tabs"')
-  assert.ok(historyTrigger >= 0 && historyTrigger < paymentAction)
-  assert.ok(paymentAction < movementTabs)
+test('invoice detail uses clear financial status and a single newest-first movement list', () => {
+  assert.match(cardsPage, /return 'Por pagar'/)
+  assert.match(cardsPage, /return 'Parcialmente paga'/)
+  assert.match(cardsPage, /return 'Paga'/)
+  assert.doesNotMatch(cardsPage, /invoiceKind\(invoice\)} · \{invoicePaymentStatus\(invoice\)}/)
+  assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
+  assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
+  assert.match(cardsPage, /operationDate\(right\)\.localeCompare\(operationDate\(left\)\)/)
+  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
   assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
-  assert.match(cardsPage, /showDate=\{operation\.operation_type === 'PURCHASE' && \(operation\.installments_count \?\? 1\) > 1\}/)
+  assert.match(cardsPage, /showDate/)
+})
+
+test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
+  assert.match(cardsPage, /money\(allocated, symbol\)/)
+  assert.match(cardsPage, /Revertido integralmente/)
+  assert.match(cardsPage, /Reversão parcial/)
+  assert.match(cardsPage, /money\(reversed, symbol\)/)
+  assert.match(cardsPage, /Reverter saldo de pagamento/)
 })
