@@ -84,18 +84,15 @@ final class DashboardReadService
         })->values()->all();
 
         $today = now()->toDateString();
-        $dashboardMovementDate = function (Operation $operation) use ($monthStart): ?string {
+        $dashboardMovementDate = function (Operation $operation) use ($monthStart, &$purchaseInvoicePeriods): ?string {
             $baseDate = $operation->transaction_at ?? $operation->effective_at ?? $operation->planned_at;
             if ($operation->operation_type !== 'PURCHASE') {
                 return $baseDate?->toDateString();
             }
 
-            $invoiceEntries = $operation->entries
-                ->filter(fn ($entry): bool => $entry->invoice?->period_end !== null)
-                ->sortBy(fn ($entry): string => (string) $entry->invoice->period_end)
-                ->values();
-            $currentMonthIndex = $invoiceEntries->search(
-                fn ($entry): bool => substr((string) $entry->invoice->period_end, 0, 7) === substr($monthStart, 0, 7),
+            $periods = $purchaseInvoicePeriods->get($operation->id, collect())->pluck('period_end')->values();
+            $currentMonthIndex = $periods->search(
+                fn ($period): bool => substr((string) $period, 0, 7) === substr($monthStart, 0, 7),
             );
 
             if ($currentMonthIndex !== false && $baseDate !== null) {
@@ -107,7 +104,7 @@ final class DashboardReadService
             return $baseDate?->toDateString();
         };
 
-        $recentOperations = Operation::query()
+        $recentOperationCandidates = Operation::query()
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
             ->where(function ($query) use ($today, $monthStart, $monthEnd): void {
@@ -130,7 +127,18 @@ final class DashboardReadService
             ->orderByRaw('COALESCE(transaction_at, effective_at, planned_at) DESC')
             ->orderByDesc('id')
             ->limit(100)
+            ->get();
+
+        $purchaseInvoicePeriods = DB::table('purchase_allocations as pa')
+            ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+            ->whereIn('pa.purchase_operation_id', $recentOperationCandidates->pluck('id'))
+            ->select('pa.purchase_operation_id', 'ci.period_end', 'pa.invoice_id')
+            ->orderBy('ci.period_end')
+            ->orderBy('pa.invoice_id')
             ->get()
+            ->groupBy('purchase_operation_id');
+
+        $recentOperations = $recentOperationCandidates
             ->filter(fn (Operation $operation): bool => ($date = $dashboardMovementDate($operation)) === null || $date <= $today)
             ->sortByDesc(fn (Operation $operation): string => $dashboardMovementDate($operation) ?? '')
             ->take(4)
