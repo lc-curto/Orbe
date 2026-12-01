@@ -55,6 +55,7 @@ export type Operation = {
   planned_account_id?: number | null
   planned_account?: Account | null
   entries?: FinancialEntry[]
+  purchase_allocations?: Array<{ id: number; invoice_id: number; amount: string; invoice?: CardInvoice | null }>
   transfer_legs?: TransferLeg[]
 }
 

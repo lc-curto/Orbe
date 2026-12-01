@@ -118,15 +118,31 @@ export function purchaseInstallmentDateFromIndex(operation: Operation, installme
 
 function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number): PurchaseInstallmentInfo | null {
   if (operation.operation_type !== 'PURCHASE') return null
-  const allocations = (operation.entries ?? [])
-    .filter((entry) => entry.invoice_id && entry.invoice?.period_end && amountToUnits(entry.amount) !== null)
-    .map((entry) => ({ invoiceId: entry.invoice_id as number, periodEnd: entry.invoice!.period_end, amount: amountToUnits(entry.amount)! }))
+
+  // Purchase allocations, not financial entries, are the source of truth for installments.
+  const sourceAllocations = operation.purchase_allocations?.length
+    ? operation.purchase_allocations.map((allocation) => ({
+      invoiceId: allocation.invoice_id,
+      periodEnd: allocation.invoice?.period_end ?? '',
+      amount: amountToUnits(allocation.amount),
+    }))
+    : (operation.entries ?? []).map((entry) => ({
+      invoiceId: entry.invoice_id ?? 0,
+      periodEnd: entry.invoice?.period_end ?? '',
+      amount: amountToUnits(entry.amount),
+    }))
+
+  const allocations = sourceAllocations
+    .filter((entry) => entry.invoiceId > 0 && entry.periodEnd && entry.amount !== null)
+    .map((entry) => ({ ...entry, amount: entry.amount as bigint }))
     .sort((left, right) => left.periodEnd.localeCompare(right.periodEnd) || left.invoiceId - right.invoiceId)
   const allocation = allocations.find((entry) => entry.invoiceId === invoiceId)
   if (!allocation) return null
+
   const index = allocations.findIndex((entry) => entry.invoiceId === invoiceId) + 1
   const amount = allocations.filter((entry) => entry.invoiceId === invoiceId).reduce((sum, entry) => sum + entry.amount, 0n)
-  return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length, date: installmentDateFromPurchase(operation, index) }
+  // Place the installment in its invoice cycle month, not the original purchase month.
+  return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length, date: allocation.periodEnd.slice(0, 10) || installmentDateFromPurchase(operation, index) }
 }
 
 /** Exact monthly allocation. A missing invoice allocation means the purchase is not part of this month. */
@@ -136,10 +152,10 @@ export function purchaseAllocationForMonthExact(operation: Operation, month: str
 
 export function purchaseAllocationForMonthInstallment(operation: Operation, month: string): PurchaseInstallmentInfo | null {
   if (operation.operation_type !== 'PURCHASE') return null
-  const invoice = (operation.entries ?? [])
-    .filter((entry) => entry.invoice_id && entry.invoice?.period_end?.startsWith(month))
-    .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))[0]
-  return invoice?.invoice_id ? purchaseInstallmentForInvoice(operation, invoice.invoice_id) : null
+  const invoiceId = operation.purchase_allocations !== undefined
+    ? operation.purchase_allocations.find((allocation) => allocation.invoice?.period_end?.startsWith(month))?.invoice_id
+    : (operation.entries ?? []).find((entry) => entry.invoice_id && entry.invoice?.period_end?.startsWith(month))?.invoice_id
+  return invoiceId ? purchaseInstallmentForInvoice(operation, invoiceId) : null
 }
 
 export function purchaseAllocationForMonth(operation: Operation, month: string): string | null {

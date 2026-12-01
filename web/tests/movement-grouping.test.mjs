@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { groupOperationsByDate } from '../src/features/movements/utils.ts'
+import { groupOperationsByDate, purchaseAllocationForMonth, purchaseInstallmentDateForMonth, purchaseInstallmentLabelForMonth } from '../src/features/movements/utils.ts'
 
 test('groups operations by their effective day and orders day groups newest first', () => {
   const operations = [
@@ -26,4 +26,24 @@ test('uses the first available operation date and keeps undated operations last'
 
   assert.equal(groups[0].key, '2026-11-29')
   assert.equal(groups[1].key, 'undated')
+})
+
+test('shows the allocation amount and installment number for the selected invoice month', () => {
+  const purchase = {
+    id: 10,
+    operation_type: 'PURCHASE',
+    amount: '300.0000',
+    installments_count: 3,
+    transaction_at: '2026-11-15T12:00:00Z',
+    purchase_allocations: [
+      { id: 101, invoice_id: 1, amount: '100.0000', invoice: { period_end: '2026-12-31' } },
+      { id: 102, invoice_id: 2, amount: '100.0000', invoice: { period_end: '2027-01-31' } },
+      { id: 103, invoice_id: 3, amount: '100.0000', invoice: { period_end: '2027-02-28' } },
+    ],
+  }
+
+  assert.equal(purchaseAllocationForMonth(purchase, '2027-01'), '100.0000')
+  assert.equal(purchaseInstallmentLabelForMonth(purchase, '2027-01'), '2/3')
+  assert.equal(purchaseInstallmentDateForMonth(purchase, '2027-01'), '2027-01-31')
+  assert.equal(groupOperationsByDate([purchase], '2027-01')[0].key, '2027-01-31')
 })

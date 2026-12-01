@@ -81,6 +81,12 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   const filtersKey = JSON.stringify([month, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
   const page = pageState.key === filtersKey ? pageState.page : 1
   const queryKey = JSON.stringify([filtersKey, page])
+
+  // Commit the changed month/filter key to pagination state. This prevents returning
+  // to a previously visited month or filter from restoring its stale page number.
+  useEffect(() => {
+    setPageState({ key: filtersKey, page: 1 })
+  }, [filtersKey])
   const operationsPage = pageResult.key === queryKey ? pageResult.data ?? null : null
   const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
   const pageLoading = tab === 'movements' && pageResult.key !== queryKey
