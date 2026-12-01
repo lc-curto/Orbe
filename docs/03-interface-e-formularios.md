@@ -1585,3 +1585,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A Rota Financeira apresenta a obrigação em aberto da fatura uma única vez; nunca somar compra, prestações e total da fatura simultaneamente.
 - A regra de fecho é inclusiva: compra antes ou no dia do fecho → fatura atual; após o fecho → fatura seguinte.
 
+
+
+## Dashboard e período inicial — referência ao dia atual (2026-12-01)
+- «Últimos movimentos» apresenta no máximo quatro operações cuja data exibida não seja posterior a hoje. Para compras parceladas, considerar a data da prestação do mês selecionado, não apenas a data original da compra.
+- Movimentos, Rota Financeira e Relatórios iniciam no mês atual ao abrir/recarregar a aplicação; a seleção manual de outro mês mantém-se durante a sessão. Se a página continuar a seguir o mês atual, sincroniza após mudança de mês, foco ou retorno de visibilidade.
+- Não persistir o mês selecionado destas páginas em `localStorage`; dados antigos de sessão não podem definir o período inicial.
