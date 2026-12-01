@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+const readController = await readFile(new URL('../../backend/app/Http/Controllers/Api/ReadController.php', import.meta.url), 'utf8')
 const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
 const movementForm = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
 const movementsPage = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
@@ -30,7 +31,8 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /cards-invoices-carousel/)
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
-  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
   assert.match(cardsStyles, /touch-action: pan-x pan-y/)
@@ -66,12 +68,13 @@ test('card overflow menu remains anchored when details expand', () => {
 
 
 test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
-  assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
+  assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
-  assert.match(cardsPage, /timestamp\(operationDate\(right\)\) - timestamp\(operationDate\(left\)\)/)
-  assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
-  assert.match(cardsPage, /dateOverride=\{purchaseInstallmentDateForInvoice\(operation, selectedInvoice\.id\)\}/)
+  assert.match(readController, /orderByRaw\('COALESCE\(operations\.transaction_at, operations\.effective_at, operations\.planned_at\) DESC'\)/)
+  assert.match(cardsPage, /installmentLabel=\{installmentLabel\}/)
+  assert.match(cardsPage, /dateOverride=\{installmentDate \?\? installment\.invoice\?\.due_date \?\? null\}/)
   assert.match(cardsPage, /showDate\n/)
   assert.doesNotMatch(cardsPage, /purchaseOriginalDate=/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
