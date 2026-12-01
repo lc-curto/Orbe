@@ -27,5 +27,8 @@ test('Movements month selector has no hardcoded November/December bounds', async
 })
 
 test('authenticated session changes reset all finance pages to current month', () => {
-  assert.match(appSource, /useEffect\(\(\) => \{\s*const month = currentMonthKey\(\)\s*periodMonthFollowsCurrent\.current = true\s*routeMonthFollowsCurrent\.current = true\s*reportsMonthFollowsCurrent\.current = true\s*setPeriodMonth\(month\)\s*setRouteMonth\(month\)\s*setReportsMonth\(month\)\s*\}, \[user\?\.id\]\)/)
+  assert.match(appSource, /const \[monthSessionUserId, setMonthSessionUserId\] = useState<number \| null>\(user\?\.id \?\? null\)/)
+  assert.match(appSource, /if \(monthSessionUserId !== \(user\?\.id \?\? null\)\)/)
+  assert.match(appSource, /setPeriodMonth\(month\)\s*setRouteMonth\(month\)\s*setReportsMonth\(month\)/)
+  assert.match(appSource, /periodMonthFollowsCurrent\.current = true\s*routeMonthFollowsCurrent\.current = true\s*reportsMonthFollowsCurrent\.current = true/)
 })
