@@ -113,7 +113,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
 
       <div className="movement-content">
         <div className={`movement-icon ${isTransfer ? 'transfer' : isCashIncrease ? 'income' : 'expense'}`} aria-hidden="true">
-          {isTransfer ? '↔' : isIncome ? '↙' : '↗'}
+          {isTransfer ? '↔' : isCashIncrease ? '↙' : '↗'}
         </div>
         <div className="movement-content-main">
           <div className="movement-title-line">
