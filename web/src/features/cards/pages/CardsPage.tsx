@@ -51,9 +51,10 @@ function invoiceState(invoice: CardInvoice): string {
 }
 
 function invoicePaymentStatus(invoice: CardInvoice): string {
+  if (invoiceKind(invoice) === 'Previsão') return 'Futura'
   if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
-  if (Number(invoice.summary.paid_amount) > 0) return 'Parcial'
-  return 'Em aberto'
+  if (Number(invoice.summary.paid_amount) > 0) return 'Parcialmente paga'
+  return 'Por pagar'
 }
 
 function invoiceKind(invoice: CardInvoice): string {
@@ -82,7 +83,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
-  const [invoiceTab, setInvoiceTab] = useState<'cash' | 'installments'>('cash')
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
   const [paymentMode, setPaymentMode] = useState<'full' | 'partial'>('full')
   const [paymentAmount, setPaymentAmount] = useState('')
@@ -118,22 +118,17 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
   const invoicePaymentStatusLabel = selectedInvoice ? invoicePaymentStatus(selectedInvoice) : 'Em aberto'
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
-  const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
-  const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
-  const visibleInvoiceOperations = filteredInvoiceOperations
-  const groupedInvoiceOperations = filteredInvoiceOperations.reduce<Record<string, Operation[]>>((groups, operation) => {
-    const isInstallmentForInvoice = operation.operation_type === 'PURCHASE'
-      && (operation.installments_count ?? 1) > 1
-      && purchaseAllocationForInvoice(operation, selectedInvoice!.id) !== null
-    const dateValue = operation.operation_type === 'PURCHASE'
-      ? operation.purchased_at ?? operation.transaction_at ?? operation.effective_at ?? operation.planned_at
-      : operation.effective_at ?? operation.planned_at
-    const key = isInstallmentForInvoice
-      ? `invoice-${selectedInvoice!.period_end.slice(0, 7)}`
-      : dateValue ? dateValue.slice(0, 10) : 'sem-data'
-    ;(groups[key] ??= []).push(operation)
-    return groups
-  }, {})
+  const visibleInvoiceOperations = selectedInvoice ? operations
+    .filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id))
+    .sort((left, right) => {
+      const operationDate = (operation: Operation) => {
+        const installmentDate = operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1
+          ? purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)
+          : null
+        return installmentDate ?? operation.effective_at ?? operation.planned_at ?? operation.transaction_at ?? operation.purchased_at ?? ''
+      }
+      return operationDate(right).localeCompare(operationDate(left)) || right.id - left.id
+    }) : []
   const totalDebtCents = activeCards.reduce((total, card) => total + (card.invoices ?? []).reduce((sum, invoice) => sum + (invoiceKind(invoice) === 'Previsão' || invoiceKind(invoice) === 'Paga' || invoiceKind(invoice) === 'Cancelada' ? 0 : Math.max(0, Math.round(Number(invoice.summary.open_amount || 0) * 100))), 0), 0)
   const totalDebt = totalDebtCents / 100
 
@@ -355,9 +350,9 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
         </div>
       </header>
       <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
-        <span className="cards-summary-label">FATURA {invoiceKind(selectedInvoice).toUpperCase()}</span>
+        <span className="cards-summary-label">FATURA DE {invoiceMonth(selectedInvoice.period_end).toUpperCase()}</span>
         <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · ciclo {invoiceKind(selectedInvoice).toLowerCase()} · vence {date(selectedInvoice.due_date)} · pagamento {invoicePaymentStatusLabel.toLowerCase()}</div>
+        <div className="cards-invoice-focus-meta">Vence {date(selectedInvoice.due_date)} · {invoicePaymentStatus(selectedInvoice)}</div>
       </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
@@ -371,7 +366,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
         {orderedInvoices.map((invoice, index) => <button data-invoice-id={invoice.id} className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { userScrollingRef.current = false; setSelectedInvoiceId(invoice.id) }} aria-pressed={invoice.id === selectedInvoice.id}>
           <div className="cards-invoice-heading">
             <div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div>
-            <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Paga' ? 'is-paid' : invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{invoiceKind(invoice)} · {invoicePaymentStatus(invoice)}</span>
+            <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Futura' ? 'is-forecast' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
           </div>
           <strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong>
           <span className="cards-invoice-carousel-cycle">{index < orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span>
@@ -400,41 +395,44 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             const payment = allocations[0].payment
             const allocated = allocations.reduce((sum, item) => sum + Number(item.amount), 0)
             const reversed = allocations.reduce((sum, item) => sum + Number(item.reversed_amount), 0)
-            const netPaid = Math.max(0, allocated - reversed)
             const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
             const menuOpen = openPaymentMenuId === Number(paymentId)
+            const fullyReversed = allocated > 0 && reversed >= allocated
             return <article className="cards-payment-history-row" key={paymentId}>
-              <div><strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong><span>{payment.account ?? 'Conta'} · #{payment.id}</span></div>
-              <strong>{money(netPaid, symbol)}</strong>
+              <div className="cards-payment-history-main">
+                <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
+                <span>{payment.account ?? 'Conta'} · #{payment.id}</span>
+                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente' : 'Reversão parcial'} · {money(reversed, symbol)}</span> : null}
+              </div>
+              <div className="cards-payment-history-amount">
+                <strong>{money(allocated, symbol)}</strong>
+                {fullyReversed ? <span className="cards-payment-reversed">Revertido</span> : reversed > 0 ? <span className="cards-payment-reversed">Parcialmente revertido</span> : null}
+              </div>
               <div className="cards-payment-history-actions">
                 {reversible > 0 ? <>
                   <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
                   {menuOpen ? <div className="cards-payment-history-menu" role="menu">
-                    <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter pagamento</button>
+                    <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter saldo de pagamento</button>
                   </div> : null}
-                </> : <span className="cards-payment-reversed">Revertido</span>}
+                </> : null}
               </div>
             </article>
           }) : null}
         </div> : null}
         {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
         {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
-        <div className="cards-invoice-tabs" role="tablist" aria-label="Tipo de compra"><button type="button" role="tab" aria-selected={invoiceTab === 'cash'} className={invoiceTab === 'cash' ? 'is-active' : ''} onClick={() => setInvoiceTab('cash')}>Compras a pronto</button><button type="button" role="tab" aria-selected={invoiceTab === 'installments'} className={invoiceTab === 'installments' ? 'is-active' : ''} onClick={() => setInvoiceTab('installments')}>Parcelamentos</button></div>
-      <div className="cards-invoice-movements">
+        <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
         {loading ? <div className="accounts-state" role="status">A carregar movimentos…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os movimentos. {error}</div> : null}
-        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>{invoiceTab === 'cash' ? 'As compras a pronto associadas ao cartão serão apresentadas aqui.' : 'As prestações alocadas a esta fatura serão apresentadas aqui.'}</span></div> : null}
-        {!loading && !error ? Object.entries(groupedInvoiceOperations).sort(([a], [b]) => b.localeCompare(a)).map(([day, dayOperations]) => <section className="cards-invoice-day-group" key={day}>
-          <h3>{day === 'sem-data' ? 'Sem data' : day.startsWith('invoice-') ? `Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${day.slice(8)}-01T00:00:00`))}` : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(`${day}T00:00:00`))}</h3>
-          <div className="cards-invoice-day-list">{dayOperations.map((operation) => <MovementRow
-              key={operation.id}
-              operation={operation}
-              amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
-              installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
-              showDate={operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1}
-              dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
-            />)}</div>
-        </section>) : null}
+        {!loading && !error && visibleInvoiceOperations.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
+        {!loading && !error ? visibleInvoiceOperations.map((operation) => <MovementRow
+          key={operation.id}
+          operation={operation}
+          amountOverride={purchaseAllocationForInvoice(operation, selectedInvoice.id)}
+          installmentLabel={purchaseInstallmentLabelForInvoice(operation, selectedInvoice.id)}
+          showDate
+          dateOverride={purchaseInstallmentDateForInvoice(operation, selectedInvoice.id)}
+        />) : null}
       </div>
       </div>
       {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
