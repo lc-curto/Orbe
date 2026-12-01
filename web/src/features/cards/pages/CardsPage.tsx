@@ -408,7 +408,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           {!paymentsLoading && !paymentsError ? Object.entries(invoicePayments.reduce<Record<number, CardInvoicePayment[]>>((groups, item) => {
             (groups[item.payment.id] ??= []).push(item)
             return groups
-          }, {})).map(([paymentId, allocations]) => {
+          }, {})).sort(([, left], [, right]) => (right[0].payment.paid_at ?? '').localeCompare(left[0].payment.paid_at ?? '')).map(([paymentId, allocations]) => {
             const payment = allocations[0].payment
             const allocated = allocations.reduce((sum, item) => sum + Number(item.amount), 0)
             const reversed = allocations.reduce((sum, item) => sum + Number(item.reversed_amount), 0)
