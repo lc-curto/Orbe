@@ -68,7 +68,7 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Seletor mensal compacto (ex.: Nov/26).
 - Saldo total atual de todas as contas.
 - KPIs de receitas e despesas do mês.
-- A criação de operações começa no FAB global (+). No Dashboard, Movimentos e Rota Financeira apresenta sempre as mesmas três opções: **Novo gasto**, **Novo rendimento** e **Nova transferência**. Não existem cartões de ações rápidas separados no conteúdo do Dashboard.
+- A criação de operações começa no FAB global (+) nas páginas Movimentos e Rota Financeira, com **Novo gasto**, **Novo rendimento** e **Nova transferência**. O Dashboard é somente de acompanhamento e não apresenta FAB nem ações diretas.
 - Últimos movimentos e navegação inferior.
 - Sem projeções.
 - Seletor mensal filtra receitas, despesas e atividade histórica, mas não altera saldo atual.
@@ -104,8 +104,8 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Cabeçalho mobile segue o padrão de Movimentos: título alinhado à esquerda e seletor mensal partilhado alinhado à direita; ocultar subtítulo neste breakpoint.
 - Tabela diária: Dia, Entradas, Saídas, Saldo; incluir todos os dias do mês quando o switch está desligado.
 - O switch ligado mostra dias com entradas ou saídas positivas exibidas na Rota; dias que contêm apenas transferências não são incluídos, porque transferências não alteram o saldo global nem representam fluxo agregado.
-- Selecionar a data abre modal de detalhe; filtros numa linha e nesta ordem: Todos, Receitas, G. fixos, G. variáveis.
-- Totais mensais apenas Entradas e Saídas; sem KPI de saldo inicial.
+- Selecionar a data abre modal de detalhe; filtros: Todos, Receitas, G. fixos, G. variáveis e Ajustes. Em desktop, manter os filtros numa linha; em mobile, usar grelha responsiva com quebra de linha, sem scroll horizontal obrigatório.
+- Totais mensais apenas Entradas e Saídas; sem KPI de saldo inicial. Saldo inicial aparece no detalhe do dia como Ajuste, não como receita/despesa.
 - Sem gráfico e sem distinção fixa/variável na tabela principal.
 - Entradas e saídas representam efeitos de caixa em contas elegíveis. Transferências não alteram os totais agregados (as duas pernas compensam-se), mas aparecem no detalhe diário como operação neutra. Saldo inicial de conta não é entrada/saída do período.
 - Operações realizadas já incluídas no saldo de referência não voltam a alterar o saldo projetado. Os seus efeitos de caixa aparecem na data efetiva para consulta histórica.
@@ -121,7 +121,7 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Crédito/estorno de cartão segue o extrato e a aplicação efetiva do emissor: reduz a fatura/ciclo em que o emissor o lançou; não se presume abatimento à fatura mais antiga. Crédito mantido no cartão continua como crédito do cartão e é compensado conforme o emissor; devolução para conta bancária é entrada nessa conta na data real.
 - Saldo diário e saldo final são apresentados apenas quando o saldo de referência e os efeitos necessários são válidos; em caso de dados financeiros inválidos, indicar indisponibilidade em vez de inventar valores.
 - Cor apenas no valor/célula do saldo, nunca na linha nem em badges/legendas. Saldo diário negativo à precisão apresentada (arredondado a cêntimos) recebe cor de perigo; saldo não negativo/zero mantém cor neutra. Saldo final do mês recebe cor apenas quando o valor apresentado é negativo.
-- O FAB global é o único ponto de criação; não adicionar botão + local.
+- O FAB global é o único ponto de criação; não adicionar botão + local. O Dashboard é uma vista de acompanhamento: não apresenta FAB nem ações diretas nos últimos movimentos; oferece apenas navegação contextual.
 
 ## Contas — aprovado
 - Cabeçalho Contas sem botão + local; a ação Nova conta é apresentada pelo botão flutuante global (+), contextual à página.
@@ -714,8 +714,8 @@ O número de etapas, títulos e campos dependem do formulário funcional. Não c
 
 **Decisão aprovada: FAB global para criação de operações.**
 
-- Nas páginas Dashboard, Movimentos e Rota Financeira, o FAB global (+) apresenta sempre as mesmas opções, pela mesma ordem: **Novo gasto**, **Novo rendimento**, **Nova transferência**.
-- O contexto da página não altera nem substitui estas três opções. A Rota Financeira é uma vista temporal dos mesmos dados, não um módulo separado de criação.
+- Em Movimentos e Rota Financeira, o FAB global (+) apresenta sempre as mesmas opções, pela mesma ordem: **Novo gasto**, **Novo rendimento**, **Nova transferência**. No Dashboard, o FAB e ações de operação ficam ocultos.
+- O contexto de Movimentos/Rota não altera nem substitui estas três opções. A Rota Financeira é uma vista temporal dos mesmos dados, não um módulo separado de criação. O Dashboard não é ponto de criação.
 - As ações de gestão de entidades (por exemplo, criar conta ou cartão) permanecem no contexto da respetiva página, conforme a navegação aprovada.
 - Não duplicar o ponto de entrada de criação no cabeçalho, lista ou formulário.
 - Não expor ações indisponíveis como executáveis; a existência de uma opção não confirma que o formulário/contrato esteja implementado.
@@ -962,7 +962,7 @@ A implementação só corresponde a esta especificação quando cumprir os crit�
 
 A navegação publicada na `main` em 2026-11-25 utiliza um FAB global (+), fixo no viewport. A regra abaixo consolida e substitui descrições anteriores de FAB contextual nas páginas principais de operações. Não criar FAB próprio dentro de formulários nem duplicar criação no cabeçalho/lista.
 
-- Dashboard, Movimentos e Rota Financeira: opções fixas e na mesma ordem — **Novo gasto**, **Novo rendimento**, **Nova transferência**. A Rota é uma vista temporal dos mesmos dados, não um módulo separado.
+- Movimentos e Rota Financeira: opções fixas e na mesma ordem — **Novo gasto**, **Novo rendimento**, **Nova transferência**. O Dashboard é read-only, sem FAB nem ações diretas.
 - **Gasto** é o termo de interface; `EXPENSE`/despesa mantém-se como natureza/tipo técnico e financeiro. O gasto descreve o consumo/compra; o meio de pagamento determina os efeitos (conta, fatura/cartão ou obrigação por pagar) conforme os contratos financeiros.
 - Uma obrigação criada como consequência de um gasto não é uma ação paralela genérica no FAB. O gasto é o ponto de entrada; a obrigação é um efeito financeiro da operação quando aplicável.
 - Movimentos/Programações: a recorrência é configurada dentro do fluxo de Novo gasto ou Novo rendimento; não existe uma opção adicional **Nova programação** no conjunto fixo do FAB.
