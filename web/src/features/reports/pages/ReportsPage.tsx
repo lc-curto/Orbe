@@ -118,7 +118,6 @@ export function ReportsPage({ month, onMonthChange, onHelpClick }: Props) {
   useEffect(() => {
     if (isFutureMonth) return
     const controller = new AbortController()
-    setReadModel((current) => ({ month, operations: current.month === month ? current.operations : [], loading: true, error: null }))
     void fetchOperationsForMonth(month, controller.signal)
       .then((operations) => {
         if (!controller.signal.aborted) setReadModel({ month, operations, loading: false, error: null })
