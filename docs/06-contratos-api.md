@@ -528,3 +528,12 @@ O estado do ciclo (`OPEN`, `CLOSED`, `PLANNED`, etc.) é independente do estado 
 - `Paga`: saldo em aberto igual ou inferior a zero, com obrigação positiva.
 
 Não persistir um estado de pagamento duplicado; derivá-lo de `obligation_amount`, `paid_amount` e `open_amount` do resumo da fatura. Não permitir pagamento de fatura cancelada ou sem saldo em aberto.
+
+
+## Integração dos read models após liquidação de faturas — PR em revisão (2026-12-01)
+
+- `GET /api/financial-route?month=YYYY-MM&months=N` mantém os IDs por dia e passa também a devolver `operations` e `invoices` limitados às entidades referenciadas pelo read model da projeção. O cliente resolve os IDs com estes detalhes, não com `GET /api/operations` global.
+- `GET /api/installments?invoice_id=&page=&per_page=` permanece paginado. Cada item inclui `installment_number`, calculado por compra e ordenação cronológica da fatura, para que o número da prestação não dependa da página/filtro solicitado.
+- Relatórios usa `GET /api/operations/page?month=YYYY-MM&page=&per_page=100` e percorre todas as páginas do mês. A paginação limita cada resposta; o relatório agrega o conjunto completo do mês, não apenas os itens visíveis.
+- O frontend deixa de carregar `GET /api/operations` global para Cartões, Rota ou Relatórios. O endpoint permanece por compatibilidade, mas não é o contrato de leitura destas páginas.
+- A regra financeira permanece: compra é despesa original; pagamento/reversão da fatura altera caixa e obrigação, nunca cria despesa adicional. A Rota projeta apenas o saldo em aberto da fatura.
