@@ -11,6 +11,7 @@ const dashboardSections = await readFile(new URL('../src/features/dashboard/comp
 const movementRow = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
 const movementStyles = await readFile(new URL('../src/features/movements/styles/movements.css', import.meta.url), 'utf8')
 const movementsUtils = await readFile(new URL('../src/features/movements/utils.ts', import.meta.url), 'utf8')
+const qaCardSeeder = await readFile(new URL('../../backend/database/seeders/QaCardDataSeeder.php', import.meta.url), 'utf8')
 
 test('card invoices use cycle end month and independent themed cards', () => {
   assert.match(cardsPage, /invoiceMonth\(invoice\.period_end\)/)
@@ -130,3 +131,13 @@ test('dashboard recent list is realized-only, read-only, and card purchases have
   assert.match(dashboardSections, /showMoreActions=\{false\}/)
   assert.match(movementRow, /!isPurchase \? <em className/)
 })
+test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
+  assert.match(dashboardSections, /function dashboardInvoiceLabel\(invoice: CardInvoice\)/)
+  assert.doesNotMatch(dashboardSections, /invoice\.cycle_state\}/)
+  assert.match(dashboardSections, /Fatura em aberto/)
+  assert.match(dashboardSections, /Saldo da fatura/)
+  assert.match(dashboardSections, /QA — Cartão Crédito.*Cartão de crédito/)
+  assert.match(qaCardSeeder, /private const CARD_NAME = 'Cartão de crédito'/)
+  assert.match(qaCardSeeder, /private const LEGACY_CARD_NAME = 'QA — Cartão Crédito'/)
+ })
+
