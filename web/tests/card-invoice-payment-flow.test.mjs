@@ -97,3 +97,18 @@ test('bottom navigation uses native click targets and only prompts for unsaved f
   assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
   assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; bottom: 0; z-index: 2147483000; pointer-events: auto; isolation: isolate;/)
 })
+
+
+test('invoice payment modal keeps review and confirmation actions reachable on short mobile screens', () => {
+  assert.match(cardsPage, /cards-payment-modal-scroll/)
+  assert.match(cardsStyles, /\.cards-payment-modal-backdrop \{ position: fixed; inset: 0; z-index: 2147483647;/)
+  assert.match(cardsStyles, /\.cards-payment-modal-scroll \{ display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; overflow-y: auto;/)
+  assert.match(cardsStyles, /\.cards-payment-modal > footer \{ position: sticky; bottom: 0;/)
+})
+
+test('invoice carousel adapts for one, two, and multiple invoices and centers selected on mobile', () => {
+  assert.match(cardsPage, /orderedInvoices\.length === 1 \? 'is-single' : orderedInvoices\.length === 2 \? 'is-double' : 'is-many'/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-single \{ justify-content: center;/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
+  assert.match(cardsStyles, /\.cards-invoices-carousel\.is-many \{ padding-inline: calc\(\(100% - min\(76%, 252px\)\) \/ 2\);/)
+})
