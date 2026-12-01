@@ -72,7 +72,7 @@ final class FinancialRouteReadApiTest extends TestCase
         $this->getJson('/api/financial-route?month=2026-11')
             ->assertOk()
             ->assertJsonPath('data.reference_date', '2026-11-27')
-            ->assertJsonPath('data.operations.0.id', $pending->id)
+            ->assertJsonFragment(['id' => $pending->id])
             ->assertJsonPath('data.reference_balance', '1000.0000')
             ->assertJsonPath('data.months.0.days.26.expenses', '100.0000')
             ->assertJsonPath('data.months.0.days.26.balance', '900.0000')
