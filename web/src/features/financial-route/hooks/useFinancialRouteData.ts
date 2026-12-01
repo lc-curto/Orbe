@@ -8,6 +8,7 @@ import { shiftMonth } from '../utils'
 type RouteDataState = {
   month: string | null
   visibleCount: number | null
+  refreshKey: number | null
   response: FinancialRouteReadModel | null
   loading: boolean
   error: string | null
@@ -87,6 +88,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
   const [state, setState] = useState<RouteDataState>({
     month: null,
     visibleCount: null,
+    refreshKey: null,
     response: null,
     loading: true,
     error: null,
@@ -125,7 +127,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
           storeResponse(response)
           visibleResponse = cachedResponse(month, visibleCount) ?? response
         }
-        if (!cancelled) setState({ month, visibleCount, response: visibleResponse, loading: false, error: null })
+        if (!cancelled) setState({ month, visibleCount, refreshKey, response: visibleResponse, loading: false, error: null })
         if (prefetchCount > 0) {
           const prefetchMonth = shiftMonth(month, visibleCount)
           if (!cachedResponse(prefetchMonth, prefetchCount)) {
@@ -138,7 +140,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
           }
         }
       } catch (error) {
-        if (!controller.signal.aborted && !cancelled) setState({ month, visibleCount, response: null, loading: false, error: messageFor(error) })
+        if (!controller.signal.aborted && !cancelled) setState({ month, visibleCount, refreshKey, response: null, loading: false, error: messageFor(error) })
       }
     }
     void load()
@@ -148,7 +150,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     }
   }, [month, visibleCount, prefetchCount, refreshKey, refreshTick])
 
-  const stateMatchesRequest = state.month === month && state.visibleCount === visibleCount
+  const stateMatchesRequest = state.month === month && state.visibleCount === visibleCount && state.refreshKey === refreshKey
   const response = stateMatchesRequest ? state.response : null
   const projection = useMemo<RouteProjection | null>(() => {
     if (!response) return null
