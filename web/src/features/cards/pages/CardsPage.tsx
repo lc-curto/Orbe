@@ -93,6 +93,11 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [paymentError, setPaymentError] = useState('')
   const [paymentHistory, setPaymentHistory] = useState<{ invoiceId: number | null; items: CardInvoicePayment[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
+  const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
+  const [reversalError, setReversalError] = useState('')
+  const [paymentHistoryExpanded, setPaymentHistoryExpanded] = useState(false)
+  const reversalCancelRef = useRef<HTMLButtonElement | null>(null)
+  const reversalTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
@@ -217,17 +222,43 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
     }
   }
 
-  async function reverseInvoicePayment(paymentId: number) {
-    if (!selectedInvoice || !window.confirm('Reverter este pagamento integralmente? O valor será devolvido à conta e reaberto na fatura.')) return
+  function requestReverseInvoicePayment(paymentId: number, trigger: HTMLButtonElement) {
+    if (!selectedInvoice) return
+    const allocations = invoicePayments.filter((item) => item.payment.id === paymentId)
+    const amount = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
+    if (amount <= 0 || allocations.length === 0) return
+    const payment = allocations[0].payment
+    reversalTriggerRef.current = trigger
+    setReversalError('')
+    setOpenPaymentMenuId(null)
+    setReversalPayment({ id: paymentId, amount, paidAt: payment.paid_at, account: payment.account })
+  }
+
+  useEffect(() => {
+    if (!reversalPayment) {
+      reversalTriggerRef.current?.focus()
+      return
+    }
+    reversalCancelRef.current?.focus()
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && reversingPaymentId === null) setReversalPayment(null)
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [reversalPayment, reversingPaymentId])
+
+  async function reverseInvoicePayment() {
+    if (!selectedInvoice || !reversalPayment || reversingPaymentId !== null) return
+    const paymentId = reversalPayment.id
     setReversingPaymentId(paymentId)
-    setPaymentHistory((current) => ({ ...current, error: '' }))
+    setReversalError('')
     try {
       await reverseCardInvoicePayment(selectedInvoice.id, paymentId, crypto.randomUUID())
       setPaymentHistory({ invoiceId: selectedInvoice.id, items: await fetchCardInvoicePayments(selectedInvoice.id), loading: false, error: '' })
-      setOpenPaymentMenuId(null)
+      setReversalPayment(null)
       onPaymentComplete?.()
     } catch (cause) {
-      setPaymentHistory((current) => ({ ...current, error: cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.' }))
+      setReversalError(cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.')
     } finally {
       setReversingPaymentId(null)
     }
@@ -359,8 +390,13 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       </div>
         {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
         {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
-        <section className="cards-payment-history" aria-labelledby="cards-payment-history-title">
-          <h3 id="cards-payment-history-title">Histórico de pagamentos</h3>
+      </div>
+      <section className="cards-payment-history-panel" aria-labelledby="cards-payment-history-title">
+        <button type="button" className="cards-payment-history-toggle" id="cards-payment-history-title" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setPaymentHistoryExpanded((expanded) => !expanded)}>
+          <span><strong>Histórico de pagamentos</strong><small>{invoicePayments.length} {invoicePayments.length === 1 ? 'registo' : 'registos'} · {money(selectedInvoice.summary.paid_amount, symbol)} pagos</small></span>
+          <span className="cards-payment-history-chevron" aria-hidden="true">{paymentHistoryExpanded ? '−' : '+'}</span>
+        </button>
+        {paymentHistoryExpanded ? <div className="cards-payment-history-content" id="cards-payment-history-content">
           {paymentsLoading ? <p role="status">A carregar pagamentos…</p> : null}
           {paymentsError ? <p className="cards-payment-error" role="alert">{paymentsError}</p> : null}
           {!paymentsLoading && !paymentsError && invoicePayments.length === 0 ? <p className="cards-payment-note">Ainda não existem pagamentos registados.</p> : null}
@@ -381,22 +417,24 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
                 {reversible > 0 ? <>
                   <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
                   {menuOpen ? <div className="cards-payment-history-menu" role="menu">
-                    <button type="button" role="menuitem" onClick={() => void reverseInvoicePayment(Number(paymentId))} disabled={reversingPaymentId === Number(paymentId)}>{reversingPaymentId === Number(paymentId) ? 'A reverter…' : 'Reverter pagamento'}</button>
+                    <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter pagamento</button>
                   </div> : null}
                 </> : <span className="cards-payment-reversed">Revertido</span>}
               </div>
             </article>
           }) : null}
-        </section>
+        </div> : null}
+      </section>
         {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
           <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="cards-payment-modal-title">
             <header><h2 id="cards-payment-modal-title">{paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction}</h2><button type="button" aria-label="Fechar" onClick={() => setPaymentModalOpen(false)} disabled={paymentSaving}>×</button></header>
             {paymentStep === 'form' ? <>
+              <p className="cards-payment-note">Escolha como pretende liquidar esta fatura:</p>
               <div className="cards-payment-mode" role="group" aria-label="Tipo de pagamento">
-                <button type="button" className={paymentMode === 'full' ? 'is-active' : ''} onClick={() => { setPaymentMode('full'); setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2)) }}>Pagar total</button>
-                <button type="button" className={paymentMode === 'partial' ? 'is-active' : ''} onClick={() => { setPaymentMode('partial'); setPaymentAmount('') }}>Pagamento parcial</button>
+                <button type="button" aria-pressed={paymentMode === 'full'} className={paymentMode === 'full' ? 'is-active' : ''} onClick={() => { setPaymentMode('full'); setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2)) }}>Pagar total</button>
+                <button type="button" aria-pressed={paymentMode === 'partial'} className={paymentMode === 'partial' ? 'is-active' : ''} onClick={() => { setPaymentMode('partial'); setPaymentAmount('') }}>Pagar parcialmente</button>
               </div>
-              <label>Valor (€)<input type="number" min="0.01" max={selectedInvoice.summary.open_amount} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required /></label>
+              {paymentMode === 'partial' ? <label>Valor do pagamento (€)<input type="number" min="0.01" max={selectedInvoice.summary.open_amount} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required autoFocus /></label> : <p className="cards-payment-amount-summary">Pagamento total: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>}
               <label>Conta<select value={paymentAccountId} onChange={(event) => setPaymentAccountId(event.target.value)} required><option value="">Selecionar conta</option>{activePaymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
               <label>Data do pagamento<input type="date" max={todayLocalDate()} value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required /></label>
               <p className="cards-payment-note">Saldo em aberto: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>
@@ -412,7 +450,18 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             </>}
           </section>
         </div> : null}
-      </div>
+        {reversalPayment && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && reversingPaymentId === null) setReversalPayment(null) }}>
+          <section className="cards-payment-modal cards-payment-reversal-modal" role="alertdialog" aria-modal="true" aria-labelledby="cards-reversal-modal-title" aria-describedby="cards-reversal-modal-description">
+            <header><h2 id="cards-reversal-modal-title">Reverter pagamento?</h2><button type="button" aria-label="Fechar" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>×</button></header>
+            <p id="cards-reversal-modal-description">O valor será devolvido à conta e reaberto na fatura. O registo original será mantido no histórico.</p>
+            <div className="cards-payment-reversal-amount"><span>Valor a reverter</span><strong>{money(reversalPayment.amount, symbol)}</strong></div>
+            <p>Fatura: <strong>{invoiceMonth(selectedInvoice.period_end)}</strong></p>
+            <p>Conta: <strong>{reversalPayment.account ?? 'Conta'}</strong></p>
+            {reversalPayment.paidAt ? <p>Data do pagamento: <strong>{date(reversalPayment.paidAt)}</strong></p> : null}
+            {reversalError ? <p className="cards-payment-error" role="alert">{reversalError}</p> : null}
+            <footer><button ref={reversalCancelRef} type="button" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>Cancelar</button><button type="button" className="cards-advance-payment cards-payment-danger-action" onClick={() => void reverseInvoicePayment()} disabled={reversingPaymentId !== null}>{reversingPaymentId !== null ? 'A reverter…' : 'Reverter pagamento'}</button></footer>
+          </section>
+        </div> : null}
     </> : selectedCard ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
