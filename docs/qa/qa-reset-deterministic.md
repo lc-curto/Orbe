@@ -124,9 +124,36 @@ Os seeders existentes ainda não cobrem todos os cenários listados no roadmap (
 
 ## Ajuda contextual nas páginas
 
-O ícone de informação (`i`) do cabeçalho reutiliza o controlo existente em `PageHeader` e abre uma ajuda curta:
-- Dashboard: saldo disponível, ganhos/gastos do mês e visão geral dos movimentos, contas e cartões.
-- Movimentos: consulta, pesquisa, filtros, confirmação e programações de gastos, rendimentos e transferências.
-- Relatórios: operações realizadas, evolução diária e despesas por categoria, incluindo compras no cartão na categoria selecionada e sem duplicar o pagamento da fatura.
+A ajuda contextual segue a referência da Rota Financeira: explica o propósito, como interpretar os indicadores e os estados, e as regras que podem causar dúvidas, em secções curtas.
 
-A ajuda é acessível por teclado, fecha com `Escape`, pelo botão de fechar ou ao clicar fora do diálogo.
+### Dashboard
+
+- **Saldo disponível:** soma dos saldos atuais das contas ativas; cartões de crédito não são saldo de conta.
+- **Ganhos / Gastos:** valores do mês selecionado.
+- **Gastos por categoria:** distribuição das despesas do mês.
+- **Cartões:** valor em aberto da fatura em destaque.
+- **Últimos movimentos:** atividade recente para consulta rápida; a lista completa e os filtros estão em Movimentos.
+- **Estados:** pendente aguarda confirmação; pago/realizado já foi registado.
+
+### Movimentos
+
+- **Ganhos / Gastos:** totais do mês selecionado.
+- **Resultado:** ganhos menos gastos; não é o saldo da conta.
+- **Pesquisa e filtros:** descrição, estado, tipo, conta e categoria.
+- **Paginação:** 25 movimentos por página.
+- **Programações:** consulta de recorrências e ocorrências.
+- **Estados dos movimentos:** pendente (por confirmar), realizado (registado) e cancelado (anulado).
+- **Estados das programações:** ativa (gera ocorrências), pausada (suspensa) e terminada (não gera novas ocorrências).
+- **Cartões:** compras são apresentadas no contexto da fatura/mês correspondente; pagar a fatura liquida a obrigação e não é uma nova compra.
+
+### Relatórios
+
+- **Evolução do mês:** receitas e despesas realizadas por dia, na data efetiva; inclui consulta dos valores diários.
+- **Despesas por categoria:** até cinco categorias com maior despesa e respetiva percentagem do total.
+- **Resumo do mês:** receitas realizadas menos despesas realizadas; é o resultado do período, não o saldo da conta.
+- **Incluído:** rendimentos realizados, despesas realizadas e compras no cartão.
+- **Compras no cartão:** usam a categoria escolhida no registo e são contabilizadas uma vez pelo valor total na data da compra.
+- **Excluído:** pendentes, transferências, saldo inicial de conta e pagamento da fatura (para não duplicar a compra).
+- **Período:** meses anteriores e mês atual; meses futuros ficam bloqueados até começarem.
+
+A janela usa o controlo i já existente no PageHeader. É acessível por teclado, fecha com Escape, pelo botão ou ao clicar fora; o foco regressa ao controlo que a abriu.
