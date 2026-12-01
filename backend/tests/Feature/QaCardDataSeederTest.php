@@ -6,7 +6,9 @@ namespace Tests\Feature;
 
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\Operation;
 use App\Models\User;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\QaCardDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +28,7 @@ final class QaCardDataSeederTest extends TestCase
 
         try {
             Artisan::call('db:seed', [
-                '--class' => \\Database\\Seeders\\QaFinancialDataSeeder::class,
+                '--class' => \Database\Seeders\QaFinancialDataSeeder::class,
                 '--no-interaction' => true,
             ]);
             Artisan::call('db:seed', [
