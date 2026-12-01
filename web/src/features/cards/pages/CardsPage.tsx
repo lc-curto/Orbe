@@ -16,6 +16,7 @@ type Props = {
   error: string | null
   onNavigateToMovements?: () => void
   onPaymentComplete?: () => void
+  cardListNavigationRequest?: number
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -88,7 +89,7 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, operations, accounts, loading, error, onPaymentComplete }: Props) {
+export function CardsPage({ cards, operations, accounts, loading, error, onPaymentComplete, cardListNavigationRequest = 0 }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
@@ -116,6 +117,19 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const pageRef = useRef<HTMLElement | null>(null)
   const userScrollingRef = useRef(false)
   const scrollTimerRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (cardListNavigationRequest === 0) return
+    setSelectedCardId(null)
+    setSelectedInvoiceId(null)
+    setExpandedCardId(null)
+    setOpenMenuId(null)
+    setOpenPaymentMenuId(null)
+    setPaymentModalOpen(false)
+    setPaymentStep('form')
+    setReversalPayment(null)
+    setExpandedPaymentHistoryInvoiceId(null)
+  }, [cardListNavigationRequest])
 
   useEffect(() => {
     if (expandedCardId === null) return
@@ -565,9 +579,9 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
               <div className="cards-row-available-line"><span>Disponível {money(card.summary.available_amount, symbol)}</span><span>{usage.toLocaleString('pt-PT', { maximumFractionDigits: 0 })}% utilizado</span></div>
               <div className="cards-cycle-line"><span>Fecho {card.closing_day ?? '—'} · Vence {card.due_day ?? '—'}</span></div>
             </button>
-            <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(expandedCardId === card.id ? null : card.id); setOpenMenuId(null) }} aria-expanded={expandedCardId === card.id}>Detalhes {expandedCardId === card.id ? '⌃' : '⌄'}</button>
+            {expandedCardId !== card.id ? <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={false}>Detalhes ⌄</button> : null}
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
-              <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button type="button" className="cards-row-expanded-close" aria-label="Fechar detalhes do cartão" onClick={() => setExpandedCardId(null)}>Fechar <span aria-hidden="true">×</span></button></div>
+              <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Recolher ⌃</button></div>
               <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
               <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
             </div> : null}
