@@ -158,3 +158,12 @@ A ajuda é curta, visual e organizada com símbolos coloridos. Explica apenas os
 - **Relatórios:** evolução diária, até cinco categorias principais e resultado do período. Inclui receitas, despesas e compras no cartão na data e categoria da compra; exclui pendentes, transferências, saldo inicial e pagamento da fatura. Só permite meses anteriores e o mês atual.
 
 O diálogo reutiliza o i de PageHeader, com foco acessível, fecho por Escape, botão ou clique fora.
+
+## Rota Financeira — detalhe diário (adicionado em 2026-12-01)
+
+- [ ] No mesmo dia, Todos mostra as operações que também aparecem em Receitas e inclui despesas/transferências aplicáveis; não pode mostrar vazio se um filtro específico contém operações desse dia.
+- [ ] Ajustes mostra saldo inicial/ajuste de conta, sem badge de receita/despesa e sem alterar os totais de ganhos/gastos.
+- [ ] Criar conta com saldo inicial na data de hoje: saldo projetado de hoje reflete o saldo inicial; detalhe do dia explica a alteração.
+- [ ] Confirmar continuidade: saldo final de ontem é a base de hoje; entradas/saídas planeadas de hoje são aplicadas uma vez.
+- [ ] Nenhuma operação REALIZED dos seeders tem data efetiva futura.
+- [ ] Filtros em 320 px, 375 px, tablet e desktop; claro/escuro; sem overflow horizontal nem sobreposição com a bottom bar.
