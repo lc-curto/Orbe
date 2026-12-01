@@ -1,6 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState } from 'react'
-import type { Account, Card, CardInvoice, Operation } from '../../../api/types'\nimport { fetchCardInvoicePayments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment } from '../../../api/finance'
+import type { Account, Card, CardInvoice, Operation } from '../../../api/types'
+import { fetchCardInvoicePayments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -19,7 +20,12 @@ type Props = {
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
 
-function todayLocalDate(): string {\n  const now = new Date()\n  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`\n}\n\nfunction money(value: string | number, symbol: CurrencySymbol = '€'): string {
+function todayLocalDate(): string {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+function money(value: string | number, symbol: CurrencySymbol = '€'): string {
   return formatCurrency(value, symbol)
 }
 
@@ -96,7 +102,8 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
-  const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null\n  const invoicePaymentStatus = selectedInvoice && Number(selectedInvoice.summary.open_amount) <= 0 ? 'Paga' : selectedInvoice && Number(selectedInvoice.summary.paid_amount) > 0 ? 'Parcial' : 'Em aberto'
+  const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
+  const invoicePaymentStatus = selectedInvoice && Number(selectedInvoice.summary.open_amount) <= 0 ? 'Paga' : selectedInvoice && Number(selectedInvoice.summary.paid_amount) > 0 ? 'Parcial' : 'Em aberto'
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
