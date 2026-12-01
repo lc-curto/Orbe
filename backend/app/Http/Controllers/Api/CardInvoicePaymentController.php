@@ -48,6 +48,60 @@ final class CardInvoicePaymentController extends Controller
         ]);
     }
 
+    public function reverse(Request $request, int $invoice, int $payment, PaymentReversalService $service): JsonResponse
+    {
+        $userId = (int) $request->user()->id;
+        CardInvoice::query()->where('user_id', $userId)->findOrFail($invoice);
+        $operation = Operation::query()
+            ->where('user_id', $userId)
+            ->where('operation_type', 'INVOICE_PAYMENT')
+            ->findOrFail($payment);
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'max:191'],
+        ]);
+
+        try {
+            $result = DB::transaction(function () use ($invoice, $operation, $userId, $service, $data): array {
+                $allocations = PaymentAllocation::query()
+                    ->where('payment_operation_id', $operation->id)
+                    ->whereHas('obligationEntry', fn ($query) => $query->where('invoice_id', $invoice)->where('user_id', $userId))
+                    ->with('reversals')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($allocations->isEmpty()) {
+                    throw new FinancialInvariantViolation('O pagamento não tem alocações nesta fatura.');
+                }
+
+                $reversedCount = 0;
+                foreach ($allocations as $allocation) {
+                    $reversed = (string) $allocation->reversals->sum('amount');
+                    $remaining = bcsub((string) $allocation->amount, $reversed, 4);
+                    if (bccomp($remaining, '0', 4) <= 0) {
+                        continue;
+                    }
+                    $service->reverse(
+                        $userId,
+                        $allocation,
+                        $remaining,
+                        $data['idempotency_key'].'-allocation-'.$allocation->id,
+                    );
+                    $reversedCount++;
+                }
+
+                if ($reversedCount === 0) {
+                    throw new FinancialInvariantViolation('Este pagamento já foi totalmente revertido.');
+                }
+
+                return ['reversed_allocations' => $reversedCount];
+            });
+
+            return response()->json(['data' => $result]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function store(Request $request, int $invoice, CardInvoicePaymentService $service): JsonResponse
     {
         $userId = (int) $request->user()->id;
