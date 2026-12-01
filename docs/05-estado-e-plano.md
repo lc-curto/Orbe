@@ -1122,3 +1122,8 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 - Os filtros do detalhe diário devem adaptar-se a mobile e desktop sem scroll horizontal obrigatório; em telas estreitas, usar grelha com quebra de linha e alvos de toque adequados.
 - Critério de QA dos seeders: nenhuma operação REALIZED pode ter effective_at posterior à data atual do teste. Operações futuras permanecem PENDING.
 - Testes de regressão acrescentados para a presença do saldo inicial no detalhe diário, exclusão de receitas/despesas e consulta não filtrada por tipo.
+
+
+## Processo de validação de PR — checklist do Quality Gate
+- A descrição de cada PR deve conter os títulos literais exigidos pelo workflow `.github/scripts/check-pr-checklist.mjs`, incluindo `## Refatoração oportuna — checklist obrigatório`, `**Findings adiados / exceções`, `**Comandos e resultados:` e `**Validações não executadas / limitações:`.
+- Todos os itens do checklist devem estar marcados; quando algo não se aplica, marcar como concluído e explicar N/A na secção de validação/findings. Alterar a descrição não atualiza retroativamente o payload de um job já iniciado; para validar a descrição atual, é necessário um novo evento de PR.
