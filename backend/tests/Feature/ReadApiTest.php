@@ -114,6 +114,59 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
+    public function invoice_installment_page_exposes_the_installment_number_within_the_original_purchase(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Cartão prestações',
+            'credit_limit' => '2000.0000',
+            'status' => 'ACTIVE',
+        ]);
+        $invoices = [];
+        foreach ([
+            ['2026-01-01', '2026-01-31', '2026-02-10'],
+            ['2026-02-01', '2026-02-28', '2026-03-10'],
+            ['2026-03-01', '2026-03-31', '2026-04-10'],
+        ] as [$start, $end, $due]) {
+            $invoices[] = CardInvoice::query()->create([
+                'user_id' => $user->id,
+                'card_id' => $card->id,
+                'period_start' => $start,
+                'period_end' => $end,
+                'due_date' => $due,
+                'cycle_state' => 'CLOSED',
+            ]);
+        }
+        $purchase = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'PURCHASE',
+            'state' => 'REALIZED',
+            'amount' => '300.0000',
+            'installments_count' => 3,
+            'purchased_at' => '2026-01-15',
+            'transaction_at' => '2026-01-15 12:00:00',
+            'effective_at' => '2026-01-15 12:00:00',
+        ]);
+        foreach ($invoices as $invoice) {
+            PurchaseAllocation::query()->create([
+                'purchase_operation_id' => $purchase->id,
+                'invoice_id' => $invoice->id,
+                'amount' => '100.0000',
+            ]);
+        }
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/installments?invoice_id='.$invoices[1]->id.'&page=1&per_page=10')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.installment_number', 2)
+            ->assertJsonPath('data.items.0.operation.id', $purchase->id)
+            ->assertJsonPath('data.meta.total_items', 1);
+    }
+
+    #[Test]
     public function user_cannot_read_another_users_card(): void
     {
         $owner = User::factory()->create();
