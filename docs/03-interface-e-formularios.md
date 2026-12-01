@@ -276,7 +276,7 @@ Os valores acima são referências do sistema atual, não autorização para dup
 - A ação principal usa botão preenchido (filled), com a cor primary do Design System.
 - Ações secundárias usam o estilo secundário já existente no sistema.
 - A hierarquia deve ser inequívoca: uma ação principal por contexto de submissão.
-- Os formulários não devem criar um FAB próprio nem duplicar o ponto de entrada de criação da aplicação. O FAB global pertence ao `AppShell`. Em Dashboard, Movimentos e Rota Financeira mantém as três opções fixas (Novo gasto, Novo rendimento e Nova transferência); nas páginas de gestão de entidades, as ações próprias permanecem no contexto aprovado da página. O formulário só abre quando a ação e o contrato estão disponíveis.
+- Os formulários não devem criar um FAB próprio nem duplicar o ponto de entrada de criação da aplicação. O FAB global pertence ao `AppShell`. Em Movimentos e Rota Financeira mantém as três opções fixas (Novo gasto, Novo rendimento e Nova transferência); Dashboard é read-only, sem FAB nem ações diretas; nas páginas de gestão de entidades, as ações próprias permanecem no contexto aprovado da página. O formulário só abre quando a ação e o contrato estão disponíveis.
 - Estados de carregamento mantêm a identidade e a dimensão do botão.
 
 ---
@@ -940,7 +940,7 @@ A implementação só corresponde a esta especificação quando cumprir os crit�
 - [ ] Edição reutiliza a estrutura de criação.
 
 ### Navegação e feedback
-- [ ] O FAB global apresenta as mesmas três opções em Dashboard, Movimentos e Rota Financeira; não existem botões de criação duplicados no cabeçalho/lista.
+- [ ] O FAB global apresenta as mesmas três opções em Movimentos e Rota Financeira; fica oculto no Dashboard. Não existem botões de criação duplicados no cabeçalho/lista.
 - [ ] Formulários extensos têm etapas, progresso, voltar e avançar.
 - [ ] Valores são preservados entre etapas.
 - [ ] Ações ficam num rodapé fixo.
