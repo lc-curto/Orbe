@@ -94,6 +94,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [paymentHistory, setPaymentHistory] = useState<{ invoiceId: number | null; items: CardInvoicePayment[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
+  const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
@@ -147,6 +148,22 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       })
     return () => controller.abort()
   }, [selectedInvoiceId])
+
+  useEffect(() => {
+    if (openPaymentMenuId === null) return
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (!(event.target instanceof Element) || !event.target.closest('.cards-payment-history-actions')) setOpenPaymentMenuId(null)
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpenPaymentMenuId(null)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [openPaymentMenuId])
 
   useEffect(() => {
     if (openMenuId === null) return
@@ -207,6 +224,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
     try {
       await reverseCardInvoicePayment(selectedInvoice.id, paymentId, crypto.randomUUID())
       setPaymentHistory({ invoiceId: selectedInvoice.id, items: await fetchCardInvoicePayments(selectedInvoice.id), loading: false, error: '' })
+      setOpenPaymentMenuId(null)
       onPaymentComplete?.()
     } catch (cause) {
       setPaymentHistory((current) => ({ ...current, error: cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.' }))
@@ -352,11 +370,21 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           }, {})).map(([paymentId, allocations]) => {
             const payment = allocations[0].payment
             const allocated = allocations.reduce((sum, item) => sum + Number(item.amount), 0)
+            const reversed = allocations.reduce((sum, item) => sum + Number(item.reversed_amount), 0)
+            const netPaid = Math.max(0, allocated - reversed)
             const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
+            const menuOpen = openPaymentMenuId === Number(paymentId)
             return <article className="cards-payment-history-row" key={paymentId}>
-              <div><strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong><span>{payment.account ?? 'Conta'} · #{payment.id}</span></div>
-              <strong>{money(allocated, symbol)}</strong>
-              {reversible > 0 ? <button type="button" className="cards-payment-reverse" onClick={() => void reverseInvoicePayment(Number(paymentId))} disabled={reversingPaymentId === Number(paymentId)}>{reversingPaymentId === Number(paymentId) ? 'A reverter…' : 'Reverter'}</button> : <span className="cards-payment-reversed">Revertido</span>}
+              <div><strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong><span>{payment.account ?? 'Conta'} · #${payment.id}</span></div>
+              <strong>{money(netPaid, symbol)}</strong>
+              <div className="cards-payment-history-actions">
+                {reversible > 0 ? <>
+                  <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
+                  {menuOpen ? <div className="cards-payment-history-menu" role="menu">
+                    <button type="button" role="menuitem" onClick={() => void reverseInvoicePayment(Number(paymentId))} disabled={reversingPaymentId === Number(paymentId)}>{reversingPaymentId === Number(paymentId) ? 'A reverter…' : 'Reverter pagamento'}</button>
+                  </div> : null}
+                </> : <span className="cards-payment-reversed">Revertido</span>}
+              </div>
             </article>
           }) : null}
         </section>
