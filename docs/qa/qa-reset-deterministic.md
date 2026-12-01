@@ -134,6 +134,17 @@ Este seed cobre volume de paginação para Movimentos/Relatórios e 60 alocaçõ
 
 ## Checklist de execução e QA
 
+## Regressões de Movimentos e compras parceladas
+
+- [ ] Ao avançar/retroceder o mês estando na página 2+, Movimentos reinicia na página 1.
+- [ ] Ao trocar filtros (estado, tipo, conta, categoria ou pesquisa) estando em página 2+, a lista volta à página 1; retornar a um mês/filtro anterior não restaura a página antiga.
+- [ ] Combinar estado + tipo + conta + categoria retorna somente operações que satisfazem todos os critérios.
+- [ ] Filtrar "Compras no cartão" no mês de uma fatura mostra a compra e o valor da prestação daquele ciclo, não o valor total.
+- [ ] Cada prestação mostra n/total (ex.: 2/3) e é agrupada no mês do ciclo da fatura.
+- [ ] Avançar os meses mostra cada alocação uma vez; Todos e filtros específicos não duplicam compra nem pagamento de fatura.
+- [ ] O Dashboard identifica a prestação do mês usando as mesmas alocações e mantém apenas os 4 movimentos recentes definidos.
+
+
 - [ ] Confirmar que a base é local/teste e descartável.
 - [ ] Executar `php artisan qa:reset --dry-run` e conferir as tabelas listadas.
 - [ ] Executar `php artisan qa:reset --force` e confirmar a operação.
