@@ -126,7 +126,7 @@ export function ReportsPage({ operations, loading, error, month, onMonthChange, 
   const categories = useMemo(() => expensesByCategory(monthOperations), [monthOperations])
 
   return <section className="reports-page" aria-label="Relatórios financeiros">
-    <PageHeader title="Relatórios" className="reports-header" onHelpClick={onHelpClick} period={<MonthSelector month={month} onMonthChange={onMonthChange} maxMonth={currentMonth} className="movement-month-selector" />} />
+    <PageHeader title="Relatórios" className="reports-header" onHelpClick={onHelpClick} period={<MonthSelector month={month} onMonthChange={onMonthChange} maxMonth={currentMonth} nextDisabledReason="Os relatórios só estão disponíveis até ao mês atual." className="movement-month-selector" />} />
     {month >= currentMonth ? <p className="report-period-notice" role="status">Os relatórios estão disponíveis até {monthLabel(currentMonth)}. Os meses futuros ficam bloqueados até começarem.</p> : null}
 
     {isFutureMonth ? <div className="report-state report-state-error" role="alert"><strong>Relatório ainda indisponível</strong><p>Este mês ainda não começou. Pode consultar relatórios até {monthLabel(currentMonth)}; os dados serão disponibilizados quando o mês começar.</p></div> : loading ? <div className="report-state" role="status">A carregar dados financeiros…</div> : error ? <div className="report-state report-state-error" role="alert">{error}</div> : <>
