@@ -30,6 +30,7 @@ test('payment history exposes reversal and payment movement is classified as cas
   assert.match(cardsPage, /Histórico de pagamentos/)
   assert.match(cardsPage, /Reverter/)
   assert.ok(financeApi.includes('payments/${paymentId}/reversal'))
-  assert.match(movementUtils, /INVOICE_PAYMENT: 'Pagamento de fatura'/)\n  assert.match(movementUtils, /PAYMENT_REVERSAL: 'Reversão de pagamento de fatura'/)
+  assert.match(movementUtils, /INVOICE_PAYMENT: 'Pagamento de fatura'/)
+  assert.match(movementUtils, /PAYMENT_REVERSAL: 'Reversão de pagamento de fatura'/)
   assert.match(movementRow, /isInvoicePayment/)
 })
