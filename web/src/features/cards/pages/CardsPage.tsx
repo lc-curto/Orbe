@@ -132,6 +132,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   useEffect(() => {
     if (!selectedInvoiceId) {
       setInvoicePayments([])
+      setPaymentsLoading(false)
       return
     }
     const controller = new AbortController()
