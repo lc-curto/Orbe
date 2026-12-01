@@ -17,7 +17,7 @@ type Props = {
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
 
-function money(value: string | number, symbol: CurrencySymbol = '€'): string {
+function todayLocalDate(): string {\n  const now = new Date()\n  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`\n}\n\nfunction money(value: string | number, symbol: CurrencySymbol = '€'): string {
   return formatCurrency(value, symbol)
 }
 
@@ -74,7 +74,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const [paymentMode, setPaymentMode] = useState<'full' | 'partial'>('full')
   const [paymentAmount, setPaymentAmount] = useState('')
   const [paymentAccountId, setPaymentAccountId] = useState('')
-  const [paymentDate, setPaymentDate] = useState(() => new Date().toLocaleDateString('en-CA'))
+  const [paymentDate, setPaymentDate] = useState(() => todayLocalDate())
   const [paymentStep, setPaymentStep] = useState<'form' | 'review'>('form')
   const [paymentSaving, setPaymentSaving] = useState(false)
   const [paymentError, setPaymentError] = useState('')
@@ -94,7 +94,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
-  const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
+  const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null\n  const invoicePaymentStatus = selectedInvoice && Number(selectedInvoice.summary.open_amount) <= 0 ? 'Paga' : selectedInvoice && Number(selectedInvoice.summary.paid_amount) > 0 ? 'Parcial' : 'Em aberto'
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
@@ -268,7 +268,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
         <span className="cards-summary-label">FATURA {invoiceKind(selectedInvoice).toUpperCase()}</span>
         <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · vence {date(selectedInvoice.due_date)}</div>
+        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · vence {date(selectedInvoice.due_date)} · {invoicePaymentStatus}</div>
       </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
