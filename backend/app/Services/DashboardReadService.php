@@ -123,7 +123,7 @@ final class DashboardReadService
                             ->where('ci.period_end', '<', $monthEnd);
                     });
             })
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
             ->orderByRaw("CASE WHEN operation_type = 'PURCHASE' AND EXISTS (SELECT 1 FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?) THEN 0 ELSE 1 END", [$monthStart, $monthEnd])
             ->orderByRaw('COALESCE(transaction_at, effective_at, planned_at) DESC')
             ->orderByDesc('id')

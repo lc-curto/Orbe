@@ -158,6 +158,92 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
+    public function operations_page_applies_state_type_account_and_category_filters_together(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create([
+            'user_id' => $user->id,
+            'name' => 'QA categoria filtrada',
+            'nature' => 'EXPENSE',
+            'status' => 'ACTIVE',
+        ]);
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id,
+            'name' => 'QA conta filtrada',
+            'account_type' => 'BANK',
+            'status' => 'ACTIVE',
+        ]);
+        $matching = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '15.0000',
+            'category_id' => $category->id,
+            'account_id' => $account->id,
+            'effective_at' => '2026-12-01 10:00:00',
+        ]);
+        Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '20.0000',
+            'category_id' => $category->id,
+            'account_id' => $account->id,
+            'planned_at' => '2026-12-01 11:00:00',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/operations/page?month=2026-12&state=REALIZED&type=EXPENSE&account_id='.$account->id.'&category_id='.$category->id.'&page=1&per_page=25')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 1)
+            ->assertJsonPath('data.items.0.id', $matching->id);
+    }
+
+    #[Test]
+    public function operations_page_includes_card_purchase_allocations_for_monthly_installment_rows(): void
+    {
+        $user = User::factory()->create();
+        $card = Card::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Cartão mensal QA',
+            'credit_limit' => '2000.0000',
+            'status' => 'ACTIVE',
+        ]);
+        $invoice = CardInvoice::query()->create([
+            'user_id' => $user->id,
+            'card_id' => $card->id,
+            'period_start' => '2026-12-01',
+            'period_end' => '2026-12-31',
+            'due_date' => '2027-01-10',
+            'cycle_state' => 'OPEN',
+        ]);
+        $purchase = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'PURCHASE',
+            'state' => 'REALIZED',
+            'amount' => '300.0000',
+            'installments_count' => 3,
+            'transaction_at' => '2026-11-15 12:00:00',
+            'effective_at' => '2026-11-15 12:00:00',
+        ]);
+        PurchaseAllocation::query()->create([
+            'purchase_operation_id' => $purchase->id,
+            'invoice_id' => $invoice->id,
+            'amount' => '100.0000',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/operations/page?month=2026-12&type=PURCHASE&page=1&per_page=25')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 1)
+            ->assertJsonPath('data.items.0.id', $purchase->id)
+            ->assertJsonPath('data.items.0.purchase_allocations.0.amount', '100.0000')
+            ->assertJsonPath('data.items.0.purchase_allocations.0.invoice.period_end', '2026-12-31');
+    }
+
+    #[Test]
     public function invoice_installment_page_exposes_the_installment_number_within_the_original_purchase(): void
     {
         $user = User::factory()->create();
