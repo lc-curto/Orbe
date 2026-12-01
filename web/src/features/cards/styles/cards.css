@@ -113,9 +113,14 @@
 .cards-payment-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .cards-payment-heading h2 { margin: 0; color: var(--orbe-text); font-size: 14px; font-weight: 700; }
 .cards-payment-heading > span { color: var(--orbe-muted); font-size: 10px; white-space: nowrap; }
-.cards-payment-balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--orbe-border); }
-.cards-payment-balance > span { color: var(--orbe-muted); font-size: 12px; }
-.cards-payment-balance > strong { color: var(--orbe-text); font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cards-payment-balance { display: grid; gap: 5px; padding: 10px 0; border-top: 1px solid var(--orbe-border); }
+.cards-payment-balance-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cards-payment-balance-header > span { color: var(--orbe-muted); font-size: 12px; }
+.cards-payment-history-inline-trigger { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-height: 28px; padding: 2px 0 2px 8px; border: 0; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 10px; font-weight: 500; text-align: right; cursor: pointer; touch-action: manipulation; }
+.cards-payment-history-inline-trigger:hover { color: var(--orbe-primary); }
+.cards-payment-history-inline-trigger:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 3px; border-radius: 4px; }
+.cards-payment-history-inline-arrow { font-size: 12px; line-height: 1; }
+.cards-payment-balance > strong { color: var(--orbe-text); font-size: 21px; line-height: 1.2; font-weight: 800; font-variant-numeric: tabular-nums; }
 .cards-invoice-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 9px; background: #e4eeea; }
 .cards-invoice-tabs button { min-height: 38px; padding: 8px 6px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 .cards-invoice-tabs button.is-active { border-color: #dbe7e2; background: #fff; color: var(--orbe-text); box-shadow: 0 1px 2px rgb(15 23 42 / 5%); }
@@ -316,13 +321,7 @@
 
 
 /* Invoice settlement: compact history and accessible confirmation dialog. */
-.cards-payment-history-panel { display: grid; gap: 0; margin-top: 14px; border: 1px solid var(--orbe-border); border-radius: 14px; background: var(--orbe-surface); overflow: visible; }
-.cards-payment-history-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-radius: 14px; background: transparent; color: var(--orbe-text); text-align: left; cursor: pointer; }
-.cards-payment-history-toggle > span:first-child { display: grid; gap: 4px; min-width: 0; }
-.cards-payment-history-toggle strong { font-size: 14px; font-weight: 650; }
-.cards-payment-history-toggle small { color: var(--orbe-muted); font-size: 11px; }
-.cards-payment-history-chevron { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border: 1px solid var(--orbe-border); border-radius: 9px; font-size: 19px; line-height: 1; }
-.cards-payment-history-content { display: grid; gap: 10px; padding: 0 14px 14px; }
+.cards-payment-history-content { display: grid; gap: 10px; padding: 0 0 10px; }
 .cards-payment-history-content > p { margin: 0; }
 .cards-payment-history-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-surface); }
 .cards-payment-history-row > div { display: grid; min-width: 0; gap: 3px; }
