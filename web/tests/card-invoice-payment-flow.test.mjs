@@ -84,17 +84,17 @@ test('global bottom navigation remains accessible while More sheet is open', () 
 })
 
 
-test('cards page removes debt KPI and expanded details close by outside click or explicit close', () => {
+test('cards page removes debt KPI and expanded details close by outside click', () => {
   assert.doesNotMatch(cardsPage, /FATURAS EM ABERTO/)
   assert.match(cardsPage, /handleOutsidePointer/)
   assert.match(cardsPage, /expandedCardRef\.current\?\.contains\(target\)/)
-  assert.match(cardsPage, /Fechar detalhes do cartão/)
+  assert.doesNotMatch(cardsPage, /Fechar detalhes do cartão|cards-row-expanded-close/)
   assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
 })
 
 test('expanded card details keep the original collapse control visible in the details header', () => {
   assert.match(cardsPage, /expandedCardId !== card\.id \? <button className="cards-row-details"/)
-  assert.match(cardsPage, /className="cards-row-details cards-row-details-inline"[^>]*>Recolher ⌃/)
+  assert.match(cardsPage, /className="cards-row-details cards-row-details-inline"[^>]*>Detalhes ⌃/)
   assert.doesNotMatch(cardsPage, /cards-row-expanded-close/)
   assert.match(cardsStyles, /\.cards-row-expanded-heading \{ display: flex; align-items: center; justify-content: space-between;/)
 })
