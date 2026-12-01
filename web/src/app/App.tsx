@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, Text, Row, Stack } from '../design-system/primitives'
 import { EditMovementForm, MovementForm } from '../features/movements/components/MovementForm'
@@ -111,6 +111,7 @@ export default function App() {
   const [accountMenuPosition, setAccountMenuPosition] = useState({ top: 12, left: 84, width: 240 })
   const [feedback, setFeedback] = useState('')
   const [helpPage, setHelpPage] = useState<HelpPage | null>(null)
+  const closePageHelp = useCallback(() => setHelpPage(null), [])
   const [activeForm, setActiveForm] = useState<'expense' | 'income' | 'transfer' | null>(null)
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
@@ -486,7 +487,7 @@ export default function App() {
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); operationsData.refresh(); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); notify(message) }} /> : null}
         {selectedMovement ? <MovementDetailsModal operation={selectedMovement} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} /> : null}
-        {helpPage ? <PageHelpModal page={helpPage} onClose={() => setHelpPage(null)} /> : null}
+        {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
 }
