@@ -143,6 +143,8 @@ Este seed cobre volume de paginação para Movimentos/Relatórios e 60 alocaçõ
 - [ ] Em Movimentos, validar outubro, novembro, dezembro e janeiro; cada mês deve ter mais de 25 registos e permitir avançar/voltar entre páginas sem duplicados ou omissões.
 - [ ] Em Relatórios, conferir outubro, novembro e dezembro; validar totais com todas as páginas carregadas.
 - [ ] Em Cartões/Faturas, conferir 60 itens na fatura QA aberta, total de 90,00 €, 3 páginas (25 + 25 + 10), navegação Anterior/Próxima, última página com 10 itens e sem duplicados/omissões.
+- [ ] No Dashboard, confirmar que “Últimos movimentos” mostra apenas operações realizadas com data não futura; compras no cartão exibem “Cartão” sem badge de estado.
+- [ ] No Dashboard, confirmar que não há botão flutuante de criação nem ações de confirmar/editar nos movimentos.
 - [ ] Conferir Dashboard, Movimentos, Contas, Cartões, Rota Financeira e Relatórios.
 - [ ] Executar reset uma segunda vez e confirmar que não duplica fixtures.
 
