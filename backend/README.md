@@ -82,6 +82,19 @@ Endpoints autenticados:
 
 A implementação está em `CardInvoicePaymentService`, `CardInvoicePaymentReversalService` e `CardInvoicePaymentController`; o último mantém-se fino e delega invariantes/transações nos serviços de domínio. Operação, lançamento da conta e alocações são gravados numa transação. Valores monetários usam BCMath; pagamentos não podem exceder o saldo em aberto, usar conta inativa ou data futura. Reversões são compensatórias e não eliminam o histórico.
 
+### Fixture de QA: fatura fechada de outubro de 2026
+
+Para o QA manual de pagamento parcial, usa uma fatura fechada de 100 € com saldo inicial em aberto de 100 €. Prepara primeiro as contas/categorias QA e depois a fatura:
+
+```powershell
+php artisan db:seed --class=QaFinancialDataSeeder
+php artisan db:seed --class=QaClosedOctoberInvoiceSeeder
+```
+
+O fixture cria o cartão `QA — Cartão Fatura Outubro`, fatura de 01/10/2026 a 31/10/2026, vencimento em 10/11/2026 e compra original de 100 € em 15/10/2026. A conta de pagamento é `QA — Conta Banco`; utilizador local `test@example.com` (password `password`).
+
+O seeder pode ser repetido antes de efetuar pagamentos. Se já houver pagamentos alocados à fatura, recusa repor o saldo; para repetir do zero, usa uma base de dados QA limpa. Executa apenas em ambiente local/de desenvolvimento.
+
 Executar testes do domínio:
 ```powershell
 php artisan test --filter=CardInvoicePaymentApiTest
