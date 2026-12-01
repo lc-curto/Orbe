@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises'
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const header = await readFile(new URL('../src/shared/components/PageHeader.tsx', import.meta.url), 'utf8')
 const modal = await readFile(new URL('../src/shared/components/PageHelpModal.tsx', import.meta.url), 'utf8')
+const helpCss = await readFile(new URL('../src/shared/components/page-help.css', import.meta.url), 'utf8')
 const dashboard = await readFile(new URL('../src/features/dashboard/pages/DashboardPage.tsx', import.meta.url), 'utf8')
 const mobileDashboard = await readFile(new URL('../src/features/dashboard/components/MobileDashboard.tsx', import.meta.url), 'utf8')
 const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
@@ -20,17 +21,28 @@ test('contextual help reuses PageHeader info control across desktop and mobile p
   assert.ok(app.includes('<PageHelpModal page={helpPage} onClose={closePageHelp} />'))
 })
 
-test('help content gives a short, plain-language purpose for each requested page', () => {
+test('page help explains purpose, functionality, KPIs and relevant states in concise sections', () => {
   for (const phrase of [
     "title: 'Dashboard'",
     "title: 'Movimentos'",
     "title: 'Relatórios'",
-    'Acompanhe o saldo disponível',
-    'Consulte e organize os seus gastos',
-    'Veja o que já aconteceu num mês',
-    'categoria escolhida no registo',
-    'o pagamento da fatura não conta como uma nova despesa',
+    'Soma do saldo atual das contas ativas',
+    'Rendimentos realizados no mês selecionado',
+    'Ganhos menos gastos',
+    'Pesquisa e filtros',
+    '25 movimentos por página',
+    'Pendente',
+    'Realizado',
+    'Cancelado',
+    'Ativa cria ocorrências; pausada fica suspensa',
+    'até cinco categorias',
+    'A compra usa a categoria escolhida no registo',
+    'contabilizada uma vez pelo valor total',
+    'O pagamento da fatura não duplica a despesa',
+    'Meses futuros ficam bloqueados',
   ]) assert.ok(modal.includes(phrase), `Missing help copy: ${phrase}`)
+  assert.ok(modal.includes('content.sections.map'))
+  assert.ok(helpCss.includes('.page-help-section'))
   assert.ok(modal.includes("event.key === 'Escape'"))
   assert.ok(modal.includes('aria-modal="true"'))
   assert.ok(modal.includes('event.target === event.currentTarget'))
