@@ -387,7 +387,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       <div ref={carouselRef} className={`cards-invoices-carousel ${orderedInvoices.length === 1 ? 'is-single' : orderedInvoices.length === 2 ? 'is-double' : 'is-many'}`} aria-label="Faturas do cartão" onScroll={(event) => handleCarouselScroll(event.currentTarget)}>
         {orderedInvoices.map((invoice, index) => <button data-invoice-id={invoice.id} className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { userScrollingRef.current = false; setSelectedInvoiceId(invoice.id) }} aria-pressed={invoice.id === selectedInvoice.id}>
           <div className="cards-invoice-heading">
-            <div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div>
+            <div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong></div>
             <span className="cards-invoice-status-group">
               <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : invoiceKind(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoiceKind(invoice)}</span>
               <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' || invoicePaymentStatus(invoice) === 'Antecipada' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
