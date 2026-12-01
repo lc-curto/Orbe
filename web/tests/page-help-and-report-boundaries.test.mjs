@@ -12,12 +12,12 @@ const reports = await readFile(new URL('../src/features/reports/pages/ReportsPag
 const monthSelector = await readFile(new URL('../src/shared/components/MonthSelector.tsx', import.meta.url), 'utf8')
 
 test('contextual help reuses PageHeader info control across desktop and mobile pages', () => {
-  assert.match(header, /\\{onHelpClick \\? <button className="orbe-page-header-info"/)
-  assert.match(dashboard, /onHelpClick={onHelpClick}/)
-  assert.match(mobileDashboard, /onHelpClick={onHelpClick}/)
-  assert.match(movements, /onHelpClick={onHelpClick}/)
-  assert.match(reports, /onHelpClick={onHelpClick}/)
-  assert.match(app, /<PageHelpModal page={helpPage} onClose={closePageHelp} \/>/)
+  assert.ok(header.includes('{onHelpClick ? <button className="orbe-page-header-info"'))
+  assert.ok(dashboard.includes('onHelpClick={onHelpClick}'))
+  assert.ok(mobileDashboard.includes('onHelpClick={onHelpClick}'))
+  assert.ok(movements.includes('onHelpClick={onHelpClick}'))
+  assert.ok(reports.includes('onHelpClick={onHelpClick}'))
+  assert.ok(app.includes('<PageHelpModal page={helpPage} onClose={closePageHelp} />'))
 })
 
 test('help content gives a short, plain-language purpose for each requested page', () => {
@@ -31,19 +31,19 @@ test('help content gives a short, plain-language purpose for each requested page
     'categoria escolhida no registo',
     'o pagamento da fatura não conta como uma nova despesa',
   ]) assert.ok(modal.includes(phrase), `Missing help copy: ${phrase}`)
-  assert.match(modal, /event.key === 'Escape'/)
-  assert.match(modal, /aria-modal="true"/)
-  assert.match(modal, /event.target === event.currentTarget/)
+  assert.ok(modal.includes("event.key === 'Escape'"))
+  assert.ok(modal.includes('aria-modal="true"'))
+  assert.ok(modal.includes('event.target === event.currentTarget'))
 })
 
 test('reports are capped at current month and future month navigation has explanatory feedback', () => {
-  assert.match(reports, /maxMonth={currentMonth}/)
-  assert.match(reports, /nextDisabledReason="Os relatórios só estão disponíveis até ao mês atual."/)
-  assert.match(reports, /const isFutureMonth = month > currentMonth/)
-  assert.match(reports, /Relatório ainda indisponível/)
-  assert.match(reports, /Os relatórios estão disponíveis até/)
-  assert.match(monthSelector, /disabled={!canGoNext}/)
-  assert.match(monthSelector, /title=\\{!canGoNext \\? nextDisabledReason : undefined\\}/)
-  assert.match(app, /if (value > currentMonth)/)
-  assert.match(app, /Os relatórios só estão disponíveis até ao mês atual/)
+  assert.ok(reports.includes('maxMonth={currentMonth}'))
+  assert.ok(reports.includes('nextDisabledReason="Os relatórios só estão disponíveis até ao mês atual."'))
+  assert.ok(reports.includes('const isFutureMonth = month > currentMonth'))
+  assert.ok(reports.includes('Relatório ainda indisponível'))
+  assert.ok(reports.includes('Os relatórios estão disponíveis até'))
+  assert.ok(monthSelector.includes('disabled={!canGoNext}'))
+  assert.ok(monthSelector.includes('title={!canGoNext ? nextDisabledReason : undefined}'))
+  assert.ok(app.includes('if (value > currentMonth)'))
+  assert.ok(app.includes('Os relatórios só estão disponíveis até ao mês atual'))
 })
