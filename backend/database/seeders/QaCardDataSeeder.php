@@ -172,7 +172,7 @@ final class QaCardDataSeeder extends Seeder
             ->exists();
 
         if (!$installmentPurchaseExists) {
-            app(PurchaseService::class)->createForCard(
+            $installmentPurchase = app(PurchaseService::class)->createForCard(
                 userId: $user->id,
                 cardId: $card->id,
                 amount: '90.00',
@@ -182,7 +182,16 @@ final class QaCardDataSeeder extends Seeder
                 idempotencyKey: $installmentKey,
                 description: 'QA — Compra parcelada cartão (€90 / 3 prestações)',
             );
+        } else {
+            $installmentPurchase = Operation::query()
+                ->where('user_id', $user->id)
+                ->where('idempotency_key', $installmentKey)
+                ->firstOrFail();
         }
+
+        // Keep this explicit QA installment among the four latest dashboard
+        // movements, even after the 60 pagination fixtures are refreshed.
+        $installmentPurchase->update(['transaction_at' => CarbonImmutable::now()]);
     }
 
     private function dateForDay(CarbonImmutable $month, int $day): CarbonImmutable

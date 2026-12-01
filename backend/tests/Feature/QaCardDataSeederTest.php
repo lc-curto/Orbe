@@ -9,6 +9,7 @@ use App\Models\CardInvoice;
 use App\Models\Operation;
 use App\Models\PurchaseAllocation;
 use App\Models\User;
+use Laravel\Sanctum\Sanctum;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\QaCardDataSeeder;
@@ -99,6 +100,11 @@ final class QaCardDataSeederTest extends TestCase
                 ->pluck('purchase_allocations.amount')
                 ->all(),
         );
+
+        Sanctum::actingAs($user);
+        $this->getJson('/api/dashboard?month='.CarbonImmutable::today()->format('Y-m'))
+            ->assertOk()
+            ->assertJsonPath('data.recent_operations.0.description', 'QA — Compra parcelada cartão (€90 / 3 prestações'));
         self::assertGreaterThanOrEqual(
             $invoices->first()->period_start->toDateString(),
             $today,
