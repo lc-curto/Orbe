@@ -92,15 +92,17 @@ export default function App() {
   const [reportsMonth, setReportsMonth] = useState(() => currentMonthKey())
   const reportsMonthFollowsCurrent = useRef(true)
 
-  useEffect(() => {
+  const [monthSessionUserId, setMonthSessionUserId] = useState<number | null>(user?.id ?? null)
+  if (monthSessionUserId !== (user?.id ?? null)) {
     const month = currentMonthKey()
+    setMonthSessionUserId(user?.id ?? null)
     periodMonthFollowsCurrent.current = true
     routeMonthFollowsCurrent.current = true
     reportsMonthFollowsCurrent.current = true
     setPeriodMonth(month)
     setRouteMonth(month)
     setReportsMonth(month)
-  }, [user?.id])
+  }
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const accountMenuAnchorRef = useRef<HTMLSpanElement>(null)
   const accountMenuPopoverRef = useRef<HTMLDivElement>(null)
