@@ -45,7 +45,7 @@ Categorias:
 - QA — Categoria arquivada
 
 Movimentos realizados criados pelo seeder financeiro:
-- Saldo inicial banco: +1.200,00 € (data: primeiro dia de dois meses antes da execução, antes dos movimentos históricos QA)
+- Saldo inicial banco: +1.200,00 € (data: 01/10/2026, antes dos movimentos históricos QA)
 - Salário recebido: +1.800,00 € (data: 15 dias antes da execução)
 - Combustível pago: −45,00 € (data: 3 dias antes da execução)
 - Trabalho extra outubro: +300,00 € (07/10/2026)
@@ -125,7 +125,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 - Outubro de 2026: receita realizada adicional de 300,00 € e despesa realizada de 65,00 €, além da compra de cartão de 100,00 €.
 - Novembro de 2026: salário realizado de 1.800,00 €, despesas realizadas de 45,00 € de combustível, 110,00 € de supermercado e 40,00 € de lazer.
 - O salário e o combustível relativos à execução mudam de data conforme o dia em que o reset é executado.
-- Saldo inicial de 1.200,00 € é operação de abertura, não receita operacional; o seeder coloca-a antes do período de movimentos históricos para evitar um salto artificial entre meses.
+- Saldo inicial de 1.200,00 € é operação de abertura, não receita operacional; o seeder coloca-a em 01/10/2026, antes do período de movimentos históricos para evitar um salto artificial entre meses.
 - Os relatórios permitem selecionar meses até ao mês atual. Meses posteriores ficam bloqueados e devem apresentar explicação ao utilizador.
 
 ## Limitações conhecidas do cenário atual
