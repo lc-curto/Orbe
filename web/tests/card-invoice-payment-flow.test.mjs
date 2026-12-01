@@ -109,6 +109,7 @@ test('invoice payment modal keeps review and confirmation actions reachable on s
 
 test('invoice carousel adapts for one, two, and multiple invoices and centers selected on mobile', () => {
   assert.match(cardsPage, /orderedInvoices\.length === 1 \? 'is-single' : orderedInvoices\.length === 2 \? 'is-double' : 'is-many'/)
+  assert.match(cardsPage, /orderedInvoices\.length > 1 \? <div className="cards-carousel-controls">/)
   assert.match(cardsStyles, /\.cards-invoices-carousel\.is-single \{ justify-content: center;/)
   assert.match(cardsStyles, /\.cards-invoices-carousel\.is-double \{ display: grid; grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/)
   assert.match(cardsStyles, /\.cards-invoices-carousel\.is-many \{ padding-inline: calc\(\(100% - min\(76%, 252px\)\) \/ 2\);/)
