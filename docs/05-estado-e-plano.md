@@ -1083,3 +1083,25 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - O menu deve ficar acima do ícone de confirmação de pagamento/recebimento, sem sobreposição visual.
 - Fechar o menu ao clicar/tocar fora da área do menu ou ao pressionar Escape.
 - A regra de clique externo é reutilizável no componente de movimento, não exclusiva da Rota.
+
+
+## PR — integração dos read models após liquidação de faturas (2026-12-01)
+
+**Estado:** implementação em revisão na branch `feat/read-model-consistency-invoice-settlement`. Esta atualização supersede as notas da PR #17 que indicavam que Cartões, Rota e Relatórios continuavam a depender do conjunto global completo de operações.
+
+### Contrato financeiro aprovado
+- Compra no cartão: uma despesa original; Cartões/Faturas aumenta a obrigação; Contas não altera caixa; Rota projeta a fatura uma única vez.
+- Pagamento parcial: não cria despesa; reduz a obrigação e o saldo da conta; Rota projeta apenas o saldo em aberto.
+- Pagamento total: não cria despesa; liquida a fatura e reduz o saldo da conta; Rota não projeta a obrigação já liquidada.
+- Reversão do pagamento: não cria despesa; recompõe a obrigação e o saldo da conta; Rota recompõe a projeção.
+- Transferência: mostra origem e destino, sem receita/despesa artificial; altera as duas contas e tem efeito líquido zero no total.
+
+### Implementação desta PR
+- Rota Financeira recebe do seu endpoint as operações e faturas referenciadas pelos dias da projeção; deixa de depender do array global de operações para resolver os IDs.
+- Cartões/Faturas consulta as prestações da fatura selecionada pelo endpoint paginado `GET /api/installments`; a lista carrega 25 itens por vez e permite carregar mais.
+- Relatórios consulta `GET /api/operations/page?month=YYYY-MM` e percorre as páginas do mês selecionado, sem carregar o histórico global.
+- Refresh financeiro invalida a cache da Rota após confirmação, edição, pagamento ou reversão.
+- Testes de regressão cobrem índice da prestação, detalhe do read model da Rota e alteração da obrigação projetada após pagamento parcial e reversão.
+
+### Fora do escopo
+Devoluções/cancelamentos avançados, prestações por conta, recorrências, classificação fixa/variável e estimativa variável permanecem nas etapas seguintes. Não iniciar a Fase 3 antes do fecho da Fase 2.
