@@ -67,7 +67,7 @@ test('reversed invoice payment shows original amount and explicitly communicates
   assert.match(cardsPage, /money\(allocated, symbol\)/)
   assert.match(cardsPage, /fullyReversed \? 'Revertido' : 'Reversão'/)
   assert.match(cardsPage, /Reversão parcial:/)
-  assert.match(cardsPage, /Valor original/)
+  assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
   assert.match(cardsPage, /money\(reversed, symbol\)/)
   assert.match(cardsPage, /Reverter saldo de pagamento/)
 })
@@ -80,4 +80,20 @@ test('global bottom navigation remains accessible while More sheet is open', () 
   assert.ok(navigateBlock.indexOf('setMorePagesOpen(false)') < navigateBlock.indexOf('confirmDiscardOpenOverlay()'))
   assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; z-index: 10030; bottom: 0;/)
   assert.match(appShellStyles, /\.mobile-more-panel-dismiss \{ position: fixed; inset: 0 0 calc\(var\(--orbe-nav-height\) \+ env\(safe-area-inset-bottom\)\); z-index: 10000;/)
+})
+
+
+test('cards page removes debt KPI and expanded details close by outside click or explicit close', () => {
+  assert.doesNotMatch(cardsPage, /FATURAS EM ABERTO/)
+  assert.match(cardsPage, /handleOutsidePointer/)
+  assert.match(cardsPage, /expandedCardRef\.current\?\.contains\(target\)/)
+  assert.match(cardsPage, /Fechar detalhes do cartão/)
+  assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
+})
+
+test('bottom navigation uses native click targets and only prompts for unsaved forms', () => {
+  assert.match(app, /return <button key=\{item\.label\} type="button" onClick=\{\(\) =>/)
+  assert.match(app, /const hasUnsavedForm = Boolean\(activeForm \|\| editingOperation\)/)
+  assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
+  assert.match(appShellStyles, /\.mobile-bottom-bar \{ z-index: 2147483000; pointer-events: auto; isolation: isolate;/)
 })
