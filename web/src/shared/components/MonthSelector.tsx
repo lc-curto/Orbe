@@ -3,6 +3,7 @@ type MonthSelectorProps = {
   onMonthChange: (month: string) => void
   minMonth?: string
   maxMonth?: string
+  nextDisabledReason?: string
   className?: string
 }
 
@@ -18,7 +19,7 @@ function shortMonthLabel(value: string) {
   return `${month.charAt(0).toUpperCase() + month.slice(1)} ${date.getFullYear()}`
 }
 
-export function MonthSelector({ month, onMonthChange, minMonth, maxMonth, className = '' }: MonthSelectorProps) {
+export function MonthSelector({ month, onMonthChange, minMonth, maxMonth, nextDisabledReason, className = '' }: MonthSelectorProps) {
   const previous = shiftMonth(month, -1)
   const next = shiftMonth(month, 1)
   const canGoPrevious = !minMonth || previous >= minMonth
@@ -31,7 +32,7 @@ export function MonthSelector({ month, onMonthChange, minMonth, maxMonth, classN
         <button className="orbe-month-selector-arrow" type="button" aria-label="Mês anterior" disabled={!canGoPrevious} onClick={() => onMonthChange(previous)}>
           <span aria-hidden="true">‹</span>
         </button>
-        <button className="orbe-month-selector-arrow" type="button" aria-label="Mês seguinte" disabled={!canGoNext} onClick={() => onMonthChange(next)}>
+        <button className="orbe-month-selector-arrow" type="button" aria-label={!canGoNext && nextDisabledReason ? nextDisabledReason : "Mês seguinte"} title={!canGoNext ? nextDisabledReason : undefined} disabled={!canGoNext} onClick={() => onMonthChange(next)}>
           <span aria-hidden="true">›</span>
         </button>
       </div>

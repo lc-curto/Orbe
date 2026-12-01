@@ -97,3 +97,6 @@
 @media (prefers-reduced-motion: reduce) {
   .report-category-track > span { transition: none; }
 }
+
+.report-period-notice { margin: -8px 0 16px; padding: 10px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: color-mix(in srgb, var(--orbe-primary) 7%, var(--orbe-surface)); color: var(--orbe-muted); font-size: 12px; line-height: 1.5; }
+.report-state-error p { margin: 6px 0 0; }

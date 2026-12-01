@@ -5,7 +5,7 @@ import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../
 import type { CurrencySymbol } from '../../currency/types'
 
 
-export function MobileDashboard({ period, availableBalance, month, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError }: {
+export function MobileDashboard({ period, availableBalance, month, card, invoice, setActiveKey, userName, currencySymbol, movements, accounts, onConfirmOperation, onViewReport, categories, loading, authError, logoutError, onHelpClick }: {
   period: { label: string; shortLabel: string; date: string; income: string; expenses: string }
   availableBalance: string | null
   month: string
@@ -22,6 +22,7 @@ export function MobileDashboard({ period, availableBalance, month, card, invoice
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onViewReport: () => void
+  onHelpClick: () => void
 }) {
 
   return (
@@ -30,6 +31,8 @@ export function MobileDashboard({ period, availableBalance, month, card, invoice
         <PageHeader
           title={`Bom dia, ${userName.split(' ')[0]}`}
           className="mobile-dashboard-header"
+          onHelpClick={onHelpClick}
+          helpLabel="Ajuda sobre o Dashboard"
         />
         {authError || logoutError ? <Text className="auth-inline-error" color="#c2415d" fontSize={13} role="alert">{logoutError ?? authError}</Text> : null}
         <UiCard
