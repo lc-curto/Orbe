@@ -82,15 +82,30 @@ final class DashboardReadService
             return ['name' => (string) $row->name, 'amount' => $amount, 'percentage' => $percentage];
         })->values()->all();
 
+        $today = now()->toDateString();
         $recentOperations = Operation::query()
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where(function ($query) use ($today, $monthStart, $monthEnd): void {
+                $query->whereDate('transaction_at', '<=', $today)
+                    ->orWhereDate('effective_at', '<=', $today)
+                    ->orWhereDate('planned_at', '<=', $today)
+                    ->orWhereExists(function ($query) use ($monthStart, $monthEnd): void {
+                        $query->select(DB::raw('1'))
+                            ->from('purchase_allocations as pa')
+                            ->join('card_invoices as ci', 'ci.id', '=', 'pa.invoice_id')
+                            ->whereColumn('pa.purchase_operation_id', 'operations.id')
+                            ->whereColumn('ci.user_id', 'operations.user_id')
+                            ->where('operations.operation_type', 'PURCHASE')
+                            ->where('ci.period_end', '>=', $monthStart)
+                            ->where('ci.period_end', '<', $monthEnd);
+                    });
+            })
             ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
             ->orderByRaw("CASE WHEN operation_type = 'PURCHASE' AND EXISTS (SELECT 1 FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?) THEN 0 ELSE 1 END", [$monthStart, $monthEnd])
-            ->orderByDesc('effective_at')
-            ->orderByDesc('planned_at')
+            ->orderByRaw('COALESCE(transaction_at, effective_at, planned_at) DESC')
             ->orderByDesc('id')
-            ->limit(4)
+            ->limit(100)
             ->get();
 
         return [
