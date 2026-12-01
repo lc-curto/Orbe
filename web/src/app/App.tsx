@@ -116,9 +116,12 @@ export default function App() {
   const [morePagesOpen, setMorePagesOpen] = useState(false)
 
   function confirmDiscardOpenOverlay(): boolean {
-    const hasOpenOverlay = Boolean(activeForm || editingOperation || selectedMovement || document.querySelector('[role="dialog"][aria-modal="true"]'))
-    if (!hasOpenOverlay) return true
-    const accepted = window.confirm('Existe um formulário ou detalhe aberto. Ao mudar de página, será fechado. Se houver alterações por guardar, serão descartadas. Continuar?')
+    const hasUnsavedForm = Boolean(activeForm || editingOperation)
+    if (!hasUnsavedForm) {
+      setSelectedMovement(null)
+      return true
+    }
+    const accepted = window.confirm('Existe um formulário com alterações por guardar. Ao mudar de página, essas alterações serão descartadas. Continuar?')
     if (!accepted) return false
     setActiveForm(null)
     setEditingOperation(null)
@@ -444,9 +447,9 @@ export default function App() {
             const isSelected = item.label === 'Mais'
               ? morePagesOpen || morePages.some((page) => page.label === activeKey)
               : !morePagesOpen && activeKey === item.label
-            return <Button key={item.label} onPress={() => { if (item.label === 'Mais') { setMorePagesOpen((value) => !value); return } navigateTo(item.label) }} aria-label={item.label} aria-expanded={item.label === 'Mais' ? morePagesOpen : undefined} aria-current={isSelected ? 'page' : undefined} className="mobile-nav-item" flex={1} height={56} padding={0} borderWidth={0} backgroundColor="transparent" color="var(--orbe-muted)">
+            return <button key={item.label} type="button" onClick={() => { if (item.label === 'Mais') { setMorePagesOpen((value) => !value); return } navigateTo(item.label) }} aria-label={item.label} aria-expanded={item.label === 'Mais' ? morePagesOpen : undefined} aria-current={isSelected ? 'page' : undefined} className="mobile-nav-item">
               <Stack gap={4} style={{ alignItems: 'center', justifyContent: 'center' }}><AppIcon name={item.icon} size={18} /><Text fontSize={11} fontWeight="700">{item.label}</Text></Stack>
-            </Button>
+            </button>
           })}
         </div>
         {morePagesOpen ? <>
