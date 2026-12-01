@@ -404,3 +404,9 @@
   .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 0; }
   .cards-payment-history-amount { display: none; }
 }
+
+
+.cards-row-expanded-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cards-row-expanded-heading h3 { margin: 0; }
+.cards-row-expanded-close { display: inline-flex; min-height: 32px; align-items: center; gap: 7px; padding: 5px 9px; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-surface); color: var(--orbe-muted); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.cards-row-expanded-close span { font-size: 17px; line-height: 1; }
