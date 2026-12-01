@@ -13,6 +13,7 @@ type Props = {
   error: string | null
   month: string
   onMonthChange: (month: string) => void
+  onHelpClick: () => void
 }
 
 type CategoryTotal = [string, number]
@@ -109,11 +110,14 @@ function MonthlySummary({ totals, symbol }: { totals: PeriodTotals; symbol: Curr
   </div>
 }
 
-export function ReportsPage({ operations, loading, error, month, onMonthChange }: Props) {
+export function ReportsPage({ operations, loading, error, month, onMonthChange, onHelpClick }: Props) {
   const { symbol } = useCurrency()
+  const now = new Date()
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const isFutureMonth = month > currentMonth
   const monthOperations = useMemo(
-    () => operations.filter((operation) => isRealizedOperation(operation) && operationMonth(operation) === month),
-    [operations, month],
+    () => operations.filter((operation) => !isFutureMonth && isRealizedOperation(operation) && operationMonth(operation) === month),
+    [operations, month, isFutureMonth],
   )
   const totals = useMemo(() => totalsFor(monthOperations), [monthOperations])
   const daily = useMemo(() => dailyTotalsForMonth(monthOperations, month), [monthOperations, month])
@@ -122,9 +126,10 @@ export function ReportsPage({ operations, loading, error, month, onMonthChange }
   const categories = useMemo(() => expensesByCategory(monthOperations), [monthOperations])
 
   return <section className="reports-page" aria-label="Relatórios financeiros">
-    <PageHeader title="Relatórios" className="reports-header" period={<MonthSelector month={month} onMonthChange={onMonthChange} className="movement-month-selector" />} />
+    <PageHeader title="Relatórios" className="reports-header" onHelpClick={onHelpClick} period={<MonthSelector month={month} onMonthChange={onMonthChange} maxMonth={currentMonth} className="movement-month-selector" />} />
+    {month >= currentMonth ? <p className="report-period-notice" role="status">Os relatórios estão disponíveis até {monthLabel(currentMonth)}. Os meses futuros ficam bloqueados até começarem.</p> : null}
 
-    {loading ? <div className="report-state" role="status">A carregar dados financeiros…</div> : error ? <div className="report-state report-state-error" role="alert">{error}</div> : <>
+    {isFutureMonth ? <div className="report-state report-state-error" role="alert"><strong>Relatório ainda indisponível</strong><p>Este mês ainda não começou. Pode consultar relatórios até {monthLabel(currentMonth)}; os dados serão disponibilizados quando o mês começar.</p></div> : loading ? <div className="report-state" role="status">A carregar dados financeiros…</div> : error ? <div className="report-state report-state-error" role="alert">{error}</div> : <>
       <div className="reports-grid">
         <section className="report-panel report-panel-evolution" aria-labelledby="report-evolution-title">
           <header className="report-panel-header">
