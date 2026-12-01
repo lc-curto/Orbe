@@ -84,14 +84,13 @@ export default function App() {
   const [movementTab, setMovementTab] = useState<'movements' | 'schedules'>('movements')
   const [movementRefreshVersion, setMovementRefreshVersion] = useState(0)
   const [periodMonth, setPeriodMonth] = useState(() => currentMonthKey())
+  const periodMonthFollowsCurrent = useRef(true)
   const dashboardMonth = currentMonthKey()
   const dashboard = useDashboardReadModel(user, dashboardMonth)
   const [routeMonth, setRouteMonth] = useState(() => currentMonthKey())
   const routeMonthFollowsCurrent = useRef(true)
-  const [reportsMonth, setReportsMonth] = useState(() => {
-    const now = new Date()
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
-  })
+  const [reportsMonth, setReportsMonth] = useState(() => currentMonthKey())
+  const reportsMonthFollowsCurrent = useRef(true)
   const [accountMenuOpen, setAccountMenuOpen] = useState(false)
   const accountMenuAnchorRef = useRef<HTMLSpanElement>(null)
   const accountMenuPopoverRef = useRef<HTMLDivElement>(null)
@@ -134,19 +133,22 @@ export default function App() {
   }
 
   useEffect(() => {
-    const syncCurrentRouteMonth = () => {
-      if (document.visibilityState === 'hidden' || !routeMonthFollowsCurrent.current) return
-      setRouteMonth(currentMonthKey())
+    const syncCurrentMonths = () => {
+      if (document.visibilityState === 'hidden') return
+      const month = currentMonthKey()
+      if (periodMonthFollowsCurrent.current) setPeriodMonth(month)
+      if (routeMonthFollowsCurrent.current) setRouteMonth(month)
+      if (reportsMonthFollowsCurrent.current) setReportsMonth(month)
     }
 
-    const intervalId = window.setInterval(syncCurrentRouteMonth, 60_000)
-    window.addEventListener('focus', syncCurrentRouteMonth)
-    document.addEventListener('visibilitychange', syncCurrentRouteMonth)
+    const intervalId = window.setInterval(syncCurrentMonths, 60_000)
+    window.addEventListener('focus', syncCurrentMonths)
+    document.addEventListener('visibilitychange', syncCurrentMonths)
 
     return () => {
       window.clearInterval(intervalId)
-      window.removeEventListener('focus', syncCurrentRouteMonth)
-      document.removeEventListener('visibilitychange', syncCurrentRouteMonth)
+      window.removeEventListener('focus', syncCurrentMonths)
+      document.removeEventListener('visibilitychange', syncCurrentMonths)
     }
   }, [])
 
@@ -332,7 +334,13 @@ export default function App() {
               ]
 
   function changeMovementMonth(value: string) {
+    periodMonthFollowsCurrent.current = value === currentMonthKey()
     setPeriodMonth(value)
+  }
+
+  function changeReportsMonth(value: string) {
+    reportsMonthFollowsCurrent.current = value === currentMonthKey()
+    setReportsMonth(value)
   }
 
   return (
@@ -408,10 +416,10 @@ export default function App() {
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
             {activeKey === 'Cartões' ? <CardsPage cards={finance.data.cards} operations={operationsData.operations} accounts={finance.data.accounts} loading={finance.loading || operationsData.loading} error={finance.error ?? operationsData.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); operationsData.refresh() }} /> : null}
             {activeKey === 'Rota' ? <FinancialRoutePage operations={operationsData.operations} invoices={finance.data.invoices} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading || operationsData.loading} error={finance.error ?? operationsData.error} month={routeMonth} onMonthChange={changeRouteMonth} /> : null}
-            {activeKey === 'Relatórios' ? <ReportsPage operations={operationsData.operations} loading={operationsData.loading} error={operationsData.error} month={reportsMonth} onMonthChange={setReportsMonth} /> : null}
+            {activeKey === 'Relatórios' ? <ReportsPage operations={operationsData.operations} loading={operationsData.loading} error={operationsData.error} month={reportsMonth} onMonthChange={changeReportsMonth} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
             {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} refreshVersion={movementRefreshVersion} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} /> : null}
-            {activeKey === 'Início' ? <DashboardPage period={period} userName={user.name} availableBalance={displayAvailableBalance} displayPeriod={displayPeriod} month={dashboardMonth} currencySymbol={currencySymbol} movements={movements} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onViewReport={() => { setReportsMonth(dashboardMonth); navigateTo('Relatórios') }} categories={dashboardCategories} loading={dashboardLoading} card={card} invoice={invoice} setActiveKey={navigateTo} authError={authError ?? dashboard.error} logoutError={logoutError} /> : null}
+            {activeKey === 'Início' ? <DashboardPage period={period} userName={user.name} availableBalance={displayAvailableBalance} displayPeriod={displayPeriod} month={dashboardMonth} currencySymbol={currencySymbol} movements={movements} accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onViewReport={() => { changeReportsMonth(dashboardMonth); navigateTo('Relatórios') }} categories={dashboardCategories} loading={dashboardLoading} card={card} invoice={invoice} setActiveKey={navigateTo} authError={authError ?? dashboard.error} logoutError={logoutError} /> : null}
             </DesktopPageFrame>
           </Stack>
         </div>
