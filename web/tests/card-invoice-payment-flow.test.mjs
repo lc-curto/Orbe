@@ -78,8 +78,8 @@ test('global bottom navigation remains accessible while More sheet is open', () 
   const navigateEnd = app.indexOf('function changeMovementTab', navigateStart)
   const navigateBlock = app.slice(navigateStart, navigateEnd)
   assert.ok(navigateBlock.indexOf('setMorePagesOpen(false)') < navigateBlock.indexOf('confirmDiscardOpenOverlay()'))
-  assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; z-index: 10030; bottom: 0;/)
-  assert.match(appShellStyles, /\.mobile-more-panel-dismiss \{ position: fixed; inset: 0 0 calc\(var\(--orbe-nav-height\) \+ env\(safe-area-inset-bottom\)\); z-index: 10000;/)
+  assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; bottom: 0; z-index: 2147483000;/)
+  assert.match(appShellStyles, /\.mobile-more-panel-dismiss \{ position: fixed; inset: 0 0 calc\(var\(--orbe-nav-height\) \+ env\(safe-area-inset-bottom\)\); z-index: 2147482000;/)
 })
 
 
@@ -95,5 +95,5 @@ test('bottom navigation uses native click targets and only prompts for unsaved f
   assert.match(app, /return <button key=\{item\.label\} type="button" onClick=\{\(\) =>/)
   assert.match(app, /const hasUnsavedForm = Boolean\(activeForm \|\| editingOperation\)/)
   assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
-  assert.match(appShellStyles, /\.mobile-bottom-bar \{ z-index: 2147483000; pointer-events: auto; isolation: isolate;/)
+  assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; bottom: 0; z-index: 2147483000; pointer-events: auto; isolation: isolate;/)
 })
