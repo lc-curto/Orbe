@@ -463,7 +463,7 @@ A experiência de cartão/fatura segue a referência mobile aprovada:
 - O painel separa compras a pronto e compras parceladas. A lista permanece paginada/limitada conforme os contratos dos read models; o frontend não cria uma lista completa de prestações.
 - Estados de apresentação: paga, fechada, aberta e previsão. Faturas futuras são apresentadas como previsão e não como abertas.
 - O carrossel usa scroll nativo touch (overflow-x, scroll-snap, -webkit-overflow-scrolling) sem dependência adicional; faturas ordenadas por `period_end` crescente (anteriores à esquerda, futuras à direita), a fatura selecionada inicia centralizada e o scroll horizontal não bloqueia o scroll vertical; respeita prefers-reduced-motion.
-- Ações por estado: fatura fechada → «Pagar fatura»; fatura aberta → «Adiantar pagamento»; fatura prevista → sem ação de pagamento. O fluxo de liquidação continua indisponível até à API; ação, quando aplicável, fica desativada e não simula uma operação.
+- Ações por estado: fatura fechada → «Pagar fatura»; fatura aberta → «Adiantar pagamento»; fatura prevista → sem ação de pagamento. O fluxo real permite pagamento total ou parcial, escolha de conta ativa e data não futura, revisão antes de confirmar, histórico e reversão integral do pagamento ainda reversível.
 - O painel mostra movimentos apenas nas abas «Compras a pronto» e «Parcelamentos»; não apresenta ação duplicada para consultar Movimentos nem menu genérico de opções de pagamento.
 
 
