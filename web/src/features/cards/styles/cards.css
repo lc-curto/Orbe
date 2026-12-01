@@ -316,8 +316,14 @@
 
 
 /* Invoice settlement: compact history and accessible confirmation dialog. */
-.cards-payment-history { display: grid; gap: 10px; margin-top: 18px; }
-.cards-payment-history > h3 { margin: 0; font-size: 14px; font-weight: 650; }
+.cards-payment-history-panel { display: grid; gap: 0; margin-top: 14px; border: 1px solid var(--orbe-border); border-radius: 14px; background: var(--orbe-surface); overflow: visible; }
+.cards-payment-history-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 0; border-radius: 14px; background: transparent; color: var(--orbe-text); text-align: left; cursor: pointer; }
+.cards-payment-history-toggle > span:first-child { display: grid; gap: 4px; min-width: 0; }
+.cards-payment-history-toggle strong { font-size: 14px; font-weight: 650; }
+.cards-payment-history-toggle small { color: var(--orbe-muted); font-size: 11px; }
+.cards-payment-history-chevron { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border: 1px solid var(--orbe-border); border-radius: 9px; font-size: 19px; line-height: 1; }
+.cards-payment-history-content { display: grid; gap: 10px; padding: 0 14px 14px; }
+.cards-payment-history-content > p { margin: 0; }
 .cards-payment-history-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-surface); }
 .cards-payment-history-row > div { display: grid; min-width: 0; gap: 3px; }
 .cards-payment-history-row > div strong { font-size: 13px; font-weight: 600; }
@@ -336,8 +342,14 @@
 .cards-payment-modal input, .cards-payment-modal select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); color: inherit; font: inherit; font-size: 14px; }
 .cards-payment-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border-radius: 12px; background: var(--orbe-bg); }
 .cards-payment-mode button { min-height: 36px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
-.cards-payment-mode button.is-active { background: var(--orbe-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 12%); }
+.cards-payment-mode button.is-active { background: var(--orbe-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 12%); outline: 1px solid var(--orbe-primary); }
+.cards-payment-mode button:focus-visible, .cards-payment-history-toggle:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
 .cards-payment-modal > p { margin: 0; font-size: 13px; line-height: 1.5; }
+.cards-payment-amount-summary { padding: 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); }
+.cards-payment-reversal-amount { display: grid; gap: 5px; padding: 14px; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-bg); }
+.cards-payment-reversal-amount span { color: var(--orbe-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+.cards-payment-reversal-amount strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+.cards-payment-danger-action { background: var(--orbe-danger, #c2415d); color: #fff; }
 .cards-payment-modal > footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
 .cards-payment-modal > footer > button:not(.cards-advance-payment) { min-height: 40px; padding: 0 14px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .cards-payment-modal .cards-advance-payment { min-height: 40px; width: auto; margin: 0; padding: 0 16px; border-radius: 10px; font-size: 13px; }
