@@ -137,6 +137,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const totalDebt = totalDebtCents / 100
 
   useEffect(() => {
+    setPaymentHistoryExpanded(false)
     if (!selectedInvoiceId) return
     const controller = new AbortController()
     void fetchCardInvoicePayments(selectedInvoiceId, controller.signal)
@@ -254,9 +255,15 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
     setReversalError('')
     try {
       await reverseCardInvoicePayment(selectedInvoice.id, paymentId, crypto.randomUUID())
-      setPaymentHistory({ invoiceId: selectedInvoice.id, items: await fetchCardInvoicePayments(selectedInvoice.id), loading: false, error: '' })
       setReversalPayment(null)
       onPaymentComplete?.()
+      try {
+        const refreshed = await fetchCardInvoicePayments(selectedInvoice.id)
+        setPaymentHistory({ invoiceId: selectedInvoice.id, items: refreshed, loading: false, error: '' })
+      } catch {
+        setPaymentHistory((current) => ({ ...current, loading: false, error: 'Pagamento revertido. Não foi possível atualizar o histórico; volte a abrir a fatura para atualizar.' }))
+        setPaymentHistoryExpanded(true)
+      }
     } catch (cause) {
       setReversalError(cause instanceof Error ? cause.message : 'Não foi possível reverter o pagamento.')
     } finally {
@@ -393,7 +400,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       </div>
       <section className="cards-payment-history-panel" aria-labelledby="cards-payment-history-title">
         <button type="button" className="cards-payment-history-toggle" id="cards-payment-history-title" aria-expanded={paymentHistoryExpanded} aria-controls="cards-payment-history-content" onClick={() => setPaymentHistoryExpanded((expanded) => !expanded)}>
-          <span><strong>Histórico de pagamentos</strong><small>{invoicePayments.length} {invoicePayments.length === 1 ? 'registo' : 'registos'} · {money(selectedInvoice.summary.paid_amount, symbol)} pagos</small></span>
+          <span><strong>Histórico de pagamentos</strong><small>{new Set(invoicePayments.map((item) => item.payment.id)).size} {new Set(invoicePayments.map((item) => item.payment.id)).size === 1 ? 'pagamento' : 'pagamentos'} · {money(selectedInvoice.summary.paid_amount, symbol)} pagos</small></span>
           <span className="cards-payment-history-chevron" aria-hidden="true">{paymentHistoryExpanded ? '−' : '+'}</span>
         </button>
         {paymentHistoryExpanded ? <div className="cards-payment-history-content" id="cards-payment-history-content">
