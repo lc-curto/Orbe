@@ -24,7 +24,7 @@ final class CardInvoicePaymentService
         ?string $idempotencyKey = null,
     ): Operation {
         return DB::transaction(function () use ($userId, $invoiceId, $accountId, $amount, $paidAt, $idempotencyKey): Operation {
-            $payloadHash = hash('sha256', json_encode([
+            User::query()->lockForUpdate()->findOrFail($userId);\n\n            $payloadHash = hash('sha256', json_encode([
                 'invoice_id' => $invoiceId,
                 'account_id' => $accountId,
                 'amount' => bcadd($amount, '0', 4),
