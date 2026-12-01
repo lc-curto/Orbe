@@ -7,7 +7,7 @@ import { formatFullDate } from '../utils'
 import { formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
 
-async function fetchAllDayOperations(date: string, signal: AbortSignal): Promise<OperationPage> {
+async function fetchAllDayOperations(date: string, page: number, signal: AbortSignal): Promise<OperationPage> {
   const types = ['INCOME', 'EXPENSE', 'TRANSFER', 'ACCOUNT_OPENING_BALANCE', 'INVOICE_PAYMENT', 'PAYMENT_REVERSAL']
   const firstPages = await Promise.all(types.map((type) => fetchOperationsPage({ date, page: 1, perPage: 100, type }, signal)))
   const allPages = await Promise.all(firstPages.map(async (first, index) => {
@@ -29,7 +29,7 @@ async function fetchAllDayOperations(date: string, signal: AbortSignal): Promise
   const offset = (1 - 1) * perPage
   return {
     items: items.slice(offset, offset + perPage),
-    meta: { current_page: 1, last_page: Math.max(1, Math.ceil(items.length / perPage)), per_page: perPage, total: items.length, from: items.length ? 1 : null, to: Math.min(perPage, items.length) || null },
+    meta: { current_page: page, last_page: Math.max(1, Math.ceil(items.length / perPage)), per_page: perPage, total: items.length, from: items.length ? offset + 1 : null, to: Math.min(offset + perPage, items.length) || null },
   }
 }
 
@@ -83,7 +83,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
     }, controller.signal)
       .then(async (response) => {
         const resolved = filter === 'ALL' && response.meta.total === 0
-          ? await fetchAllDayOperations(date, controller.signal)
+          ? await fetchAllDayOperations(date, page, controller.signal)
           : response
         if (!controller.signal.aborted) setPageResult({ key: queryKey, data: resolved })
       })
@@ -94,7 +94,7 @@ export function RouteDayModal({ date, accounts, onConfirmOperation, onEditOperat
   }, [date, page, filter, queryKey])
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
   const detailOperations = pageData.items.filter((operation) => {
-    if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)) return false
+    if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'].includes(operation.operation_type)) return false
     if (filter === 'INCOME') return operation.operation_type === 'INCOME'
     if (filter === 'ADJUSTMENTS') return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
     return true
