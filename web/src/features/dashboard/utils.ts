@@ -1,4 +1,4 @@
-import type { Card, CardInvoice } from '../../../api/types'
+import type { Card, CardInvoice } from '../../api/types'
 
 export type DashboardCardRow = {
   card: Card
