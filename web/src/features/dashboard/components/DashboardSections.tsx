@@ -49,7 +49,8 @@ function dashboardInvoiceLabel(invoice: CardInvoice): string {
   const today = new Date()
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const recentMovements = dashboardRecentOperations(movements, periodMonth, todayKey)
-  const recentMovementGroups = groupOperationsByDate(recentMovements, periodMonth)
+  // Recent dashboard activity is grouped by the real transaction date; invoice-cycle dates belong to Movimentos/Faturas.
+  const recentMovementGroups = groupOperationsByDate(recentMovements)
 
   return (
     <>
