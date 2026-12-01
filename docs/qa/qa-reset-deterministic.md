@@ -79,7 +79,7 @@ Estes valores correspondem aos seeders QA atuais. Datas relativas são recalcula
 
 ### Movimentos
 - 3 operações financeiras realizadas no seeder financeiro (saldo inicial, salário, combustível).
-- 5 operações pendentes no seeder financeiro.
+- 5 operações pendentes de curto prazo e mais 9 operações pendentes fixas de janeiro a março de 2027.
 - A compra de 100,00 € do cartão está associada à fatura fechada de outubro e não reduz o saldo da conta banco.
 - Confirmação de despesa/rendimento pendente deve criar o efeito uma única vez; execute novamente o reset para restaurar o estado inicial.
 
