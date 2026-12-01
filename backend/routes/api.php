@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BasicOperationsController;
+use App\Http\Controllers\Api\CardInvoicePaymentController;
 use App\Http\Controllers\Api\FinancialController;
 use App\Http\Controllers\Api\FinancialRouteController;
 use App\Http\Controllers\Api\ReadController;
@@ -23,7 +24,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::get('/operations/summary', [ReadController::class, 'operationsSummary']);
     Route::get('/cards', [ReadController::class, 'cards']);
     Route::get('/cards/{card}', [ReadController::class, 'card']);
-    Route::get('/invoices', [ReadController::class, 'invoices']);\n    Route::get('/invoices/{invoice}/payments', [CardInvoicePaymentController::class, 'index']);\n    Route::post('/invoices/{invoice}/payments', [CardInvoicePaymentController::class, 'store']);\n    Route::post('/invoices/{invoice}/payments/{payment}/reversal', [CardInvoicePaymentController::class, 'reverse']);
+    Route::get('/invoices', [ReadController::class, 'invoices']);
+    Route::get('/invoices/{invoice}/payments', [CardInvoicePaymentController::class, 'index']);
+    Route::post('/invoices/{invoice}/payments', [CardInvoicePaymentController::class, 'store']);
+    Route::post('/invoices/{invoice}/payments/{payment}/reversal', [CardInvoicePaymentController::class, 'reverse']);
     Route::get('/installments', [ReadController::class, 'installments']);
     Route::get('/operations', [ReadController::class, 'operations']);
     Route::get('/operations/page', [ReadController::class, 'operationsPage']);
