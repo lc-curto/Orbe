@@ -164,3 +164,12 @@
 .mobile-bottom-bar .mobile-nav-item[aria-current="page"] svg {
   color: var(--orbe-teal);
 }
+
+
+/* Native mobile bottom-bar buttons: predictable click target across all pages. */
+.mobile-bottom-bar .mobile-nav-item {
+  display: flex; flex: 1 1 0; min-width: 0; height: 56px; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 13px; background: transparent; color: var(--orbe-muted);
+  font: inherit; cursor: pointer; touch-action: manipulation; pointer-events: auto;
+}
+.mobile-bottom-bar .mobile-nav-item:focus-visible { outline: 2px solid var(--orbe-focus); outline-offset: -2px; }
