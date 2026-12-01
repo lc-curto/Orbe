@@ -801,3 +801,12 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
   .mobile-more-panel-dismiss { position: fixed; inset: 0 0 calc(var(--orbe-nav-height) + env(safe-area-inset-bottom)); z-index: 10000; }
   .mobile-more-pages-panel { position: fixed; z-index: 10010; bottom: calc(var(--orbe-nav-height) + env(safe-area-inset-bottom)); max-height: calc(100dvh - 100px - env(safe-area-inset-bottom)); overflow-y: auto; }
 }
+
+
+/* Bottom navigation must remain the top interactive layer on every feature page. */
+@media (max-width: 1024px) {
+  .mobile-bottom-bar { z-index: 2147483000; pointer-events: auto; isolation: isolate; }
+  .mobile-bottom-bar .mobile-nav-item { position: relative; z-index: 1; pointer-events: auto; }
+  .mobile-more-panel-dismiss { z-index: 2147482000; }
+  .mobile-more-pages-panel { z-index: 2147482500; }
+}
