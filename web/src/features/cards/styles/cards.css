@@ -332,20 +332,20 @@
 .cards-payment-modal > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cards-payment-modal > header h2 { margin: 0; font-size: 18px; font-weight: 700; }
 .cards-payment-modal > header button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; background: transparent; color: inherit; font-size: 24px; cursor: pointer; }
-.cards-payment-modal > label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
+.cards-payment-modal-scroll > label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; }
 .cards-payment-modal input, .cards-payment-modal select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); color: inherit; font: inherit; font-size: 14px; }
 .cards-payment-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 4px; border-radius: 12px; background: var(--orbe-bg); }
 .cards-payment-mode button { min-height: 36px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .cards-payment-mode button.is-active { background: var(--orbe-surface); box-shadow: 0 1px 4px rgb(0 0 0 / 12%); outline: 1px solid var(--orbe-primary); }
 .cards-payment-mode button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
-.cards-payment-modal > p { margin: 0; font-size: 13px; line-height: 1.5; }
+.cards-payment-modal-scroll > p { margin: 0; font-size: 13px; line-height: 1.5; }
 .cards-payment-amount-summary { padding: 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); }
 .cards-payment-reversal-amount { display: grid; gap: 5px; padding: 14px; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-bg); }
 .cards-payment-reversal-amount span { color: var(--orbe-muted); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
 .cards-payment-reversal-amount strong { font-size: 24px; font-variant-numeric: tabular-nums; }
 .cards-payment-danger-action { background: var(--orbe-danger, #c2415d); color: #fff; }
 .cards-payment-modal-scroll > footer { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding: 12px 0 calc(4px + env(safe-area-inset-bottom)); border-top: 1px solid var(--orbe-border); background: var(--orbe-surface); }
-.cards-payment-modal > footer > button:not(.cards-advance-payment) { min-height: 40px; padding: 0 14px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.cards-payment-modal-scroll > footer > button:not(.cards-advance-payment) { min-height: 40px; padding: 0 14px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .cards-payment-modal .cards-advance-payment { min-height: 40px; width: auto; margin: 0; padding: 0 16px; border-radius: 10px; font-size: 13px; }
 .cards-payment-modal button:disabled { opacity: .55; cursor: not-allowed; }
 @media (max-width: 600px) {
