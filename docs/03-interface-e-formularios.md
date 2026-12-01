@@ -1625,3 +1625,8 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Detalhes expandidos de cartão fecham ao clicar/tocar fora e têm ação «Fechar» visível.
 - Histórico de pagamentos mostra data, montante e conta, sem ID técnico do pagamento nem etiqueta «Original» redundante. Reversões continuam identificadas com o montante revertido.
 - Bottom bar usa botões nativos com eventos click e permanece acima de overlays de páginas. Navegar fecha menus e detalhes apenas de leitura; confirmação é solicitada quando existe formulário editável com alterações por descartar.
+
+
+### Faturas — acessibilidade do pagamento e layout adaptativo (2026-12-01)
+- O modal de pagamento usa uma área de conteúdo com rolagem vertical própria; cabeçalho permanece visível e ações de rever/confirmar ficam fixas no rodapé rolável, acima da navegação inferior e respeitando safe areas.
+- Carrossel de faturas adapta a apresentação à quantidade: uma fatura centralizada; duas em grelha responsiva; três ou mais em carrossel horizontal com snap. Em ecrãs pequenos, a fatura selecionada fica centrada, incluindo a primeira e a última.
