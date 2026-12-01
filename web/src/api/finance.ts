@@ -73,6 +73,18 @@ export async function fetchOperationsPage(query: OperationsPageQuery, signal?: A
   return apiRequest<OperationPage>(`/operations/page?${params.toString()}`, { signal })
 }
 
+export async function fetchOperationsForMonth(month: string, signal?: AbortSignal): Promise<Operation[]> {
+  const operations: Operation[] = []
+  let page = 1
+  while (true) {
+    const result = await fetchOperationsPage({ month, page, perPage: 100 }, signal)
+    if (signal?.aborted) return []
+    operations.push(...result.items)
+    if (page >= result.meta.last_page) return operations
+    page += 1
+  }
+}
+
 export async function fetchFinancialRouteReadModel(month: string, signal?: AbortSignal, months = 24): Promise<FinancialRouteReadModel> {
   return apiRequest<FinancialRouteReadModel>(`/financial-route?month=${encodeURIComponent(month)}&months=${months}`, { signal })
 }

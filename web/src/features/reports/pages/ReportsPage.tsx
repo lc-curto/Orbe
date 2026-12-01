@@ -1,5 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { fetchOperationsForMonth } from '../../../api/finance'
 import type { Operation } from '../../../api/types'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -8,9 +9,6 @@ import type { CurrencySymbol } from '../../currency/types'
 import { dailyTotalsForMonth, expensesByCategory, isRealizedOperation, monthLabel, operationMonth, totalsFor, type DailyTotals, type PeriodTotals } from '../utils'
 
 type Props = {
-  operations: Operation[]
-  loading: boolean
-  error: string | null
   month: string
   onMonthChange: (month: string) => void
   onHelpClick: () => void
@@ -110,11 +108,33 @@ function MonthlySummary({ totals, symbol }: { totals: PeriodTotals; symbol: Curr
   </div>
 }
 
-export function ReportsPage({ operations, loading, error, month, onMonthChange, onHelpClick }: Props) {
+export function ReportsPage({ month, onMonthChange, onHelpClick }: Props) {
   const { symbol } = useCurrency()
   const now = new Date()
   const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   const isFutureMonth = month > currentMonth
+  const [readModel, setReadModel] = useState<{ month: string; operations: Operation[]; loading: boolean; error: string | null }>({ month: '', operations: [], loading: true, error: null })
+
+  useEffect(() => {
+    if (isFutureMonth) {
+      setReadModel({ month, operations: [], loading: false, error: null })
+      return
+    }
+    const controller = new AbortController()
+    setReadModel((current) => ({ month, operations: current.month === month ? current.operations : [], loading: true, error: null }))
+    void fetchOperationsForMonth(month, controller.signal)
+      .then((operations) => {
+        if (!controller.signal.aborted) setReadModel({ month, operations, loading: false, error: null })
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) setReadModel({ month, operations: [], loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar os dados do relatório.' })
+      })
+    return () => controller.abort()
+  }, [month, isFutureMonth])
+
+  const operations = readModel.month === month ? readModel.operations : []
+  const loading = !isFutureMonth && (readModel.month !== month || readModel.loading)
+  const error = readModel.month === month ? readModel.error : null
   const monthOperations = useMemo(
     () => operations.filter((operation) => !isFutureMonth && isRealizedOperation(operation) && operationMonth(operation) === month),
     [operations, month, isFutureMonth],
