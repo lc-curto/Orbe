@@ -69,6 +69,8 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
+  const isInvoicePaymentReversal = operation.operation_type === 'PAYMENT_REVERSAL'
+  const isCashIncrease = isIncome || isInvoicePaymentReversal
   const isIncome = operation.operation_type === 'INCOME'
   const isOutgoing = isExpense || isPurchase || isPurchaseCredit || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
@@ -80,7 +82,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
@@ -90,7 +92,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
           : operation.state
   const stateText = statusLabel ?? defaultStateText
   const stateClass = operation.state.toLowerCase()
-  const amountClass = isOutgoing ? 'expense' : isIncome ? 'income' : 'transfer'
+  const amountClass = isOutgoing ? 'expense' : isCashIncrease ? 'income' : 'transfer'
 
   function openConfirmation() {
     setConfirmOpen((open) => !open)
@@ -110,7 +112,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
       {showDate ? <div className="movement-date-row movement-row-toolbar"><time className="movement-date" dateTime={date ?? undefined}>{formatMovementDate(date)}</time></div> : null}
 
       <div className="movement-content">
-        <div className={`movement-icon ${isTransfer ? 'transfer' : isIncome ? 'income' : 'expense'}`} aria-hidden="true">
+        <div className={`movement-icon ${isTransfer ? 'transfer' : isCashIncrease ? 'income' : 'expense'}`} aria-hidden="true">
           {isTransfer ? '↔' : isIncome ? '↙' : '↗'}
         </div>
         <div className="movement-content-main">
