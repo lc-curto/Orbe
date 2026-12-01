@@ -71,6 +71,24 @@ O seeder cria ou atualiza, sem apagar histórico:
 
 É idempotente. Se existir uma fatura QA aberta de ciclo antigo com compras associadas, interrompe em vez de deslocar ou apagar essa história. Executa apenas em base de dados local/de desenvolvimento. Este fixture não implementa endpoint nem formulário de gestão de cartões; apenas prepara dados para QA.
 
+## Liquidação de faturas de cartão
+
+O fluxo de pagamento de fatura usa as contas ativas existentes e não cria uma despesa duplicada. A compra do cartão continua a ser a despesa original; o pagamento regista saída de caixa e alocação da obrigação.
+
+Endpoints autenticados:
+- `GET /api/invoices/{invoice}/payments` — histórico de pagamentos/alocações e valores reversíveis.
+- `POST /api/invoices/{invoice}/payments` — pagamento total ou parcial. Body: `account_id`, `amount`, `paid_at` (`Y-m-d`) e `idempotency_key` opcional.
+- `POST /api/invoices/{invoice}/payments/{payment}/reversal` — reversão integral do saldo ainda reversível do pagamento na fatura; exige `idempotency_key`.
+
+A implementação está em `CardInvoicePaymentService` e `CardInvoicePaymentController`. Operação, lançamento da conta e alocações são gravados numa transação. Valores monetários usam BCMath; pagamentos não podem exceder o saldo em aberto, usar conta inativa ou data futura. Reversões são compensatórias e não eliminam o histórico.
+
+Executar testes do domínio:
+```powershell
+php artisan test --filter=CardInvoicePaymentApiTest
+php artisan test --filter=FinancialApiTest
+./vendor/bin/pint --test app/Services/CardInvoicePaymentService.php app/Http/Controllers/Api/CardInvoicePaymentController.php tests/Feature/CardInvoicePaymentApiTest.php
+```
+
 ## Refatoração e boas práticas — obrigatórias
 
 Aplicar os Gates A/B/C de [AGENTS.md](../AGENTS.md) em toda alteração backend. Antes de editar, inspecionar o padrão do módulo e os contratos existentes; durante a implementação, corrigir problemas locais seguros em vez de perpetuá-los; antes de concluir, rever diff, testes e findings adiados.
