@@ -114,7 +114,7 @@ final class QaCardDataSeeder extends Seeder
 
         for ($index = 1; $index <= 60; $index++) {
             $key = 'qa:pagination:card-purchase:'.$index;
-            $purchaseDate = $periodStart->addDays(($index - 1) % $periodDays)->setTime(10 + ($index % 8), $index % 60);
+            $purchaseDate = $today->setTime(8 + ($index % 12), $index % 60);
             $operation = Operation::query()->firstOrNew([
                 'user_id' => $user->id,
                 'idempotency_key' => $key,
