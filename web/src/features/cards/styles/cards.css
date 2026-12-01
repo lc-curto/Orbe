@@ -366,3 +366,30 @@
 .cards-payment-history-menu { position: absolute; z-index: 20; top: calc(100% + 5px); right: 0; min-width: 170px; padding: 5px; border: 1px solid var(--orbe-border); border-radius: 11px; background: var(--orbe-surface); box-shadow: 0 8px 24px rgb(0 0 0 / 16%); }
 .cards-payment-history-menu > button { display: block; width: 100%; padding: 10px 11px; border: 0; border-radius: 7px; background: transparent; color: var(--orbe-text); text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
 .cards-payment-history-menu > button:hover { background: var(--orbe-bg); }
+
+
+/* Invoice detail: one compact, chronological movement list; no per-day cards. */
+.cards-invoice-movements { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--orbe-border); }
+.cards-invoice-movements > .movement-row { gap: 4px; padding: 11px 0; border: 0; border-bottom: 1px solid var(--orbe-border); border-radius: 0; background: transparent; box-shadow: none; }
+.cards-invoice-movements > .movement-row .movement-date-row { min-height: 16px; }
+.cards-invoice-movements > .movement-row .movement-date { font-size: 10px; }
+.cards-invoice-movements > .movement-row .movement-content .movement-icon { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; font-size: 15px; }
+.cards-invoice-movements > .movement-row .movement-description { font-size: 13px; }
+.cards-invoice-movements > .movement-row .movement-status-line { min-height: 18px; }
+.cards-invoice-movements > .movement-row .movement-meta { font-size: 10px; }
+.cards-invoice-movements > .movement-row .movement-amount { font-size: 12px; }
+.cards-payment-history-content { gap: 0; }
+.cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--orbe-border); border-radius: 0; background: transparent; }
+.cards-payment-history-main, .cards-payment-history-amount { display: grid; min-width: 0; gap: 3px; }
+.cards-payment-history-main > strong { font-size: 12px; font-weight: 600; }
+.cards-payment-history-main > span, .cards-payment-history-amount > span { color: var(--orbe-muted); font-size: 10px; }
+.cards-payment-history-main .cards-payment-reversal-detail { color: var(--orbe-danger, #c2415d); font-size: 10px; }
+.cards-payment-history-amount { justify-items: end; text-align: right; }
+.cards-payment-history-amount > strong { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cards-payment-history-amount .cards-payment-reversed { color: var(--orbe-danger, #c2415d); }
+@media (max-width: 600px) {
+  .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .cards-payment-history-row .cards-payment-history-actions { grid-column: 2; justify-self: end; }
+  .cards-payment-history-amount { grid-column: 1; grid-row: 2; justify-items: start; text-align: left; }
+  .cards-payment-history-row .cards-payment-history-actions { grid-column: 2; grid-row: 1 / span 2; }
+}
