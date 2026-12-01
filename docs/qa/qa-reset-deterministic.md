@@ -45,7 +45,7 @@ Categorias:
 - QA — Categoria arquivada
 
 Movimentos realizados criados pelo seeder financeiro:
-- Saldo inicial banco: +1.200,00 €
+- Saldo inicial banco: +1.200,00 € (data: primeiro dia de dois meses antes da execução, antes dos movimentos históricos QA)
 - Salário recebido: +1.800,00 € (data: 15 dias antes da execução)
 - Combustível pago: −45,00 € (data: 3 dias antes da execução)
 - Trabalho extra outubro: +300,00 € (07/10/2026)
@@ -83,7 +83,7 @@ Volume determinístico para paginação (operações):
 Cartões e faturas:
 - QA — Cartão Crédito: limite 2.000 €, fecho dia 30, vencimento dia 10; cria a fatura aberta do ciclo atual.
 - A fatura aberta recebe 60 compras de 1,50 € cada, totalizando 90 € e 60 alocações de prestação/compra.
-- Com 25 itens por página, as 60 alocações devem ocupar 3 páginas (25 + 25 + 10).
+- Com 25 itens por página, as 60 alocações devem ocupar 3 páginas (25 + 25 + 10), navegáveis por “Anterior” e “Próxima” com indicador de página.
 - QA — Cartão Fatura Outubro: fatura fechada de outubro de 2026 com compra de 100,00 € e vencimento em 10/11/2026, para testar pagamento.
 
 ## Oráculo inicial por página
@@ -92,7 +92,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 
 ### Dashboard
 - Saldo total das contas: 3.040,00 € (antes de qualquer ação manual de QA).
-- Movimentos realizados recentes: saldo inicial + salário + combustível, sujeitos ao intervalo de datas e ordenação da interface.
+- Últimos movimentos: apenas operações realizadas com data não futura; compras no cartão são identificadas por “Cartão”, sem badge de estado. O Dashboard não permite ações de lançamento/confirmar.
 - Pendências: 25,00 € de despesa, 75,00 € de rendimento, 100,00 € vencidos, 850,00 € de renda futura e 2.200,00 € de salário futuro.
 
 ### Movimentos
@@ -109,7 +109,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 - QA — Conta Encerrada: 0,00 € e estado CLOSED.
 
 ### Cartões
-- Cartão Crédito: limite 2.000,00 €, fatura aberta com 60 compras de 1,50 € (total 90,00 €) e 3 páginas de itens.
+- Cartão Crédito: limite 2.000,00 €, fatura aberta com 60 compras de 1,50 € (total 90,00 €) e 3 páginas de itens; validar navegação numerada anterior/próxima.
 - Cartão Fatura Outubro: fatura fechada com 100,00 € em aberto antes do pagamento.
 - O pagamento da fatura deve reduzir a conta selecionada e liquidar a obrigação, sem contabilizar novamente a compra como despesa.
 
@@ -125,7 +125,7 @@ Estes valores correspondem aos seeders QA atuais. O conjunto contém movimentos 
 - Outubro de 2026: receita realizada adicional de 300,00 € e despesa realizada de 65,00 €, além da compra de cartão de 100,00 €.
 - Novembro de 2026: salário realizado de 1.800,00 €, despesas realizadas de 45,00 € de combustível, 110,00 € de supermercado e 40,00 € de lazer.
 - O salário e o combustível relativos à execução mudam de data conforme o dia em que o reset é executado.
-- Saldo inicial de 1.200,00 € é operação de abertura, não receita operacional.
+- Saldo inicial de 1.200,00 € é operação de abertura, não receita operacional; o seeder coloca-a antes do período de movimentos históricos para evitar um salto artificial entre meses.
 - Os relatórios permitem selecionar meses até ao mês atual. Meses posteriores ficam bloqueados e devem apresentar explicação ao utilizador.
 
 ## Limitações conhecidas do cenário atual
@@ -142,7 +142,7 @@ Este seed cobre volume de paginação para Movimentos/Relatórios e 60 alocaçõ
 - [ ] Conferir saldo banco de 3.040,00 € antes de ações manuais.
 - [ ] Em Movimentos, validar outubro, novembro, dezembro e janeiro; cada mês deve ter mais de 25 registos e permitir avançar/voltar entre páginas sem duplicados ou omissões.
 - [ ] Em Relatórios, conferir outubro, novembro e dezembro; validar totais com todas as páginas carregadas.
-- [ ] Em Cartões/Faturas, conferir 60 itens na fatura QA aberta, total de 90,00 €, 3 páginas e última página com 10 itens.
+- [ ] Em Cartões/Faturas, conferir 60 itens na fatura QA aberta, total de 90,00 €, 3 páginas (25 + 25 + 10), navegação Anterior/Próxima, última página com 10 itens e sem duplicados/omissões.
 - [ ] Conferir Dashboard, Movimentos, Contas, Cartões, Rota Financeira e Relatórios.
 - [ ] Executar reset uma segunda vez e confirmar que não duplica fixtures.
 
