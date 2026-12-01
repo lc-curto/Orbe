@@ -107,6 +107,10 @@ test('More > Cards resets the Cards page to its card list even when already on C
 })
 
 test('invoice detail removes duplicate KPI and shows closing and due dates on each invoice card', () => {
+  assert.match(cardsPage, /invoiceKind\(invoice\) === 'Previsão' \? <span className="cards-invoice-status is-forecast">Prevista<\/span> : <>/)
+  assert.match(cardsPage, /invoiceKind\(invoice\) === 'Previsão' \? 'Fatura prevista' : index < orderedInvoices\.findIndex/)
+  assert.doesNotMatch(cardsPage, /<span className="cards-invoice-status-group">[\s\S]*?invoiceKind\(invoice\) === 'Previsão'[\s\S]*?invoicePaymentStatus\(invoice\)<\/span>/)
+
   assert.match(cardsPage, /cards-invoice-carousel-item[\s\S]*?className="cards-invoice-heading-main"[\s\S]*?<strong>\{invoiceMonth\(invoice\.period_end\)\.split\(' '\)\[0\]<\/strong>[\s\S]*?<span className="cards-invoice-status-group">/)
   assert.match(cardsStyles, /\.cards-invoice-carousel-item \.cards-invoice-heading \{ display: flex; flex-direction: column; align-items: flex-start;/)
   assert.match(cardsStyles, /\.cards-invoice-carousel-item \.cards-invoice-status-group \{ display: flex; flex-wrap: nowrap;[\s\S]*?justify-content: flex-start;/)
