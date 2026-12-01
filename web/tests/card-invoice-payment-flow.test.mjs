@@ -10,7 +10,9 @@ const movementRow = await readFile(new URL('../src/features/movements/components
 
 test('invoice payment UI supports full and partial payment with a review step', () => {
   assert.match(cardsPage, /Pagar total/)
-  assert.match(cardsPage, /Pagamento parcial/)
+  assert.match(cardsPage, /Pagar parcialmente/)
+  assert.match(cardsPage, /paymentMode === 'partial'/)
+  assert.match(cardsPage, /Valor do pagamento/)
   assert.match(cardsPage, /Rever pagamento/)
   assert.match(cardsPage, /Confirmar pagamento/)
   assert.match(cardsPage, /Saldo restante/)
@@ -28,7 +30,12 @@ test('invoice payment is submitted with account, amount, date and idempotency ke
 
 test('payment history exposes reversal and payment movement is classified as cash outflow', () => {
   assert.match(cardsPage, /Histórico de pagamentos/)
-  assert.match(cardsPage, /Reverter/)
+  assert.match(cardsPage, /Reverter pagamento\?/)
+  assert.match(cardsPage, /role="alertdialog"/)
+  assert.doesNotMatch(cardsPage, /window\.confirm\(/)
+  assert.match(cardsPage, /cards-payment-history-panel/)
+  assert.match(cardsPage, /paymentHistoryExpanded/)
+  assert.match(cardsPage, /cards-payment-history-content/)
   assert.ok(financeApi.includes('payments/${paymentId}/reversal'))
   assert.match(movementUtils, /INVOICE_PAYMENT: 'Pagamento de fatura'/)
   assert.match(movementUtils, /PAYMENT_REVERSAL: 'Reversão de pagamento de fatura'/)
