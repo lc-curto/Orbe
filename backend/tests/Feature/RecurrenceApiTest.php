@@ -62,6 +62,8 @@ final class RecurrenceApiTest extends TestCase
     #[Test]
     public function occurrence_changes_can_be_limited_to_one_or_applied_to_future_pending_occurrences(): void
     {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+
         [$user, $account, $category] = $this->context('EXPENSE');
         $otherCategory = Category::query()->create(['user_id' => $user->id, 'name' => 'Outra', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
         Sanctum::actingAs($user);
