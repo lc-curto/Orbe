@@ -19,7 +19,7 @@
 - Operação `INVOICE_PAYMENT` e lançamento `DECREASE` na conta representam a saída de caixa. Alocações reduzem a obrigação da fatura. Não criar uma despesa `EXPENSE` adicional.
 - Pagamentos parciais são permitidos; não podem exceder o saldo em aberto. Chave de idempotência reutilizada com payload diferente é rejeitada.
 - Reversão integral do pagamento ainda reversível é atómica: cria efeitos compensatórios na conta e na fatura; não apaga histórico. Repetir a chave não duplica reversões.
-- Interface aprovada: ação «Pagar fatura»/«Adiantar pagamento», escolha de total/parcial, valor, conta e data, etapa de revisão, histórico e ação secundária de reversão. Atualizar os read models após sucesso.
+- Interface aprovada: carrossel horizontal de faturas; histórico discreto junto ao saldo em aberto, recolhido por padrão e expandido antes da ação; «Pagar fatura»/«Adiantar pagamento» acima dos movimentos; abas de compras a pronto e parcelamentos, com índice da prestação (ex.: `1/12`); pagamento total/parcial, conta, data, revisão e reversão secundária. Atualizar os read models após sucesso.
 - Sem migration prevista: reutiliza `operations`, `financial_entries`, `payment_allocations` e `payment_reversal_allocations`. Confirmar esta premissa no CI e nos testes.
 - Gate de entrega: testes backend, Pint, lint/build frontend, CI verde e QA visual mobile/desktop antes de marcar PR pronta.
 
