@@ -1596,3 +1596,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 ## Navegação mensal e nova sessão
 - Movimentos permite navegar para meses anteriores e seguintes sem limites de calendário fixos no frontend; o mês selecionado continua a determinar o filtro dos dados.
 - Ao iniciar sessão ou trocar de utilizador, Movimentos, Rota e Relatórios reiniciam no mês atual e voltam a seguir o mês atual até o utilizador selecionar outro período.
+
+
+## Cartões/Faturas — revisão do fluxo de liquidação (2026-12-01)
+
+- O pagamento da fatura deve apresentar explicitamente duas escolhas no formulário: **Pagar total** e **Pagar parcialmente**. Na opção parcial, mostrar o campo de valor; validar valor positivo, precisão de cêntimos e limite igual ao saldo em aberto. O passo de revisão apresenta conta, data, valor e saldo restante antes de confirmar.
+- A confirmação de reversão é um diálogo próprio do Orbe (não usar `window.confirm()`). Deve identificar o valor ainda reversível, fatura, conta e data do pagamento; informar que o valor será devolvido à conta e reaberto na fatura; preservar o histórico original. A ação de reversão fica bloqueada enquanto a requisição está em curso, com erro apresentado no próprio diálogo.
+- O histórico de pagamentos é uma secção independente e recolhida por padrão, separada do painel/listagem de compras a pronto e prestações da fatura. A abertura é explícita pelo utilizador; os registos financeiros de pagamento não devem ser misturados visualmente com movimentos de compra.
+- QA obrigatório: pagamento total; pagamento parcial e segundo pagamento do saldo; cancelar a revisão; abrir/fechar histórico; reversão com diálogo próprio e cancelamento; confirmar valores, saldo da conta, saldo em aberto e histórico após sucesso; desktop/mobile e light/dark mode.
