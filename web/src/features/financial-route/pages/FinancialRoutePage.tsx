@@ -6,7 +6,7 @@ import { RouteDayModal } from '../components/RouteDayModal'
 import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
 import { RouteMonthCard } from '../components/RouteMonthCard'
 import { useFinancialRouteData } from '../hooks/useFinancialRouteData'
-import type { RouteFlowFilter } from '../types'
+import type { RouteFilter, RouteFlowFilter } from '../types'
 import { formatDay, formatMonth, formatMonthRange, shiftMonth } from '../utils'
 import { formatMoneyUnits, isDisplayedNegative, localDateKey, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
@@ -43,7 +43,7 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
   const [onlyMovementDays, setOnlyMovementDays] = useState(false)
   const [flowFilter, setFlowFilter] = useState<RouteFlowFilter>('ALL')
   const [selectedDay, setSelectedDay] = useState<{ date: string; periodMonth: string } | null>(null)
-  const [detailFilter, setDetailFilter] = useState<'ALL' | 'INCOME' | 'FIXED' | 'VARIABLE'>('ALL')
+  const [detailFilter, setDetailFilter] = useState<RouteFilter>('ALL')
   const desktopMonthsRef = useRef<HTMLDivElement>(null)
   const mobileMonthRef = useRef<HTMLDivElement>(null)
   const initialTodayPositioned = useRef(false)
