@@ -65,7 +65,7 @@ test('detail view includes responsive mobile layout and accessible tabs', () => 
 
 test('Financial Route daily details use the projection read model for all filters', () => {
   assert.match(routePage, /operations=\{activeDay\.operations\}/)
-  assert.match(routeDay, /const detailOperations = operations\.filter/)
+  assert.match(routeDay, /const detailOperations = useMemo\(\(\) => \[\.\.\.operations\]/)
   assert.match(routeDay, /filter === 'INCOME'\) return operation\.operation_type === 'INCOME'/)
   assert.match(routeDay, /filter === 'ADJUSTMENTS'\) return operation\.operation_type === 'ACCOUNT_OPENING_BALANCE'/)
   assert.match(routeDay, /Saldo inicial/)
