@@ -114,6 +114,50 @@ final class ReadApiTest extends TestCase
     }
 
     #[Test]
+    public function operations_page_without_type_filter_returns_all_day_operation_types(): void
+    {
+        $user = User::factory()->create();
+        $income = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'INCOME',
+            'state' => 'PENDING',
+            'amount' => '75.0000',
+            'description' => 'Rendimento previsto',
+            'planned_at' => '2026-12-01 09:00:00',
+        ]);
+        $expense = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '20.0000',
+            'description' => 'Despesa prevista',
+            'planned_at' => '2026-12-01 10:00:00',
+        ]);
+        $opening = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'ACCOUNT_OPENING_BALANCE',
+            'state' => 'REALIZED',
+            'amount' => '500.0000',
+            'description' => 'Saldo inicial',
+            'effective_at' => '2026-12-01 08:00:00',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->getJson('/api/operations/page?date=2026-12-01&page=1&per_page=20')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 3)
+            ->assertJsonFragment(['id' => $income->id])
+            ->assertJsonFragment(['id' => $expense->id])
+            ->assertJsonFragment(['id' => $opening->id]);
+
+        $this->getJson('/api/operations/page?date=2026-12-01&type=ACCOUNT_OPENING_BALANCE&page=1&per_page=20')
+            ->assertOk()
+            ->assertJsonPath('data.meta.total', 1)
+            ->assertJsonPath('data.items.0.id', $opening->id);
+    }
+
+    #[Test]
     public function invoice_installment_page_exposes_the_installment_number_within_the_original_purchase(): void
     {
         $user = User::factory()->create();
