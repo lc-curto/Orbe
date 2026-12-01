@@ -89,11 +89,10 @@ final class CardInvoicePaymentController extends Controller
                     $reversedCount++;
                 }
 
-                if ($reversedCount === 0) {
-                    throw new FinancialInvariantViolation('Este pagamento já foi totalmente revertido.');
-                }
-
-                return ['reversed_allocations' => $reversedCount];
+                return [
+                    'reversed_allocations' => $reversedCount,
+                    'already_reversed' => $reversedCount === 0,
+                ];
             });
 
             return response()->json(['data' => $result]);
