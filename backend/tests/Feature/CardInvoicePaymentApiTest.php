@@ -58,8 +58,8 @@ final class CardInvoicePaymentApiTest extends TestCase
                 'category_id' => $category->id,
             ])->assertCreated();
 
-            $allocation = PaymentAllocation::query()
-                ->where('payment_operation_id', $purchase->json('data.id'))
+            $allocation = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->json('data.id'))
                 ->firstOrFail();
             $invoiceId = (int) $allocation->invoice_id;
 
@@ -167,10 +167,10 @@ final class CardInvoicePaymentApiTest extends TestCase
                 'installments_count' => 1,
                 'category_id' => $category->id,
             ])->assertCreated();
-            $allocation = PaymentAllocation::query()
-                ->where('payment_operation_id', $purchase->json('data.id'))
+            $allocation = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->json('data.id'))
                 ->firstOrFail();
-            $invoiceId = (int) $allocation->obligationEntry->invoice_id;
+            $invoiceId = (int) $allocation->invoice_id;
 
             $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
                 'account_id' => $account->id,
