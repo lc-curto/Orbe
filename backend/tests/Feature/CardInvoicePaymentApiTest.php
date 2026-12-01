@@ -92,6 +92,10 @@ final class CardInvoicePaymentApiTest extends TestCase
             $summary = app(CardInvoiceSummaryService::class)->forInvoice($invoiceId);
             self::assertSame('40.0000', $summary['paid_amount']);
             self::assertSame('60.0000', $summary['open_amount']);
+            $this->getJson('/api/financial-route?month=2026-12')
+                ->assertOk()
+                ->assertJsonPath('data.invoices.0.summary.open_amount', '60.0000')
+                ->assertJsonPath('data.months.0.days.4.expenses', '60.0000');
             $this->assertDatabaseCount('operations', 2);
             $this->assertDatabaseHas('financial_entries', [
                 'operation_id' => $paymentId,
@@ -113,6 +117,10 @@ final class CardInvoicePaymentApiTest extends TestCase
             $summary = app(CardInvoiceSummaryService::class)->forInvoice($invoiceId);
             self::assertSame('0.0000', $summary['paid_amount']);
             self::assertSame('100.0000', $summary['open_amount']);
+            $this->getJson('/api/financial-route?month=2026-12')
+                ->assertOk()
+                ->assertJsonPath('data.invoices.0.summary.open_amount', '100.0000')
+                ->assertJsonPath('data.months.0.days.4.expenses', '100.0000');
             $this->getJson('/api/invoices/'.$invoiceId.'/payments')
                 ->assertOk()
                 ->assertJsonPath('data.0.reversible_amount', '0.0000');
