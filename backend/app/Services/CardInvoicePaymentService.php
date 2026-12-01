@@ -11,6 +11,7 @@ use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Models\PaymentReversalAllocation;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 final class CardInvoicePaymentService
@@ -24,7 +25,9 @@ final class CardInvoicePaymentService
         ?string $idempotencyKey = null,
     ): Operation {
         return DB::transaction(function () use ($userId, $invoiceId, $accountId, $amount, $paidAt, $idempotencyKey): Operation {
-            User::query()->lockForUpdate()->findOrFail($userId);\n\n            $payloadHash = hash('sha256', json_encode([
+            User::query()->lockForUpdate()->findOrFail($userId);\n\n            User::query()->lockForUpdate()->findOrFail($userId);
+
+            $payloadHash = hash('sha256', json_encode([
                 'invoice_id' => $invoiceId,
                 'account_id' => $accountId,
                 'amount' => bcadd($amount, '0', 4),
