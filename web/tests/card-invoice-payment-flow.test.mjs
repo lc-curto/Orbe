@@ -51,7 +51,7 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.doesNotMatch(cardsPage, /invoiceKind\(invoice\)} · \{invoicePaymentStatus\(invoice\)}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
-  assert.match(cardsPage, /operationDate\(right\)\.localeCompare\(operationDate\(left\)\)/)
+  assert.match(cardsPage, /timestamp\(operationDate\(right\)\) - timestamp\(operationDate\(left\)\)/)
   assert.match(cardsPage, /visibleInvoiceOperations\.map\(\(operation\) => <MovementRow/)
   assert.match(cardsPage, /installmentLabel=\{purchaseInstallmentLabelForInvoice\(operation, selectedInvoice\.id\)\}/)
   assert.match(cardsPage, /showDate/)
