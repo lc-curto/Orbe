@@ -1,5 +1,5 @@
 import { Button, Card, Text, Row, Stack } from '../../../design-system/primitives'
-import type { Account, Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
+import type { Card as FinancialCard, CardInvoice, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { formatCurrency } from '../../currency/formatCurrency'
 import type { CurrencySymbol } from '../../currency/types'
