@@ -400,6 +400,12 @@
 }
 
 
+/* Keep both invoice states on one row directly below the month in carousel cards. */
+.cards-invoice-carousel-item .cards-invoice-heading { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 5px; }
+.cards-invoice-carousel-item .cards-invoice-heading-main { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; width: 100%; min-width: 0; }
+.cards-invoice-carousel-item .cards-invoice-status-group { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px; max-width: 100%; width: 100%; }
+.cards-invoice-carousel-item .cards-invoice-status-group .cards-invoice-status { white-space: nowrap; text-align: left; }
+
 /* Distinguish the invoice cycle from its settlement state. */
 .cards-invoice-status-group { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; max-width: 58%; }
 .cards-invoice-status-group .cards-invoice-status { white-space: normal; text-align: center; }
