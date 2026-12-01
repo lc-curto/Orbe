@@ -16,7 +16,6 @@ type Props = {
   error: string | null
   onNavigateToMovements?: () => void
   onPaymentComplete?: () => void
-  cardListNavigationRequest?: number
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -89,7 +88,7 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, operations, accounts, loading, error, onPaymentComplete, cardListNavigationRequest = 0 }: Props) {
+export function CardsPage({ cards, operations, accounts, loading, error, onPaymentComplete }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
@@ -117,19 +116,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const pageRef = useRef<HTMLElement | null>(null)
   const userScrollingRef = useRef(false)
   const scrollTimerRef = useRef<number | null>(null)
-
-  useEffect(() => {
-    if (cardListNavigationRequest === 0) return
-    setSelectedCardId(null)
-    setSelectedInvoiceId(null)
-    setExpandedCardId(null)
-    setOpenMenuId(null)
-    setOpenPaymentMenuId(null)
-    setPaymentModalOpen(false)
-    setPaymentStep('form')
-    setReversalPayment(null)
-    setExpandedPaymentHistoryInvoiceId(null)
-  }, [cardListNavigationRequest])
 
   useEffect(() => {
     if (expandedCardId === null) return
