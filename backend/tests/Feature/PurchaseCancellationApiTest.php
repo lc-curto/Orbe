@@ -166,6 +166,7 @@ final class PurchaseCancellationApiTest extends TestCase
         try {
             $owner = User::factory()->create();
             $card = $this->card($owner->id);
+            Sanctum::actingAs($owner);
             $purchase = $this->createPurchase($owner->id, $card->id, '25.00', 1);
 
             $other = User::factory()->create();
