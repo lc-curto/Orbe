@@ -358,7 +358,8 @@
   .cards-payment-modal-backdrop { align-items: flex-end; padding: 8px; }
   .cards-payment-modal { max-height: 92dvh; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); border-radius: 20px 20px 14px 14px; }
   .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
-  .cards-payment-history-row .cards-payment-reverse, .cards-payment-history-row .cards-payment-reversed { grid-column: 1 / -1; justify-self: end; }
+  .cards-payment-history-row .cards-payment-history-actions { grid-column: 2; justify-self: end; }
+  .cards-payment-history-row .cards-payment-reversed { grid-column: 2; justify-self: end; }
 }
 
 .cards-payment-history-actions { position: relative; display: flex; justify-content: flex-end; align-items: center; min-width: 28px; }
