@@ -127,10 +127,11 @@ export default function App() {
   }
 
   function navigateTo(page: string) {
+    // O menu Mais e o menu de criação não devem bloquear a navegação global.
+    setMorePagesOpen(false)
+    setAddMenuOpen(false)
     if (page !== activeKey && !confirmDiscardOpenOverlay()) return
     setActiveKey(page)
-    setAddMenuOpen(false)
-    setMorePagesOpen(false)
   }
 
   function changeMovementTab(tab: 'movements' | 'schedules') {
