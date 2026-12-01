@@ -1610,5 +1610,5 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - As faturas do cartão são navegadas num carrossel horizontal; a fatura selecionada fica em destaque.
 - O resumo de pagamento mostra o valor em aberto. O acesso ao histórico é discreto, alinhado à direita do rótulo, e expande os pagamentos antes da ação principal.
 - A ação disponível fica acima dos movimentos: «Pagar fatura» para faturas fechadas ou «Adiantar pagamento» para faturas abertas elegíveis. O pagamento total/parcial continua no fluxo de revisão existente.
-- Os movimentos ficam abaixo da ação e são separados em compras a pronto e parcelamentos. As prestações mostram o índice do parcelamento (ex.: `1/12`) e o valor alocado à fatura selecionada.
-- O histórico de pagamentos permanece separado dos movimentos de compra; pagamento de fatura não duplica a despesa original.
+- Os movimentos ficam numa lista única abaixo da ação, sem abas por tipo nem agrupamento por dia, ordenada pela data mais recente. Compras imediatas e prestações aparecem juntas; cada compra parcelada mostra o índice (ex.: `1/12`) e o valor alocado à fatura selecionada.
+- A reversão no histórico mostra o valor original do pagamento e, em separado, o montante revertido; nunca apresentar `0,00 €` isoladamente como se fosse o valor do pagamento. Pagamento de fatura não duplica a despesa original.
