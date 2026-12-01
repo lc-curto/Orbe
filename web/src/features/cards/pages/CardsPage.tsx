@@ -390,11 +390,6 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           <p className="cards-reference-subtitle">{selectedCard.name} · Cartão de crédito</p>
         </div>
       </header>
-      <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
-        <span className="cards-summary-label">FATURA DE {invoiceMonth(selectedInvoice.period_end).toUpperCase()}</span>
-        <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-focus-meta">Ciclo: {invoiceKind(selectedInvoice)} · Pagamento: {invoicePaymentStatus(selectedInvoice)} · vence {date(selectedInvoice.due_date)}</div>
-      </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
         {orderedInvoices.length > 1 ? <div className="cards-carousel-controls">
@@ -413,6 +408,10 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             </span>
           </div>
           <strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong>
+          <div className="cards-invoice-cycle-dates">
+            <span><small>Fecho</small><strong>{date(invoice.period_end)}</strong></span>
+            <span><small>Vencimento</small><strong>{date(invoice.due_date)}</strong></span>
+          </div>
           <span className="cards-invoice-carousel-cycle">{index < orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span>
           <span className="cards-invoice-carousel-arrow">›</span>
         </button>)}
@@ -581,7 +580,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
             </button>
             {expandedCardId !== card.id ? <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={false}>Detalhes ⌄</button> : null}
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
-              <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Recolher ⌃</button></div>
+              <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Detalhes ⌃</button></div>
               <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
               <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
             </div> : null}
