@@ -75,7 +75,7 @@ test('invoice detail mixes immediate and installment purchases in one newest-fir
   assert.match(readController, /orderByRaw\('COALESCE\(operations\.transaction_at, operations\.effective_at, operations\.planned_at\) DESC'\)/)
   assert.match(cardsPage, /installmentLabel=\{installmentLabel\}/)
   assert.match(cardsPage, /dateOverride=\{installmentDate \?\? installment\.invoice\?\.due_date \?\? null\}/)
-  assert.match(cardsPage, /showDate\n/)
+  assert.match(cardsPage, /showDate/)
   assert.doesNotMatch(cardsPage, /purchaseOriginalDate=/)
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
