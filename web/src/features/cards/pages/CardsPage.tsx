@@ -44,11 +44,16 @@ function invoiceMonth(value: string): string {
 
 function invoiceState(invoice: CardInvoice): string {
   const state = invoice.cycle_state.toUpperCase()
-  if (state.includes('PAID') || state.includes('PAGA')) return 'Paga'
-  if (state.includes('CLOSED') || state.includes('FECH')) return 'Fechada'
   if (state.includes('CANCEL')) return 'Cancelada'
-  if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
+  if (state.includes('CLOSED') || state.includes('FECH') || state.includes('PAID') || state.includes('PAGA')) return 'Fechada'
+  if (state.includes('PLANNED') || state.includes('FORECAST') || state.includes('PREV')) return 'Previsão'
   return 'Aberta'
+}
+
+function invoicePaymentStatus(invoice: CardInvoice): string {
+  if (Number(invoice.summary.open_amount) <= 0 && Number(invoice.summary.obligation_amount) > 0) return 'Paga'
+  if (Number(invoice.summary.paid_amount) > 0) return 'Parcial'
+  return 'Em aberto'
 }
 
 function invoiceKind(invoice: CardInvoice): string {
@@ -103,7 +108,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
   const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
-  const invoicePaymentStatus = selectedInvoice && Number(selectedInvoice.summary.open_amount) <= 0 ? 'Paga' : selectedInvoice && Number(selectedInvoice.summary.paid_amount) > 0 ? 'Parcial' : 'Em aberto'
+  const invoicePaymentStatusLabel = selectedInvoice ? invoicePaymentStatus(selectedInvoice) : 'Em aberto'
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const invoiceOperations = selectedInvoice ? operations.filter((operation) => operation.entries?.some((entry) => entry.invoice?.id === selectedInvoice.id)) : []
   const filteredInvoiceOperations = invoiceOperations.filter((operation) => invoiceTab === 'installments' ? operation.operation_type === 'PURCHASE' && (operation.installments_count ?? 1) > 1 : operation.operation_type !== 'PURCHASE' || (operation.installments_count ?? 1) <= 1)
@@ -215,7 +220,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
 
   function selectCard(card: Card) {
     const invoices = card.invoices ?? []
-    const initialInvoice = invoices.find((invoice) => invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => invoiceKind(invoice) === 'Previsão') ?? invoices[0]
+    const initialInvoice = invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Previsão') ?? invoices[0]
     setOpenMenuId(null)
     if (!initialInvoice) {
       setExpandedCardId(card.id)
@@ -271,7 +276,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
-        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : state === 'Fechada' ? 'is-closed' : state === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{state}</span>
+        <span className={`cards-invoice-status ${state === 'Paga' ? 'is-paid' : state === 'Cancelada' ? 'is-cancelled' : state === 'Fechada' ? 'is-closed' : state === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{state} · {invoicePaymentStatus(invoice)}</span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
@@ -294,7 +299,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
       <div className="cards-detail-summary cards-invoice-focus orbe-financial-highlight-card">
         <span className="cards-summary-label">FATURA {invoiceKind(selectedInvoice).toUpperCase()}</span>
         <strong className="cards-available-value">{money(selectedInvoice.summary.obligation_amount, symbol)}</strong>
-        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · vence {date(selectedInvoice.due_date)} · {invoicePaymentStatus}</div>
+        <div className="cards-invoice-focus-meta">{invoiceMonth(selectedInvoice.period_end)} · ciclo {invoiceKind(selectedInvoice).toLowerCase()} · vence {date(selectedInvoice.due_date)} · pagamento {invoicePaymentStatusLabel.toLowerCase()}</div>
       </div>
       <div className="cards-carousel-heading">
         <h2>Faturas do cartão</h2>
@@ -308,7 +313,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
         {orderedInvoices.map((invoice, index) => <button data-invoice-id={invoice.id} className={`cards-invoice-row cards-invoice-button cards-invoice-carousel-item${invoice.id === selectedInvoice.id ? ' is-selected' : ''}`} type="button" key={invoice.id} onClick={() => { userScrollingRef.current = false; setSelectedInvoiceId(invoice.id) }} aria-pressed={invoice.id === selectedInvoice.id}>
           <div className="cards-invoice-heading">
             <div><strong>{invoiceMonth(invoice.period_end).split(' ')[0]}</strong><span>{date(invoice.due_date)}</span></div>
-            <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Paga' ? 'is-paid' : invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{invoiceKind(invoice)}</span>
+            <span className={`cards-invoice-status ${invoiceKind(invoice) === 'Paga' ? 'is-paid' : invoiceKind(invoice) === 'Fechada' ? 'is-closed' : invoiceKind(invoice) === 'Previsão' ? 'is-forecast' : 'is-open'}`}>{invoiceKind(invoice)} · {invoicePaymentStatus(invoice)}</span>
           </div>
           <strong className="cards-invoice-carousel-amount">{money(invoice.summary.obligation_amount, symbol)}</strong>
           <span className="cards-invoice-carousel-cycle">{index < orderedInvoices.findIndex((item) => item.id === selectedInvoice.id) ? 'Ciclo anterior' : invoice.id === selectedInvoice.id ? 'Ciclo atual' : 'Previsto'}</span>
