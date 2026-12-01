@@ -240,7 +240,7 @@ final class ReadApiTest extends TestCase
             ->assertJsonPath('data.meta.total', 1)
             ->assertJsonPath('data.items.0.id', $purchase->id)
             ->assertJsonPath('data.items.0.purchase_allocations.0.amount', '100.0000')
-            ->assertJsonPath('data.items.0.purchase_allocations.0.invoice.period_end', '2026-12-31');
+            ->assertJsonPath('data.items.0.purchase_allocations.0.invoice.period_end', '2026-12-31T00:00:00.000000Z');
     }
 
     #[Test]
