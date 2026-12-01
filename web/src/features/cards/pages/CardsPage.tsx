@@ -328,7 +328,7 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
           <strong>{invoiceMonth(invoice.period_end)}</strong>
           <span>{date(invoice.period_start)} – {date(invoice.period_end)}</span>
         </div>
-        <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Futura' ? 'is-forecast' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
+        <span className={`cards-invoice-status ${invoicePaymentStatus(invoice) === 'Paga' ? 'is-paid' : invoicePaymentStatus(invoice) === 'Cancelada' ? 'is-cancelled' : invoicePaymentStatus(invoice) === 'Futura' ? 'is-forecast' : 'is-open'}`}>{invoicePaymentStatus(invoice)}</span>
       </div>
       <div className="cards-invoice-amounts">
         <div><span>Em aberto</span><strong>{money(invoice.summary.open_amount, symbol)}</strong></div>
@@ -401,11 +401,11 @@ export function CardsPage({ cards, operations, accounts, loading, error, onPayme
               <div className="cards-payment-history-main">
                 <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
                 <span>{payment.account ?? 'Conta'} · #{payment.id}</span>
-                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente' : 'Reversão parcial'} · {money(reversed, symbol)}</span> : null}
+                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente:' : 'Reversão parcial:'} {money(reversed, symbol)}</span> : null}
               </div>
               <div className="cards-payment-history-amount">
                 <strong>{money(allocated, symbol)}</strong>
-                {fullyReversed ? <span className="cards-payment-reversed">Revertido</span> : reversed > 0 ? <span className="cards-payment-reversed">Parcialmente revertido</span> : null}
+                <span>Valor original</span>
               </div>
               <div className="cards-payment-history-actions">
                 {reversible > 0 ? <>
