@@ -1604,3 +1604,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A confirmação de reversão é um diálogo próprio do Orbe (não usar `window.confirm()`). Deve identificar o valor ainda reversível, fatura, conta e data do pagamento; informar que o valor será devolvido à conta e reaberto na fatura; preservar o histórico original. A ação de reversão fica bloqueada enquanto a requisição está em curso, com erro apresentado no próprio diálogo.
 - O histórico de pagamentos é uma secção independente e recolhida por padrão, separada do painel/listagem de compras a pronto e prestações da fatura. A abertura é explícita pelo utilizador; os registos financeiros de pagamento não devem ser misturados visualmente com movimentos de compra.
 - QA obrigatório: pagamento total; pagamento parcial e segundo pagamento do saldo; cancelar a revisão; abrir/fechar histórico; reversão com diálogo próprio e cancelamento; confirmar valores, saldo da conta, saldo em aberto e histórico após sucesso; desktop/mobile e light/dark mode.
+
+ 
+## Cartões — detalhe da fatura
+- As faturas do cartão são navegadas num carrossel horizontal; a fatura selecionada fica em destaque.
+- O resumo de pagamento mostra o valor em aberto. O acesso ao histórico é discreto, alinhado à direita do rótulo, e expande os pagamentos antes da ação principal.
+- A ação disponível fica acima dos movimentos: «Pagar fatura» para faturas fechadas ou «Adiantar pagamento» para faturas abertas elegíveis. O pagamento total/parcial continua no fluxo de revisão existente.
+- Os movimentos ficam abaixo da ação e são separados em compras a pronto e parcelamentos. As prestações mostram o índice do parcelamento (ex.: `1/12`) e o valor alocado à fatura selecionada.
+- O histórico de pagamentos permanece separado dos movimentos de compra; pagamento de fatura não duplica a despesa original.
