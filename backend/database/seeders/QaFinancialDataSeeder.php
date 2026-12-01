@@ -221,6 +221,7 @@ final class QaFinancialDataSeeder extends Seeder
             $volumeMonths = [
                 ['2026-10', 'REALIZED'],
                 ['2026-11', 'REALIZED'],
+                ['2026-12', 'REALIZED'],
                 ['2026-12', 'PENDING'],
                 ['2027-01', 'PENDING'],
             ];
@@ -229,7 +230,8 @@ final class QaFinancialDataSeeder extends Seeder
                 if ($state === 'REALIZED') {
                     for ($index = 1; $index <= 15; $index++) {
                         $amount = number_format(1 + ($index % 9), 4, '.', '');
-                        $date = CarbonImmutable::parse($month.'-'.str_pad((string) (1 + $index), 2, '0', STR_PAD_LEFT));
+                        $day = $month === '2026-12' ? '01' : str_pad((string) (1 + $index), 2, '0', STR_PAD_LEFT);
+                        $date = CarbonImmutable::parse($month.'-'.$day);
                         foreach ([
                             ['INCOME', 'INCREASE', $salary->id, 'rendimento'],
                             ['EXPENSE', 'DECREASE', $food->id, 'despesa'],
@@ -242,7 +244,9 @@ final class QaFinancialDataSeeder extends Seeder
                                 'state' => 'REALIZED',
                                 'amount' => $amount,
                                 'description' => 'QA — Movimento pequeno '.$label.' '.str_replace('-', '/', $month).' #'.$index,
-                                'effective_at' => $date->setTime($type === 'INCOME' ? 9 : 18, $index),
+                                'effective_at' => $month === '2026-12'
+                                    ? $date->setTime(0, $index * 2 + ($type === 'EXPENSE' ? 1 : 0))
+                                    : $date->setTime($type === 'INCOME' ? 9 : 18, $index),
                                 'planned_at' => null,
                             ]);
                             $this->upsertEntry($user->id, $operation->id, $bank->id, $amount, $effect, $operation->effective_at);
