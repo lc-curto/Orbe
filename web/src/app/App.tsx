@@ -238,7 +238,12 @@ export default function App() {
 
   const movements = dashboard.data?.recent_operations ?? []
   const card = finance.data.cards[0]
-  const invoice = finance.data.invoices[0]
+  const cardInvoices = finance.data.invoices.filter((item) => item.card_id === card?.id)
+  const currentMonthInvoice = cardInvoices.find((item) => item.period_end?.slice(0, 7) === dashboardMonth)
+  const nextInvoice = cardInvoices
+    .filter((item) => item.period_end >= `${dashboardMonth}-01`)
+    .sort((left, right) => left.period_end.localeCompare(right.period_end))[0]
+  const invoice = currentMonthInvoice ?? nextInvoice ?? cardInvoices[0]
 
   const [selectedYear, selectedMonth] = dashboardMonth.split('-').map(Number)
   const selectedDate = new Date(selectedYear, selectedMonth - 1, 1)
