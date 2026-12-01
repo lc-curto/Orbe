@@ -7,13 +7,11 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Http\Controllers\Controller;
 use App\Models\CardInvoice;
-use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Services\CardInvoicePaymentService;
-use App\Services\PaymentReversalService;
+use App\Services\CardInvoicePaymentReversalService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class CardInvoicePaymentController extends Controller
@@ -51,52 +49,15 @@ final class CardInvoicePaymentController extends Controller
         ]);
     }
 
-    public function reverse(Request $request, int $invoice, int $payment, PaymentReversalService $service): JsonResponse
+    public function reverse(Request $request, int $invoice, int $payment, CardInvoicePaymentReversalService $service): JsonResponse
     {
         $userId = (int) $request->user()->id;
-        CardInvoice::query()->where('user_id', $userId)->findOrFail($invoice);
-        $operation = Operation::query()
-            ->where('user_id', $userId)
-            ->where('operation_type', 'INVOICE_PAYMENT')
-            ->findOrFail($payment);
         $data = $request->validate([
             'idempotency_key' => ['required', 'string', 'max:150'],
         ]);
 
         try {
-            $result = DB::transaction(function () use ($invoice, $operation, $userId, $service, $data): array {
-                $allocations = PaymentAllocation::query()
-                    ->where('payment_operation_id', $operation->id)
-                    ->whereHas('obligationEntry', fn ($query) => $query->where('invoice_id', $invoice)->where('user_id', $userId))
-                    ->with('reversals')
-                    ->lockForUpdate()
-                    ->get();
-
-                if ($allocations->isEmpty()) {
-                    throw new FinancialInvariantViolation('O pagamento não tem alocações nesta fatura.');
-                }
-
-                $reversedCount = 0;
-                foreach ($allocations as $allocation) {
-                    $reversed = (string) $allocation->reversals->sum('amount');
-                    $remaining = bcsub((string) $allocation->amount, $reversed, 4);
-                    if (bccomp($remaining, '0', 4) <= 0) {
-                        continue;
-                    }
-                    $service->reverse(
-                        $userId,
-                        $allocation,
-                        $remaining,
-                        $data['idempotency_key'].'-allocation-'.$allocation->id,
-                    );
-                    $reversedCount++;
-                }
-
-                return [
-                    'reversed_allocations' => $reversedCount,
-                    'already_reversed' => $reversedCount === 0,
-                ];
-            });
+            $result = $service->reverse($userId, $invoice, $payment, $data['idempotency_key']);
 
             return response()->json(['data' => $result]);
         } catch (FinancialInvariantViolation $exception) {
