@@ -2,103 +2,80 @@ import { useEffect, useRef } from 'react'
 
 export type HelpPage = 'dashboard' | 'movements' | 'reports'
 
-type HelpItem = { label: string; text: string }
+type HelpItem = { symbol: string; tone: 'blue' | 'green' | 'red' | 'amber' | 'purple'; label: string; text: string }
 type HelpSection = { heading: string; items: HelpItem[] }
 type HelpContent = { title: string; intro: string; sections: HelpSection[] }
 
 const helpContent: Record<HelpPage, HelpContent> = {
   dashboard: {
     title: 'Dashboard',
-    intro: 'Uma visão rápida da tua situação financeira. Aqui acompanhas o saldo atual e o que aconteceu no mês, sem precisares de abrir cada área.',
+    intro: 'O teu resumo financeiro: saldo de hoje e atividade do mês atual.',
     sections: [
       {
-        heading: 'Como interpretar os indicadores',
+        heading: 'Os números',
         items: [
-          { label: 'Saldo disponível', text: 'Soma do saldo atual das contas ativas. Cartões de crédito não são contas disponíveis.' },
-          { label: 'Ganhos', text: 'Rendimentos realizados no mês selecionado.' },
-          { label: 'Gastos', text: 'Despesas realizadas no mês selecionado.' },
+          { symbol: '€', tone: 'blue', label: 'Saldo disponível', text: 'Saldo atual somado das contas ativas. Não inclui cartões.' },
+          { symbol: '↑', tone: 'green', label: 'Ganhos', text: 'Entradas realizadas neste mês.' },
+          { symbol: '↓', tone: 'red', label: 'Gastos', text: 'Saídas realizadas neste mês, incluindo compras no cartão.' },
         ],
       },
       {
-        heading: 'O que encontras nesta página',
+        heading: 'Também podes ver',
         items: [
-          { label: 'Gastos por categoria', text: 'Mostra como as despesas realizadas se distribuem pelas categorias do mês.' },
-          { label: 'Cartões', text: 'Apresenta o valor em aberto da fatura em destaque.' },
-          { label: 'Últimos movimentos', text: 'Atividade recente para consulta rápida; abre Movimentos para pesquisar, filtrar ou ver a lista completa.' },
-        ],
-      },
-      {
-        heading: 'Estados dos movimentos',
-        items: [
-          { label: 'Pendente', text: 'Está previsto ou aguarda confirmação; ainda não representa um movimento concluído.' },
-          { label: 'Pago / Realizado', text: 'Foi confirmado e registado na conta ou no cartão correspondente.' },
+          { symbol: '◉', tone: 'purple', label: 'Categorias', text: 'Onde gastaste neste mês.' },
+          { symbol: '▣', tone: 'amber', label: 'Cartões', text: 'Valor em aberto da fatura em destaque.' },
         ],
       },
     ],
   },
   movements: {
     title: 'Movimentos',
-    intro: 'Regista e acompanha o dinheiro que entra, sai ou é transferido. Usa esta página para consultar o histórico e tratar movimentos que ainda precisam de ação.',
+    intro: 'Regista, consulta e trata entradas, gastos e transferências.',
     sections: [
       {
-        heading: 'Resumo do mês',
+        heading: 'Resumo',
         items: [
-          { label: 'Ganhos', text: 'Total dos rendimentos realizados no mês selecionado.' },
-          { label: 'Gastos', text: 'Total das despesas realizadas no mês selecionado.' },
-          { label: 'Resultado', text: 'Ganhos menos gastos. Um valor positivo significa que entrou mais do que saiu; negativo significa o contrário.' },
+          { symbol: '↑', tone: 'green', label: 'Ganhos', text: 'Entradas realizadas no mês escolhido.' },
+          { symbol: '↓', tone: 'red', label: 'Gastos', text: 'Despesas realizadas no mês escolhido.' },
+          { symbol: '=', tone: 'blue', label: 'Resultado', text: 'Ganhos menos gastos — não é o saldo da conta.' },
         ],
       },
       {
-        heading: 'Consultar e organizar',
+        heading: 'Ações e estados',
         items: [
-          { label: 'Pesquisa e filtros', text: 'Procura por descrição e filtra por estado, tipo, conta ou categoria.' },
-          { label: 'Paginação', text: 'A lista apresenta 25 movimentos por página. Usa os controlos no fim para continuar.' },
-          { label: 'Programações', text: 'Consulta movimentos recorrentes e as suas ocorrências previstas.' },
+          { symbol: '⌕', tone: 'purple', label: 'Pesquisa e filtros', text: 'Encontra movimentos por descrição, estado, tipo, conta ou categoria.' },
+          { symbol: '●', tone: 'amber', label: 'Pendente', text: 'Aguarda confirmação.' },
+          { symbol: '✓', tone: 'green', label: 'Realizado', text: 'Foi confirmado e registado.' },
+          { symbol: '×', tone: 'red', label: 'Cancelado', text: 'Foi anulado. Programações podem estar ativas, pausadas ou terminadas.' },
         ],
       },
       {
-        heading: 'Estados',
+        heading: 'Cartões',
         items: [
-          { label: 'Pendente', text: 'Ainda não foi confirmado; não entra nos valores realizados do resumo.' },
-          { label: 'Realizado', text: 'Foi confirmado e tem efeito financeiro registado.' },
-          { label: 'Cancelado', text: 'Foi anulado e não deve ser tratado como movimento ativo.' },
-          { label: 'Programação ativa / pausada / terminada', text: 'Ativa cria ocorrências; pausada fica suspensa; terminada não gera novas ocorrências.' },
-        ],
-      },
-      {
-        heading: 'Compras no cartão',
-        items: [
-          { label: 'Compra e prestação', text: 'A compra é apresentada no contexto da fatura/mês correspondente; confirma o valor e a prestação indicada.' },
-          { label: 'Pagamento da fatura', text: 'Liquida o valor devido no cartão. Não é uma nova compra.' },
+          { symbol: '▣', tone: 'blue', label: 'Compra', text: 'Conta como gasto na compra; usa a categoria escolhida.' },
+          { symbol: '✓', tone: 'green', label: 'Pagar fatura', text: 'Liquida a dívida do cartão, não é uma nova compra.' },
         ],
       },
     ],
   },
   reports: {
     title: 'Relatórios',
-    intro: 'Ajuda-te a perceber o que aconteceu num mês e onde gastaste dinheiro. Os relatórios mostram operações realizadas, não previsões.',
+    intro: 'Percebe o que aconteceu no período e onde gastaste.',
     sections: [
       {
-        heading: 'Indicadores e gráficos',
+        heading: 'Lê os gráficos',
         items: [
-          { label: 'Evolução do mês', text: 'Mostra receitas e despesas realizadas por dia, na data efetiva da operação. Podes consultar os valores diários.' },
-          { label: 'Despesas por categoria', text: 'Apresenta até cinco categorias com maior despesa e a percentagem de cada uma no total.' },
-          { label: 'Resumo do mês', text: 'Receitas realizadas menos despesas realizadas. É o resultado do período, não o saldo da conta.' },
+          { symbol: '↗', tone: 'blue', label: 'Evolução', text: 'Receitas e despesas realizadas por dia.' },
+          { symbol: '◉', tone: 'purple', label: 'Categorias', text: 'Até 5 categorias com maior despesa e a sua parte do total.' },
+          { symbol: '±', tone: 'green', label: 'Resultado', text: 'Receitas menos despesas; não é o saldo da conta.' },
         ],
       },
       {
-        heading: 'O que é contabilizado',
+        heading: 'O que entra no cálculo',
         items: [
-          { label: 'Receitas', text: 'Rendimentos realizados no mês.' },
-          { label: 'Despesas', text: 'Despesas realizadas e compras no cartão. A compra usa a categoria escolhida no registo e é contabilizada uma vez pelo valor total na data da compra.' },
-          { label: 'Não incluído', text: 'Movimentos pendentes, transferências, saldo inicial de conta e pagamento de fatura do cartão. O pagamento da fatura não duplica a despesa da compra.' },
-        ],
-      },
-      {
-        heading: 'Período e estados',
-        items: [
-          { label: 'Mês selecionado', text: 'Podes consultar meses anteriores e o mês atual. Meses futuros ficam bloqueados até começarem.' },
-          { label: 'Sem operações', text: 'Significa que não há receitas ou despesas realizadas elegíveis para o mês; movimentos pendentes podem existir noutras páginas.' },
+          { symbol: '✓', tone: 'green', label: 'Inclui', text: 'Receitas, despesas e compras no cartão, na data da compra e na categoria escolhida.' },
+          { symbol: '−', tone: 'red', label: 'Não inclui', text: 'Pendentes, transferências, saldo inicial ou pagamento da fatura (evita duplicar).' },
+          { symbol: '◷', tone: 'amber', label: 'Período', text: 'Meses anteriores e mês atual. Meses futuros estão bloqueados.' },
         ],
       },
     ],
@@ -159,7 +136,10 @@ export function PageHelpModal({ page, onClose }: { page: HelpPage; onClose: () =
         {content.sections.map((section) => <section className="page-help-section" key={section.heading}>
           <h3>{section.heading}</h3>
           <ul>
-            {section.items.map((item) => <li key={item.label}><strong>{item.label}</strong><span>{item.text}</span></li>)}
+            {section.items.map((item) => <li key={item.label}>
+              <span className={`page-help-symbol page-help-symbol--${item.tone}`} aria-hidden="true">{item.symbol}</span>
+              <span className="page-help-item-copy"><strong>{item.label}</strong><span>{item.text}</span></span>
+            </li>)}
           </ul>
         </section>)}
       </div>
