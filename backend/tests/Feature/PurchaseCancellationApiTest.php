@@ -156,7 +156,7 @@ final class PurchaseCancellationApiTest extends TestCase
             $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
             $payment = $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
                 'account_id' => $account->id,
-                'amount' => '10.00',
+                'amount' => '100.00',
                 'paid_at' => '2026-11-18',
                 'idempotency_key' => 'purchase-cancel-paid-invoice-payment',
             ])->assertCreated();
