@@ -52,6 +52,7 @@
   `php artisan db:seed --class=QaClosedOctoberInvoiceSeeder`
   **Atenção:** `migrate:fresh` apaga todas as tabelas da base configurada. Executar somente numa base local/teste dedicada, nunca em produção ou numa base com dados reais.
 - Teste de regressão: `php artisan test --filter=QaCardDataSeederTest`.
+- Head de implementação `59c699b9eb816f27e51e05b38e418278538802f8`: Backend CI, Web CI e PR Quality Gate passaram.
 
 ## PR #27 — cancelamento integral de compra no cartão (API + UI)
 
