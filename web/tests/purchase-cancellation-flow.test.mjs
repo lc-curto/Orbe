@@ -65,7 +65,7 @@ test('cancelled purchases and reversal records are omitted from customer movemen
 })
 
 test('cancellation success feedback is concise, high contrast, and readable in both themes', () => {
-  assert.match(app, /Compra cancelada\. Os valores foram atualizados\./)
+  assert.match(app, /Compra anulada\. As faturas foram atualizadas\./)
   assert.match(app, /notify\('Compra anulada\. As faturas foram atualizadas\.', 4000\)/)
   assert.doesNotMatch(app, /Text color="#ffffff" fontWeight="600">\{feedback\}/)
   assert.match(appShellStyles, /\.feedback-toast \* \{ color: inherit !important; \}/)
