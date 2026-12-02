@@ -18,7 +18,7 @@ test('purchase cancellation is offered only for realized card purchases not alre
   assert.match(row, /isPurchase && operation\.state === 'REALIZED' && !operation\.has_purchase_reversal/)
   assert.match(details, /canCancel/)
   assert.match(details, /Anular compra/)
-  assert.match(row, /showRowActions \? <div className="movement-more-wrap"/)
+  assert.match(row, /const showRowActions = showMoreActions \?\? !onViewDetails/)
   assert.match(row, /PurchaseCancellationDialog open=\{cancelPurchaseOpen\}/)
 })
 
