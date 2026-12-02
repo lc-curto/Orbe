@@ -181,6 +181,90 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function full_refund_of_a_paid_purchase_preserves_payment_history_and_creates_invoice_credit(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            $card = $this->card($user->id);
+            $account = FinancialAccount::query()->create([
+                'user_id' => $user->id, 'name' => 'Conta pagamento', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+            ]);
+            $purchase = $this->purchase($user, $card, '100.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
+            Sanctum::actingAs($user);
+
+            $payment = $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
+                'account_id' => $account->id,
+                'amount' => '100.00',
+                'paid_at' => '2026-11-18',
+                'idempotency_key' => 'refund-paid-invoice-payment',
+            ])->assertCreated();
+            $paymentId = (int) $payment->json('data.id');
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '100.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-19',
+                'idempotency_key' => 'refund-paid-invoice-full',
+            ])->assertCreated();
+
+            $summary = app(CardInvoiceSummaryService::class)->forInvoice($invoiceId);
+            self::assertSame('0.0000', $summary['obligation_amount']);
+            self::assertSame('100.0000', $summary['paid_amount']);
+            self::assertSame('-100.0000', $summary['open_amount']);
+            self::assertSame('0.0000', app(DashboardReadService::class)->operationsSummary((int) $user->id, '2026-11')['expenses']);
+
+            $this->assertDatabaseHas('operations', ['id' => $paymentId, 'operation_type' => 'INVOICE_PAYMENT']);
+            $this->assertDatabaseHas('operations', ['id' => $purchase->id, 'operation_type' => 'PURCHASE', 'amount' => '100.0000']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function account_refund_after_invoice_payment_is_cash_inflow_not_operating_income(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            $card = $this->card($user->id);
+            $account = FinancialAccount::query()->create([
+                'user_id' => $user->id, 'name' => 'Conta reembolso pago', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+            ]);
+            $purchase = $this->purchase($user, $card, '100.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
+            Sanctum::actingAs($user);
+
+            $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
+                'account_id' => $account->id,
+                'amount' => '100.00',
+                'paid_at' => '2026-11-18',
+                'idempotency_key' => 'refund-account-payment',
+            ])->assertCreated();
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '25.00',
+                'destination_type' => 'ACCOUNT',
+                'destination_id' => $account->id,
+                'refunded_at' => '2026-11-19',
+                'idempotency_key' => 'refund-account-after-payment',
+            ])->assertCreated();
+
+            $balance = app(AccountBalanceService::class)->snapshot((int) $user->id, '2026-11-19');
+            self::assertSame('-75.0000', $balance['accounts'][$account->id]);
+            $summary = app(DashboardReadService::class)->operationsSummary((int) $user->id, '2026-11');
+            self::assertSame('0.0000', $summary['income']);
+            self::assertSame('75.0000', $summary['expenses']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
