@@ -249,7 +249,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
       {canCancelPurchase && onCancelPurchase ? <PurchaseCancellationDialog open={cancelPurchaseOpen} purchaseId={operation.id} purchase={operation} onClose={() => setCancelPurchaseOpen(false)} onConfirm={onCancelPurchase} /> : null}
-      {refundPurchaseOpen && canRefundPurchase && onRefundPurchase && onCreatePendingRefund ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} onCreatePending={onCreatePendingRefund} /> : null}
+      {refundPurchaseOpen && canRefundPurchase && onRefundPurchase && onCreatePendingRefund ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}
       {pendingRefundOpen && canManagePendingRefund && onConfirmPendingRefund && onCancelPendingRefund ? <PendingPurchaseRefundDialog open={true} refund={operation} cardId={operation.source?.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setPendingRefundOpen(false)} onConfirm={onConfirmPendingRefund} onCancel={onCancelPendingRefund} /> : null}
     </article>
   )
