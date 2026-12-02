@@ -211,7 +211,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               {isTransfer
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
-                  ? <span className="movement-meta">{purchaseCardName}</span>
+                  ? <span className="movement-meta movement-purchase-card">Cartão · {purchaseCardName}</span>{dateOverride ? <span className="movement-meta movement-purchase-invoice">Fatura {new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}</span> : null}
                   : isPendingPurchaseRefund
                     ? <span className="movement-meta">A aguardar confirmação{operation.planned_at ? ` · previsto ${formatMovementDate(operation.planned_at)}` : ''}</span>
                     : isPurchaseRefund
@@ -243,7 +243,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </strong>
             </div>
           </div>
-          {isPurchase ? <div className="movement-purchase-context" aria-label="Contexto da compra"><span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span>{dateOverride ? <span className="movement-purchase-context-item">Fatura {new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}</span> : null}<span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span></div> : null}
+          {isPurchase ? <div className="movement-purchase-context" aria-label="Prestação e valor da compra"><span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span><span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span></div> : null}
         </div>
       </div>
 
