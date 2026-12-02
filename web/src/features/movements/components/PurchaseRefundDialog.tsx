@@ -122,7 +122,6 @@ export function PurchaseRefundDialog({
       <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor a devolver (€)</label>
         <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
       </div>
-      <>
       <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Onde recebeu a devolução?</label>
         <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
           <option value="INVOICE">Crédito na fatura do cartão</option>
@@ -143,7 +142,7 @@ export function PurchaseRefundDialog({
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
-        <button type="button" className="orbe-button orbe-button-primary" onClick={() => void submitRefund()} disabled={submitting || remaining <= 0 || (refundStatus === 'RECEIVED' && destinationType === 'INVOICE' && loadingInvoices)}>
+        <button type="button" className="orbe-button orbe-button-primary" onClick={() => void submitRefund()} disabled={submitting || remaining <= 0 || (destinationType === 'INVOICE' && loadingInvoices)}>
           {submitting ? 'A registar…' : 'Confirmar devolução'}
         </button>
       </div>
