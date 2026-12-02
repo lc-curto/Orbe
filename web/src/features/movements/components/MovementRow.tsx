@@ -118,8 +118,8 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
     ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPendingPurchaseRefund ? 'Reembolso pendente' : isAccountRefund ? 'Reembolso recebido' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
-    : operation.state === 'PENDING'
-      ? 'Pendente'
+     : operation.state === 'PENDING'
+      ? isPendingPurchaseRefund ? 'Reembolso pendente' : 'Pendente'
       : operation.state === 'PARTIAL'
         ? isTransfer || isPurchase ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
         : operation.state === 'CANCELLED'
@@ -184,7 +184,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
                   ? <span className="movement-meta">{`Cartão${installmentLabel ? ` · ${installmentLabel}` : ''}`}</span>
-                  : isPurchaseCredit
+                  : isPendingPurchaseRefund
+                    ? <span className="movement-meta">A aguardar receção</span>
+                    : isPurchaseCredit
                     ? <span className="movement-meta">Crédito cartão</span>
                     : accountLabel
                       ? <span className="movement-meta">{accountLabel}</span>
