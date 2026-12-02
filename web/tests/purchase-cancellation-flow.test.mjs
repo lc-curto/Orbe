@@ -41,7 +41,7 @@ test('successful cancellation refreshes financial read models and reports succes
   assert.match(app, /setMovementRefreshVersion\(\(version\) => version \+ 1\)/)
   assert.match(app, /setFinancialReadModelVersion\(\(version\) => version \+ 1\)/)
   assert.match(app, /dashboard\.refresh\(\)/)
-  assert.match(app, /Compra cancelada e créditos aplicados às faturas\./)
+  assert.match(app, /Compra cancelada\. Os valores foram atualizados\./)
   assert.match(app, /onCancelPurchase=\{cancelPurchase\}/)
 })
 
@@ -49,6 +49,13 @@ test('read model exposes cancellation state without per-operation queries', () =
   assert.match(readController, /withExists\(\['purchaseReversals as has_purchase_reversal'\]\)/)
   assert.match(operationModel, /function purchaseReversals\(\)/)
   assert.match(operationModel, /'has_purchase_reversal' => 'boolean'/)
+})
+
+test('cancelled purchases and reversal records are omitted from customer movement and invoice lists', () => {
+  assert.match(readController, /purchase_reversals\.source_operation_id/)
+  assert.match(readController, /whereNotExists\(function \(\$reversalQuery\)/)
+  assert.match(readController, /where\('operation_type', '!=', 'PURCHASE_REVERSAL'\)/)
+  assert.match(readController, /where\('operations\.operation_type', 'PURCHASE'\)/)
 })
 
 test('cancellation styles adapt narrow viewports and use theme tokens', () => {
