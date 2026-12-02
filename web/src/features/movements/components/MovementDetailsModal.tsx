@@ -7,7 +7,7 @@ import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { ResponsiveFormContainer } from './MovementForm'
 import { PurchaseRefundDialog } from './PurchaseRefundDialog'
 import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
-import type { PurchaseRefundInput, PendingPurchaseRefundInput } from '../../../api/finance'
+import type { PurchaseRefundInput } from '../../../api/finance'
 import '../styles/movement-details.css'
 
 type DetailsTab = 'summary' | 'history' | 'notes'
@@ -53,7 +53,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase, onCreatePendingRefund }: {
+export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase }: {
   operation: Operation
   accounts: Account[]
   invoices?: CardInvoice[]
@@ -62,7 +62,6 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
-  onCreatePendingRefund?: (purchaseId: number, input: PendingPurchaseRefundInput) => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [activeTab, setActiveTab] = useState<DetailsTab>('summary')
@@ -84,7 +83,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const allocations = operation.purchase_allocations ?? []
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  const canRefund = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - Number(operation.pending_refund_amount ?? 0) > 0 && Boolean(onRefundPurchase) && Boolean(onCreatePendingRefund)
+  const canRefund = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - Number(operation.pending_refund_amount ?? 0) > 0 && Boolean(onRefundPurchase)
   const canCancel = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.refunded_amount ?? 0) === 0 && Number(operation.pending_refund_amount ?? 0) === 0 && allocations.length > 0 && allocations.every((allocation) => allocation.invoice && ['OPEN', 'PLANNED'].includes(allocation.invoice.cycle_state.toUpperCase()) && allocation.invoice.period_end.slice(0, 10) >= localToday) && Boolean(onCancelPurchase)
   const typeName = operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
@@ -195,7 +194,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         {canCancel ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
         {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => { setActiveTab('summary'); setConfirmationOpen(true) }} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
       </footer>
-      {refundOpen && canRefund && onRefundPurchase && onCreatePendingRefund ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} onCreatePending={onCreatePendingRefund} /> : null}
+      {refundOpen && canRefund && onRefundPurchase ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} /> : null}
       {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </div>
   </ResponsiveFormContainer>
