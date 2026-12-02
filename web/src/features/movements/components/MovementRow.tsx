@@ -197,7 +197,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                     {!canRefundPurchase ? <small>{refundUnavailableReason}</small> : null}
                   </div>
                   <div className="movement-more-action">
-                    <button type="button" role="menuitem" disabled={!canCancelPurchase} onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Cancelar compra</button>
+                    <button type="button" role="menuitem" disabled={!canCancelPurchase} onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Anular compra</button>
                     {!canCancelPurchase ? <small>{cancellationUnavailableReason}</small> : null}
                   </div>
                 </> : null}
@@ -243,7 +243,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </strong>
             </div>
           </div>
-          {isPurchase ? <div className="movement-purchase-context"><span>{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}{dateOverride ? ` · Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}` : ''}</span><span>Total da compra: {formatCurrency(operation.amount, symbol)}</span></div> : null}
+          {isPurchase ? <div className="movement-purchase-context"><span>{installmentLabel ? `Prestação ${installmentLabel.replace('/', ' de ')}` : 'Compra no cartão'}{dateOverride ? ` · Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}` : ''}</span><span>Total da compra: {formatCurrency(operation.amount, symbol)}</span></div> : null}
         </div>
       </div>
 
