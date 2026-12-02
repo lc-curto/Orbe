@@ -685,5 +685,5 @@
 
 
 /* Compact contextual information for card purchase rows. */
-.movement-purchase-context { display: flex; flex-wrap: wrap; gap: 3px 12px; padding-left: 0; margin-top: 2px; color: var(--orbe-muted); font-size: 11px; line-height: 1.35; }
+.movement-purchase-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding-left: 46px; margin-top: 4px; color: var(--orbe-muted); font-size: 11px; line-height: 1.4; }\n.movement-purchase-context-item { min-width: 0; }\n.movement-purchase-total { font-weight: 600; }\n@media (min-width: 641px) { .movement-purchase-total { margin-left: auto; } }
 .movement-purchase-context span { min-width: 0; }
