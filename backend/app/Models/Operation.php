@@ -42,6 +42,12 @@ class Operation extends Model
             ->where('operation_type', 'PURCHASE_REVERSAL');
     }
 
+    public function purchaseRefunds()
+    {
+        return $this->hasMany(self::class, 'source_operation_id')
+            ->where('operation_type', 'PURCHASE_REFUND');
+    }
+
     public function entries()
     {
         return $this->hasMany(FinancialEntry::class);
