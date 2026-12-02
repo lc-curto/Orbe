@@ -44,7 +44,7 @@ test('refund UI is available from purchase rows and requires the actual destinat
   assert.match(dialog, /suggestInvoice\(invoices, refundedAt\)/)
   assert.match(row, /canCancelPurchase.*cancellationWindowOpen/)
   assert.match(row, /!cancellationWindowOpen \|\| alreadyRefunded \|\| !onCancelPurchase/)
-  assert.match(row, /purchaseInvoice/)
+  assert.match(row, /cancellationWindowOpen/)
   assert.match(dialog, /Conta onde recebeu o reembolso/)
   assert.match(dialog, /As prestações futuras não serão canceladas automaticamente/)
   assert.match(dialog, /createIdempotencyKey/)
@@ -63,6 +63,7 @@ test('refund success refreshes the finance read models and is wired to desktop a
 test('purchase refund totals are exposed by the read model and cash refunds do not become income', () => {
   assert.match(operation, /function purchaseRefunds\(\)/)
   assert.match(readController, /purchaseRefunds as refunded_amount/)
+  assert.match(readController, /purchaseAllocations\.invoice/)
   assert.match(dashboard, /purchaseAccountRefundsForMonth/)
   assert.match(routeRead, /\$operationType !== 'PURCHASE_REFUND'/)
 })
