@@ -236,3 +236,16 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Datas de negócio como `effective_at` são valores de calendário (`YYYY-MM-DD`), não instantes UTC; não devem sofrer conversão de fuso ao gravar ou exibir.
 - A regra “não posterior a hoje” depende do timezone do utilizador. O timezone deve vir de uma preferência de utilizador persistida ou contexto autenticado validado; o backend deve aplicar essa zona à validação sem mudar o timezone global. Até existir essa preferência, UTC é o fallback técnico, não uma afirmação de que todos os utilizadores vivem em UTC.
 - Movimentos realizados com data futura legada não são alterados automaticamente; corrigir a data real por fluxo auditável.
+
+## PR #28 — regra operacional de devolução e crédito excedente
+
+- A devolução é uma operação `PURCHASE_REFUND` compensatória ligada à compra original; não altera a compra nem os pagamentos já registados.
+- A soma acumulada de devoluções é limitada ao valor original da compra.
+- O utilizador indica o destino real: fatura do mesmo cartão onde o emissor aplicou o crédito, ou conta ativa onde o reembolso foi efetivamente recebido.
+- Crédito de cartão é lançado na fatura exata selecionada. Não é distribuído artificialmente pelas prestações da compra nem atribuído à fatura mais antiga.
+- Se o crédito exceder o saldo dessa fatura, o saldo em aberto fica negativo e representa crédito disponível. O Orbe não cria uma entrada bancária nem transporta automaticamente esse excedente para outra fatura. Se o extrato mostrar o crédito aplicado a um ciclo posterior, registar o destino real nesse ciclo.
+- Reembolso em conta cria lançamento `INCREASE` na conta pela data efetiva de recebimento. Não é rendimento operacional e não deve aumentar os KPIs de receitas.
+- O crédito de fatura reduz os gastos do mês da fatura; o reembolso em conta reduz os gastos do mês em que o dinheiro foi recebido. Ambos mantêm a categoria da compra original para análise líquida.
+- Não cancelar prestações futuras sem confirmação real do comerciante/emissor. Compra com devolução registada não pode ser cancelada posteriormente como cancelamento operacional integral.
+- Idempotência, locks, transação atómica, isolamento por utilizador e precisão decimal exata são obrigatórios.
+
