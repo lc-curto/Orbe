@@ -682,3 +682,8 @@
   .movement-row-wrap .movement-status-actions .movement-amount { font-size: 12px; }
   .movement-row-wrap .movement-status-actions .movement-confirm-icon { width: 20px; height: 20px; flex-basis: 20px; }
 }
+
+
+/* Compact contextual information for card purchase rows. */
+.movement-purchase-context { display: flex; flex-wrap: wrap; gap: 3px 12px; padding-left: 46px; margin-top: 2px; color: var(--orbe-muted); font-size: 11px; line-height: 1.35; }
+.movement-purchase-context span { min-width: 0; }
