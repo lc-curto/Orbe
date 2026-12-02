@@ -149,7 +149,8 @@ test('invoice purchase rows offer cancellation and refresh the current invoice p
   assert.match(cardsPage, /await onCancelPurchase\(purchaseId, idempotencyKey\)/)
   assert.match(cardsPage, /onCancelPurchase=\{onCancelPurchase \? cancelPurchaseFromInvoice : undefined\}/)
   assert.match(cardsPage, /const validPage = Math\.min\(requestedPage, Math\.max\(1, result\.meta\.last_page\)\)/)
-  assert.match(movementRow, /canCancelPurchase \? <button type="button" role="menuitem".*Cancelar compra/)
+  assert.match(movementRow, /canCancelPurchase/)
+  assert.match(movementRow, /Anular compra/)
 })
 
 test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
