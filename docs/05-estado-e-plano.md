@@ -11,8 +11,11 @@
 - PR #26 — atualização documental após PR #25: integrada na `main` em 2026-12-01 (squash commit `7ee76bf2b1fd91d1d03eb3a0f67791c5729ee5bd`); PR Quality Gate aprovado no head final.
 - PR #27 — `feat/purchase-cancellation-api`: escopo consolidado de API + UI. Cancelamento integral de compra ainda não liquidada, operação compensatória `PURCHASE_REVERSAL`, créditos por fatura/alocação, idempotência, preservação da compra original e ação no menu de três pontos de Movimentos. A confirmação é responsiva, suporta tema claro/escuro e a API permanece autoridade de elegibilidade. O read model expõe `has_purchase_reversal` para não oferecer novamente a ação após cancelamento. Faturas fechadas/vencidas ou com pagamento alocado são rejeitadas e ficam para o fluxo avançado de créditos/reembolsos.
 - O read model do Dashboard/Resumo passa a descontar créditos de cartão pelo mês da fatura, não pela data de criação da reversão, para manter o valor mensal de cada prestação consistente.
-- PR #27 ainda não está integrada. No head consolidado `cc17e235abbc8e43c06b2ea436ea65d07366577d`, Backend CI, Web CI e PR Quality Gate passaram; QA visual/funcional manual em todos os tamanhos e temas continua pendente de aprovação do utilizador.
-- Próximos fluxos funcionais após esta PR: devoluções parciais e créditos em faturas fechadas/pagas, incluindo compras já liquidadas; depois prestações por conta e recorrências. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
+- PR #27 ainda não está integrada. No head atual `4d486489818606bced3be73f8873a8c144f78350`, Backend CI, Web CI e PR Quality Gate passaram; QA visual/funcional manual em todos os tamanhos e temas continua pendente de aprovação do utilizador.
+- A PR #27 mantém-se limitada ao cancelamento integral antes da liquidação; não ampliar este endpoint para simular devoluções ou reembolsos.
+- Decisão de domínio aprovada: separar **cancelamento operacional** de **devolução/reembolso**. A compra original e os pagamentos históricos permanecem imutáveis; devoluções são operações compensatórias ligadas à compra, não rendimento comum. O efeito é registado no destino onde o crédito foi efetivamente liquidado (cartão/fatura ou conta), sem transferência fictícia nem alteração retroativa do pagamento.
+- Próxima PR funcional, após QA e merge da PR #27: fluxo de devoluções/reembolsos total e parcial, incluindo compras com prestações pagas e futuras. Deve representar apenas o valor efetivamente devolvido; preservar histórico; tratar créditos no cartão e reembolsos em conta conforme o destino real; não cancelar automaticamente prestações futuras sem confirmação de que o emissor/comerciante as cancelou. A regra de distribuição do crédito em prestações e o tratamento de crédito excedente devem ser especificados/testados antes da implementação.
+- Respeitar a regra de uma PR aberta de cada vez: não criar/abrir PR seguinte antes de integrar a PR #27. Depois: prestações por conta e recorrências. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
 - A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
@@ -25,6 +28,16 @@
 - QA visual e funcional da liquidação: validar pagamento total e parcial, conta ativa, data não futura, saldo em aberto, histórico, reversão, atualização de Cartões/Movimentos/Dashboard/Rota e ausência de duplicação de despesas. O estado da fatura (aberta/fechada/prevista) permanece distinto do estado de pagamento (em aberto/parcial/paga).
 - A gestão CRUD de cartões continua no plano da Fase 3; o fluxo de liquidação usa as contas ativas existentes e não altera contratos de gestão.
 
+
+## Decisão de domínio aprovada — cancelamento vs devolução/reembolso (2026-12-02)
+
+- **Cancelar compra** é a anulação operacional integral antes da liquidação, no escopo restrito da PR #27. Reverte a obrigação elegível nas faturas e não cria movimento bancário.
+- **Devolução/reembolso** é um evento compensatório após a compra, total ou parcial, associado à compra original. Não apaga nem altera a compra original e não é rendimento comum.
+- O reembolso deve refletir o destino real do crédito: crédito no cartão/fatura reduz a obrigação do cartão; dinheiro recebido numa conta cria entrada compensatória nessa conta. Não criar entrada bancária antes de o dinheiro ser recebido nem transferir crédito de cartão para conta por suposição.
+- Pagamentos históricos permanecem intactos. Se a compra ou parte dela já foi paga, registar o crédito/reembolso correspondente sem reescrever a liquidação anterior.
+- Em compras parceladas, não presumir que o comerciante/emissor cancelou prestações futuras. Registar o que foi efetivamente cancelado/devolvido; definir tratamento do crédito aplicado a prestações futuras e crédito excedente antes de implementar.
+- Devoluções parciais compensam somente o montante devolvido. Repetição/idempotência não pode duplicar efeitos.
+- A próxima PR funcional de devoluções só começa após QA e merge da PR #27; manter uma PR aberta de cada vez. A API e o modelo detalhados serão especificados e documentados antes de codificar.
 
 ## PR #27 — cancelamento integral de compra no cartão (API + UI)
 
