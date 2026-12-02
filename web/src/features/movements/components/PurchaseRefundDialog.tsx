@@ -54,27 +54,19 @@ export function PurchaseRefundDialog({
   const [destinationId, setDestinationId] = useState('')
   const [refundedAt, setRefundedAt] = useState(localToday())
   const [invoices, setInvoices] = useState<CardInvoice[]>([])
-  const [loadingInvoices, setLoadingInvoices] = useState(false)
+  const [loadingInvoices, setLoadingInvoices] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const idempotencyKey = useRef<string | null>(null)
 
   useEffect(() => {
-    if (!open) return
     let active = true
-    setAmount(Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0)).toFixed(2))
-    setDestinationType('INVOICE')
-    setDestinationId('')
-    setRefundedAt(localToday())
-    setErrorMessage(null)
-    idempotencyKey.current = null
-    setLoadingInvoices(true)
     void fetchInvoices()
       .then((items) => { if (active) setInvoices(items.filter((invoice) => cardId !== null && invoice.card_id === cardId)) })
       .catch(() => { if (active) setInvoices([]) })
       .finally(() => { if (active) setLoadingInvoices(false) })
     return () => { active = false }
-  }, [open, purchase.id, purchase.amount, purchase.refunded_amount, cardId])
+  }, [cardId])
 
   function resetIdempotency() {
     idempotencyKey.current = null
