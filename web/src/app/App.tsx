@@ -292,9 +292,9 @@ export default function App() {
     { title: 'Ferramentas', pages: morePages.slice(1) },
   ]
 
-  function notify(message: string) {
+  function notify(message: string, duration = 2400) {
     setFeedback(message)
-    window.setTimeout(() => setFeedback(''), 2400)
+    window.setTimeout(() => setFeedback(''), duration)
   }
 
   async function confirmPendingOperation(operationId: number, accountId: number, effectiveAt: string) {
@@ -312,7 +312,7 @@ export default function App() {
     finance.refresh()
     setFinancialReadModelVersion((version) => version + 1)
     dashboard.refresh()
-    notify('Compra cancelada. Os valores foram atualizados.')
+    notify('Compra cancelada. Os valores foram atualizados.', 4000)
   }
 
   async function handleLogout() {
