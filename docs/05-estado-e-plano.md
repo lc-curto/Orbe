@@ -39,6 +39,20 @@
 - Devoluções parciais compensam somente o montante devolvido. Repetição/idempotência não pode duplicar efeitos.
 - A próxima PR funcional de devoluções só começa após QA e merge da PR #27; manter uma PR aberta de cada vez. A API e o modelo detalhados serão especificados e documentados antes de codificar.
 
+## QA — seed financeiro compacto e paginação (2026-12-02)
+
+- Reduzido o seed financeiro: removido o stress de 30 operações por mês e a coleção de movimentos únicos mensais. Mantidos saldo inicial, movimentos realizados mínimos, cenários pendente/atrasado/futuro e 3 meses de projeção com salário/renda.
+- O seed de cartão substitui 60 compras únicas por **25 compras parceladas** (2 ou 3 prestações) mais a compra de 3 prestações já usada no QA.
+- A fatura atual tem **26 alocações**: 25 + 1, exatamente uma página de 25 mais um item. A lista de Movimentos do mês de QA também é validada com 26 compras.
+- Testes automatizados cobrem página 1 (25 itens), página 2 (1 item) para Movimentos e para prestações da fatura.
+- Para evitar acumular os fixtures antigos, os seeders recusam bases com o dataset anterior. Recriar apenas a base local de QA:
+  `php artisan migrate:fresh --seed`
+  `php artisan db:seed --class=QaCardDataSeeder`
+  Opcional para QA de pagamento de fatura fechada:
+  `php artisan db:seed --class=QaClosedOctoberInvoiceSeeder`
+  **Atenção:** `migrate:fresh` apaga todas as tabelas da base configurada. Executar somente numa base local/teste dedicada, nunca em produção ou numa base com dados reais.
+- Teste de regressão: `php artisan test --filter=QaCardDataSeederTest`.
+
 ## PR #27 — cancelamento integral de compra no cartão (API + UI)
 
 ### Fluxo de produto
