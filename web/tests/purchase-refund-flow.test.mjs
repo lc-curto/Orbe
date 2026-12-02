@@ -43,7 +43,7 @@ test('refund UI is available from purchase rows and requires the actual destinat
   assert.match(dialog, /Fatura sugerida \(pode alterar\)/)
   assert.match(dialog, /suggestInvoice\(invoices, refundedAt\)/)
   assert.match(row, /canCancelPurchase.*cancellationWindowOpen/)
-  assert.match(row, /canRefundPurchase.*!cancellationWindowOpen \|\| alreadyRefunded/)
+  assert.match(row, /!cancellationWindowOpen \|\| alreadyRefunded \|\| !onCancelPurchase/)
   assert.match(row, /purchaseInvoice/)
   assert.match(dialog, /Conta onde recebeu o reembolso/)
   assert.match(dialog, /As prestações futuras não serão canceladas automaticamente/)
