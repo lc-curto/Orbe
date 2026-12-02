@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { ApiError } from '../../../api/client'
+import type { Operation } from '../../../api/types'
+import { movementName } from '../utils'
 import { ResponsiveFormContainer } from './MovementForm'
 import './purchase-cancellation.css'
 
@@ -25,11 +27,13 @@ function cancellationErrorMessage(error: unknown): string {
 export function PurchaseCancellationDialog({
   open,
   purchaseId,
+  purchase,
   onClose,
   onConfirm,
 }: {
   open: boolean
   purchaseId: number
+  purchase?: Operation
   onClose: () => void
   onConfirm: (purchaseId: number, idempotencyKey: string) => Promise<void>
 }) {
@@ -55,15 +59,14 @@ export function PurchaseCancellationDialog({
 
   return <ResponsiveFormContainer
     open={open}
-    title="Cancelar compra?"
-    description="A compra e as prestações serão anuladas, se ainda não houve pagamentos associados."
+    title="Anular compra?"
+    description={purchase ? `${movementName(purchase) || 'Compra no cartão'} · ${Number(purchase.amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}` : "Compra no cartão"}
     onClose={() => { if (!submitting) onClose() }}
     submitting={submitting}
   >
     <div className="purchase-cancellation-dialog-content">
-      <p>A compra deixará de aparecer nos movimentos ativos e o valor será retirado das faturas elegíveis.</p>
-      <p>Este cancelamento não devolve dinheiro à conta. Se o comerciante já devolveu dinheiro ou crédito, escolha <strong>Devolver compra</strong> em vez de cancelar.</p>
-      <p className="purchase-cancellation-note">Só pode anular a compra antes de existirem pagamentos associados.</p>
+      <p>A compra e as prestações elegíveis serão retiradas das faturas. Não será criada uma entrada na conta.</p>
+      <p className="purchase-cancellation-note">Só anule se a compra foi cancelada pelo comerciante e ainda não houve pagamento. Se recebeu dinheiro ou crédito, escolha <strong>Devolver compra</strong>.</p>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
