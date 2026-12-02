@@ -707,21 +707,3 @@
 .movement-purchase-context-item { min-width: 0; }
 .movement-purchase-total { font-weight: 500; }
 .movement-purchase-context span { min-width: 0; }
-
-
-/* Short, contextual explanation of card-purchase actions in the movement list. */
-.movement-purchase-action-hint {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px 12px;
-  margin-top: 4px;
-  color: var(--orbe-muted);
-  font-size: 10px;
-  line-height: 1.35;
-}
-.movement-purchase-action-hint .available {
-  color: var(--orbe-success, var(--orbe-muted));
-}
-.movement-purchase-action-hint .unavailable {
-  color: var(--orbe-muted);
-}
