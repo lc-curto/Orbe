@@ -24,7 +24,7 @@ test('purchase refund API requires destination, effective date and idempotency k
 })
 
 test('refund service preserves purchase history and enforces cumulative amount and actual destination', () => {
-  assert.match(service, /where\('operation_type', 'PURCHASE'\)/)
+  assert.match(service, /purchase->operation_type !== 'PURCHASE'/)
   assert.match(service, /where\('operation_type', 'PURCHASE_REFUND'\)/)
   assert.match(service, /remainingRefundable/)
   assert.match(service, /source_operation_id/)
