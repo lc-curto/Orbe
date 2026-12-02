@@ -170,8 +170,14 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
 
       <footer className="movement-details-actions">
         {canEdit ? <button type="button" className="orbe-button orbe-button-secondary" onClick={editOperation}>Editar movimento</button> : null}
-        {canRefund ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
-        {canCancel ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
+        {canRefund ? <div className="movement-details-action-explainer">
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => setRefundOpen(true)}>Devolver compra</button>
+          <p>Regista uma devolução já recebida. A compra e as prestações continuam; é registado o valor devolvido.</p>
+        </div> : null}
+        {canCancel ? <div className="movement-details-action-explainer">
+          <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setCancelOpen(true)}>Anular compra</button>
+          <p>Esta compra ainda está em faturas abertas ou planeadas. Anular remove as prestações elegíveis, sem registar dinheiro recebido.</p>
+        </div> : null}
         {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
       </footer>
       {refundOpen && canRefund && onRefundPurchase ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} /> : null}
