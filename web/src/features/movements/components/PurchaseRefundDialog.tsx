@@ -138,7 +138,7 @@ export function PurchaseRefundDialog({
       <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
         <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
       </div>
-      <p className="purchase-cancellation-note">O crédito será associado à fatura ou conta selecionada. A compra original mantém-se no histórico.</p>
+      <div className="purchase-cancellation-note" role="status">Devolução de {Number(amount || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} para {destinationOptions.find((option) => String(option.id) === resolvedDestinationId)?.label ?? 'o destino selecionado'}. {destinationType === 'INVOICE' ? 'A fatura será reduzida.' : 'O saldo da conta aumentará.'}</div>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
