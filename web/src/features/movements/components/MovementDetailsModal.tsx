@@ -82,7 +82,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     : (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
   const allocations = operation.purchase_allocations ?? []
-  const installmentPageSize = 10
+  const installmentPageSize = 5
   const installmentPageCount = Math.max(1, Math.ceil(allocations.length / installmentPageSize))
   const currentInstallmentPage = Math.min(installmentPage, installmentPageCount - 1)
   const visibleAllocations = allocations.slice(currentInstallmentPage * installmentPageSize, (currentInstallmentPage + 1) * installmentPageSize)
@@ -170,16 +170,21 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
               const invoiceDate = invoice?.period_end ?? invoice?.period_start
               const invoiceMonth = invoiceDate ? new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(new Date(`${invoiceDate.slice(0, 10)}T00:00:00`)).replace('.', '') : 'Fatura associada'
               return <div className="movement-details-installment" role="listitem" key={allocation.id}>
-                <span className="movement-details-installment-number">{String(index + 1).padStart(2, '0')}</span>
-                <strong className="movement-details-installment-amount">{formatCurrency(allocation.amount, symbol)}</strong>
-                <span className="movement-details-installment-invoice">{invoiceMonth}</span>
-                <span className="movement-details-installment-due">{invoice?.due_date ? formatDate(invoice.due_date) : 'Vencimento não disponível'}</span>
+                <div className="movement-details-installment-main">
+                  <span className="movement-details-installment-number">Prestação {String(index + 1).padStart(2, '0')}</span>
+                  <strong className="movement-details-installment-amount">{formatCurrency(allocation.amount, symbol)}</strong>
+                </div>
+                <div className="movement-details-installment-meta">
+                  <span className="movement-details-installment-invoice">Fatura {invoiceMonth}</span>
+                  <span className="movement-details-installment-due">{invoice?.due_date ? `Vencimento ${formatDate(invoice.due_date)}` : 'Vencimento não disponível'}</span>
+                </div>
               </div>
             })}
           </div>
           {allocations.length > installmentPageSize ? <nav className="movement-details-installment-pagination" aria-label="Navegação das prestações">
             <span>{currentInstallmentPage * installmentPageSize + 1}–{Math.min((currentInstallmentPage + 1) * installmentPageSize, allocations.length)} de {allocations.length}</span>
-            <div>
+            <div className="movement-details-installment-page-controls">
+              <label> Página <select aria-label="Página das prestações" value={currentInstallmentPage} onChange={(event) => setInstallmentPage(Number(event.target.value))}>{Array.from({ length: installmentPageCount }, (_, page) => <option key={page} value={page}>{page + 1} de {installmentPageCount}</option>)}</select></label>
               <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setInstallmentPage((page) => Math.max(0, page - 1))} disabled={currentInstallmentPage === 0}>Anterior</button>
               <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setInstallmentPage((page) => Math.min(installmentPageCount - 1, page + 1))} disabled={currentInstallmentPage >= installmentPageCount - 1}>Seguinte</button>
             </div>
