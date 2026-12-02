@@ -119,6 +119,7 @@ final class FinancialController extends Controller
                 $data['expected_at'] ?? null,
                 $data['idempotency_key'],
             );
+
             return response()->json(['data' => $refund], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -144,6 +145,7 @@ final class FinancialController extends Controller
                 (int) $data['destination_id'],
                 $data['refunded_at'],
             );
+
             return response()->json(['data' => $confirmed]);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
@@ -158,6 +160,7 @@ final class FinancialController extends Controller
 
         try {
             $cancelled = $service->cancelPending((int) $user->id, $refund);
+
             return response()->json(['data' => $cancelled]);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
