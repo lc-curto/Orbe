@@ -4,31 +4,36 @@
 
 ## Posição atual do desenvolvimento (2026-12-02)
 
-### Estado confirmado após integração da PR #25
-- PR #25 — integrada na `main` em 2026-12-01 (merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`). QA visual/funcional desktop, tablet e mobile foi concluído e aprovado pelo utilizador; Web CI, Backend CI e PR Quality Gate passaram no head final.
-- Read models de Movimentos, Cartões/Faturas, Contas, Rota Financeira e Relatórios estão integrados. O detalhe diário da Rota usa o read model próprio, incluindo filtro **Todos** e saldo inicial em **Ajustes**.
-- Fase 2 **não está concluída**. Faltam os fluxos de devoluções/cancelamentos avançados, prestações por conta e recorrências, além da validação final de consistência dos efeitos.
-- PR #26 — atualização documental após PR #25: integrada na `main` em 2026-12-01 (squash commit `7ee76bf2b1fd91d1d03eb3a0f67791c5729ee5bd`); PR Quality Gate aprovado no head final.
-- PR #27 — `feat/purchase-cancellation-api`: escopo consolidado de API + UI. Cancelamento integral de compra ainda não liquidada, operação compensatória `PURCHASE_REVERSAL`, créditos por fatura/alocação, idempotência, preservação da compra original e ação no menu de três pontos de Movimentos. A confirmação é responsiva, suporta tema claro/escuro e a API permanece autoridade de elegibilidade. O read model expõe `has_purchase_reversal` para não oferecer novamente a ação após cancelamento. Faturas fechadas/vencidas ou com pagamento alocado são rejeitadas e ficam para o fluxo avançado de créditos/reembolsos.
-- O read model do Dashboard/Resumo passa a descontar créditos de cartão pelo mês da fatura, não pela data de criação da reversão, para manter o valor mensal de cada prestação consistente.
-- PR #27 ainda não está integrada. A correção UX foi implementada: compra cancelada e operação técnica de reversão são excluídas das listas operacionais; prestações canceladas são excluídas das faturas e meses futuros; Dashboard omite compra/reversão cancelada da atividade recente e categorias, mantendo totais líquidos corretos; modal simplificado e feedback de sucesso legível em light/dark por 4 s. Compra, alocações e reversão permanecem no backend. Backend CI, Web CI e PR Quality Gate passaram no head de código `46156536d8374f64077093d74abadb8aaccf54b5`; atualização documental subsequente deve ser validada pelos checks do novo head. QA manual pós-correção ainda pendente.
-- A PR #27 mantém-se limitada ao cancelamento integral antes da liquidação; não ampliar este endpoint para simular devoluções ou reembolsos.
-- Decisão de domínio aprovada: separar **cancelamento operacional** de **devolução/reembolso**. A compra original e os pagamentos históricos permanecem imutáveis; devoluções são operações compensatórias ligadas à compra, não rendimento comum. O efeito é registado no destino onde o crédito foi efetivamente liquidado (cartão/fatura ou conta), sem transferência fictícia nem alteração retroativa do pagamento.
-- Próxima PR funcional, após QA e merge da PR #27: fluxo de devoluções/reembolsos total e parcial, incluindo compras com prestações pagas e futuras. Deve representar apenas o valor efetivamente devolvido; preservar histórico; tratar créditos no cartão e reembolsos em conta conforme o destino real; não cancelar automaticamente prestações futuras sem confirmação de que o emissor/comerciante as cancelou. A regra de distribuição do crédito em prestações e o tratamento de crédito excedente devem ser especificados/testados antes da implementação.
-- Respeitar a regra de uma PR aberta de cada vez: não criar/abrir PR seguinte antes de integrar a PR #27. Depois: prestações por conta e recorrências. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
-- A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
-- PR #19 — modal de detalhe compartilhado: integrada na `main`.
-- PR #20 — correção de paginação/rodapé: integrada na `main`.
-- PR #22 — compra por cartão única/parcelada, cálculo server-side, alocação por fatura, idempotência e paginação de prestações: integrada na `main` (squash commit `56457725f47ef7005cdf0a2b410c7e0353a08c7e`).
-- PR #23 — liquidação de faturas de cartão (pagamento total/parcial, histórico e reversão): etapa concluída/fechada; não encerra a Fase 2.
-- PR #25 — integração dos read models de Movimentos, Cartões/Faturas, Contas, Rota e Relatórios: integrada na `main` em 2026-12-01 (merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`); CI e QA visual/funcional aprovados.
-- Fase 2 — Movimentos: fluxos comuns, detalhe partilhado, compra por cartão, liquidação de faturas e integração dos read models concluídos. Devoluções/cancelamentos avançados, prestações por conta, recorrências e validação final continuam pendentes.
-- Fase 3 — Contas e Cartões: não iniciar antes de fechar os fluxos de escrita pendentes da Fase 2, salvo correção técnica bloqueante.
-- A compra por cartão mantém a regra aprovada: dia de fecho incluído na fatura atual. A compra original é a despesa; o pagamento da fatura é liquidação de passivo e não deve gerar uma segunda despesa.
-- QA visual e funcional da liquidação: validar pagamento total e parcial, conta ativa, data não futura, saldo em aberto, histórico, reversão, atualização de Cartões/Movimentos/Dashboard/Rota e ausência de duplicação de despesas. O estado da fatura (aberta/fechada/prevista) permanece distinto do estado de pagamento (em aberto/parcial/paga).
-- A gestão CRUD de cartões continua no plano da Fase 3; o fluxo de liquidação usa as contas ativas existentes e não altera contratos de gestão.
+### Estado confirmado
+- PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
+- PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
+- PR #28 — devoluções e reembolsos avançados: implementação em curso na branch `feat/advanced-card-refunds`.
+- A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
 
+### Etapas concluídas da Fase 2
+PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível.
 
+### Pendências para fechar a Fase 2
+1. PR #28 — devoluções/reembolsos totais e parciais, incluindo compras parceladas e já liquidadas.
+2. Prestações por conta, sem dependência de cartão de crédito.
+3. Recorrências e respetivos fluxos de escrita/projeção.
+4. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
+
+### Regras de implementação da PR #28
+- A compra original e os pagamentos históricos permanecem imutáveis. A devolução é uma operação compensatória `PURCHASE_REFUND` ligada à compra por `source_operation_id`.
+- O total acumulado de devoluções não pode exceder o valor original da compra.
+- O destino deve ser o efetivamente recebido/aplicado: uma fatura do mesmo cartão ou uma conta ativa onde o dinheiro já foi recebido.
+- Crédito de cartão é lançado **na fatura exata indicada**, sem distribuição automática por prestações nem transferência automática para outra fatura. O crédito excedente permanece como saldo credor nessa fatura (saldo em aberto negativo), visível como crédito disponível; não é apagado nem transportado silenciosamente.
+- Reembolso em conta cria lançamento `INCREASE` na conta e só afeta o saldo a partir da data efetiva de recebimento.
+- Não cancelar automaticamente prestações futuras; só cancelar quando houver confirmação real do comerciante/emissor.
+- Uma compra com devolução registada não pode ser posteriormente cancelada como cancelamento operacional integral.
+- Idempotência, isolamento por utilizador, transação atómica, locks, aritmética decimal exata e atualização dos read models são obrigatórios.
+
+### Sequência após PR #28
+Depois da integração e QA aprovado: prestações por conta → recorrências → validação final da consistência financeira. A Fase 3 — gestão de Contas e Cartões — não começa antes de fechar os fluxos de escrita da Fase 2, salvo correção técnica bloqueante.
+
+**Regra de processo:** manter uma PR aberta de cada vez. Atualizar este documento e os contratos API em cada PR.
+ 
 ## Decisão de domínio aprovada — cancelamento vs devolução/reembolso (2026-12-02)
 
 - **Cancelar compra** é a anulação operacional integral antes da liquidação, no escopo restrito da PR #27. Reverte a obrigação elegível nas faturas e não cria movimento bancário.
