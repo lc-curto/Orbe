@@ -202,7 +202,6 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                     {!canCancelPurchase ? <small>{cancellationUnavailableReason}</small> : null}
                   </div>
                 </> : null}
-                {canManagePendingRefund ? <button type="button" role="menuitem" onClick={() => { setPendingRefundOpen(true); setMenuOpen(false) }}>Confirmar devolução</button> : null}
               </div> : null}
             </div> : null}
           </div>
