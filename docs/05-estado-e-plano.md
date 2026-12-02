@@ -1236,3 +1236,10 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 ## Processo de validação de PR — checklist do Quality Gate
 - A descrição de cada PR deve conter os títulos literais exigidos pelo workflow `.github/scripts/check-pr-checklist.mjs`, incluindo `## Refatoração oportuna — checklist obrigatório`, `**Findings adiados / exceções`, `**Comandos e resultados:` e `**Validações não executadas / limitações:`.
 - Todos os itens do checklist devem estar marcados; quando algo não se aplica, marcar como concluído e explicar N/A na secção de validação/findings. Alterar a descrição não atualiza retroativamente o payload de um job já iniciado; para validar a descrição atual, é necessário um novo evento de PR.
+
+
+## Correção — reversão agregada de pagamento de fatura
+- A ação de reversão da fatura passa a criar uma única operação `PAYMENT_REVERSAL` pelo total revertido, associada ao pagamento original.
+- As alocações individuais continuam registadas como detalhe contabilístico, sem aparecer como movimentos independentes.
+- Teste de regressão: reverter um pagamento alocado a três compras deve criar uma operação de reversão, três alocações de reversão e efeitos totais iguais ao pagamento; retry idempotente não duplica.
+- Registos antigos criados pela implementação fragmentada não são automaticamente consolidados; para QA, limpar os dados anteriores e executar o seed controlado antes de validar a correção.
