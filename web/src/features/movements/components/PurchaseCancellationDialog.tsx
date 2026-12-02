@@ -71,7 +71,7 @@ export function PurchaseCancellationDialog({
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
         <button type="button" className="orbe-button orbe-button-danger" onClick={() => void confirmCancellation()} disabled={submitting}>
-          {submitting ? 'A cancelar…' : 'Confirmar cancelamento'}
+          {submitting ? 'A cancelar…' : 'Confirmar anulação'}
         </button>
       </div>
     </div>
