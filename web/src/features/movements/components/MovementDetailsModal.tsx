@@ -5,6 +5,9 @@ import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { ResponsiveFormContainer } from './MovementForm'
+import { PurchaseRefundDialog } from './PurchaseRefundDialog'
+import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
+import type { PurchaseRefundInput, PendingPurchaseRefundInput } from '../../../api/finance'
 import '../styles/movement-details.css'
 
 type DetailsTab = 'summary' | 'history' | 'notes'
@@ -50,19 +53,24 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation }: {
+export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase, onCreatePendingRefund }: {
   operation: Operation
   accounts: Account[]
   invoices?: CardInvoice[]
   onClose: () => void
   onEditOperation: (operation: Operation) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
+  onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCreatePendingRefund?: (purchaseId: number, input: PendingPurchaseRefundInput) => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [activeTab, setActiveTab] = useState<DetailsTab>('summary')
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [refundOpen, setRefundOpen] = useState(false)
+  const [cancelOpen, setCancelOpen] = useState(false)
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
@@ -73,6 +81,11 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state)
     : (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
+  const allocations = operation.purchase_allocations ?? []
+  const today = new Date()
+  const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const canRefund = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - Number(operation.pending_refund_amount ?? 0) > 0 && Boolean(onRefundPurchase) && Boolean(onCreatePendingRefund)
+  const canCancel = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.refunded_amount ?? 0) === 0 && Number(operation.pending_refund_amount ?? 0) === 0 && allocations.length > 0 && allocations.every((allocation) => allocation.invoice && ['OPEN', 'PLANNED'].includes(allocation.invoice.cycle_state.toUpperCase()) && allocation.invoice.period_end.slice(0, 10) >= localToday) && Boolean(onCancelPurchase)
   const typeName = operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
@@ -123,7 +136,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : 'Valor do movimento'}</span>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor total da compra' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
             <strong>{formatCurrency(operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
@@ -133,7 +146,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         </div>
         <dl className="movement-details-fields">
           <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
-          {isPurchase ? <div><dt>Prestações</dt><dd>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'}x`}{(operation.installments_count ?? 0) > 1 ? <small>Consultar cada prestação na fatura mensal</small> : null}</dd></div> : null}
+          {isPurchase ? <><div><dt>Plano</dt><dd>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'} prestações`}</dd></div>{allocations.map((allocation) => { const invoice = invoices.find((item) => item.id === allocation.invoice_id) ?? allocation.invoice; return <div key={allocation.id}><dt>Prestação da fatura</dt><dd>{formatCurrency(allocation.amount, symbol)} · {invoice?.period_start ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${invoice.period_start.slice(0, 10)}T00:00:00`)) : 'Fatura associada'}</dd></div> })}</> : null}
           <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
           <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
           {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
@@ -178,8 +191,12 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       </section>
       <footer className="movement-details-actions">
         {canEdit ? <button type="button" className="orbe-button orbe-button-secondary" onClick={editOperation}>Editar movimento</button> : null}
+        {canRefund ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
+        {canCancel ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
         {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => { setActiveTab('summary'); setConfirmationOpen(true) }} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
       </footer>
+      {refundOpen && canRefund && onRefundPurchase && onCreatePendingRefund ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} onCreatePending={onCreatePendingRefund} /> : null}
+      {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </div>
   </ResponsiveFormContainer>
 }
