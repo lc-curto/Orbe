@@ -73,3 +73,23 @@ test('purchase refund totals are exposed by the read model and cash refunds do n
   assert.match(dashboard, /purchaseAccountRefundsForMonth/)
   assert.match(routeRead, /\$operationType !== 'PURCHASE_REFUND'/)
 })
+
+
+test('pending refunds reserve the purchase amount and only create effects on confirmation', () => {
+  assert.match(service, /createPending/)
+  assert.match(service, /confirmPending/)
+  assert.match(service, /cancelPending/)
+  assert.match(service, /whereIn\('state', \['PENDING', 'REALIZED'\]\)/)
+  assert.match(routes, /refunds\\/pending/)
+  assert.match(routes, /purchase-refunds\\/\\{refund\\}\\/confirm/)
+  assert.match(routes, /purchase-refunds\\/\\{refund\\}\\/cancel/)
+  assert.match(readController, /pending_refund_amount/)
+  assert.match(readController, /source\\.purchaseAllocations\\.invoice/)
+  assert.match(dialog, /Foi solicitado, ainda não recebi/)
+  assert.match(dialog, /Registar pendência/)
+  assert.match(pendingDialog, /Confirmar recebido/)
+  assert.match(pendingDialog, /Cancelar pendência/)
+  assert.match(app, /createPendingPurchaseRefund\(purchaseId, input\)/)
+  assert.match(app, /confirmPendingPurchaseRefund\(refundId, input\)/)
+  assert.match(app, /cancelPendingPurchaseRefund\(refundId\)/)
+})
