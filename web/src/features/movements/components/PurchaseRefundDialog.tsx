@@ -28,7 +28,7 @@ function suggestInvoice(invoices: CardInvoice[], date: string): CardInvoice | un
   const ordered = [...invoices].sort((left, right) => left.period_end.localeCompare(right.period_end))
   return ordered.find((invoice) => invoice.period_start.slice(0, 10) <= date && invoice.period_end.slice(0, 10) >= date)
     ?? ordered.find((invoice) => invoice.period_start.slice(0, 10) > date)
-    ?? ordered.at(-1)
+    ?? ordered[ordered.length - 1]
 }
 
 function refundErrorMessage(error: unknown): string {
@@ -59,13 +59,15 @@ export function PurchaseRefundDialog({
   const [amount, setAmount] = useState(remaining.toFixed(2))
   const [destinationType, setDestinationType] = useState<'INVOICE' | 'ACCOUNT'>('INVOICE')
   const [destinationId, setDestinationId] = useState('')
-  const [destinationTouched, setDestinationTouched] = useState(false)
   const [refundedAt, setRefundedAt] = useState(localToday())
   const [invoices, setInvoices] = useState<CardInvoice[]>([])
   const [loadingInvoices, setLoadingInvoices] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const idempotencyKey = useRef<string | null>(null)
+  const suggestedInvoiceId = String(suggestInvoice(invoices, refundedAt)?.id ?? '')
+  const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
+  const resolvedDestinationId = destinationId || (destinationType === 'INVOICE' ? suggestedInvoiceId : activeAccounts.length === 1 ? String(activeAccounts[0].id) : '')
 
   useEffect(() => {
     let active = true
@@ -76,16 +78,6 @@ export function PurchaseRefundDialog({
     return () => { active = false }
   }, [cardId])
 
-  useEffect(() => {
-    if (destinationTouched) return
-    if (destinationType === 'INVOICE') {
-      setDestinationId(String(suggestInvoice(invoices, refundedAt)?.id ?? ''))
-      return
-    }
-    const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
-    setDestinationId(activeAccounts.length === 1 ? String(activeAccounts[0].id) : '')
-  }, [accounts, destinationTouched, destinationType, invoices, refundedAt])
-
   function resetIdempotency() {
     idempotencyKey.current = null
     setErrorMessage(null)
@@ -94,7 +86,7 @@ export function PurchaseRefundDialog({
   async function submitRefund() {
     if (submitting || remaining <= 0) return
     const numericAmount = Number(amount)
-    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !destinationId || !refundedAt || refundedAt > localToday()) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !resolvedDestinationId || !refundedAt || refundedAt > localToday()) {
       setErrorMessage('Introduza um valor válido, uma data não futura e selecione o destino real do crédito.')
       return
     }
@@ -104,7 +96,7 @@ export function PurchaseRefundDialog({
     const input: PurchaseRefundInput = {
       amount,
       destination_type: destinationType,
-      destination_id: Number(destinationId),
+      destination_id: Number(resolvedDestinationId),
       refunded_at: refundedAt,
       idempotency_key: idempotencyKey.current,
     }
@@ -120,7 +112,7 @@ export function PurchaseRefundDialog({
   }
 
   const destinationOptions = destinationType === 'ACCOUNT'
-    ? accounts.filter((account) => account.status === 'ACTIVE').map((account) => ({ id: account.id, label: account.name }))
+    ? activeAccounts.map((account) => ({ id: account.id, label: account.name }))
     : invoices.map((invoice) => ({ id: invoice.id, label: invoiceLabel(invoice) }))
 
   return <ResponsiveFormContainer
@@ -135,20 +127,20 @@ export function PurchaseRefundDialog({
         <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
       </div>
       <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Destino do crédito</label>
-        <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); setDestinationTouched(false); resetIdempotency() }}>
+        <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
           <option value="INVOICE">Crédito aplicado à fatura do cartão</option>
           <option value="ACCOUNT">Reembolso recebido numa conta</option>
         </select>
       </div>
       <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? 'Fatura sugerida (pode alterar)' : 'Conta onde recebeu o reembolso'}</label>
-        <select id="purchase-refund-destination" className="orbe-input" value={destinationId} onChange={(event) => { setDestinationId(event.target.value); setDestinationTouched(true); resetIdempotency() }} required>
+        <select id="purchase-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
           <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
           {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
       </div>
       {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
       <div className="orbe-field"><label htmlFor="purchase-refund-date">Data efetiva do reembolso</label>
-        <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationTouched(false); resetIdempotency() }} required />
+        <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
       </div>
       <p className="purchase-cancellation-note">Valor ainda devolvível: {remaining.toFixed(2)} €. As prestações futuras não serão canceladas automaticamente.</p>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
