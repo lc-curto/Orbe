@@ -47,6 +47,18 @@ final class QaCardDataSeederTest extends TestCase
                     ->exists(),
                 'Nenhuma operação REALIZED pode ter data efetiva futura.',
             );
+            self::assertSame(
+                0,
+                Operation::query()
+                    ->where('user_id', $user->id)
+                    ->where(function ($query): void {
+                        $query->where('idempotency_key', 'like', 'qa:pagination:2026-%')
+                            ->orWhere('idempotency_key', 'like', 'qa:pagination:2027-01:%')
+                            ->orWhere('idempotency_key', 'like', 'qa:monthly:%');
+                    })
+                    ->count(),
+                'O seed financeiro não deve criar movimentos artificiais de stress.',
+            );
         } finally {
             Carbon::setTestNow();
             CarbonImmutable::setTestNow();
