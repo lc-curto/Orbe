@@ -12,6 +12,7 @@ use App\Models\PaymentAllocation;
 use App\Services\CardOpeningBalanceService;
 use App\Services\PaymentAllocationService;
 use App\Services\PaymentReversalService;
+use App\Services\PurchaseCancellationService;
 use App\Services\PurchaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -70,6 +71,29 @@ final class FinancialController extends Controller
             $operation->setAttribute('purchased_at', $operation->transaction_at?->toDateString());
 
             return response()->json(['data' => $operation->load(['category', 'entries.invoice'])], 201);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function cancelPurchase(Request $request, Operation $purchase, PurchaseCancellationService $service): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+        Gate::authorize('update', $purchase);
+
+        $data = $request->validate([
+            'idempotency_key' => ['nullable', 'string', 'max:191'],
+        ]);
+
+        try {
+            $reversal = $service->cancel(
+                (int) $user->id,
+                $purchase,
+                $data['idempotency_key'] ?? null,
+            );
+
+            return response()->json(['data' => $reversal], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }

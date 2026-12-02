@@ -9,7 +9,7 @@ class Operation extends Model
 {
     protected $fillable = ['user_id', 'category_id', 'account_id', 'planned_account_id', 'operation_type', 'description', 'notes', 'installments_count', 'state', 'amount', 'effective_at', 'planned_at', 'transaction_at', 'source_operation_id', 'idempotency_key', 'idempotency_payload_hash'];
 
-    protected $casts = ['amount' => 'decimal:4', 'effective_at' => 'datetime', 'planned_at' => 'datetime', 'transaction_at' => 'datetime', 'installments_count' => 'integer'];
+    protected $casts = ['amount' => 'decimal:4', 'effective_at' => 'datetime', 'planned_at' => 'datetime', 'transaction_at' => 'datetime', 'installments_count' => 'integer', 'has_purchase_reversal' => 'boolean'];
 
     public function user()
     {
@@ -34,6 +34,12 @@ class Operation extends Model
     public function source()
     {
         return $this->belongsTo(self::class, 'source_operation_id');
+    }
+
+    public function purchaseReversals()
+    {
+        return $this->hasMany(self::class, 'source_operation_id')
+            ->where('operation_type', 'PURCHASE_REVERSAL');
     }
 
     public function entries()

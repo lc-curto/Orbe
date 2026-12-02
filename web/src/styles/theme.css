@@ -245,7 +245,7 @@
 [data-theme="dark"] .accounts-action-notice { background: #202c3a !important; border-color: #334b68 !important; color: var(--orbe-text) !important; }
 [data-theme="dark"] .auth-screen { background: var(--orbe-bg) !important; }
 [data-theme="dark"] .auth-card { background: var(--orbe-surface) !important; border-color: var(--orbe-border) !important; color: var(--orbe-text) !important; }
-[data-theme="dark"] .feedback-toast { background: #e7edf5 !important; color: #101720 !important; }
+[data-theme="dark"] .feedback-toast { background: #123b2c !important; border-color: #2b7a56 !important; color: #e7f8ee !important; }
 
 
 /* Account menu remains theme-aware. */

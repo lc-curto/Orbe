@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const readController = await readFile(new URL('../../backend/app/Http/Controllers/Api/ReadController.php', import.meta.url), 'utf8')
 const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
 const movementForm = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
@@ -142,3 +143,15 @@ test('dashboard card preview uses human invoice labels and hides QA fixture nami
   assert.match(qaCardSeeder, /private const LEGACY_CARD_NAME = 'QA — Cartão Crédito'/)
  })
 
+test('invoice purchase rows offer cancellation and refresh the current invoice page', () => {
+  assert.match(cardsPage, /onCancelPurchase\?: \(purchaseId: number, idempotencyKey: string\) => Promise<void>/)
+  assert.match(cardsPage, /async function cancelPurchaseFromInvoice\(purchaseId: number, idempotencyKey: string\)/)
+  assert.match(cardsPage, /await onCancelPurchase\(purchaseId, idempotencyKey\)/)
+  assert.match(cardsPage, /onCancelPurchase=\{onCancelPurchase \? cancelPurchaseFromInvoice : undefined\}/)
+  assert.match(cardsPage, /const validPage = Math\.min\(requestedPage, Math\.max\(1, result\.meta\.last_page\)\)/)
+  assert.match(movementRow, /canCancelPurchase \? <button type="button" role="menuitem".*Cancelar compra/)
+})
+
+test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
+  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 4)
+})

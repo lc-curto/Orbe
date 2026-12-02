@@ -156,8 +156,42 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - `installments_count = 1` representa compra única. O cálculo é feito em cêntimos inteiros; o resto é distribuído deterministicamente pelas primeiras prestações e a soma é exatamente igual ao valor original. Valores com fração de cêntimo e prestações de valor zero são rejeitados. O total é persistido no núcleo financeiro `DECIMAL(19,4)`.
 - Não existe limite fixo comercial nem limite operacional arbitrário de quantidade. O backend calcula e persiste as alocações incrementalmente, dentro da transação, sem materializar um array de todas as prestações. Cada prestação deve ser positiva em cêntimos; por isso, a quantidade não pode exceder o total em cêntimos. A leitura/detalhe usa paginação e os recursos de execução/armazenamento continuam sujeitos aos limites naturais da plataforma.
 - A compra e todas as alocações/lançamentos de obrigação são atómicos. Não criam lançamento de caixa nem liquidam a fatura.
-- O modelo já admite `PURCHASE_REFUND` e `PURCHASE_REVERSAL` ligados à compra original por `source_operation_id`; lançamentos `INCREASE` na fatura reduzem a obrigação e são abatidos às despesas, não classificados como rendimento. Os endpoints de criação, cancelamento e devolução ficam para PRs posteriores.
+- O modelo já admite `PURCHASE_REFUND` e `PURCHASE_REVERSAL` ligados à compra original por `source_operation_id`; lançamentos `INCREASE` na fatura reduzem a obrigação e são abatidos às despesas, não classificados como rendimento.
+- `POST /api/purchases/{purchase}/cancel` regista cancelamento integral de uma compra ainda não liquidada. Requer autenticação e chave de idempotência recomendada; devolve a operação compensatória `PURCHASE_REVERSAL` com `source_operation_id` para a compra original.
+- O cancelamento simples só é permitido quando todas as faturas envolvidas estão `OPEN` ou `PLANNED`, com período ainda não encerrado, e nenhuma prestação tem pagamento alocado. A transação cria um lançamento `INCREASE` por alocação original, na mesma fatura, com o mesmo `purchase_allocation_id`; não cria movimento de caixa nem rendimento. A compra e os lançamentos originais permanecem imutáveis.
+- O mesmo pedido idempotente devolve a reversão já criada; chave reutilizada com outro pedido é rejeitada. Uma compra só pode ter um cancelamento integral.
+- Faturas fechadas, compras parcialmente devolvidas e compras com qualquer pagamento alocado são rejeitadas neste endpoint; exigem o fluxo avançado de crédito/reembolso, que deve preservar pagamentos históricos e encaminhar o crédito conforme a obrigação atual.
 - A mesma chave de idempotência e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
+
+### Cancelamento integral de compra antes da liquidação (PR #27)
+`POST /api/purchases/{purchase}/cancel`
+
+Body:
+- `idempotency_key`: string opcional (máximo 191 caracteres); recomendada para evitar duplicação em retries.
+
+Comportamento:
+- Isolar compra, utilizador, prestações, faturas e lançamentos dentro de uma transação; serializar por utilizador e bloquear as entidades financeiras relevantes.
+- Aceitar apenas operação original `PURCHASE` realizada, com alocações e lançamentos válidos que totalizem exatamente o valor original.
+- Todas as faturas precisam estar `OPEN` ou `PLANNED`, com `period_end` igual ou posterior à data atual; nenhuma prestação pode ter alocação de pagamento.
+- Criar uma operação `PURCHASE_REVERSAL` realizada, com `source_operation_id` apontando à compra original e hash de payload para idempotência.
+- Criar lançamento compensatório `INCREASE` em cada fatura, associado à alocação original. O read model da fatura reduz a obrigação; a conta e a caixa não são alteradas.
+- Não alterar nem apagar a compra original, as alocações ou os lançamentos originais. Uma segunda reversão integral é rejeitada.
+
+Respostas e erros:
+- `201`: operação compensatória e lançamentos associados.
+- `422`: compra inválida, fatura fechada/vencida, pagamento alocado, total inconsistente ou chave idempotente incompatível.
+- `403`: compra pertencente a outro utilizador.
+
+Fora deste endpoint: devolução parcial, crédito de fatura fechada/paga, reembolso em conta e reversão de pagamentos. Esses casos exigem contratos e alocações próprias; não devem ser representados como cancelamento simples.
+
+### UI de cancelamento — PR #27
+
+- Em Movimentos, o menu contextual de uma compra de cartão realizada apresenta «Cancelar compra» quando `has_purchase_reversal=false`.
+- `GET /api/operations/page` devolve `has_purchase_reversal` como boolean, calculado no backend com `withExists` a partir de operações `PURCHASE_REVERSAL` relacionadas por `source_operation_id`. O read model evita voltar a apresentar a ação para uma compra já cancelada, independentemente do mês de prestação.
+- A UI envia `POST /api/purchases/{purchase}/cancel` com `idempotency_key`; não envia valores de crédito, invoice IDs nem efeitos financeiros calculados no cliente.
+- A confirmação é integral; comunica que a compra original permanece no histórico e que não há reembolso para a conta. A elegibilidade é validada exclusivamente pelo backend.
+- Em sucesso, o frontend atualiza os read models já existentes de Movimentos, Dashboard, Cartões/Faturas e Rota. Em 422 apresenta uma mensagem de regra de negócio; 403/404 são tratados sem expor stack traces.
+- O modal usa o container responsivo existente e tokens do Design System; suportar tema claro/escuro e larguras mobile/tablet/desktop, sem overflow horizontal.
 
 ### Consulta paginada de prestações (implementado na PR #22)
 - `GET /api/installments?card_id=&invoice_id=&purchase_operation_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
@@ -399,15 +433,27 @@ O vencimento é a próxima ocorrência do dia de vencimento **estritamente poste
 - Estado da fatura: aberta, parcialmente paga, paga ou vencida; manter valor total, total pago e saldo em aberto.
 - Para rastreabilidade, pode distribuir o pagamento pelas prestações mais antigas; saldo da fatura é a referência principal.
 
-### Cancelamentos, devoluções e reembolsos
+### Cancelamentos, devoluções e reembolsos — princípios de domínio aprovados
 
-- Nunca apagar compra com efeitos financeiros.
-- Devolução não é rendimento comum; deve referenciar a compra original.
-- Devolução total/parcial regista crédito associado à compra.
-- Compra ainda não alocada a fatura fechada pode reduzir/cancelar prestações futuras.
-- Fatura fechada ou paga: registar crédito na fatura seguinte ou reduzir obrigação em aberto conforme estado.
-- Se já houve pagamento, manter o crédito rastreável sem alterar retroativamente o pagamento realizado.
-- O modelo deve permitir créditos/reversões; implementação avançada pode ficar numa PR posterior.
+- Nunca apagar nem reescrever a compra original que produziu efeitos financeiros. A compra permanece no histórico e a devolução/reembolso é uma operação compensatória ligada por `source_operation_id`.
+- Devolução não é rendimento comum. A compensação deve manter a categoria/atribuição de despesa original quando aplicável, para que os relatórios representem o gasto líquido e não um rendimento operacional.
+- Distinguir **cancelamento operacional** de **devolução/reembolso**:
+  - Cancelamento operacional integral antes da liquidação: contrato específico `POST /api/purchases/{purchase}/cancel` da PR #27; anula créditos elegíveis nas faturas e não cria movimento de caixa.
+  - **UX minimalista:** a compra cancelada deixa de aparecer nas listas normais de Movimentos, no Dashboard e nos itens de compra das faturas. Não mostrar linhas técnicas de reversão/crédito nem badges de auditoria no fluxo principal. O utilizador vê apenas feedback breve e claro de que a compra foi cancelada e os totais atualizados.
+  - **Não projetar compras canceladas como prestações ativas em meses seguintes.** Remover todas as alocações canceladas das listas ativas e das faturas futuras; não repetir a compra em meses posteriores.
+  - Preservar compra original, alocações e reversão no backend para integridade e auditoria técnica. Não exigir que o utilizador navegue num histórico técnico para compreender o saldo. Se futuramente houver uma área de histórico de cancelamentos, será secundária/opcional e não faz parte do fluxo principal.
+  - Implementação dos read models: `operationsPage` exclui compra com `PURCHASE_REVERSAL` associado e exclui a operação técnica `PURCHASE_REVERSAL`; `installments` exclui alocações cuja compra foi revertida. `DashboardReadService` mantém os totais financeiros líquidos por mês da fatura, mas não inclui compra/reversão cancelada na atividade recente nem nas categorias. Os registos permanecem na base de dados.
+  - O total da fatura, valor pago e valor em aberto devem refletir os efeitos líquidos corretos; os detalhes da interface não precisam expor os lançamentos compensatórios internos. Feedback de sucesso/erro deve ter contraste acessível e ser legível em light/dark mode.
+  - Devolução/reembolso: evento posterior à compra, total ou parcial, que regista apenas o valor efetivamente devolvido e o destino real do crédito.
+- O destino do crédito determina o efeito:
+  - Crédito aplicado pelo emissor à fatura/cartão: lançamento compensatório `INCREASE` na obrigação do cartão/fatura, reduzindo o valor em aberto.
+  - Reembolso efetivamente recebido numa conta: lançamento compensatório `INCREASE` na conta de destino. Não criar esse efeito antes da receção do dinheiro.
+  - Não transferir automaticamente crédito de cartão para conta bancária, nem alocar crédito à fatura mais antiga por conveniência. O read model deve refletir o ciclo/conta em que o crédito foi efetivamente liquidado.
+- Pagamentos históricos permanecem imutáveis. O crédito não pode apagar nem alterar retroativamente pagamento ou alocações já liquidadas; deve preservar rastreabilidade entre compra, devolução, crédito e eventual reembolso.
+- Devolução parcial compensa apenas o montante devolvido. Devolução total não deve exceder o valor líquido ainda não devolvido da compra. Validar cumulativamente devoluções/reversões para impedir crédito superior ao valor original.
+- Em compras parceladas, não presumir cancelamento automático de prestações futuras. Registar cancelamentos de prestações somente quando confirmados pelo comerciante/emissor; o crédito realmente recebido/aplicado deve ser representado no destino/ciclo correspondente.
+- Antes de implementar o fluxo avançado, especificar e testar: crédito em fatura aberta, fechada e paga; compra parcialmente/totalmente liquidada; devolução parcial/total; crédito superior ao saldo futuro; crédito de cartão que deixa saldo credor; destino bancário; e eventual reembolso ainda esperado. Não inventar a distribuição do crédito entre prestações futuras e já pagas.
+- Idempotência, isolamento por utilizador, transação atómica, locks de concorrência, integridade referencial, valores decimais exatos e testes de read models são obrigatórios. Não usar soft delete como substituto de compensação financeira.
 
 ### Paginação e escala
 

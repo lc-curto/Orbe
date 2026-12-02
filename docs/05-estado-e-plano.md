@@ -2,14 +2,21 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
-## Posição atual do desenvolvimento (2026-12-01)
+## Posição atual do desenvolvimento (2026-12-02)
 
 ### Estado confirmado após integração da PR #25
 - PR #25 — integrada na `main` em 2026-12-01 (merge commit `b8c7e24896ece4975c93f8c83ac083ff645f695e`). QA visual/funcional desktop, tablet e mobile foi concluído e aprovado pelo utilizador; Web CI, Backend CI e PR Quality Gate passaram no head final.
 - Read models de Movimentos, Cartões/Faturas, Contas, Rota Financeira e Relatórios estão integrados. O detalhe diário da Rota usa o read model próprio, incluindo filtro **Todos** e saldo inicial em **Ajustes**.
 - Fase 2 **não está concluída**. Faltam os fluxos de devoluções/cancelamentos avançados, prestações por conta e recorrências, além da validação final de consistência dos efeitos.
-- Próxima PR funcional: devoluções e cancelamentos avançados. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
-- Antes de abrir a próxima PR funcional, esta atualização documental deve ser integrada. A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
+- PR #26 — atualização documental após PR #25: integrada na `main` em 2026-12-01 (squash commit `7ee76bf2b1fd91d1d03eb3a0f67791c5729ee5bd`); PR Quality Gate aprovado no head final.
+- PR #27 — `feat/purchase-cancellation-api`: escopo consolidado de API + UI. Cancelamento integral de compra ainda não liquidada, operação compensatória `PURCHASE_REVERSAL`, créditos por fatura/alocação, idempotência, preservação da compra original e ação no menu de três pontos de Movimentos. A confirmação é responsiva, suporta tema claro/escuro e a API permanece autoridade de elegibilidade. O read model expõe `has_purchase_reversal` para não oferecer novamente a ação após cancelamento. Faturas fechadas/vencidas ou com pagamento alocado são rejeitadas e ficam para o fluxo avançado de créditos/reembolsos.
+- O read model do Dashboard/Resumo passa a descontar créditos de cartão pelo mês da fatura, não pela data de criação da reversão, para manter o valor mensal de cada prestação consistente.
+- PR #27 ainda não está integrada. A correção UX foi implementada: compra cancelada e operação técnica de reversão são excluídas das listas operacionais; prestações canceladas são excluídas das faturas e meses futuros; Dashboard omite compra/reversão cancelada da atividade recente e categorias, mantendo totais líquidos corretos; modal simplificado e feedback de sucesso legível em light/dark por 4 s. Compra, alocações e reversão permanecem no backend. Backend CI, Web CI e PR Quality Gate passaram no head de código `46156536d8374f64077093d74abadb8aaccf54b5`; atualização documental subsequente deve ser validada pelos checks do novo head. QA manual pós-correção ainda pendente.
+- A PR #27 mantém-se limitada ao cancelamento integral antes da liquidação; não ampliar este endpoint para simular devoluções ou reembolsos.
+- Decisão de domínio aprovada: separar **cancelamento operacional** de **devolução/reembolso**. A compra original e os pagamentos históricos permanecem imutáveis; devoluções são operações compensatórias ligadas à compra, não rendimento comum. O efeito é registado no destino onde o crédito foi efetivamente liquidado (cartão/fatura ou conta), sem transferência fictícia nem alteração retroativa do pagamento.
+- Próxima PR funcional, após QA e merge da PR #27: fluxo de devoluções/reembolsos total e parcial, incluindo compras com prestações pagas e futuras. Deve representar apenas o valor efetivamente devolvido; preservar histórico; tratar créditos no cartão e reembolsos em conta conforme o destino real; não cancelar automaticamente prestações futuras sem confirmação de que o emissor/comerciante as cancelou. A regra de distribuição do crédito em prestações e o tratamento de crédito excedente devem ser especificados/testados antes da implementação.
+- Respeitar a regra de uma PR aberta de cada vez: não criar/abrir PR seguinte antes de integrar a PR #27. Depois: prestações por conta e recorrências. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
+- A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
 - PR #20 — correção de paginação/rodapé: integrada na `main`.
 - PR #22 — compra por cartão única/parcelada, cálculo server-side, alocação por fatura, idempotência e paginação de prestações: integrada na `main` (squash commit `56457725f47ef7005cdf0a2b410c7e0353a08c7e`).
@@ -20,6 +27,64 @@
 - A compra por cartão mantém a regra aprovada: dia de fecho incluído na fatura atual. A compra original é a despesa; o pagamento da fatura é liquidação de passivo e não deve gerar uma segunda despesa.
 - QA visual e funcional da liquidação: validar pagamento total e parcial, conta ativa, data não futura, saldo em aberto, histórico, reversão, atualização de Cartões/Movimentos/Dashboard/Rota e ausência de duplicação de despesas. O estado da fatura (aberta/fechada/prevista) permanece distinto do estado de pagamento (em aberto/parcial/paga).
 - A gestão CRUD de cartões continua no plano da Fase 3; o fluxo de liquidação usa as contas ativas existentes e não altera contratos de gestão.
+
+
+## Decisão de domínio aprovada — cancelamento vs devolução/reembolso (2026-12-02)
+
+- **Cancelar compra** é a anulação operacional integral antes da liquidação, no escopo restrito da PR #27. Reverte a obrigação elegível nas faturas e não cria movimento bancário.
+- **Devolução/reembolso** é um evento compensatório após a compra, total ou parcial, associado à compra original. Não apaga nem altera a compra original e não é rendimento comum.
+- O reembolso deve refletir o destino real do crédito: crédito no cartão/fatura reduz a obrigação do cartão; dinheiro recebido numa conta cria entrada compensatória nessa conta. Não criar entrada bancária antes de o dinheiro ser recebido nem transferir crédito de cartão para conta por suposição.
+- Pagamentos históricos permanecem intactos. Se a compra ou parte dela já foi paga, registar o crédito/reembolso correspondente sem reescrever a liquidação anterior.
+- Em compras parceladas, não presumir que o comerciante/emissor cancelou prestações futuras. Registar o que foi efetivamente cancelado/devolvido; definir tratamento do crédito aplicado a prestações futuras e crédito excedente antes de implementar.
+- Devoluções parciais compensam somente o montante devolvido. Repetição/idempotência não pode duplicar efeitos.
+- A próxima PR funcional de devoluções só começa após QA e merge da PR #27; manter uma PR aberta de cada vez. A API e o modelo detalhados serão especificados e documentados antes de codificar.
+
+## QA — seed financeiro compacto e paginação (2026-12-02)
+
+- Reduzido o seed financeiro: removido o stress de 30 operações por mês e a coleção de movimentos únicos mensais. Mantidos saldo inicial, movimentos realizados mínimos, cenários pendente/atrasado/futuro e 3 meses de projeção com salário/renda.
+- O seed de cartão substitui 60 compras únicas por **25 compras parceladas** (2 ou 3 prestações) mais a compra de 3 prestações já usada no QA.
+- A fatura atual tem **26 alocações**: 25 + 1, exatamente uma página de 25 mais um item. A lista de Movimentos do mês de QA também é validada com 26 compras.
+- Testes automatizados cobrem página 1 (25 itens), página 2 (1 item) para Movimentos e para prestações da fatura.
+- Para evitar acumular os fixtures antigos, os seeders recusam bases com o dataset anterior. Recriar apenas a base local de QA:
+  `php artisan migrate:fresh --seed`
+  `php artisan db:seed --class=QaCardDataSeeder`
+  Opcional para QA de pagamento de fatura fechada:
+  `php artisan db:seed --class=QaClosedOctoberInvoiceSeeder`
+  **Atenção:** `migrate:fresh` apaga todas as tabelas da base configurada. Executar somente numa base local/teste dedicada, nunca em produção ou numa base com dados reais.
+- Teste de regressão: `php artisan test --filter=QaCardDataSeederTest`.
+- Head de implementação `59c699b9eb816f27e51e05b38e418278538802f8`: Backend CI, Web CI e PR Quality Gate passaram.
+
+## PR #27 — cancelamento integral de compra no cartão (API + UI)
+
+### Fluxo de produto
+- Em Movimentos, o menu de três pontos de uma compra de cartão realizada apresenta «Cancelar compra» apenas enquanto o read model indica que ainda não existe reversão integral.
+- A confirmação informa que o cancelamento é integral, preserva a compra original e aplica créditos às faturas; não realiza reembolso para a conta bancária.
+- A API valida a elegibilidade. A UI não replica as regras financeiras e apresenta erro de domínio quando a compra não pode ser cancelada.
+- Após sucesso, atualizar Movimentos, Dashboard, Cartões/Faturas e Rota Financeira através dos mecanismos/read models existentes.
+- A chamada usa chave de idempotência; bloquear envio duplicado, indicar carregamento e manter a chave em retry após erro.
+
+### Responsividade, acessibilidade e temas
+- Reutilizar ResponsiveFormContainer, o menu contextual existente e tokens do Design System; não criar modal ou sistema de estilos paralelo.
+- Validar mobile, tablet, desktop e larguras intermédias; sem overflow horizontal, menu/modal cortados ou botões inacessíveis.
+- O modal deve usar scroll interno quando necessário, botões com área de toque adequada, foco visível e fechamento por Escape/fechar/fora do modal quando não está a submeter.
+- Validar light/dark mode com tokens sem cores hardcoded, incluindo erro, disabled, hover, focus e loading.
+- Os três pontos permanecem na posição fixa da linha; não podem deslocar ao expandir detalhes.
+
+### Read model e consistência
+- GET /api/operations/page inclui has_purchase_reversal (boolean) para compras, calculado no backend com withExists; evitar consultas N+1 e não alterar/apagar a compra original.
+- A ação não é exibida após uma reversão integral já registada, inclusive ao consultar outro mês de prestação.
+- Reversão reduz obrigação da fatura, não cria receita nem efeito de caixa. Nenhuma compra, prestação, crédito ou pagamento pode ser duplicado.
+
+### QA da PR
+- [ ] Compra elegível: cancelar e verificar crédito em cada fatura/alocação.
+- [ ] Compra original permanece no histórico; ação deixa de aparecer após sucesso.
+- [ ] Repetição/retry não duplica reversão nem créditos.
+- [ ] Fatura fechada/vencida ou compra com pagamento alocado: API bloqueia e UI apresenta mensagem clara.
+- [ ] Isolamento por utilizador e respostas 403/404/422.
+- [ ] Atualização consistente de Movimentos, Dashboard, Cartões/Faturas e Rota Financeira.
+- [ ] Mobile/tablet/desktop e larguras intermédias em light/dark mode.
+- [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head consolidado `cc17e235abbc8e43c06b2ea436ea65d07366577d`.
+- [ ] QA visual/funcional manual e aprovação do utilizador em mobile, tablet, desktop, larguras intermédias e light/dark mode.
 
 ## PR #23 — liquidação de faturas (integrada na main)
 - Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.

@@ -49,6 +49,7 @@ export type Operation = {
   transaction_at?: string | null
   purchased_at?: string | null
   source_operation_id?: number | null
+  has_purchase_reversal?: boolean
   category?: Category | null
   account?: Account | null
   account_id?: number | null
