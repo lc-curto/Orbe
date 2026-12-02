@@ -13,7 +13,7 @@ import type { PendingPurchaseRefundInput, PurchaseRefundConfirmationInput, Purch
   if (!value) return 'Sem data'
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   if (!year || !month || !day) return 'Sem data'
-  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' })
     .format(new Date(year, month - 1, day))
     .replace(/ de /g, ' ')
 }
