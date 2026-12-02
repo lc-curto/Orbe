@@ -28,7 +28,9 @@ test('detail modal keeps card installment summary compact and does not fabricate
   assert.match(modal, /movement-details-overview/)
   assert.match(modal, /movement-details-amount/)
   assert.match(modal, /movement-details-field-description/)
-  assert.match(modal, /Consultar cada prestação na fatura mensal/)
+  assert.match(modal, /Valor total da compra/)
+  assert.match(modal, /Prestação \\${index \\+ 1} de \\${allocations.length}/)
+  assert.match(modal, /Fatura \\{invoiceMonth/
   assert.doesNotMatch(modal, /movement-details-installment-summary/)
   assert.doesNotMatch(modal, /fetchPurchaseInstallments/)
   assert.doesNotMatch(modal, /movement-details-panel-installments/)
