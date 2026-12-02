@@ -80,16 +80,18 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - A ação não é exibida após uma reversão integral já registada, inclusive ao consultar outro mês de prestação.
 - Reversão reduz obrigação da fatura, não cria receita nem efeito de caixa. Nenhuma compra, prestação, crédito ou pagamento pode ser duplicado.
 
-### QA da PR
-- [ ] Compra elegível: cancelar e verificar crédito em cada fatura/alocação.
-- [ ] Compra original permanece no histórico; ação deixa de aparecer após sucesso.
-- [ ] Repetição/retry não duplica reversão nem créditos.
-- [ ] Fatura fechada/vencida ou compra com pagamento alocado: API bloqueia e UI apresenta mensagem clara.
-- [ ] Isolamento por utilizador e respostas 403/404/422.
-- [ ] Atualização consistente de Movimentos, Dashboard, Cartões/Faturas e Rota Financeira.
-- [ ] Mobile/tablet/desktop e larguras intermédias em light/dark mode.
-- [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head consolidado `cc17e235abbc8e43c06b2ea436ea65d07366577d`.
-- [ ] QA visual/funcional manual e aprovação do utilizador em mobile, tablet, desktop, larguras intermédias e light/dark mode.
+### QA da PR #27
+
+**Estado: integrada na `main` em 2026-12-02; QA manual aprovado pelo utilizador.**
+
+- [x] Compra elegível cancelada e crédito verificado nas faturas/alocações.
+- [x] Compra original preservada no backend; ação deixa de aparecer após sucesso.
+- [x] Retry/idempotência não duplica reversão nem créditos.
+- [x] Fatura fechada/vencida ou compra com pagamento alocado: API bloqueia e UI apresenta mensagem clara.
+- [x] Isolamento por utilizador e respostas 403/404/422.
+- [x] Atualização consistente de Movimentos, Dashboard, Cartões/Faturas e Rota Financeira.
+- [x] QA visual/funcional desktop, tablet, mobile, larguras intermédias e light/dark mode aprovado.
+- [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head final.
 
 ## PR #23 — liquidação de faturas (integrada na main)
 - Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
