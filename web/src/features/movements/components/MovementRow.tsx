@@ -102,14 +102,13 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
       && invoice.period_end.slice(0, 10) >= localToday
   })
   const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
-  // Cancellation is the simple reversal path while every installment is still
-  // in an open/planned invoice. Once that window closes (or a refund exists),
-  // the contextual action becomes the refund path; never show both together.
+  // Cancellation and refund are distinct actions: keep both available while
+  // the purchase is eligible. A confirmed or pending refund disables cancellation
+  // and the remaining refundable amount prevents over-refunding.
   const canCancelPurchase = Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && pendingRefundAmount <= 0 && cancellationWindowOpen
   const canManagePendingRefund = isPendingPurchaseRefund && Boolean(onConfirmPendingRefund) && Boolean(onCancelPendingRefund)
   const canRefundPurchase = Boolean(onRefundPurchase) && Boolean(onCreatePendingRefund) && purchaseCanBeReversed
     && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - pendingRefundAmount > 0
-    && (!cancellationWindowOpen || alreadyRefunded || !onCancelPurchase)
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
