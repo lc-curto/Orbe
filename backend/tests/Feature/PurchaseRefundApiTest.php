@@ -31,6 +31,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         try {
             $user = User::factory()->create();
+            Sanctum::actingAs($user);
             $card = $this->card($user->id);
             $purchase = $this->purchase($user, $card, '100.00', 3);
             Sanctum::actingAs($user);
@@ -83,6 +84,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         try {
             $user = User::factory()->create();
+            Sanctum::actingAs($user);
             $card = $this->card($user->id);
             $account = FinancialAccount::query()->create([
                 'user_id' => $user->id,
@@ -116,6 +118,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         try {
             $user = User::factory()->create();
+            Sanctum::actingAs($user);
             $card = $this->card($user->id);
             $purchase = $this->purchase($user, $card, '50.00', 1);
             $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
@@ -154,6 +157,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         try {
             $user = User::factory()->create();
+            Sanctum::actingAs($user);
             $card = $this->card($user->id);
             $otherCard = $this->card($user->id, 'Outro cartão');
             $purchase = $this->purchase($user, $card, '25.00', 1);
@@ -188,6 +192,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         try {
             $user = User::factory()->create();
+            Sanctum::actingAs($user);
             $card = $this->card($user->id);
             $account = FinancialAccount::query()->create([
                 'user_id' => $user->id, 'name' => 'Conta pagamento', 'account_type' => 'BANK', 'status' => 'ACTIVE',
@@ -232,6 +237,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         try {
             $user = User::factory()->create();
+            Sanctum::actingAs($user);
             $card = $this->card($user->id);
             $account = FinancialAccount::query()->create([
                 'user_id' => $user->id, 'name' => 'Conta reembolso pago', 'account_type' => 'BANK', 'status' => 'ACTIVE',
