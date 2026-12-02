@@ -116,50 +116,52 @@ final class QaCardDataSeeder extends Seeder
         ]);
         $invoice->save();
 
-        // 60 small, single-installment purchases create more than two pages
-        // (25 rows/page) in invoice detail without distorting the QA balance.
+        // One page plus one allocation (25 + 1) is enough to verify invoice
+        // pagination. Prefer multi-installment purchases over dozens of one-offs.
         $category = Category::query()->updateOrCreate(
-            ['user_id' => $user->id, 'name' => 'QA — Compras pequenas', 'nature' => 'EXPENSE'],
+            ['user_id' => $user->id, 'name' => 'QA — Compras parceladas', 'nature' => 'EXPENSE'],
             ['status' => 'ACTIVE'],
         );
 
-        for ($index = 1; $index <= 60; $index++) {
-            $key = 'qa:pagination:card-purchase:'.$index;
-            $purchaseDate = CarbonImmutable::now()->subMinutes($index)->startOfMinute();
-            $operation = Operation::query()->firstOrNew([
-                'user_id' => $user->id,
-                'idempotency_key' => $key,
-            ]);
-            $operation->fill([
-                'category_id' => $category->id,
-                'account_id' => null,
-                'operation_type' => 'PURCHASE',
-                'state' => 'REALIZED',
-                'amount' => '1.5000',
-                'description' => 'QA — Compra pequena cartão #'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
-                'effective_at' => $purchaseDate,
-                'planned_at' => null,
-                'transaction_at' => $purchaseDate,
-                'installments_count' => 1,
-            ]);
-            $operation->save();
+        $legacyPaginationFixtures = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('idempotency_key', 'like', 'qa:pagination:card-purchase:%')
+            ->count();
 
-            PurchaseAllocation::query()->updateOrCreate(
-                ['purchase_operation_id' => $operation->id, 'invoice_id' => $invoice->id],
-                ['amount' => '1.5000'],
+        if ($legacyPaginationFixtures > 0) {
+            throw new RuntimeException(
+                'A base QA contém o seed antigo de 60 compras únicas. '
+                .'Executa migrate:fresh --seed apenas numa base local de QA para aplicar o novo conjunto reduzido.',
             );
+        }
 
-            FinancialEntry::query()->updateOrCreate(
-                ['operation_id' => $operation->id, 'invoice_id' => $invoice->id],
-                [
-                    'user_id' => $user->id,
-                    'account_id' => null,
-                    'amount' => '1.5000',
-                    'effect' => 'DECREASE',
-                    'state' => 'REALIZED',
-                    'effective_at' => $purchaseDate,
-                ],
-            );
+        $monthKey = $today->format('Y-m');
+        for ($index = 1; $index <= 25; $index++) {
+            $key = 'qa:pagination:card-installment:'.$monthKey.':'.str_pad((string) $index, 2, '0', STR_PAD_LEFT);
+            $installments = $index % 5 === 0 ? 3 : 2;
+            $installmentValue = 8 + ($index % 5);
+            $amount = number_format($installments * $installmentValue, 2, '.', '');
+
+            $existing = Operation::query()
+                ->where('user_id', $user->id)
+                ->where('idempotency_key', $key)
+                ->first();
+
+            if ($existing === null) {
+                $existing = app(PurchaseService::class)->createForCard(
+                    userId: $user->id,
+                    cardId: $card->id,
+                    amount: $amount,
+                    purchasedAt: $today->toDateString(),
+                    installmentsCount: $installments,
+                    categoryId: $category->id,
+                    idempotencyKey: $key,
+                    description: 'QA — Compra parcelada '.$installments.'x #'.str_pad((string) $index, 2, '0', STR_PAD_LEFT),
+                );
+            }
+
+            // Keep the pagination fixtures in the selected/current invoice month.
+            $existing->update(['transaction_at' => CarbonImmutable::now()]);
         }
 
         // Add one genuine three-month purchase so QA can verify monthly
