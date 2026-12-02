@@ -12,6 +12,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Creates a predictable, non-destructive dataset for local UI/API QA.
@@ -28,6 +29,22 @@ final class QaFinancialDataSeeder extends Seeder
                 ['email' => 'test@example.com'],
                 ['name' => 'Orbe QA', 'password' => 'password'],
             );
+
+            $legacyPaginationFixtures = Operation::query()
+                ->where('user_id', $user->id)
+                ->where(function ($query): void {
+                    $query->where('idempotency_key', 'like', 'qa:pagination:2026-%')
+                        ->orWhere('idempotency_key', 'like', 'qa:pagination:2027-01:%')
+                        ->orWhere('idempotency_key', 'like', 'qa:monthly:%');
+                })
+                ->exists();
+
+            if ($legacyPaginationFixtures) {
+                throw new RuntimeException(
+                    'A base QA contém o seed antigo com movimentos de stress. '
+                    .'Executa migrate:fresh --seed apenas numa base local de QA para aplicar o conjunto reduzido.',
+                );
+            }
 
             $accounts = [
                 ['name' => 'QA — Conta Banco', 'account_type' => 'BANK', 'status' => 'ACTIVE'],
@@ -117,7 +134,7 @@ final class QaFinancialDataSeeder extends Seeder
                 'amount' => '25.0000',
                 'description' => 'QA — Despesa pendente para confirmar',
                 'effective_at' => null,
-                'planned_at' => now()->startOfDay()->setTime(17, 0),
+                'planned_at' => now()->subMonthNoOverflow()->setTime(17, 0),
             ]);
 
             $this->upsertOperation($user->id, 'qa:pending:confirm-income', [
@@ -128,10 +145,10 @@ final class QaFinancialDataSeeder extends Seeder
                 'amount' => '75.0000',
                 'description' => 'QA — Rendimento pendente para confirmar',
                 'effective_at' => null,
-                'planned_at' => now()->startOfDay()->setTime(17, 30),
+                'planned_at' => now()->addMonthNoOverflow()->startOfMonth()->setTime(17, 30),
             ]);
 
-            $overdueDate = now()->subDay()->setTime(12, 0);
+            $overdueDate = now()->subMonthNoOverflow()->subDays(3)->setTime(12, 0);
             $this->upsertOperation($user->id, 'qa:pending:supermarket-overdue', [
                 'category_id' => $food->id,
                 'account_id' => null,
@@ -151,7 +168,7 @@ final class QaFinancialDataSeeder extends Seeder
                 'amount' => '850.0000',
                 'description' => 'QA — Renda a pagar',
                 'effective_at' => null,
-                'planned_at' => now()->addDays(5)->setTime(9, 0),
+                'planned_at' => now()->addMonthNoOverflow()->addDays(5)->setTime(9, 0),
             ]);
 
             $this->upsertOperation($user->id, 'qa:pending:salary-future', [
@@ -162,7 +179,7 @@ final class QaFinancialDataSeeder extends Seeder
                 'amount' => '2200.0000',
                 'description' => 'QA — Salário previsto',
                 'effective_at' => null,
-                'planned_at' => now()->addDays(10)->setTime(9, 0),
+                'planned_at' => now()->addMonthNoOverflow()->addDays(10)->setTime(9, 0),
             ]);
 
             // Additional realized movements across October and November 2026.
