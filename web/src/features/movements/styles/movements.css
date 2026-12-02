@@ -540,6 +540,7 @@
 
 /* Full-row detail target; contextual actions remain independently clickable. */
 .movement-row-clickable { position: relative; isolation: isolate; }
+.movement-row-clickable.movement-row-menu-open { z-index: 5; }
 .movement-row-details-overlay {
   position: absolute;
   inset: 0;
