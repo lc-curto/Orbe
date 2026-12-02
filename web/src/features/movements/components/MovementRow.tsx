@@ -51,8 +51,9 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCreatePendingRefund, onConfirmPendingRefund, onCancelPendingRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCreatePendingRefund, onConfirmPendingRefund, onCancelPendingRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, showMoreActions, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
+  const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
   const [refundPurchaseOpen, setRefundPurchaseOpen] = useState(false)
@@ -172,7 +173,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            {showMoreActions ? <div className="movement-more-wrap" ref={menuRef}>
+            {showRowActions ? <div className="movement-more-wrap" ref={menuRef}>
               <button
                 className="movement-more-trigger"
                 type="button"
@@ -224,7 +225,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                         : null}
             </div>
             <div className="movement-status-actions">
-              {canConfirm ? <button
+              {canConfirm && !onViewDetails ? <button
                 className="movement-confirm-icon"
                 type="button"
                 onClick={openConfirmation}
@@ -242,6 +243,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </strong>
             </div>
           </div>
+          {isPurchase ? <div className="movement-purchase-context"><span>{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}{dateOverride ? ` · Fatura ${new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}` : ''}</span><span>Total da compra: {formatCurrency(operation.amount, symbol)}</span></div> : null}
         </div>
       </div>
 
