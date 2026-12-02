@@ -108,8 +108,27 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   // and the remaining refundable amount prevents over-refunding.
   const canCancelPurchase = Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && pendingRefundAmount <= 0 && cancellationWindowOpen
   const canManagePendingRefund = isPendingPurchaseRefund && Boolean(onConfirmPendingRefund) && Boolean(onCancelPendingRefund)
+  const refundableAmount = Number(operation.amount) - Number(operation.refunded_amount ?? 0) - pendingRefundAmount
   const canRefundPurchase = Boolean(onRefundPurchase) && Boolean(onCreatePendingRefund) && purchaseCanBeReversed
-    && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - pendingRefundAmount > 0
+    && refundableAmount > 0
+  const refundUnavailableReason = !purchaseCanBeReversed
+    ? operation.has_purchase_reversal ? 'Compra já anulada' : operation.state !== 'REALIZED' ? 'Compra ainda não realizada' : 'Devolução indisponível'
+    : refundableAmount <= 0
+      ? pendingRefundAmount > 0 ? 'Já existe uma devolução pendente para o valor total' : 'Compra já devolvida integralmente'
+      : !onRefundPurchase || !onCreatePendingRefund
+        ? 'Ação indisponível nesta página'
+        : ''
+  const cancellationUnavailableReason = !purchaseCanBeReversed
+    ? operation.has_purchase_reversal ? 'Compra já anulada' : operation.state !== 'REALIZED' ? 'Compra ainda não realizada' : 'Cancelamento indisponível'
+    : alreadyRefunded
+      ? 'Já foi registada uma devolução'
+      : pendingRefundAmount > 0
+        ? 'Existe uma devolução pendente'
+        : !cancellationWindowOpen
+          ? 'A fatura já fechou ou tem pagamento associado'
+          : !onCancelPurchase
+            ? 'Ação indisponível nesta página'
+            : ''
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
@@ -168,12 +187,20 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 </svg>
               </button>
               {menuOpen ? <div className="movement-more-menu" role="menu">
+                {onViewDetails ? <button type="button" role="menuitem" onClick={() => { onViewDetails(operation); setMenuOpen(false) }}>Ver detalhes</button> : null}
                 {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
-                {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Cancelar compra</button> : null}
-                {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
+                {isPurchase && (onCancelPurchase || onRefundPurchase || onCreatePendingRefund) ? <>
+                  <div className="movement-more-action">
+                    <button type="button" role="menuitem" disabled={!canRefundPurchase} onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button>
+                    {!canRefundPurchase ? <small>{refundUnavailableReason}</small> : null}
+                  </div>
+                  <div className="movement-more-action">
+                    <button type="button" role="menuitem" disabled={!canCancelPurchase} onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Cancelar compra</button>
+                    {!canCancelPurchase ? <small>{cancellationUnavailableReason}</small> : null}
+                  </div>
+                </> : null}
                 {canManagePendingRefund ? <button type="button" role="menuitem" onClick={() => { setPendingRefundOpen(true); setMenuOpen(false) }}>Confirmar devolução</button> : null}
-                {!canEdit && !canConfirm && !canCancelPurchase && !canRefundPurchase && !canManagePendingRefund ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
               </div> : null}
             </div> : null}
           </div>
