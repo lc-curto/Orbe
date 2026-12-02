@@ -155,3 +155,104 @@
   .movement-details-installment { padding: 10px; }
   .movement-details-purchase-extra { gap: 10px; }
 }
+
+
+/* Compact, readable installment rows; layout is independent of text-flow defaults. */
+.movement-details-installments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.movement-details-installment {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  background: var(--orbe-surface);
+}
+.movement-details-installment-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-installment-number {
+  min-width: 0;
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.movement-details-installment-amount {
+  flex: 0 0 auto;
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-installment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  min-width: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-installment-invoice,
+.movement-details-installment-due {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.movement-details-installment-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-installment-page-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.movement-details-installment-page-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.movement-details-installment-page-controls select {
+  max-width: 100px;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 7px;
+  color: var(--orbe-text);
+  background: var(--orbe-surface);
+  font: inherit;
+}
+.movement-details-installment-page-controls button {
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+@media (max-width: 420px) {
+  .movement-details-installment-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .movement-details-installment-page-controls {
+    width: 100%;
+  }
+  .movement-details-installment-page-controls button {
+    flex: 1 1 0;
+  }
+}
