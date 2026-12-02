@@ -248,4 +248,7 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - O crédito de fatura reduz os gastos do mês da fatura; o reembolso em conta reduz os gastos do mês em que o dinheiro foi recebido. Ambos mantêm a categoria da compra original para análise líquida.
 - Não cancelar prestações futuras sem confirmação real do comerciante/emissor. Compra com devolução registada não pode ser cancelada posteriormente como cancelamento operacional integral.
 - Idempotência, locks, transação atómica, isolamento por utilizador e precisão decimal exata são obrigatórios.
+- UX contextual: apresentar apenas uma ação de resolução por compra. "Cancelar compra" apenas quando todas as prestações estão em faturas abertas/previstas dentro do prazo e não existe devolução; caso a janela de cancelamento tenha terminado ou exista devolução parcial, apresentar "Registar devolução" enquanto houver valor devolvível. O backend valida sempre a regra.
+- O formulário de devolução pré-preenche a data com hoje e sugere a fatura pelo período da data efetiva; o utilizador pode corrigir a fatura para corresponder ao extrato do emissor. Se existir apenas uma conta ativa, pré-selecioná-la como destino quando escolhido reembolso em conta.
+- Não registar como efetiva uma devolução ainda não recebida. O fluxo de reembolso pendente exige estado e confirmação próprios; até existir, registar apenas crédito/dinheiro efetivamente recebido.
 
