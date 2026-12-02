@@ -152,6 +152,6 @@ test('invoice purchase rows offer cancellation and refresh the current invoice p
   assert.match(movementRow, /canCancelPurchase \? <button type="button" role="menuitem".*Cancelar compra/)
 })
 
-test('invoice cancellation uses the shared application callback on desktop and mobile', () => {
-  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 2)
+test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
+  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 4)
 })
