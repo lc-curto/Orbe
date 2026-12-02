@@ -368,6 +368,65 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function reversing_a_card_invoice_payment_creates_one_operation_for_all_purchase_allocations(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $account = FinancialAccount::query()->create([
+                'user_id' => $user->id,
+                'name' => 'Conta reversão agregada',
+                'account_type' => 'BANK',
+                'status' => 'ACTIVE',
+            ]);
+
+            $purchaseA = $this->purchase($user, $card, '10.00', 1);
+            $purchaseB = $this->purchase($user, $card, '20.00', 1);
+            $purchaseC = $this->purchase($user, $card, '30.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchaseA->id)
+                ->value('invoice_id');
+
+            $payment = $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
+                'account_id' => $account->id,
+                'amount' => '60.00',
+                'paid_at' => '2026-11-18',
+                'idempotency_key' => 'invoice-payment-aggregate-test',
+            ])->assertCreated();
+            $paymentId = (int) $payment->json('data.id');
+
+            $this->postJson('/api/invoices/'.$invoiceId.'/payments/'.$paymentId.'/reversal', [
+                'idempotency_key' => 'invoice-payment-aggregate-reversal',
+            ])->assertOk()
+                ->assertJsonPath('data.reversed_allocations', 3)
+                ->assertJsonPath('data.already_reversed', false);
+
+            $reversal = Operation::query()
+                ->where('operation_type', 'PAYMENT_REVERSAL')
+                ->where('source_operation_id', $paymentId)
+                ->firstOrFail();
+
+            self::assertSame('60.0000', $reversal->amount);
+            $this->assertDatabaseCount('payment_reversal_allocations', 3);
+            $this->assertDatabaseCount('financial_entries', 12);
+
+            $this->postJson('/api/invoices/'.$invoiceId.'/payments/'.$paymentId.'/reversal', [
+                'idempotency_key' => 'invoice-payment-aggregate-reversal',
+            ])->assertOk()->assertJsonPath('data.already_reversed', true);
+
+            self::assertSame(1, Operation::query()
+                ->where('operation_type', 'PAYMENT_REVERSAL')
+                ->where('source_operation_id', $paymentId)
+                ->count());
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
