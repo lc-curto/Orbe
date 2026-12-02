@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const dialog = await readFile(new URL('../src/features/movements/components/PurchaseRefundDialog.tsx', import.meta.url), 'utf8')
+const pendingDialog = await readFile(new URL('../src/features/movements/components/PendingPurchaseRefundDialog.tsx', import.meta.url), 'utf8')
 const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
 const api = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
@@ -46,7 +47,12 @@ test('refund UI is available from purchase rows and requires the actual destinat
   assert.match(row, /!cancellationWindowOpen \|\| alreadyRefunded \|\| !onCancelPurchase/)
   assert.match(row, /cancellationWindowOpen/)
   assert.match(dialog, /Conta onde recebeu o reembolso/)
-  assert.match(dialog, /As prestações futuras não serão canceladas automaticamente/)
+  assert.match(dialog, /Foi solicitado, ainda não recebi/)
+  assert.match(dialog, /Registar pendência/)
+  assert.match(dialog, /onCreatePending/)
+  assert.match(pendingDialog, /Confirmar recebido/)
+  assert.match(pendingDialog, /Cancelar pendência/)
+  assert.match(pendingDialog, /os saldos não mudam/)
   assert.match(dialog, /createIdempotencyKey/)
   assert.match(dialog, /refunded_at: refundedAt/)
 })
