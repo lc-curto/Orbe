@@ -56,14 +56,14 @@ export function PurchaseCancellationDialog({
   return <ResponsiveFormContainer
     open={open}
     title="Cancelar compra?"
-    description="A compra será cancelada e os valores das faturas serão atualizados."
+    description="A compra e as prestações serão anuladas, se ainda não houve pagamentos associados."
     onClose={() => { if (!submitting) onClose() }}
     submitting={submitting}
   >
     <div className="purchase-cancellation-dialog-content">
-      <p>A compra deixará de aparecer nos movimentos ativos.</p>
-      <p>Este cancelamento não transfere dinheiro para a conta bancária.</p>
-      <p className="purchase-cancellation-note">Disponível apenas antes de existirem pagamentos associados.</p>
+      <p>A compra deixará de aparecer nos movimentos ativos e o valor será retirado das faturas elegíveis.</p>
+      <p>Este cancelamento não devolve dinheiro à conta. Se o comerciante já devolveu dinheiro ou crédito, escolha <strong>Devolver compra</strong> em vez de cancelar.</p>
+      <p className="purchase-cancellation-note">Só pode anular a compra antes de existirem pagamentos associados.</p>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
