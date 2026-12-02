@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Account, CardInvoice, Operation, TransferLeg } from '../../../api/types'
+import type { Account, Operation, TransferLeg } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementDate, movementName, typeLabel } from '../utils'
@@ -24,7 +24,6 @@ type MovementRowProps = {
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
   refundCardId?: number | null
-  purchaseInvoice?: CardInvoice | null
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
   onEditOperation?: (operation: Operation) => void
@@ -48,7 +47,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, refundCardId, purchaseInvoice, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, refundCardId, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
@@ -89,16 +88,12 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const allocations = operation.purchase_allocations ?? []
-  const cancellationWindowOpen = allocations.length > 0
-    ? allocations.every((allocation) => {
-      const invoice = allocation.invoice
-      return invoice !== null && invoice !== undefined
-        && ['OPEN', 'PLANNED'].includes(invoice.cycle_state.toUpperCase())
-        && invoice.period_end.slice(0, 10) >= localToday
-    })
-    : (operation.installments_count ?? 1) === 1 && purchaseInvoice !== null && purchaseInvoice !== undefined
-      && ['OPEN', 'PLANNED'].includes(purchaseInvoice.cycle_state.toUpperCase())
-      && purchaseInvoice.period_end.slice(0, 10) >= localToday
+  const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
+    const invoice = allocation.invoice
+    return invoice !== null && invoice !== undefined
+      && ['OPEN', 'PLANNED'].includes(invoice.cycle_state.toUpperCase())
+      && invoice.period_end.slice(0, 10) >= localToday
+  })
   const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
   // Cancellation is the simple reversal path while every installment is still
   // in an open/planned invoice. Once that window closes (or a refund exists),
