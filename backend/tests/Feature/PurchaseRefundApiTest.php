@@ -271,6 +271,103 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function pending_refund_reserves_amount_without_financial_effect_until_confirmed(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $account = FinancialAccount::query()->create([
+                'user_id' => $user->id, 'name' => 'Conta reembolso pendente', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+            ]);
+            $purchase = $this->purchase($user, $card, '100.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
+
+            $pending = $this->postJson('/api/purchases/'.$purchase->id.'/refunds/pending', [
+                'amount' => '40.00',
+                'expected_at' => '2026-11-25',
+                'idempotency_key' => 'refund-pending-reserve-001',
+            ])->assertCreated()
+                ->assertJsonPath('data.operation_type', 'PURCHASE_REFUND')
+                ->assertJsonPath('data.state', 'PENDING')
+                ->assertJsonPath('data.amount', '40.0000')
+                ->assertJsonCount(0, 'data.entries');
+            $pendingId = (int) $pending->json('data.id');
+
+            $balanceBefore = app(AccountBalanceService::class)->snapshot((int) $user->id, '2026-11-19');
+            self::assertSame('0.0000', $balanceBefore['accounts'][$account->id] ?? '0.0000');
+            self::assertSame('100.0000', app(DashboardReadService::class)->operationsSummary((int) $user->id, '2026-11')['expenses']);
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '61.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-pending-over-reserve-001',
+            ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+            $this->postJson('/api/purchase-refunds/'.$pendingId.'/confirm', [
+                'destination_type' => 'ACCOUNT',
+                'destination_id' => $account->id,
+                'refunded_at' => '2026-11-19',
+            ])->assertOk()
+                ->assertJsonPath('data.state', 'REALIZED')
+                ->assertJsonPath('data.entries.0.account_id', $account->id);
+
+            $balanceAfter = app(AccountBalanceService::class)->snapshot((int) $user->id, '2026-11-20');
+            self::assertSame('40.0000', $balanceAfter['accounts'][$account->id]);
+            self::assertSame('60.0000', app(DashboardReadService::class)->operationsSummary((int) $user->id, '2026-11')['expenses']);
+
+            $this->postJson('/api/purchase-refunds/'.$pendingId.'/confirm', [
+                'destination_type' => 'ACCOUNT',
+                'destination_id' => $account->id,
+                'refunded_at' => '2026-11-19',
+            ])->assertOk()->assertJsonPath('data.id', $pendingId);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function cancelling_pending_refund_releases_reserved_amount_without_financial_effect(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '50.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
+
+            $pending = $this->postJson('/api/purchases/'.$purchase->id.'/refunds/pending', [
+                'amount' => '50.00',
+                'expected_at' => null,
+                'idempotency_key' => 'refund-pending-cancel-001',
+            ])->assertCreated();
+            $pendingId = (int) $pending->json('data.id');
+
+            $this->postJson('/api/purchase-refunds/'.$pendingId.'/cancel')
+                ->assertOk()->assertJsonPath('data.state', 'CANCELLED');
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '50.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-after-pending-cancel-001',
+            ])->assertCreated();
+
+            $this->assertDatabaseHas('operations', ['id' => $pendingId, 'state' => 'CANCELLED']);
+            self::assertSame('0.0000', app(DashboardReadService::class)->operationsSummary((int) $user->id, '2026-11')['expenses']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
