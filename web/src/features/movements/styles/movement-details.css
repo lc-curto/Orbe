@@ -61,3 +61,97 @@
 .movement-details-related > p > span { min-width: 0; overflow-wrap: anywhere; }
 
 .movement-details-actions button:only-child { grid-column: 1 / -1; }
+
+
+/* Card purchase details: make the total purchase distinct from its installment schedule. */
+.movement-details-purchase-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.movement-details-purchase-plan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.movement-details-purchase-plan-header > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.movement-details-purchase-plan-header h3 {
+  margin: 0;
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.movement-details-purchase-plan-header > div > span,
+.movement-details-purchase-card {
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-purchase-card {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.movement-details-installments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.movement-details-installment {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orbe-surface) 92%, var(--orbe-bg));
+}
+.movement-details-installment-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.movement-details-installment-main strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-installment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 5px;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-purchase-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 2px;
+}
+.movement-details-purchase-extra > div { min-width: 0; }
+.movement-details-purchase-extra dt {
+  margin-bottom: 4px;
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-purchase-extra dd {
+  margin: 0;
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .movement-details-purchase-plan-header { align-items: flex-start; }
+  .movement-details-installment { padding: 10px; }
+  .movement-details-purchase-extra { gap: 10px; }
+}
