@@ -101,6 +101,8 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - Destino: fatura do mesmo cartão onde o emissor aplicou o crédito, ou conta ativa onde o reembolso foi efetivamente recebido.
 - Total acumulado devolvido limitado ao valor original; idempotência e serialização transacional por utilizador.
 - Crédito excedente permanece como saldo credor da fatura selecionada. Sem distribuição artificial pelas prestações ou transporte automático para outra fatura.
+- Reembolso ainda não recebido é registado como `PURCHASE_REFUND/PENDING`, reserva o montante devolvível e não cria lançamento nem altera saldo/read models.
+- Confirmação transforma a mesma operação em `REALIZED` e cria o efeito no destino real, com data efetiva. Cancelar a pendência marca-a `CANCELLED` e liberta o valor reservado.
 - Devolução em conta altera saldo de caixa pela data efetiva, mas não é rendimento operacional.
 - Cancelamento operacional integral bloqueado após devolução registada; prestações futuras não são canceladas automaticamente.
 - Interface no menu contextual da compra em Movimentos e Cartões/Faturas. Atualiza read models após sucesso.
@@ -111,7 +113,7 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - Web CI: testes Node, teste de projeção financeira, ESLint e build de produção aprovados no head de código `36c4db4`.
 - Backend CI: Pint aprovado; 111 testes Laravel e 713 assertions aprovados no head de código `36c4db`.
 - PR Quality Gate aprovado no head de código `36c4db`.
-- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente.
+- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente, incluindo criação, confirmação idempotente e cancelamento de reembolso pendente.
 
 ### QA manual antes de integrar
 - [ ] Devolução parcial em compra não paga.
@@ -119,6 +121,9 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - [ ] Devolução após liquidação de fatura.
 - [ ] Crédito na fatura correta, incluindo fatura fechada/paga.
 - [ ] Reembolso em conta: saldo correto e sem aumento de receitas.
+- [ ] Reembolso pendente: não altera saldo, fatura, gastos ou receitas e reserva valor para impedir excesso.
+- [ ] Confirmar pendência: regista um único efeito no destino/data reais; repetição igual não duplica; payload diferente é rejeitado.
+- [ ] Cancelar pendência: sem efeito financeiro e valor reservado libertado.
 - [ ] Crédito excedente apresentado como crédito disponível.
 - [ ] Repetição/idempotência e limite acumulado.
 - [ ] Não permitir cancelar compra após devolução.
