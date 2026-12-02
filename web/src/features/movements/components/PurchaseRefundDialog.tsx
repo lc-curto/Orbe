@@ -91,8 +91,8 @@ export function PurchaseRefundDialog({
   async function submitRefund() {
     if (submitting || remaining <= 0) return
     const numericAmount = Number(amount)
-    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !resolvedDestinationId || !refundedAt || refundedAt > localToday()) {
-      setErrorMessage('Introduza um valor válido, uma data não futura e selecione o destino real do crédito.')
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || (refundStatus === 'RECEIVED' && (!resolvedDestinationId || !refundedAt || refundedAt > localToday())) || (refundStatus === 'PENDING' && expectedAt !== '' && expectedAt < localToday())) {
+      setErrorMessage('Introduza um valor válido e confirme os dados do reembolso.')
       return
     }
     setSubmitting(true)
