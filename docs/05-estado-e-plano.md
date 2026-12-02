@@ -11,7 +11,7 @@
 - PR #26 — atualização documental após PR #25: integrada na `main` em 2026-12-01 (squash commit `7ee76bf2b1fd91d1d03eb3a0f67791c5729ee5bd`); PR Quality Gate aprovado no head final.
 - PR #27 — `feat/purchase-cancellation-api`: escopo consolidado de API + UI. Cancelamento integral de compra ainda não liquidada, operação compensatória `PURCHASE_REVERSAL`, créditos por fatura/alocação, idempotência, preservação da compra original e ação no menu de três pontos de Movimentos. A confirmação é responsiva, suporta tema claro/escuro e a API permanece autoridade de elegibilidade. O read model expõe `has_purchase_reversal` para não oferecer novamente a ação após cancelamento. Faturas fechadas/vencidas ou com pagamento alocado são rejeitadas e ficam para o fluxo avançado de créditos/reembolsos.
 - O read model do Dashboard/Resumo passa a descontar créditos de cartão pelo mês da fatura, não pela data de criação da reversão, para manter o valor mensal de cada prestação consistente.
-- PR #27 ainda não está integrada: a suite backend local passou (105 testes / 640 assertions no head backend anterior); após a inclusão da UI, executar novamente Backend CI, Web CI, PR Quality Gate e QA visual/funcional completo antes de integrar.
+- PR #27 ainda não está integrada. No head consolidado `cc17e235abbc8e43c06b2ea436ea65d07366577d`, Backend CI, Web CI e PR Quality Gate passaram; QA visual/funcional manual em todos os tamanhos e temas continua pendente de aprovação do utilizador.
 - Próximos fluxos funcionais após esta PR: devoluções parciais e créditos em faturas fechadas/pagas, incluindo compras já liquidadas; depois prestações por conta e recorrências. Não iniciar a Fase 3 antes de fechar os fluxos de escrita da Fase 2.
 - A documentação deve ser atualizada em cada PR, não acumulada para o fim da fase.
 - PR #19 — modal de detalhe compartilhado: integrada na `main`.
@@ -55,7 +55,8 @@
 - [ ] Isolamento por utilizador e respostas 403/404/422.
 - [ ] Atualização consistente de Movimentos, Dashboard, Cartões/Faturas e Rota Financeira.
 - [ ] Mobile/tablet/desktop e larguras intermédias em light/dark mode.
-- [ ] Lint, build, testes backend, CI e PR Quality Gate aprovados.
+- [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head consolidado `cc17e235abbc8e43c06b2ea436ea65d07366577d`.
+- [ ] QA visual/funcional manual e aprovação do utilizador em mobile, tablet, desktop, larguras intermédias e light/dark mode.
 
 ## PR #23 — liquidação de faturas (integrada na main)
 - Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
