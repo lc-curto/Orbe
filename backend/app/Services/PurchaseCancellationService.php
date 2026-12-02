@@ -117,6 +117,10 @@ final class PurchaseCancellationService
                     ->where('pa.obligation_entry_id', $entry->id)
                     ->sum('pra.amount');
 
+                if (bccomp($reversedAmount, $allocatedAmount, 4) > 0) {
+                    throw new FinancialInvariantViolation('O valor revertido excede o total de pagamentos alocados à compra.');
+                }
+
                 $netPaidAmount = bcsub($allocatedAmount, $reversedAmount, 4);
 
                 if (bccomp($netPaidAmount, '0.0000', 4) > 0) {
