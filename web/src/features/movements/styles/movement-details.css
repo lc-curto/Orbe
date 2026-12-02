@@ -278,3 +278,34 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Explain the financial consequence of each purchase action beside the action itself. */
+.movement-details-action-explainer {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+}
+.movement-details-action-explainer .orbe-button {
+  width: 100%;
+  flex: 0 0 auto;
+}
+.movement-details-action-explainer p {
+  margin: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .movement-details-action-explainer {
+    min-width: 0;
+  }
+  .movement-details-action-explainer .orbe-button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
