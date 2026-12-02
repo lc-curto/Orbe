@@ -411,6 +411,10 @@ final class PurchaseRefundApiTest extends TestCase
                 ->firstOrFail();
 
             self::assertSame('60.0000', $reversal->amount);
+            $this->getJson('/api/operations/page?month=2026-11&type=PAYMENT_REVERSAL&per_page=100&page=1')
+                ->assertOk()
+                ->assertJsonCount(1, 'data.items')
+                ->assertJsonPath('data.items.0.amount', '60.0000');
             $this->assertDatabaseCount('payment_reversal_allocations', 3);
             $this->assertDatabaseCount('financial_entries', 10);
 
