@@ -431,7 +431,7 @@ final class PurchaseRefundApiTest extends TestCase
     {
         $category = Category::query()->create([
             'user_id' => $user->id,
-            'name' => 'Categoria devolução',
+            'name' => 'Categoria devolução '.$user->id.'-'.Operation::query()->where('user_id', $user->id)->count(),
             'nature' => 'EXPENSE',
             'status' => 'ACTIVE',
         ]);
