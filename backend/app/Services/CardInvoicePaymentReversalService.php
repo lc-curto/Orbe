@@ -69,7 +69,8 @@ final class CardInvoicePaymentReversalService
                 ->whereHas('obligationEntry', fn ($query) => $query
                     ->where('invoice_id', $invoice->id)
                     ->where('user_id', $userId))
-                ->with(['settlementEntry', 'obligationEntry', 'reversals'])
+                ->with(['settlementEntry', 'obligationEntry'])
+                ->withSum('reversals as reversed_amount', 'amount')
                 ->lockForUpdate()
                 ->get();
 
@@ -90,7 +91,7 @@ final class CardInvoicePaymentReversalService
                     throw new FinancialInvariantViolation('A alocação do pagamento não é válida para esta fatura/conta.');
                 }
 
-                $alreadyReversed = (string) $allocation->reversals->sum('amount');
+                $alreadyReversed = (string) ($allocation->reversed_amount ?? '0.0000');
                 $remaining = bcsub((string) $allocation->amount, $alreadyReversed, 4);
 
                 if (bccomp($remaining, '0', 4) <= 0) {
