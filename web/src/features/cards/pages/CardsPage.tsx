@@ -58,6 +58,7 @@ function invoicePaymentStatus(invoice: CardInvoice): string {
   const obligation = Number(invoice.summary.obligation_amount)
   if (cycle === 'Cancelada') return 'Cancelada'
   if (cycle === 'Previsão') return 'Prevista'
+  if (open < 0) return 'Crédito disponível'
   if (cycle === 'Fechada') {
     if (open <= 0 && obligation > 0) return 'Paga'
     if (paid > 0) return 'Parcialmente paga'
