@@ -433,15 +433,22 @@ O vencimento é a próxima ocorrência do dia de vencimento **estritamente poste
 - Estado da fatura: aberta, parcialmente paga, paga ou vencida; manter valor total, total pago e saldo em aberto.
 - Para rastreabilidade, pode distribuir o pagamento pelas prestações mais antigas; saldo da fatura é a referência principal.
 
-### Cancelamentos, devoluções e reembolsos
+### Cancelamentos, devoluções e reembolsos — princípios de domínio aprovados
 
-- Nunca apagar compra com efeitos financeiros.
-- Devolução não é rendimento comum; deve referenciar a compra original.
-- Devolução total/parcial regista crédito associado à compra.
-- Compra ainda não alocada a fatura fechada pode reduzir/cancelar prestações futuras.
-- Fatura fechada ou paga: registar crédito na fatura seguinte ou reduzir obrigação em aberto conforme estado.
-- Se já houve pagamento, manter o crédito rastreável sem alterar retroativamente o pagamento realizado.
-- O modelo deve permitir créditos/reversões; implementação avançada pode ficar numa PR posterior.
+- Nunca apagar nem reescrever a compra original que produziu efeitos financeiros. A compra permanece no histórico e a devolução/reembolso é uma operação compensatória ligada por `source_operation_id`.
+- Devolução não é rendimento comum. A compensação deve manter a categoria/atribuição de despesa original quando aplicável, para que os relatórios representem o gasto líquido e não um rendimento operacional.
+- Distinguir **cancelamento operacional** de **devolução/reembolso**:
+  - Cancelamento operacional integral antes da liquidação: contrato específico `POST /api/purchases/{purchase}/cancel` da PR #27; anula créditos elegíveis nas faturas e não cria movimento de caixa.
+  - Devolução/reembolso: evento posterior à compra, total ou parcial, que regista apenas o valor efetivamente devolvido e o destino real do crédito.
+- O destino do crédito determina o efeito:
+  - Crédito aplicado pelo emissor à fatura/cartão: lançamento compensatório `INCREASE` na obrigação do cartão/fatura, reduzindo o valor em aberto.
+  - Reembolso efetivamente recebido numa conta: lançamento compensatório `INCREASE` na conta de destino. Não criar esse efeito antes da receção do dinheiro.
+  - Não transferir automaticamente crédito de cartão para conta bancária, nem alocar crédito à fatura mais antiga por conveniência. O read model deve refletir o ciclo/conta em que o crédito foi efetivamente liquidado.
+- Pagamentos históricos permanecem imutáveis. O crédito não pode apagar nem alterar retroativamente pagamento ou alocações já liquidadas; deve preservar rastreabilidade entre compra, devolução, crédito e eventual reembolso.
+- Devolução parcial compensa apenas o montante devolvido. Devolução total não deve exceder o valor líquido ainda não devolvido da compra. Validar cumulativamente devoluções/reversões para impedir crédito superior ao valor original.
+- Em compras parceladas, não presumir cancelamento automático de prestações futuras. Registar cancelamentos de prestações somente quando confirmados pelo comerciante/emissor; o crédito realmente recebido/aplicado deve ser representado no destino/ciclo correspondente.
+- Antes de implementar o fluxo avançado, especificar e testar: crédito em fatura aberta, fechada e paga; compra parcialmente/totalmente liquidada; devolução parcial/total; crédito superior ao saldo futuro; crédito de cartão que deixa saldo credor; destino bancário; e eventual reembolso ainda esperado. Não inventar a distribuição do crédito entre prestações futuras e já pagas.
+- Idempotência, isolamento por utilizador, transação atómica, locks de concorrência, integridade referencial, valores decimais exatos e testes de read models são obrigatórios. Não usar soft delete como substituto de compensação financeira.
 
 ### Paginação e escala
 
