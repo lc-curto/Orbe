@@ -56,7 +56,6 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
 }) {
   const { symbol } = useCurrency()
-  const [installmentPage, setInstallmentPage] = useState(0)
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -73,10 +72,6 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     : (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
   const allocations = operation.purchase_allocations ?? []
-  const installmentPageSize = 5
-  const installmentPageCount = Math.max(1, Math.ceil(allocations.length / installmentPageSize))
-  const currentInstallmentPage = Math.min(installmentPage, installmentPageCount - 1)
-  const visibleAllocations = allocations.slice(currentInstallmentPage * installmentPageSize, (currentInstallmentPage + 1) * installmentPageSize)
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const canRefund = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - Number(operation.pending_refund_amount ?? 0) > 0 && Boolean(onRefundPurchase)
@@ -133,32 +128,10 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             <div><h3>Plano de pagamento</h3><span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span></div>
             <span className="movement-details-purchase-card">{allocations.find((allocation) => allocation.invoice?.card?.name)?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
-          <div className="movement-details-installments" role="list" aria-label="Prestações da compra">
-            {visibleAllocations.map((allocation, visibleIndex) => {
-              const index = currentInstallmentPage * installmentPageSize + visibleIndex
-              const invoice = invoices.find((item) => item.id === allocation.invoice_id) ?? allocation.invoice
-              const invoiceDate = invoice?.period_end ?? invoice?.period_start
-              const invoiceMonth = invoiceDate ? new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(new Date(`${invoiceDate.slice(0, 10)}T00:00:00`)).replace('.', '') : 'Fatura associada'
-              return <div className="movement-details-installment" role="listitem" key={allocation.id}>
-                <div className="movement-details-installment-main">
-                  <span className="movement-details-installment-number">Prestação {String(index + 1).padStart(2, '0')}</span>
-                  <strong className="movement-details-installment-amount">{formatCurrency(allocation.amount, symbol)}</strong>
-                </div>
-                <div className="movement-details-installment-meta">
-                  <span className="movement-details-installment-invoice">Fatura {invoiceMonth}</span>
-                  <span className="movement-details-installment-due">{invoice?.due_date ? `Vencimento ${formatDate(invoice.due_date)}` : 'Vencimento não disponível'}</span>
-                </div>
-              </div>
-            })}
+          <div className="movement-details-installment-summary">
+            <span>Plano de {allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
+            <strong>{formatCurrency(allocations[0]?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
           </div>
-          {allocations.length > installmentPageSize ? <nav className="movement-details-installment-pagination" aria-label="Navegação das prestações">
-            <span>{currentInstallmentPage * installmentPageSize + 1}–{Math.min((currentInstallmentPage + 1) * installmentPageSize, allocations.length)} de {allocations.length}</span>
-            <div className="movement-details-installment-page-controls">
-              <label> Página <select aria-label="Página das prestações" value={currentInstallmentPage} onChange={(event) => setInstallmentPage(Number(event.target.value))}>{Array.from({ length: installmentPageCount }, (_, page) => <option key={page} value={page}>{page + 1} de {installmentPageCount}</option>)}</select></label>
-              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setInstallmentPage((page) => Math.max(0, page - 1))} disabled={currentInstallmentPage === 0}>Anterior</button>
-              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setInstallmentPage((page) => Math.min(installmentPageCount - 1, page + 1))} disabled={currentInstallmentPage >= installmentPageCount - 1}>Seguinte</button>
-            </div>
-          </nav> : null}
           <div className="movement-details-purchase-extra">
             <div><dt>Valor total da compra</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
