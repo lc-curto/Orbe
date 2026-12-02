@@ -211,7 +211,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               {isTransfer
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
-                  ? <span className="movement-meta movement-purchase-card">Cartão · {purchaseCardName}</span>{dateOverride ? <span className="movement-meta movement-purchase-invoice">Fatura {new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}</span> : null}
+                  ? <><span className="movement-meta movement-purchase-card">Cartão · {purchaseCardName}</span>{dateOverride ? <span className="movement-meta movement-purchase-invoice">Fatura {new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}</span> : null}</>
                   : isPendingPurchaseRefund
                     ? <span className="movement-meta">A aguardar confirmação{operation.planned_at ? ` · previsto ${formatMovementDate(operation.planned_at)}` : ''}</span>
                     : isPurchaseRefund
