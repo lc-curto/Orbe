@@ -108,8 +108,19 @@ final class PurchaseCancellationService
                     throw new FinancialInvariantViolation('A prestação original não tem um lançamento válido para reversão.');
                 }
 
-                if (PaymentAllocation::query()->where('obligation_entry_id', $entry->id)->exists()) {
-                    throw new FinancialInvariantViolation('A compra já tem pagamento alocado; use o fluxo de devolução/reversão avançada.');
+                $allocatedAmount = (string) PaymentAllocation::query()
+                    ->where('obligation_entry_id', $entry->id)
+                    ->sum('amount');
+
+                $reversedAmount = (string) DB::table('payment_reversal_allocations as pra')
+                    ->join('payment_allocations as pa', 'pa.id', '=', 'pra.original_payment_allocation_id')
+                    ->where('pa.obligation_entry_id', $entry->id)
+                    ->sum('pra.amount');
+
+                $netPaidAmount = bcsub($allocatedAmount, $reversedAmount, 4);
+
+                if (bccomp($netPaidAmount, '0.0000', 4) > 0) {
+                    throw new FinancialInvariantViolation('A compra tem valor efetivamente pago; use o fluxo de devolução/reversão avançada.');
                 }
 
                 $invoicesByAllocation[$allocation->id] = $invoice;
