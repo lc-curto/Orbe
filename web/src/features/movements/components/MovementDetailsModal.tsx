@@ -125,11 +125,11 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         </dl>
         {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
-            <div><h3>Plano de pagamento</h3><span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span></div>
+            <div><h3>Plano de pagamento</h3></div>
             <span className="movement-details-purchase-card">{allocations.find((allocation) => allocation.invoice?.card?.name)?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
           <div className="movement-details-installment-summary">
-            <span>Plano de {allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
+            <span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
             <strong>{formatCurrency(allocations[0]?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
           </div>
           <div className="movement-details-purchase-extra">
