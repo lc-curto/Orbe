@@ -106,7 +106,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const canCancelPurchase = Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && cancellationWindowOpen
   const canRefundPurchase = Boolean(onRefundPurchase) && purchaseCanBeReversed
     && Number(operation.amount) - Number(operation.refunded_amount ?? 0) > 0
-    && (!cancellationWindowOpen || alreadyRefunded)
+    && (!cancellationWindowOpen || alreadyRefunded || !onCancelPurchase)
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
