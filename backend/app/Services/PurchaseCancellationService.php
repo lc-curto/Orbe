@@ -53,6 +53,16 @@ final class PurchaseCancellationService
                 }
             }
 
+            $hasRefund = Operation::query()
+                ->where('user_id', $userId)
+                ->where('operation_type', 'PURCHASE_REFUND')
+                ->where('source_operation_id', $purchase->id)
+                ->exists();
+
+            if ($hasRefund) {
+                throw new FinancialInvariantViolation('Esta compra já tem uma devolução registada; não pode ser cancelada integralmente.');
+            }
+
             $alreadyReversed = Operation::query()
                 ->where('user_id', $userId)
                 ->where('operation_type', 'PURCHASE_REVERSAL')
