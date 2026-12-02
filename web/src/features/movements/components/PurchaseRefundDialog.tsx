@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../../api/client'
-import { fetchInvoices, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchInvoices, type PendingPurchaseRefundInput, type PurchaseRefundInput } from '../../../api/finance'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { ResponsiveFormContainer } from './MovementForm'
 
@@ -47,6 +47,7 @@ export function PurchaseRefundDialog({
   accounts,
   onClose,
   onConfirm,
+  onCreatePending,
 }: {
   open: boolean
   purchase: Operation
@@ -54,9 +55,13 @@ export function PurchaseRefundDialog({
   accounts: Account[]
   onClose: () => void
   onConfirm: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCreatePending: (purchaseId: number, input: PendingPurchaseRefundInput) => Promise<void>
 }) {
-  const remaining = Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0))
+  const pendingAmount = Number(purchase.pending_refund_amount ?? 0)
+  const remaining = Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0) - pendingAmount)
   const [amount, setAmount] = useState(remaining.toFixed(2))
+  const [refundStatus, setRefundStatus] = useState<'RECEIVED' | 'PENDING'>('RECEIVED')
+  const [expectedAt, setExpectedAt] = useState('')
   const [destinationType, setDestinationType] = useState<'INVOICE' | 'ACCOUNT'>('INVOICE')
   const [destinationId, setDestinationId] = useState('')
   const [refundedAt, setRefundedAt] = useState(localToday())
@@ -93,15 +98,14 @@ export function PurchaseRefundDialog({
     setSubmitting(true)
     setErrorMessage(null)
     idempotencyKey.current ??= createIdempotencyKey()
-    const input: PurchaseRefundInput = {
-      amount,
-      destination_type: destinationType,
-      destination_id: Number(resolvedDestinationId),
-      refunded_at: refundedAt,
-      idempotency_key: idempotencyKey.current,
-    }
     try {
-      await onConfirm(purchase.id, input)
+      if (refundStatus === 'PENDING') {
+        const input: PendingPurchaseRefundInput = { amount, expected_at: expectedAt || null, idempotency_key: idempotencyKey.current }
+        await onCreatePending(purchase.id, input)
+      } else {
+        const input: PurchaseRefundInput = { amount, destination_type: destinationType, destination_id: Number(resolvedDestinationId), refunded_at: refundedAt, idempotency_key: idempotencyKey.current }
+        await onConfirm(purchase.id, input)
+      }
       idempotencyKey.current = null
       onClose()
     } catch (error) {
@@ -118,15 +122,24 @@ export function PurchaseRefundDialog({
   return <ResponsiveFormContainer
     open={open}
     title="Registar devolução"
-    description="Registe o valor e confirme onde recebeu o crédito. O Orbe sugere a fatura com base na data."
+    description="Registe o valor. Se ainda não recebeu, a pendência fica registada sem alterar saldos."
     onClose={() => { if (!submitting) onClose() }}
     submitting={submitting}
   >
     <div className="purchase-cancellation-dialog-content">
-      <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor devolvido (€)</label>
+      <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor do reembolso (€)</label>
         <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
       </div>
-      <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Destino do crédito</label>
+      <div className="orbe-field"><label htmlFor="purchase-refund-status">Situação do reembolso</label>
+        <select id="purchase-refund-status" className="orbe-input" value={refundStatus} onChange={(event) => { setRefundStatus(event.target.value as 'RECEIVED' | 'PENDING'); resetIdempotency() }}>
+          <option value="RECEIVED">Já recebi o dinheiro ou crédito</option>
+          <option value="PENDING">Foi solicitado, ainda não recebi</option>
+        </select>
+      </div>
+      {refundStatus === 'PENDING' ? <div className="orbe-field"><label htmlFor="purchase-refund-expected-date">Data prevista (opcional)</label>
+        <input id="purchase-refund-expected-date" className="orbe-input" type="date" min={localToday()} value={expectedAt} onChange={(event) => { setExpectedAt(event.target.value); resetIdempotency() }} />
+      </div> : null}
+      {refundStatus === 'RECEIVED' ? <>\n      <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Destino do crédito</label>
         <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
           <option value="INVOICE">Crédito aplicado à fatura do cartão</option>
           <option value="ACCOUNT">Reembolso recebido numa conta</option>
@@ -142,12 +155,13 @@ export function PurchaseRefundDialog({
       <div className="orbe-field"><label htmlFor="purchase-refund-date">Data efetiva do reembolso</label>
         <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
       </div>
-      <p className="purchase-cancellation-note">Valor ainda devolvível: {remaining.toFixed(2)} €. As prestações futuras não serão canceladas automaticamente.</p>
+      </> : null}
+      <p className="purchase-cancellation-note">Valor ainda disponível: {remaining.toFixed(2)} €. {pendingAmount > 0 ? `Já existem ${pendingAmount.toFixed(2)} € pendentes de receção. ` : ''}Os saldos só mudam quando confirmar a receção.</p>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
-        <button type="button" className="orbe-button orbe-button-danger" onClick={() => void submitRefund()} disabled={submitting || remaining <= 0 || (destinationType === 'INVOICE' && loadingInvoices)}>
-          {submitting ? 'A registar…' : 'Confirmar devolução'}
+        <button type="button" className="orbe-button orbe-button-danger" onClick={() => void submitRefund()} disabled={submitting || remaining <= 0 || (refundStatus === 'RECEIVED' && destinationType === 'INVOICE' && loadingInvoices)}>
+          {submitting ? 'A registar…' : refundStatus === 'PENDING' ? 'Registar pendência' : 'Confirmar devolução recebida'}
         </button>
       </div>
     </div>
