@@ -1,0 +1,153 @@
+import { useEffect, useRef, useState } from 'react'
+import { ApiError } from '../../../api/client'
+import { fetchInvoices, type PurchaseRefundInput } from '../../../api/finance'
+import type { Account, CardInvoice, Operation } from '../../../api/types'
+import { ResponsiveFormContainer } from './MovementForm'
+
+function createIdempotencyKey(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  const bytes = new Uint8Array(16)
+  crypto.getRandomValues(bytes)
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+function localToday(): string {
+  const today = new Date()
+  return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+}
+
+function invoiceLabel(invoice: CardInvoice): string {
+  const period = new Date(`${invoice.period_end.slice(0, 10)}T00:00:00`)
+  const month = Number.isNaN(period.getTime())
+    ? invoice.period_end
+    : new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(period)
+  return `${invoice.card?.name ?? 'Cartão'} · ${month}`
+}
+
+function refundErrorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 422) {
+    return 'Não foi possível registar a devolução. Confirme o valor ainda devolvível, a data e o destino do crédito.'
+  }
+  if (error instanceof ApiError && error.status === 403) return 'Não tem autorização para devolver esta compra.'
+  if (error instanceof ApiError && error.status === 404) return 'A compra ou o destino não foi encontrado. Atualize os dados e tente novamente.'
+  return error instanceof Error ? error.message : 'Não foi possível registar a devolução. Tente novamente.'
+}
+
+export function PurchaseRefundDialog({
+  open,
+  purchase,
+  cardId,
+  accounts,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean
+  purchase: Operation
+  cardId: number | null
+  accounts: Account[]
+  onClose: () => void
+  onConfirm: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+}) {
+  const remaining = Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0))
+  const [amount, setAmount] = useState(remaining.toFixed(2))
+  const [destinationType, setDestinationType] = useState<'INVOICE' | 'ACCOUNT'>('INVOICE')
+  const [destinationId, setDestinationId] = useState('')
+  const [refundedAt, setRefundedAt] = useState(localToday())
+  const [invoices, setInvoices] = useState<CardInvoice[]>([])
+  const [loadingInvoices, setLoadingInvoices] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const idempotencyKey = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    let active = true
+    setAmount(Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0)).toFixed(2))
+    setDestinationType('INVOICE')
+    setDestinationId('')
+    setRefundedAt(localToday())
+    setErrorMessage(null)
+    idempotencyKey.current = null
+    setLoadingInvoices(true)
+    void fetchInvoices()
+      .then((items) => { if (active) setInvoices(items.filter((invoice) => cardId !== null && invoice.card_id === cardId)) })
+      .catch(() => { if (active) setInvoices([]) })
+      .finally(() => { if (active) setLoadingInvoices(false) })
+    return () => { active = false }
+  }, [open, purchase.id, purchase.amount, purchase.refunded_amount, cardId])
+
+  function resetIdempotency() {
+    idempotencyKey.current = null
+    setErrorMessage(null)
+  }
+
+  async function submitRefund() {
+    if (submitting || remaining <= 0) return
+    const numericAmount = Number(amount)
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !destinationId || !refundedAt || refundedAt > localToday()) {
+      setErrorMessage('Introduza um valor válido, uma data não futura e selecione o destino real do crédito.')
+      return
+    }
+    setSubmitting(true)
+    setErrorMessage(null)
+    idempotencyKey.current ??= createIdempotencyKey()
+    const input: PurchaseRefundInput = {
+      amount,
+      destination_type: destinationType,
+      destination_id: Number(destinationId),
+      refunded_at: refundedAt,
+      idempotency_key: idempotencyKey.current,
+    }
+    try {
+      await onConfirm(purchase.id, input)
+      idempotencyKey.current = null
+      onClose()
+    } catch (error) {
+      setErrorMessage(refundErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const destinationOptions = destinationType === 'ACCOUNT'
+    ? accounts.filter((account) => account.status === 'ACTIVE').map((account) => ({ id: account.id, label: account.name }))
+    : invoices.map((invoice) => ({ id: invoice.id, label: invoiceLabel(invoice) }))
+
+  return <ResponsiveFormContainer
+    open={open}
+    title="Registar devolução"
+    description="Registe apenas o valor efetivamente devolvido e o destino onde o crédito foi recebido."
+    onClose={() => { if (!submitting) onClose() }}
+    submitting={submitting}
+  >
+    <div className="purchase-cancellation-dialog-content">
+      <label>Valor devolvido (€)
+        <input type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
+      </label>
+      <label>Destino do crédito
+        <select value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
+          <option value="INVOICE">Crédito aplicado à fatura do cartão</option>
+          <option value="ACCOUNT">Reembolso recebido numa conta</option>
+        </select>
+      </label>
+      <label>{destinationType === 'INVOICE' ? 'Fatura onde o emissor aplicou o crédito' : 'Conta onde recebeu o reembolso'}
+        <select value={destinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
+          <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
+          {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </select>
+      </label>
+      {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
+      <label>Data efetiva do reembolso
+        <input type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); resetIdempotency() }} required />
+      </label>
+      <p className="purchase-cancellation-note">Valor ainda devolvível: {remaining.toFixed(2)} €. As prestações futuras não serão canceladas automaticamente.</p>
+      {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
+      <div className="orbe-form-actions purchase-cancellation-actions">
+        <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
+        <button type="button" className="orbe-button orbe-button-danger" onClick={() => void submitRefund()} disabled={submitting || remaining <= 0 || (destinationType === 'INVOICE' && loadingInvoices)}>
+          {submitting ? 'A registar…' : 'Confirmar devolução'}
+        </button>
+      </div>
+    </div>
+  </ResponsiveFormContainer>
+}
