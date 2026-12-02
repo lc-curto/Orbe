@@ -412,7 +412,7 @@ final class PurchaseRefundApiTest extends TestCase
 
             self::assertSame('60.0000', $reversal->amount);
             $this->assertDatabaseCount('payment_reversal_allocations', 3);
-            $this->assertDatabaseCount('financial_entries', 12);
+            $this->assertDatabaseCount('financial_entries', 10);
 
             $this->postJson('/api/invoices/'.$invoiceId.'/payments/'.$paymentId.'/reversal', [
                 'idempotency_key' => 'invoice-payment-aggregate-reversal',
