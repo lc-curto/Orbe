@@ -140,7 +140,7 @@ final class PurchaseCancellationApiTest extends TestCase
     }
 
     #[Test]
-    public function cancellation_rejects_a_purchase_with_any_payment_allocation(): void
+    public function cancellation_is_blocked_by_active_payment_but_allowed_after_full_payment_reversal(): void
     {
         CarbonImmutable::setTestNow('2026-11-18 12:00:00');
 
@@ -154,19 +154,28 @@ final class PurchaseCancellationApiTest extends TestCase
 
             $purchase = $this->createPurchase($user->id, $card->id, '100.00', 1);
             $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
-            $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
+            $payment = $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
                 'account_id' => $account->id,
                 'amount' => '10.00',
                 'paid_at' => '2026-11-18',
                 'idempotency_key' => 'purchase-cancel-paid-invoice-payment',
             ])->assertCreated();
+            $paymentId = (int) $payment->json('data.id');
 
             $this->postJson('/api/purchases/'.$purchase->id.'/cancel', [
                 'idempotency_key' => 'purchase-cancel-paid-purchase',
             ])->assertUnprocessable()->assertJsonValidationErrors('financial');
 
-            $this->assertDatabaseCount('operations', 2);
-            $this->assertDatabaseCount('financial_entries', 2);
+            $this->postJson('/api/invoices/'.$invoiceId.'/payments/'.$paymentId.'/reversal', [
+                'idempotency_key' => 'purchase-cancel-reverse-payment',
+            ])->assertOk()->assertJsonPath('data.reversed_allocations', 1);
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/cancel', [
+                'idempotency_key' => 'purchase-cancel-after-payment-reversal',
+            ])->assertCreated()->assertJsonPath('data.operation_type', 'PURCHASE_REVERSAL');
+
+            $this->assertDatabaseCount('operations', 4);
+            $this->assertDatabaseCount('financial_entries', 5);
         } finally {
             CarbonImmutable::setTestNow();
         }
