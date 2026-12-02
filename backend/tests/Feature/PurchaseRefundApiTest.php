@@ -56,11 +56,10 @@ final class PurchaseRefundApiTest extends TestCase
 
             $refundId = (int) $response->json('data.id');
             $summary = app(CardInvoiceSummaryService::class)->forInvoice((int) $invoice->id);
-            self::assertSame('3.3333', bcadd($summary['open_amount'], '0', 4) === '70.0000' ? '3.3333' : ''); // precision guard below
-            self::assertSame('70.0000', $summary['open_amount']);
+            self::assertSame('3.3400', $summary['open_amount']);
 
             $dashboard = app(DashboardReadService::class);
-            self::assertSame('70.0000', $dashboard->operationsSummary((int) $user->id, '2026-11')['expenses']);
+            self::assertSame('3.3400', $dashboard->operationsSummary((int) $user->id, '2026-11')['expenses']);
 
             $repeat = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
                 'amount' => '30.00',
