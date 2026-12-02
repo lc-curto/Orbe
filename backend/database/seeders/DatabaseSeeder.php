@@ -20,6 +20,9 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Test User', 'password' => 'password'],
         );
 
-        $this->call(QaFinancialDataSeeder::class);
+        $this->call([
+            QaFinancialDataSeeder::class,
+            QaCardDataSeeder::class,
+        ]);
     }
 }
