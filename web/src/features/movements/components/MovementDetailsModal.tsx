@@ -17,6 +17,8 @@ const detailsTabs: Array<{ value: DetailsTab; label: string }> = [
 
 function operationTypeName(operation: Operation) {
   if (operation.operation_type === 'PURCHASE') return 'Compra no cartão'
+  if (operation.operation_type === 'PURCHASE_REFUND') return 'Devolução de compra'
+  if (operation.operation_type === 'PURCHASE_REVERSAL') return 'Compra anulada'
   if (operation.operation_type === 'CARD_OPENING_BALANCE') return 'Saldo inicial do cartão'
   if (operation.operation_type === 'ACCOUNT_OPENING_BALANCE') return 'Saldo inicial da conta'
   return typeLabel(operation.operation_type)
@@ -63,6 +65,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [submitting, setSubmitting] = useState(false)
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
@@ -120,7 +123,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>Valor do movimento</span>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : 'Valor do movimento'}</span>
             <strong>{formatCurrency(operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
@@ -152,7 +155,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
           })}
           <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
-        </div> : <p className="movement-details-info">Não foram devolvidas alocações de crédito para esta operação.</p> : null}
+        </div> : isPurchaseRefund && accountName(operation) ? <p className="movement-details-info">Devolução recebida na conta {accountName(operation)}. Este valor não é rendimento comum.</p> : <p className="movement-details-info">Este crédito está relacionado com uma compra e não é rendimento comum.</p> : null}
 
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
