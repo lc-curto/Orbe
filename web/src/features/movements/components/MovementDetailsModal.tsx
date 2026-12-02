@@ -140,8 +140,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor total da compra' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
-            <strong>{formatCurrency(operation.amount, symbol)}</strong>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
+            <strong>{formatCurrency(isPurchase ? (allocations[0]?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
             <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span>
@@ -185,6 +185,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             </div>
           </nav> : null}
           <div className="movement-details-purchase-extra">
+            <div><dt>Valor total da compra</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
             <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
             {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
