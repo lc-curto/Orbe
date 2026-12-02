@@ -548,6 +548,54 @@ Regras:
 
 Resposta de sucesso: `201 Created`, com a operação compensatória e o lançamento de destino em `data`. Erros de regra de negócio são devolvidos como `422 Unprocessable Entity` no campo `financial`.
 
+### Registar reembolso ainda não recebido
+
+`POST /api/purchases/{purchase}/refunds/pending`
+
+Payload:
+
+```json
+{
+  "amount": "40.00",
+  "expected_at": "2026-12-10",
+  "idempotency_key": "uuid"
+}
+```
+
+- `expected_at` é opcional; se informado, usa `Y-m-d` e não pode ser anterior a hoje.
+- Cria operação `PURCHASE_REFUND` em `PENDING`, ligada à compra por `source_operation_id`, sem `financial_entries`, sem conta/fatura efetiva e sem alteração dos read models financeiros.
+- O valor pendente reserva capacidade de devolução: soma de devoluções `PENDING` + `REALIZED` não pode exceder o valor original. Pendências canceladas deixam de contar.
+- A data de registo é usada para apresentar a pendência em Movimentos; a data prevista, quando fornecida, é informativa.
+- Repetir a mesma chave e payload devolve a operação original; reutilizar a chave com payload diferente é rejeitado.
+
+### Confirmar reembolso pendente
+
+`POST /api/purchase-refunds/{refund}/confirm`
+
+Payload:
+
+```json
+{
+  "destination_type": "ACCOUNT",
+  "destination_id": 12,
+  "refunded_at": "2026-12-02"
+}
+```
+
+- Só confirma uma operação `PURCHASE_REFUND/PENDING` ligada a uma compra válida do mesmo utilizador.
+- `destination_type` aceita `INVOICE` (fatura do mesmo cartão da compra) ou `ACCOUNT` (conta ativa do utilizador).
+- `refunded_at` usa `Y-m-d` e não pode ser futura.
+- A operação pendente passa a `REALIZED` e recebe um único lançamento `INCREASE` no destino escolhido, atomicamente. Não cria uma nova operação nem duplica a despesa.
+- Confirmação repetida com o mesmo destino e data devolve a operação realizada. Destino/data diferentes após confirmação são rejeitados.
+
+### Cancelar reembolso pendente
+
+`POST /api/purchase-refunds/{refund}/cancel`
+
+- Só cancela uma operação `PURCHASE_REFUND/PENDING` ainda sem lançamentos.
+- Marca-a `CANCELLED`, não cria efeitos financeiros e liberta o valor reservado.
+- A operação e o vínculo à compra permanecem no histórico. Uma pendência já recebida não pode ser cancelada por este endpoint.
+
 ## Liquidação de faturas de cartão
 
 O pagamento de uma fatura liquida uma obrigação já reconhecida pelas compras do cartão. **Não cria uma segunda despesa** nem altera a data/competência da compra original.
