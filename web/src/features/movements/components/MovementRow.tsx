@@ -192,7 +192,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
       {canCancelPurchase && onCancelPurchase ? <PurchaseCancellationDialog open={cancelPurchaseOpen} purchaseId={operation.id} onClose={() => setCancelPurchaseOpen(false)} onConfirm={onCancelPurchase} /> : null}
-      {canRefundPurchase && onRefundPurchase ? <PurchaseRefundDialog open={refundPurchaseOpen} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}
+      {refundPurchaseOpen && canRefundPurchase && onRefundPurchase ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}
     </article>
   )
 }
