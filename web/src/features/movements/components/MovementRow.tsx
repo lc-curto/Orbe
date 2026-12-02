@@ -85,8 +85,23 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
-  const canCancelPurchase = Boolean(onCancelPurchase) && isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && !alreadyRefunded
-  const canRefundPurchase = Boolean(onRefundPurchase) && isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) > 0
+  const today = new Date()
+  const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  const allocations = operation.purchase_allocations ?? []
+  const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
+    const invoice = allocation.invoice
+    return invoice !== null && invoice !== undefined
+      && ['OPEN', 'PLANNED'].includes(invoice.cycle_state.toUpperCase())
+      && invoice.period_end.slice(0, 10) >= localToday
+  })
+  const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
+  // Cancellation is the simple reversal path while every installment is still
+  // in an open/planned invoice. Once that window closes (or a refund exists),
+  // the contextual action becomes the refund path; never show both together.
+  const canCancelPurchase = Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && cancellationWindowOpen
+  const canRefundPurchase = Boolean(onRefundPurchase) && purchaseCanBeReversed
+    && Number(operation.amount) - Number(operation.refunded_amount ?? 0) > 0
+    && (!cancellationWindowOpen || alreadyRefunded)
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
