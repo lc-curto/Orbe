@@ -439,6 +439,7 @@ O vencimento é a próxima ocorrência do dia de vencimento **estritamente poste
 - Devolução não é rendimento comum. A compensação deve manter a categoria/atribuição de despesa original quando aplicável, para que os relatórios representem o gasto líquido e não um rendimento operacional.
 - Distinguir **cancelamento operacional** de **devolução/reembolso**:
   - Cancelamento operacional integral antes da liquidação: contrato específico `POST /api/purchases/{purchase}/cancel` da PR #27; anula créditos elegíveis nas faturas e não cria movimento de caixa.
+  - Apresentação obrigatória no frontend: a compra original permanece no histórico com estado explícito de cancelada/revertida e estilo que não a confunda com despesa ativa; a ação de cancelar não reaparece. Na fatura, itens anulados devem ser identificados como compensados ou acompanhados por linha de crédito explícita, de modo que itens, créditos, total, pagamentos e saldo em aberto sejam reconciliáveis. Feedback de sucesso/erro deve ter contraste AA e ser legível em light/dark mode.
   - Devolução/reembolso: evento posterior à compra, total ou parcial, que regista apenas o valor efetivamente devolvido e o destino real do crédito.
 - O destino do crédito determina o efeito:
   - Crédito aplicado pelo emissor à fatura/cartão: lançamento compensatório `INCREASE` na obrigação do cartão/fatura, reduzindo o valor em aberto.
