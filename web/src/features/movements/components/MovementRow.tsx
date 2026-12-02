@@ -79,8 +79,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
   const isInvoicePaymentReversal = operation.operation_type === 'PAYMENT_REVERSAL'
   const isIncome = operation.operation_type === 'INCOME'
-  const isCashIncrease = isIncome || isInvoicePaymentReversal
-  const isOutgoing = isExpense || isPurchase || isPurchaseCredit || isInvoicePayment
+  const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
+  const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund
+  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund) || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
@@ -93,7 +94,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Reembolso recebido' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
     : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
@@ -182,7 +183,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 </svg>
               </button> : null}
               <strong className={`movement-amount ${amountClass}`}>
-                {isOutgoing ? '− ' : isIncome ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}
+                {isOutgoing ? '− ' : isCashIncrease ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}
               </strong>
             </div>
           </div>
