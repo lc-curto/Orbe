@@ -80,14 +80,15 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
   const isInvoicePaymentReversal = operation.operation_type === 'PAYMENT_REVERSAL'
   const isIncome = operation.operation_type === 'INCOME'
   const isPendingPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.state === 'PENDING' && operation.source_operation_id !== null && operation.source_operation_id !== undefined
   const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
-  const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund
-  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPendingPurchaseRefund) || isInvoicePayment
+  const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isPendingPurchaseRefund && !isAccountRefund)
+  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPendingPurchaseRefund && !isPurchaseRefund) || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
@@ -116,9 +117,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPendingPurchaseRefund ? 'Reembolso pendente' : isAccountRefund ? 'Reembolso recebido' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPendingPurchaseRefund ? 'Devolução pendente' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? 'Crédito na fatura' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
      : operation.state === 'PENDING'
-      ? isPendingPurchaseRefund ? 'Reembolso pendente' : 'Pendente'
+      ? isPendingPurchaseRefund ? 'Devolução pendente' : 'Pendente'
       : operation.state === 'PARTIAL'
         ? isTransfer || isPurchase ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
         : operation.state === 'CANCELLED'
@@ -171,7 +172,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Cancelar compra</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Registar devolução</button> : null}
-                {canManagePendingRefund ? <button type="button" role="menuitem" onClick={() => { setPendingRefundOpen(true); setMenuOpen(false) }}>Resolver reembolso pendente</button> : null}
+                {canManagePendingRefund ? <button type="button" role="menuitem" onClick={() => { setPendingRefundOpen(true); setMenuOpen(false) }}>Confirmar devolução</button> : null}
                 {!canEdit && !canConfirm && !canCancelPurchase && !canRefundPurchase && !canManagePendingRefund ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
               </div> : null}
             </div> : null}
