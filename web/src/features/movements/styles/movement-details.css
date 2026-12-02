@@ -256,3 +256,25 @@
     flex: 1 1 0;
   }
 }
+
+
+/* Minimal installment-plan summary in the movement details. */
+.movement-details-installment-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-installment-summary strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
