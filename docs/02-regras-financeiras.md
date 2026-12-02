@@ -254,3 +254,11 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Ao confirmar a receção, converter a mesma operação pendente em `REALIZED`, recolher destino efetivo (fatura do mesmo cartão ou conta ativa) e data real, e criar um único lançamento `INCREASE` na mesma transação. Repetir a confirmação com destino/data iguais devolve a operação existente; dados diferentes são rejeitados.
 - Se o comerciante cancelar o reembolso, marcar a operação pendente como `CANCELLED`, sem efeito financeiro e libertar o montante reservado. A operação técnica permanece no histórico.
 
+
+
+## Reversão de pagamento de fatura — operação agregada
+- A reversão integral de um pagamento de fatura é uma única operação financeira visível, ligada ao pagamento original por `source_operation_id`.
+- O montante da operação é o total revertido; não criar uma operação visível por compra/alocação da fatura.
+- As alocações e os lançamentos de conta/fatura permanecem individualizados em `payment_reversal_allocations` e `financial_entries` para rastreabilidade e cálculo da obrigação.
+- A reversão recompõe o saldo da conta de origem e reabre a obrigação da fatura, sem criar despesa nem receita operacional.
+- Repetir a mesma reversão com a mesma chave de idempotência não pode criar outro efeito.
