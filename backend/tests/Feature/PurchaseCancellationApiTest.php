@@ -61,9 +61,18 @@ final class PurchaseCancellationApiTest extends TestCase
                 ->assertJsonCount(3, 'data.entries');
 
             $reversalId = (int) $response->json('data.id');
+            // The cancellation is retained in backend history but hidden from
+            // customer-facing active movements and invoice installment lists.
             $this->getJson('/api/operations/page?type=PURCHASE')
                 ->assertOk()
-                ->assertJsonPath('data.items.0.has_purchase_reversal', true);
+                ->assertJsonCount(0, 'data.items');
+            $this->getJson('/api/operations/page?type=PURCHASE_REVERSAL')
+                ->assertOk()
+                ->assertJsonCount(0, 'data.items');
+            $this->getJson('/api/installments?invoice_id='.$allocations->first()->invoice_id)
+                ->assertOk()
+                ->assertJsonCount(0, 'data.items')
+                ->assertJsonPath('data.meta.total_items', 0);
 
             $this->assertDatabaseHas('operations', [
                 'id' => $purchaseId,
@@ -93,6 +102,7 @@ final class PurchaseCancellationApiTest extends TestCase
             self::assertSame('0.0000', $dashboard->operationsSummary((int) $user->id, '2026-11')['expenses']);
             self::assertSame('0.0000', $dashboard->operationsSummary((int) $user->id, '2026-12')['expenses']);
             self::assertSame('0.0000', $dashboard->operationsSummary((int) $user->id, '2027-01')['expenses']);
+            self::assertCount(0, $dashboard->dashboard((int) $user->id, '2026-11')['recent_operations']);
 
             $repeat = $this->postJson('/api/purchases/'.$purchaseId.'/cancel', $cancelPayload)
                 ->assertCreated()
