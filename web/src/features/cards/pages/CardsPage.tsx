@@ -1,7 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, PurchaseInstallment } from '../../../api/types'
-import { fetchCardInvoicePayments, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchCardInvoicePayments, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PendingPurchaseRefundInput, type PurchaseRefundConfirmationInput, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -17,6 +17,9 @@ type Props = {
   onPaymentComplete?: () => void
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCreatePendingRefund?: (purchaseId: number, input: PendingPurchaseRefundInput) => Promise<void>
+  onConfirmPendingRefund?: (refundId: number, input: PurchaseRefundConfirmationInput) => Promise<void>
+  onCancelPendingRefund?: (refundId: number) => Promise<void>
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -90,7 +93,7 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase }: Props) {
+export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCreatePendingRefund, onConfirmPendingRefund, onCancelPendingRefund }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
@@ -504,7 +507,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           const total = operation.installments_count ?? 1
           const installmentLabel = total > 1 ? `${installment.installment_number}/${total}` : null
           const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
-          return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase} refundCardId={selectedInvoice.card_id} />
+          return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase} onCreatePendingRefund={onCreatePendingRefund} onConfirmPendingRefund={onConfirmPendingRefund} onCancelPendingRefund={onCancelPendingRefund} refundCardId={selectedInvoice.card_id} />
         })}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
           <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
