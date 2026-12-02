@@ -98,31 +98,31 @@ export function PendingPurchaseRefundDialog({
     ? activeAccounts.map((account) => ({ id: account.id, label: account.name }))
     : matchingInvoices.map((invoice) => ({ id: invoice.id, label: invoiceLabel(invoice) }))
 
-  return <ResponsiveFormContainer open={open} title="Reembolso pendente" description="Confirme apenas quando o dinheiro ou crédito tiver sido efetivamente recebido. Até lá, os saldos não mudam." onClose={() => { if (!submitting) onClose() }} submitting={submitting}>
+  return <ResponsiveFormContainer open={open} title="Confirmar devolução" description="Só confirme depois de receber o dinheiro ou o crédito. Até confirmar, os saldos não mudam." onClose={() => { if (!submitting) onClose() }} submitting={submitting}>
     <div className="purchase-cancellation-dialog-content">
-      <p className="purchase-cancellation-note">Valor pendente: {Number(refund.amount).toFixed(2)} €</p>
-      <div className="orbe-field"><label htmlFor="pending-refund-destination-type">Onde recebeu o reembolso?</label>
+      <p className="purchase-cancellation-note">Ainda por receber: {Number(refund.amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</p>
+      <div className="orbe-field"><label htmlFor="pending-refund-destination-type">Como recebeu a devolução?</label>
         <select id="pending-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId('') }}>
-          <option value="INVOICE">Crédito aplicado à fatura do cartão</option>
-          <option value="ACCOUNT">Dinheiro recebido numa conta</option>
+          <option value="INVOICE">Crédito na fatura do cartão</option>
+          <option value="ACCOUNT">Dinheiro numa conta</option>
         </select>
       </div>
-      <div className="orbe-field"><label htmlFor="pending-refund-destination">{destinationType === 'INVOICE' ? 'Fatura sugerida (pode alterar)' : 'Conta de destino'}</label>
+      <div className="orbe-field"><label htmlFor="pending-refund-destination">{destinationType === 'INVOICE' ? 'Fatura que recebeu o crédito' : 'Conta que recebeu o dinheiro'}</label>
         <select id="pending-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => setDestinationId(event.target.value)} required>
           <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
           {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
       </div>
-      <div className="orbe-field"><label htmlFor="pending-refund-effective-date">Data em que recebeu</label>
+      <div className="orbe-field"><label htmlFor="pending-refund-effective-date">Quando recebeu</label>
         <input id="pending-refund-effective-date" className="orbe-input" type="date" max={todayLocal()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId('') }} required />
       </div>
       {destinationType === 'INVOICE' && !loadingInvoices && matchingInvoices.length === 0 ? <p className="purchase-cancellation-note">Não há fatura disponível deste cartão. Se o crédito foi recebido na conta, selecione essa opção.</p> : null}
-      {cancelConfirm ? <p className="purchase-cancellation-note" role="status">A pendência será cancelada e o valor reservado ficará novamente disponível. Nenhum saldo será alterado.</p> : null}
+      {cancelConfirm ? <p className="purchase-cancellation-note" role="status">A devolução pendente será anulada e o valor ficará novamente disponível para registar outra devolução. Os saldos não serão alterados.</p> : null}
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
-        <button type="button" className="orbe-button orbe-button-secondary" onClick={() => void cancelPending()} disabled={submitting}>{cancelConfirm ? 'Confirmar cancelamento' : 'Cancelar pendência'}</button>
-        <button type="button" className="orbe-button orbe-button-primary" onClick={() => void confirmReceived()} disabled={submitting || (destinationType === 'INVOICE' && loadingInvoices)}>{submitting ? 'A guardar…' : 'Confirmar recebido'}</button>
+        <button type="button" className="orbe-button orbe-button-secondary" onClick={() => void cancelPending()} disabled={submitting}>{cancelConfirm ? 'Sim, anular devolução' : 'Anular devolução pendente'}</button>
+        <button type="button" className="orbe-button orbe-button-primary" onClick={() => void confirmReceived()} disabled={submitting || (destinationType === 'INVOICE' && loadingInvoices)}>{submitting ? 'A confirmar…' : 'Confirmar devolução recebida'}</button>
       </div>
     </div>
   </ResponsiveFormContainer>
