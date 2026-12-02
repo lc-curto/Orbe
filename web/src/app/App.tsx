@@ -312,7 +312,7 @@ export default function App() {
     finance.refresh()
     setFinancialReadModelVersion((version) => version + 1)
     dashboard.refresh()
-    notify('Compra cancelada. Os valores foram atualizados.', 4000)
+    notify('Compra anulada. As faturas foram atualizadas.', 4000)
   }
 
   async function createPendingRefund(purchaseId: number, input: PendingPurchaseRefundInput) {
