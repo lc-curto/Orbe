@@ -97,6 +97,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const allocations = operation.purchase_allocations ?? []
+  const purchaseCardName = allocations.find((allocation) => allocation.invoice?.card?.name)?.invoice?.card?.name ?? 'Cartão'
   const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
     const invoice = allocation.invoice
     return invoice !== null && invoice !== undefined
@@ -211,7 +212,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               {isTransfer
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
-                  ? <span className="movement-meta">{`Cartão${installmentLabel ? ` · ${installmentLabel}` : ''}`}</span>
+                  ? <span className="movement-meta">{purchaseCardName}</span>
                   : isPendingPurchaseRefund
                     ? <span className="movement-meta">A aguardar confirmação{operation.planned_at ? ` · previsto ${formatMovementDate(operation.planned_at)}` : ''}</span>
                     : isPurchaseRefund
