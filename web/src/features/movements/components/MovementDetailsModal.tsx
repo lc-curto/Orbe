@@ -196,7 +196,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => { setActiveTab('summary'); setConfirmationOpen(true) }} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
       </footer>
       {refundOpen && canRefund && onRefundPurchase && onCreatePendingRefund ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} onCreatePending={onCreatePendingRefund} /> : null}
-      {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
+      {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </div>
   </ResponsiveFormContainer>
 }
