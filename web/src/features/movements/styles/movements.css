@@ -651,6 +651,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.movement-row-wrap .movement-status-left .movement-purchase-card,
+.movement-row-wrap .movement-status-left .movement-purchase-invoice {
+  flex: 0 1 auto;
+}
+.movement-row-wrap .movement-status-left .movement-purchase-invoice {
+  overflow: visible;
+  text-overflow: clip;
+}
 .movement-row-wrap .movement-status-actions {
   display: flex;
   align-items: center;
