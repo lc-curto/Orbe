@@ -157,7 +157,14 @@ final class PurchaseRefundApiTest extends TestCase
             $card = $this->card($user->id);
             $otherCard = $this->card($user->id, 'Outro cartão');
             $purchase = $this->purchase($user, $card, '25.00', 1);
-            $otherInvoice = CardInvoice::query()->create([\n                'user_id' => $user->id,\n                'card_id' => $otherCard->id,\n                'period_start' => '2026-10-21',\n                'period_end' => '2026-11-20',\n                'due_date' => '2026-12-05',\n                'cycle_state' => 'OPEN',\n            ]);
+            $otherInvoice = CardInvoice::query()->create([
+                'user_id' => $user->id,
+                'card_id' => $otherCard->id,
+                'period_start' => '2026-10-21',
+                'period_end' => '2026-11-20',
+                'due_date' => '2026-12-05',
+                'cycle_state' => 'OPEN',
+            ]);
             Sanctum::actingAs($user);
 
             $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
