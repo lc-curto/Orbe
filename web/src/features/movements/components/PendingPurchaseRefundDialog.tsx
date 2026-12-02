@@ -9,6 +9,13 @@ function todayLocal(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+function suggestInvoice(invoices: CardInvoice[], date: string): CardInvoice | undefined {
+  const ordered = [...invoices].sort((left, right) => left.period_end.localeCompare(right.period_end))
+  return ordered.find((invoice) => invoice.period_start.slice(0, 10) <= date && invoice.period_end.slice(0, 10) >= date)
+    ?? ordered.find((invoice) => invoice.period_start.slice(0, 10) > date)
+    ?? ordered[ordered.length - 1]
+}
+
 function invoiceLabel(invoice: CardInvoice): string {
   const date = new Date(`${invoice.period_end.slice(0, 10)}T00:00:00`)
   const period = Number.isNaN(date.getTime()) ? invoice.period_end : new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(date)
@@ -39,9 +46,11 @@ export function PendingPurchaseRefundDialog({
   const [loadingInvoices, setLoadingInvoices] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [cancelConfirm, setCancelConfirm] = useState(false)
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
   const matchingInvoices = invoices.filter((invoice) => cardId !== null && invoice.card_id === cardId)
-  const resolvedDestinationId = destinationId || (destinationType === 'ACCOUNT' && activeAccounts.length === 1 ? String(activeAccounts[0].id) : '')
+  const suggestedInvoiceId = String(suggestInvoice(matchingInvoices, refundedAt)?.id ?? '')
+  const resolvedDestinationId = destinationId || (destinationType === 'INVOICE' ? suggestedInvoiceId : activeAccounts.length === 1 ? String(activeAccounts[0].id) : '')
 
   useEffect(() => {
     let active = true
@@ -72,7 +81,7 @@ export function PendingPurchaseRefundDialog({
   }
 
   async function cancelPending() {
-    if (submitting) return
+    if (submitting || !cancelConfirm) { setCancelConfirm(true); return }
     setSubmitting(true)
     setErrorMessage(null)
     try {
@@ -98,19 +107,21 @@ export function PendingPurchaseRefundDialog({
           <option value="ACCOUNT">Dinheiro recebido numa conta</option>
         </select>
       </div>
-      <div className="orbe-field"><label htmlFor="pending-refund-destination">{destinationType === 'INVOICE' ? 'Fatura do cartão' : 'Conta de destino'}</label>
+      <div className="orbe-field"><label htmlFor="pending-refund-destination">{destinationType === 'INVOICE' ? 'Fatura sugerida (pode alterar)' : 'Conta de destino'}</label>
         <select id="pending-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => setDestinationId(event.target.value)} required>
           <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
           {options.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
       </div>
       <div className="orbe-field"><label htmlFor="pending-refund-effective-date">Data em que recebeu</label>
-        <input id="pending-refund-effective-date" className="orbe-input" type="date" max={todayLocal()} value={refundedAt} onChange={(event) => setRefundedAt(event.target.value)} required />
+        <input id="pending-refund-effective-date" className="orbe-input" type="date" max={todayLocal()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId('') }} required />
       </div>
+      {destinationType === 'INVOICE' && !loadingInvoices && matchingInvoices.length === 0 ? <p className="purchase-cancellation-note">Não há fatura disponível deste cartão. Se o crédito foi recebido na conta, selecione essa opção.</p> : null}
+      {cancelConfirm ? <p className="purchase-cancellation-note" role="status">A pendência será cancelada e o valor reservado ficará novamente disponível. Nenhum saldo será alterado.</p> : null}
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
-        <button type="button" className="orbe-button orbe-button-secondary" onClick={() => void cancelPending()} disabled={submitting}>Cancelar pendência</button>
+        <button type="button" className="orbe-button orbe-button-secondary" onClick={() => void cancelPending()} disabled={submitting}>{cancelConfirm ? 'Confirmar cancelamento' : 'Cancelar pendência'}</button>
         <button type="button" className="orbe-button orbe-button-primary" onClick={() => void confirmReceived()} disabled={submitting || (destinationType === 'INVOICE' && loadingInvoices)}>{submitting ? 'A guardar…' : 'Confirmar recebido'}</button>
       </div>
     </div>
