@@ -213,7 +213,7 @@ final class PurchaseRefundApiTest extends TestCase
                 'amount' => '100.00',
                 'destination_type' => 'INVOICE',
                 'destination_id' => $invoiceId,
-                'refunded_at' => '2026-11-19',
+                'refunded_at' => '2026-11-18',
                 'idempotency_key' => 'refund-paid-invoice-full',
             ])->assertCreated();
 
@@ -257,7 +257,7 @@ final class PurchaseRefundApiTest extends TestCase
                 'amount' => '25.00',
                 'destination_type' => 'ACCOUNT',
                 'destination_id' => $account->id,
-                'refunded_at' => '2026-11-19',
+                'refunded_at' => '2026-11-18',
                 'idempotency_key' => 'refund-account-after-payment',
             ])->assertCreated();
 
