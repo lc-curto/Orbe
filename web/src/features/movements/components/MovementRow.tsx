@@ -185,7 +185,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 : isPurchase
                   ? <span className="movement-meta">{`Cartão${installmentLabel ? ` · ${installmentLabel}` : ''}`}</span>
                   : isPendingPurchaseRefund
-                    ? <span className="movement-meta">A aguardar receção{operation.planned_at ? ` · previsto ${formatMovementDate(operation.planned_at)}` : ''}</span>
+                    ? <span className="movement-meta">A aguardar confirmação{operation.planned_at ? ` · previsto ${formatMovementDate(operation.planned_at)}` : ''}</span>
+                    : isPurchaseRefund
+                    ? <span className="movement-meta">{isAccountRefund ? 'Recebido na conta' : 'Crédito na fatura'}</span>
                     : isPurchaseCredit
                     ? <span className="movement-meta">Crédito cartão</span>
                     : accountLabel
