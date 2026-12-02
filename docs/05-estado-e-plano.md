@@ -7,14 +7,14 @@
 ### Estado confirmado
 - PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
 - PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
-- PR #28 — devoluções e reembolsos avançados: implementação em curso na branch `feat/advanced-card-refunds`.
+- PR #28 — devoluções e reembolsos avançados: implementação concluída na branch `feat/advanced-card-refunds`; Web CI, Pint, Backend CI (111 testes/713 assertions) e PR Quality Gate aprovados. QA manual e integração ainda pendentes.
 - A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
 
 ### Etapas concluídas da Fase 2
 PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível.
 
 ### Pendências para fechar a Fase 2
-1. PR #28 — devoluções/reembolsos totais e parciais, incluindo compras parceladas e já liquidadas.
+1. PR #28 — concluir QA manual/review e integrar devoluções/reembolsos totais e parciais, incluindo compras parceladas e já liquidadas.
 2. Prestações por conta, sem dependência de cartão de crédito.
 3. Recorrências e respetivos fluxos de escrita/projeção.
 4. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
@@ -92,6 +92,36 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - [x] Atualização consistente de Movimentos, Dashboard, Cartões/Faturas e Rota Financeira.
 - [x] QA visual/funcional desktop, tablet, mobile, larguras intermédias e light/dark mode aprovado.
 - [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head final.
+
+## PR #28 — devoluções e reembolsos avançados
+
+### Implementação
+- Endpoint `POST /api/purchases/{purchase}/refunds` e serviço de domínio `PurchaseRefundService`.
+- Devolução total/parcial cria operação compensatória `PURCHASE_REFUND` ligada à compra original; compra e pagamentos não são apagados nem alterados.
+- Destino: fatura do mesmo cartão onde o emissor aplicou o crédito, ou conta ativa onde o reembolso foi efetivamente recebido.
+- Total acumulado devolvido limitado ao valor original; idempotência e serialização transacional por utilizador.
+- Crédito excedente permanece como saldo credor da fatura selecionada. Sem distribuição artificial pelas prestações ou transporte automático para outra fatura.
+- Devolução em conta altera saldo de caixa pela data efetiva, mas não é rendimento operacional.
+- Cancelamento operacional integral bloqueado após devolução registada; prestações futuras não são canceladas automaticamente.
+- Interface no menu contextual da compra em Movimentos e Cartões/Faturas. Atualiza read models após sucesso.
+
+### Validação automatizada
+- Web CI: testes Node, teste de projeção financeira, ESLint e build de produção aprovados.
+- Backend CI: Pint aprovado; 111 testes Laravel e 713 assertions aprovados.
+- PR Quality Gate aprovado.
+- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente.
+
+### QA manual antes de integrar
+- [ ] Devolução parcial em compra não paga.
+- [ ] Devolução total em compra parcelada.
+- [ ] Devolução após liquidação de fatura.
+- [ ] Crédito na fatura correta, incluindo fatura fechada/paga.
+- [ ] Reembolso em conta: saldo correto e sem aumento de receitas.
+- [ ] Crédito excedente apresentado como crédito disponível.
+- [ ] Repetição/idempotência e limite acumulado.
+- [ ] Não permitir cancelar compra após devolução.
+- [ ] Movimentos, Cartões/Faturas, Contas, Dashboard e Rota consistentes.
+- [ ] Responsividade e light/dark mode.
 
 ## PR #23 — liquidação de faturas (integrada na main)
 - Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
