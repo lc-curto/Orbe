@@ -6,7 +6,6 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../../movements/components/MovementRow'
-import { PurchaseCancellationDialog } from '../../movements/components/PurchaseCancellationDialog'
 import { purchaseInstallmentDateFromIndex } from '../../movements/utils'
 
 type Props = {
