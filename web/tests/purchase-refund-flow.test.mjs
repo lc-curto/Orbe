@@ -37,7 +37,7 @@ test('refund service preserves purchase history and enforces cumulative amount a
 })
 
 test('refund UI is available from purchase rows and requires the actual destination', () => {
-  assert.match(row, /Registar devolução/)
+  assert.match(row, /Devolver compra/)
   assert.match(row, /PurchaseRefundDialog/)
   assert.match(dialog, /Crédito na fatura do cartão/)
   assert.match(dialog, /Dinheiro numa conta/)
