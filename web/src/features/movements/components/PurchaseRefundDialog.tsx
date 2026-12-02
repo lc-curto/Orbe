@@ -139,7 +139,8 @@ export function PurchaseRefundDialog({
       {refundStatus === 'PENDING' ? <div className="orbe-field"><label htmlFor="purchase-refund-expected-date">Data prevista (opcional)</label>
         <input id="purchase-refund-expected-date" className="orbe-input" type="date" min={localToday()} value={expectedAt} onChange={(event) => { setExpectedAt(event.target.value); resetIdempotency() }} />
       </div> : null}
-      {refundStatus === 'RECEIVED' ? <>\n      <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Destino do crédito</label>
+      {refundStatus === 'RECEIVED' ? <>
+      <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Destino do crédito</label>
         <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
           <option value="INVOICE">Crédito aplicado à fatura do cartão</option>
           <option value="ACCOUNT">Reembolso recebido numa conta</option>
