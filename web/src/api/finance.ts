@@ -189,6 +189,36 @@ export type PurchaseRefundInput = {
   idempotency_key: string
 }
 
+export type PendingPurchaseRefundInput = {
+  amount: string
+  expected_at?: string | null
+  idempotency_key: string
+}
+
+export type PurchaseRefundConfirmationInput = {
+  destination_type: 'INVOICE' | 'ACCOUNT'
+  destination_id: number
+  refunded_at: string
+}
+
+export async function createPendingPurchaseRefund(purchaseId: number, input: PendingPurchaseRefundInput): Promise<Operation> {
+  return apiRequest<Operation>(`/purchases/${purchaseId}/refunds/pending`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function confirmPendingPurchaseRefund(refundId: number, input: PurchaseRefundConfirmationInput): Promise<Operation> {
+  return apiRequest<Operation>(`/purchase-refunds/${refundId}/confirm`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function cancelPendingPurchaseRefund(refundId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/purchase-refunds/${refundId}/cancel`, { method: 'POST' })
+}
+
 export async function refundCardPurchase(purchaseId: number, input: PurchaseRefundInput): Promise<Operation> {
   return apiRequest<Operation>(`/purchases/${purchaseId}/refunds`, {
     method: 'POST',
