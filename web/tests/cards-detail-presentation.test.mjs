@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+const cardsPage = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const readController = await readFile(new URL('../../backend/app/Http/Controllers/Api/ReadController.php', import.meta.url), 'utf8')
-const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
+const cardsStyles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const movementForm = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
 const movementsPage = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
 const dashboardSections = await readFile(new URL('../src/features/dashboard/components/DashboardSections.tsx', import.meta.url), 'utf8')
