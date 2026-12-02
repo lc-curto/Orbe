@@ -113,25 +113,25 @@ export function PurchaseRefundDialog({
     submitting={submitting}
   >
     <div className="purchase-cancellation-dialog-content">
-      <label>Valor devolvido (€)
-        <input type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
-      </label>
-      <label>Destino do crédito
-        <select value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
+      <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor devolvido (€)</label>
+        <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
+      </div>
+      <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Destino do crédito</label>
+        <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
           <option value="INVOICE">Crédito aplicado à fatura do cartão</option>
           <option value="ACCOUNT">Reembolso recebido numa conta</option>
         </select>
-      </label>
-      <label>{destinationType === 'INVOICE' ? 'Fatura onde o emissor aplicou o crédito' : 'Conta onde recebeu o reembolso'}
-        <select value={destinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
+      </div>
+      <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? 'Fatura onde o emissor aplicou o crédito' : 'Conta onde recebeu o reembolso'}</label>
+        <select id="purchase-refund-destination" className="orbe-input" value={destinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
           <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
           {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
         </select>
-      </label>
+      </div>
       {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
-      <label>Data efetiva do reembolso
-        <input type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); resetIdempotency() }} required />
-      </label>
+      <div className="orbe-field"><label htmlFor="purchase-refund-date">Data efetiva do reembolso</label>
+        <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); resetIdempotency() }} required />
+      </div>
       <p className="purchase-cancellation-note">Valor ainda devolvível: {remaining.toFixed(2)} €. As prestações futuras não serão canceladas automaticamente.</p>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
