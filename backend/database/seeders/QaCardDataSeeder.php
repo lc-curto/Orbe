@@ -136,6 +136,20 @@ final class QaCardDataSeeder extends Seeder
         }
 
         $monthKey = $today->format('Y-m');
+        $currentFixturePrefix = 'qa:pagination:card-installment:'.$monthKey.':';
+        $fixturesFromOtherMonths = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('idempotency_key', 'like', 'qa:pagination:card-installment:%')
+            ->where('idempotency_key', 'not like', $currentFixturePrefix.'%')
+            ->exists();
+
+        if ($fixturesFromOtherMonths) {
+            throw new RuntimeException(
+                'A base QA contém fixtures de paginação de outro mês. '
+                .'Executa migrate:fresh --seed apenas numa base local de QA para evitar acumular movimentos.',
+            );
+        }
+
         for ($index = 1; $index <= 25; $index++) {
             $key = 'qa:pagination:card-installment:'.$monthKey.':'.str_pad((string) $index, 2, '0', STR_PAD_LEFT);
             $installments = $index % 5 === 0 ? 3 : 2;
