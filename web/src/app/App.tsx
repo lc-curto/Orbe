@@ -308,6 +308,7 @@ export default function App() {
 
   async function cancelPurchase(purchaseId: number, idempotencyKey: string) {
     await cancelCardPurchase(purchaseId, idempotencyKey)
+    setSelectedMovement(null)
     setMovementRefreshVersion((version) => version + 1)
     finance.refresh()
     setFinancialReadModelVersion((version) => version + 1)
@@ -344,6 +345,7 @@ export default function App() {
 
   async function refundPurchase(purchaseId: number, input: PurchaseRefundInput) {
     await refundCardPurchase(purchaseId, input)
+    setSelectedMovement(null)
     setMovementRefreshVersion((version) => version + 1)
     finance.refresh()
     setFinancialReadModelVersion((version) => version + 1)
