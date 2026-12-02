@@ -145,13 +145,42 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         </div>
         <dl className="movement-details-fields">
           <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
-          {isPurchase ? <><div><dt>Plano</dt><dd>{operation.installments_count === 1 ? 'Compra única' : `${operation.installments_count ?? '—'} prestações`}</dd></div>{allocations.map((allocation, index) => { const invoice = invoices.find((item) => item.id === allocation.invoice_id) ?? allocation.invoice; const invoiceDate = invoice?.period_end ?? invoice?.period_start; const invoiceMonth = invoiceDate ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${invoiceDate.slice(0, 10)}T00:00:00`)) : 'Fatura associada'; return <div key={allocation.id}><dt>{`Prestação ${index + 1} de ${allocations.length}`}</dt><dd>{formatCurrency(allocation.amount, symbol)} · Fatura {invoiceMonth}{invoice?.due_date ? ` · Venc. ${formatDate(invoice.due_date)}` : ''}</dd></div> })}</> : null}
-          <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
-          <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
-          {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
-          {accountName(operation) ? <div><dt>Conta efetiva</dt><dd>{accountName(operation)}</dd></div> : null}
-          {operation.planned_account?.name ? <div><dt>Conta prevista</dt><dd>{operation.planned_account.name}</dd></div> : null}
+          {isPurchase ? null : <>
+            <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
+            <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
+            {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
+            {accountName(operation) ? <div><dt>Conta efetiva</dt><dd>{accountName(operation)}</dd></div> : null}
+            {operation.planned_account?.name ? <div><dt>Conta prevista</dt><dd>{operation.planned_account.name}</dd></div> : null}
+          </>}
         </dl>
+        {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
+          <header className="movement-details-purchase-plan-header">
+            <div><h3>Plano de pagamento</h3><span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span></div>
+            <span className="movement-details-purchase-card">{allocations.find((allocation) => allocation.invoice?.card?.name)?.invoice?.card?.name ?? 'Cartão'}</span>
+          </header>
+          <div className="movement-details-installments">
+            {allocations.map((allocation, index) => {
+              const invoice = invoices.find((item) => item.id === allocation.invoice_id) ?? allocation.invoice
+              const invoiceDate = invoice?.period_end ?? invoice?.period_start
+              const invoiceMonth = invoiceDate ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${invoiceDate.slice(0, 10)}T00:00:00`)) : 'Fatura associada'
+              return <article className="movement-details-installment" key={allocation.id}>
+                <div className="movement-details-installment-main">
+                  <strong>{`Prestação ${index + 1}/${allocations.length}`}</strong>
+                  <strong>{formatCurrency(allocation.amount, symbol)}</strong>
+                </div>
+                <div className="movement-details-installment-meta">
+                  <span>Fatura {invoiceMonth}</span>
+                  {invoice?.due_date ? <span>Vencimento {formatDate(invoice.due_date)}</span> : null}
+                </div>
+              </article>
+            })}
+          </div>
+          <div className="movement-details-purchase-extra">
+            <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
+            <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
+            {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
+          </div>
+        </section> : null}
         {isTransfer ? <div className="movement-details-related">
           <h3>Contas da transferência</h3>
           <p><span>Origem</span><strong>{outgoing?.account?.name ?? (outgoing ? `Conta #${outgoing.account_id}` : 'Não disponível')}</strong></p>
