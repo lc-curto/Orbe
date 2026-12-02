@@ -684,6 +684,18 @@
 }
 
 
-/* Compact contextual information for card purchase rows. */
-.movement-purchase-context { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding-left: 46px; margin-top: 4px; color: var(--orbe-muted); font-size: 11px; line-height: 1.4; }\n.movement-purchase-context-item { min-width: 0; }\n.movement-purchase-total { font-weight: 600; }\n@media (min-width: 641px) { .movement-purchase-total { margin-left: auto; } }
+/* Compact purchase metadata aligned with the movement text, not the icon. */
+.movement-purchase-context {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 10px;
+  padding: 0;
+  margin: 3px 0 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.movement-purchase-context-item { min-width: 0; }
+.movement-purchase-total { font-weight: 500; }
 .movement-purchase-context span { min-width: 0; }
