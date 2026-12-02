@@ -312,12 +312,12 @@ final class PurchaseRefundApiTest extends TestCase
             $this->postJson('/api/purchase-refunds/'.$pendingId.'/confirm', [
                 'destination_type' => 'ACCOUNT',
                 'destination_id' => $account->id,
-                'refunded_at' => '2026-11-19',
+                'refunded_at' => '2026-11-18',
             ])->assertOk()
                 ->assertJsonPath('data.state', 'REALIZED')
                 ->assertJsonPath('data.entries.0.account_id', $account->id);
 
-            $balanceAfter = app(AccountBalanceService::class)->snapshot((int) $user->id, '2026-11-20');
+            $balanceAfter = app(AccountBalanceService::class)->snapshot((int) $user->id, '2026-11-19');
             self::assertSame('40.0000', $balanceAfter['accounts'][$account->id]);
             self::assertSame('60.0000', app(DashboardReadService::class)->operationsSummary((int) $user->id, '2026-11')['expenses']);
 
