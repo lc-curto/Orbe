@@ -37,11 +37,14 @@ final class CardInvoicePaymentReversalService
                 ->where('user_id', $userId)
                 ->where('operation_type', 'PAYMENT_REVERSAL')
                 ->where('idempotency_key', 'like', $idempotencyHash.'-%')
-                ->where('source_operation_id', $payment->id)
                 ->with('entries')
                 ->get();
 
             if ($previous->isNotEmpty()) {
+                if ($previous->contains(fn (Operation $operation): bool => (int) $operation->source_operation_id !== $payment->id)) {
+                    throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada noutro pagamento/fatura.');
+                }
+
                 $previousInvoiceIds = $previous
                     ->flatMap(fn (Operation $operation) => $operation->entries->pluck('invoice_id'))
                     ->filter()
