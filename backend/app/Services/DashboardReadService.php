@@ -35,7 +35,8 @@ final class DashboardReadService
         $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
         $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4);
         $purchaseCredits = $this->purchaseCreditsForMonth($userId, $monthStart, $monthEnd);
-        $expenses = bcsub($grossExpenses, $purchaseCredits, 4);
+        $accountRefunds = $this->purchaseAccountRefundsForMonth($userId, $start, $end);
+        $expenses = bcsub(bcsub($grossExpenses, $purchaseCredits, 4), $accountRefunds, 4);
 
         $categoryRows = Operation::query()
             ->leftJoin('categories', function ($join): void {
@@ -200,12 +201,17 @@ final class DashboardReadService
         $monthEnd = substr($end, 0, 10);
         $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
         $purchaseCredits = $this->purchaseCreditsForMonth($userId, $monthStart, $monthEnd);
+        $accountRefunds = $this->purchaseAccountRefundsForMonth($userId, $start, $end);
 
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
             'expenses' => bcsub(
-                bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4),
-                $purchaseCredits,
+                bcsub(
+                    bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4),
+                    $purchaseCredits,
+                    4,
+                ),
+                $accountRefunds,
                 4,
             ),
         ];
@@ -223,6 +229,28 @@ final class DashboardReadService
             ->where('card_invoices.period_end', '>=', $monthStart)
             ->where('card_invoices.period_end', '<', $monthEnd)
             ->sum('credits.amount');
+
+        return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
+    }
+
+    private function purchaseAccountRefundsForMonth(int $userId, string $start, string $end): string
+    {
+        $total = Operation::query()
+            ->where('user_id', $userId)
+            ->where('operation_type', 'PURCHASE_REFUND')
+            ->whereNotNull('account_id')
+            ->where('state', 'REALIZED')
+            ->where('effective_at', '>=', $start)
+            ->where('effective_at', '<', $end)
+            ->whereExists(function ($query): void {
+                $query->select(DB::raw('1'))
+                    ->from('financial_entries as refund_entries')
+                    ->whereColumn('refund_entries.operation_id', 'operations.id')
+                    ->whereColumn('refund_entries.user_id', 'operations.user_id')
+                    ->whereNotNull('refund_entries.account_id')
+                    ->where('refund_entries.state', 'REALIZED');
+            })
+            ->sum('amount');
 
         return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
     }
