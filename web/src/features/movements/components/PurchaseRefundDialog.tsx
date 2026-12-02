@@ -88,7 +88,7 @@ export function PurchaseRefundDialog({
     if (submitting || remaining <= 0) return
     const numericAmount = Number(amount)
     if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !resolvedDestinationId || !refundedAt || refundedAt > localToday()) {
-      setErrorMessage('Introduza um valor válido e confirme os dados do reembolso.')
+      setErrorMessage('Introduza um valor válido e confirme os dados do devolução.')
       return
     }
     setSubmitting(true)
