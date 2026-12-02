@@ -141,7 +141,8 @@
 .movement-row { padding: var(--orbe-space-4) var(--orbe-space-5); }
 .movement-amount { min-width: 140px; }
 .mobile-new-button { display: none; }
-.feedback-toast { z-index: 45; bottom: 24px; max-width: calc(100vw - 32px); border-radius: 14px; }
+.feedback-toast { z-index: 45; bottom: 24px; max-width: calc(100vw - 32px); border-radius: 14px; padding: 12px 16px; background: #e8f5ec; color: #14532d; border: 1px solid #86c99a; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.feedback-toast * { color: inherit !important; }
 
 @media (min-width: 1025px) {
   .main-content.movements-mode { max-width: var(--orbe-page-shell-max); }
