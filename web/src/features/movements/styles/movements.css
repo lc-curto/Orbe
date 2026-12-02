@@ -180,7 +180,8 @@
   z-index: 20;
   top: calc(100% + 4px);
   right: 0;
-  min-width: 174px;
+  min-width: 210px;
+  max-width: min(280px, calc(100vw - 32px));
   padding: 5px;
   border: 1px solid var(--orbe-border);
   border-radius: 10px;
@@ -203,6 +204,25 @@
 }
 .movement-more-menu button:hover {
   background: color-mix(in srgb, var(--orbe-muted) 8%, var(--orbe-surface));
+}
+.movement-more-action {
+  padding: 2px 0;
+}
+.movement-more-action button:disabled {
+  color: var(--orbe-muted);
+  cursor: not-allowed;
+  opacity: .72;
+}
+.movement-more-action button:disabled:hover {
+  background: transparent;
+}
+.movement-more-action small {
+  display: block;
+  padding: 0 10px 7px;
+  color: var(--orbe-muted);
+  font-size: 10px;
+  line-height: 1.35;
+  white-space: normal;
 }
 .movement-more-empty {
   display: block;
