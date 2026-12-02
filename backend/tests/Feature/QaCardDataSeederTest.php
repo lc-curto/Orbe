@@ -78,10 +78,21 @@ final class QaCardDataSeederTest extends TestCase
         self::assertSame(1, Card::query()->where('user_id', $user->id)->count());
 
         $today = CarbonImmutable::today()->toDateString();
+        $monthKey = CarbonImmutable::today()->format('Y-m');
         $invoices = CardInvoice::query()->where('card_id', $card->id)->orderBy('period_start')->get();
         self::assertCount(3, $invoices);
         self::assertSame('OPEN', $invoices->first()->cycle_state);
         self::assertSame(['OPEN', 'PLANNED', 'PLANNED'], $invoices->pluck('cycle_state')->all());
+
+        $openInvoice = $invoices->firstOrFail();
+        self::assertSame(26, PurchaseAllocation::query()->where('invoice_id', $openInvoice->id)->count());
+
+        $paginationPurchases = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('idempotency_key', 'like', 'qa:pagination:card-installment:'.$monthKey.':%')
+            ->get();
+        self::assertCount(25, $paginationPurchases);
+        self::assertTrue($paginationPurchases->every(fn (Operation $item): bool => (int) $item->installments_count >= 2));
 
         $installmentKey = 'qa:installment:card-purchase:three-months:'.CarbonImmutable::today()->format('Y-m');
         $purchase = Operation::query()
@@ -102,7 +113,27 @@ final class QaCardDataSeederTest extends TestCase
         );
 
         Sanctum::actingAs($user);
-        $this->getJson('/api/dashboard?month='.CarbonImmutable::today()->format('Y-m'))
+
+        // Exactly 26 purchase movements: one full page plus one.
+        $this->getJson('/api/operations/page?month='.$monthKey.'&per_page=25&page=1')
+            ->assertOk()
+            ->assertJsonCount(25, 'data.items')
+            ->assertJsonPath('data.meta.last_page', 2);
+        $this->getJson('/api/operations/page?month='.$monthKey.'&per_page=25&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items');
+
+        // Invoice allocation pagination also contains one page plus one.
+        $this->getJson('/api/installments?invoice_id='.$openInvoice->id.'&per_page=25&page=1')
+            ->assertOk()
+            ->assertJsonCount(25, 'data.items')
+            ->assertJsonPath('data.meta.last_page', 2)
+            ->assertJsonPath('data.meta.total_items', 26);
+        $this->getJson('/api/installments?invoice_id='.$openInvoice->id.'&per_page=25&page=2')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items');
+
+        $this->getJson('/api/dashboard?month='.$monthKey)
             ->assertOk()
             ->assertJsonPath('data.recent_operations.0.description', 'QA — Compra parcelada cartão (€90 / 3 prestações)');
         self::assertGreaterThanOrEqual(
