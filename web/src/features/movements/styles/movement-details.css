@@ -25,12 +25,12 @@
 .movement-details-notes p { margin: 0; white-space: pre-wrap; }
 .movement-details-empty p { margin: 0 0 10px; }
 .movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--orbe-border); }
-.movement-details-actions button { min-height: 42px; }
+.movement-details-actions button { min-height: 42px; flex: 1 1 0; min-width: 0; }
 .movement-details-content .movement-confirm-panel { margin-top: 16px; }
 @media (max-width: 520px) {
   .movement-details-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .movement-details-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .movement-details-actions button { width: 100%; }
+  .movement-details-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .movement-details-actions button { width: 100%; padding-inline: 8px; }
 }
 
 
