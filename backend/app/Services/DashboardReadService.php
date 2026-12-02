@@ -69,21 +69,27 @@ final class DashboardReadService
                                 ->where('ci.period_end', '>=', $monthStart)
                                 ->where('ci.period_end', '<', $monthEnd);
                         });
-                })->orWhere(function ($query) use ($monthStart, $monthEnd): void {
+                })->orWhere(function ($query) use ($monthStart, $monthEnd, $start, $end): void {
                     $query->where('operations.operation_type', 'PURCHASE_REFUND')
-                        ->whereExists(function ($query) use ($monthStart, $monthEnd): void {
-                            $query->select(DB::raw('1'))
-                                ->from('financial_entries as credit_entries')
-                                ->join('card_invoices as credit_invoices', 'credit_invoices.id', '=', 'credit_entries.invoice_id')
-                                ->whereColumn('credit_entries.operation_id', 'operations.id')
-                                ->whereColumn('credit_invoices.user_id', 'operations.user_id')
-                                ->where('credit_entries.state', 'REALIZED')
-                                ->where('credit_invoices.period_end', '>=', $monthStart)
-                                ->where('credit_invoices.period_end', '<', $monthEnd);
+                        ->where(function ($refundQuery) use ($monthStart, $monthEnd, $start, $end): void {
+                            $refundQuery->whereExists(function ($query) use ($monthStart, $monthEnd): void {
+                                $query->select(DB::raw('1'))
+                                    ->from('financial_entries as credit_entries')
+                                    ->join('card_invoices as credit_invoices', 'credit_invoices.id', '=', 'credit_entries.invoice_id')
+                                    ->whereColumn('credit_entries.operation_id', 'operations.id')
+                                    ->whereColumn('credit_invoices.user_id', 'operations.user_id')
+                                    ->where('credit_entries.state', 'REALIZED')
+                                    ->where('credit_invoices.period_end', '>=', $monthStart)
+                                    ->where('credit_invoices.period_end', '<', $monthEnd);
+                            })->orWhere(function ($accountRefundQuery) use ($start, $end): void {
+                                $accountRefundQuery->whereNotNull('operations.account_id')
+                                    ->where('operations.effective_at', '>=', $start)
+                                    ->where('operations.effective_at', '<', $end);
+                            });
                         });
                 });
             })
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type = 'PURCHASE_REFUND' THEN -COALESCE((SELECT SUM(credit_entries.amount) FROM financial_entries credit_entries JOIN card_invoices credit_invoices ON credit_invoices.id = credit_entries.invoice_id WHERE credit_entries.operation_id = operations.id AND credit_entries.state = 'REALIZED' AND credit_invoices.user_id = operations.user_id AND credit_invoices.period_end >= ? AND credit_invoices.period_end < ?), 0) ELSE operations.amount END) as amount", [$monthStart, $monthEnd, $monthStart, $monthEnd])
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type = 'PURCHASE_REFUND' THEN -COALESCE((SELECT SUM(credit_entries.amount) FROM financial_entries credit_entries JOIN card_invoices credit_invoices ON credit_invoices.id = credit_entries.invoice_id WHERE credit_entries.operation_id = operations.id AND credit_entries.state = 'REALIZED' AND credit_invoices.user_id = operations.user_id AND credit_invoices.period_end >= ? AND credit_invoices.period_end < ?), 0) - CASE WHEN operations.account_id IS NOT NULL AND operations.effective_at >= ? AND operations.effective_at < ? THEN operations.amount ELSE 0 END ELSE operations.amount END) as amount", [$monthStart, $monthEnd, $monthStart, $monthEnd, $start, $end])
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
             ->orderByDesc('amount')
             ->orderBy('name')
