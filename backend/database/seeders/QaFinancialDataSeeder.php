@@ -188,105 +188,19 @@ final class QaFinancialDataSeeder extends Seeder
                 $this->upsertEntry($user->id, $operation->id, $bank->id, $amount, $effect, $operation->effective_at);
             }
 
-            // Fixed pending fixtures provide a month-by-month view from October
-            // 2026 through January 2027, including overdue, current and future cases.
-            $monthlyPending = [
-                ['2026-10-20 09:00:00', 'qa:monthly:oct:rent', 'EXPENSE', '820.0000', 'QA — Renda outubro pendente', $categoryModels['QA — Habitação']->id],
-                ['2026-10-24 12:00:00', 'qa:monthly:oct:food', 'EXPENSE', '95.0000', 'QA — Compras outubro pendentes', $food->id],
-                ['2026-11-10 09:00:00', 'qa:monthly:nov:salary', 'INCOME', '1900.0000', 'QA — Salário novembro previsto', $salary->id],
-                ['2026-11-25 16:00:00', 'qa:monthly:nov:utilities', 'EXPENSE', '135.0000', 'QA — Contas novembro pendentes', $categoryModels['QA — Habitação']->id],
-                ['2026-12-16 09:00:00', 'qa:monthly:dec:bonus', 'INCOME', '450.0000', 'QA — Rendimento extra dezembro', $categoryModels['QA — Outros rendimentos']->id],
-                ['2026-12-19 12:00:00', 'qa:monthly:dec:food', 'EXPENSE', '175.0000', 'QA — Supermercado dezembro', $food->id],
-                ['2027-01-11 09:00:00', 'qa:monthly:jan:utilities', 'EXPENSE', '135.0000', 'QA — Contas janeiro', $categoryModels['QA — Habitação']->id],
-                ['2027-01-20 09:00:00', 'qa:monthly:jan:side-income', 'INCOME', '450.0000', 'QA — Rendimento extra janeiro', $categoryModels['QA — Outros rendimentos']->id],
-                ['2027-01-27 20:00:00', 'qa:monthly:jan:leisure', 'EXPENSE', '70.0000', 'QA — Lazer janeiro', $categoryModels['QA — Lazer']->id],
-            ];
-
-            foreach ($monthlyPending as [$date, $key, $type, $amount, $description, $categoryId]) {
-                $this->upsertOperation($user->id, $key, [
-                    'category_id' => $categoryId,
-                    'account_id' => null,
-                    'operation_type' => $type,
-                    'state' => 'PENDING',
-                    'amount' => $amount,
-                    'description' => $description,
-                    'effective_at' => null,
-                    'planned_at' => CarbonImmutable::parse($date),
-                ]);
-            }
-
-            // Pagination stress fixtures: 30 operations per month (Oct 2026-Jan 2027).
-            // Past months use paired low-value realized income/expense operations (net zero);
-            // December and January use small pending operations for route and state filters.
-            $volumeMonths = [
-                ['2026-10', 'REALIZED'],
-                ['2026-11', 'REALIZED'],
-                ['2026-12', 'REALIZED'],
-                ['2026-12', 'PENDING'],
-                ['2027-01', 'PENDING'],
-            ];
-
-            foreach ($volumeMonths as [$month, $state]) {
-                if ($state === 'REALIZED') {
-                    for ($index = 1; $index <= 15; $index++) {
-                        $amount = number_format(1 + ($index % 9), 4, '.', '');
-                        $day = $month === '2026-12' ? '01' : str_pad((string) (1 + $index), 2, '0', STR_PAD_LEFT);
-                        $date = CarbonImmutable::parse($month.'-'.$day);
-                        foreach ([
-                            ['INCOME', 'INCREASE', $salary->id, 'rendimento'],
-                            ['EXPENSE', 'DECREASE', $food->id, 'despesa'],
-                        ] as [$type, $effect, $categoryId, $label]) {
-                            $key = 'qa:pagination:'.$month.':'.$index.':'.$type;
-                            $operation = $this->upsertOperation($user->id, $key, [
-                                'category_id' => $categoryId,
-                                'account_id' => $bank->id,
-                                'operation_type' => $type,
-                                'state' => 'REALIZED',
-                                'amount' => $amount,
-                                'description' => 'QA — Movimento pequeno '.$label.' '.str_replace('-', '/', $month).' #'.$index,
-                                'effective_at' => $month === '2026-12'
-                                    ? $date->setTime(0, $index * 2 + ($type === 'EXPENSE' ? 1 : 0))
-                                    : $date->setTime($type === 'INCOME' ? 9 : 18, $index),
-                                'planned_at' => null,
-                            ]);
-                            $this->upsertEntry($user->id, $operation->id, $bank->id, $amount, $effect, $operation->effective_at);
-                        }
-                    }
-                    continue;
-                }
-
-                for ($index = 1; $index <= 30; $index++) {
-                    $type = $index % 2 === 0 ? 'EXPENSE' : 'INCOME';
-                    $categoryId = $type === 'EXPENSE' ? $food->id : $salary->id;
-                    $amount = number_format(1 + ($index % 9), 4, '.', '');
-                    $date = CarbonImmutable::parse($month.'-'.str_pad((string) min($index, 28), 2, '0', STR_PAD_LEFT));
-                    $this->upsertOperation($user->id, 'qa:pagination:'.$month.':'.$index, [
-                        'category_id' => $categoryId,
-                        'account_id' => null,
-                        'operation_type' => $type,
-                        'state' => 'PENDING',
-                        'amount' => $amount,
-                        'description' => 'QA — Movimento pendente pequeno '.str_replace('-', '/', $month).' #'.$index,
-                        'effective_at' => null,
-                        'planned_at' => $date->setTime(8 + ($index % 10), $index % 60),
-                    ]);
-                }
-            }
+            // Core pending fixtures above cover confirmation, overdue and future states.
+            // Avoid adding a second large set of one-off monthly movements.
 
             // Fixed, deterministic next-quarter entries for the 3-month route view.
             // Idempotency keys prevent duplicates when this seeder is rerun.
             $nextQuarter = [
                 ['2027-01-05 09:00:00', 'qa:next-quarter:jan:salary', 'INCOME', '2200.0000', 'QA — Salário janeiro', $salary->id],
                 ['2027-01-08 09:00:00', 'qa:next-quarter:jan:rent', 'EXPENSE', '850.0000', 'QA — Renda janeiro', $categoryModels['QA — Habitação']->id],
-                ['2027-01-18 12:00:00', 'qa:next-quarter:jan:food', 'EXPENSE', '120.0000', 'QA — Supermercado janeiro', $food->id],
                 ['2027-02-05 09:00:00', 'qa:next-quarter:feb:salary', 'INCOME', '2200.0000', 'QA — Salário fevereiro', $salary->id],
                 ['2027-02-08 09:00:00', 'qa:next-quarter:feb:rent', 'EXPENSE', '850.0000', 'QA — Renda fevereiro', $categoryModels['QA — Habitação']->id],
-                ['2027-02-18 12:00:00', 'qa:next-quarter:feb:food', 'EXPENSE', '145.0000', 'QA — Supermercado fevereiro', $food->id],
                 ['2027-03-05 09:00:00', 'qa:next-quarter:mar:salary', 'INCOME', '2200.0000', 'QA — Salário março', $salary->id],
                 ['2027-03-08 09:00:00', 'qa:next-quarter:mar:rent', 'EXPENSE', '850.0000', 'QA — Renda março', $categoryModels['QA — Habitação']->id],
-                ['2027-03-18 12:00:00', 'qa:next-quarter:mar:food', 'EXPENSE', '160.0000', 'QA — Supermercado março', $food->id],
             ];
-
             foreach ($nextQuarter as [$date, $key, $type, $amount, $description, $categoryId]) {
                 $this->upsertOperation($user->id, $key, [
                     'category_id' => $categoryId,
