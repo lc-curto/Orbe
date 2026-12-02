@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Exceptions\\FinancialInvariantViolation;
-use App\\Models\\CardInvoice;
-use App\\Models\\FinancialEntry;
-use App\\Models\\Operation;
-use App\\Models\\PaymentAllocation;
-use App\\Models\\PaymentReversalAllocation;
-use App\\Models\\User;
-use Illuminate\\Support\\Facades\\DB;
+use App\Exceptions\FinancialInvariantViolation;
+use App\Models\CardInvoice;
+use App\Models\FinancialEntry;
+use App\Models\Operation;
+use App\Models\PaymentAllocation;
+use App\Models\PaymentReversalAllocation;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
 
 final class CardInvoicePaymentReversalService
 {
