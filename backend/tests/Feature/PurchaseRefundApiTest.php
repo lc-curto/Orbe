@@ -324,7 +324,7 @@ final class PurchaseRefundApiTest extends TestCase
             $this->postJson('/api/purchase-refunds/'.$pendingId.'/confirm', [
                 'destination_type' => 'ACCOUNT',
                 'destination_id' => $account->id,
-                'refunded_at' => '2026-11-19',
+                'refunded_at' => '2026-11-18',
             ])->assertOk()->assertJsonPath('data.id', $pendingId);
         } finally {
             CarbonImmutable::setTestNow();
