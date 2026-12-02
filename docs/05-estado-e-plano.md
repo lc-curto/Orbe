@@ -7,7 +7,7 @@
 ### Estado confirmado
 - PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
 - PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
-- PR #28 — devoluções e reembolsos avançados: implementação financeira e ajustes UX na branch `feat/advanced-card-refunds`; no último head de código, Web CI, Backend CI e PR Quality Gate passaram. QA manual e integração pendentes.
+- PR #28 — devoluções e reembolsos avançados, incluindo ciclo de reembolso pendente, implementados na branch `feat/advanced-card-refunds`; Web CI, Backend CI e PR Quality Gate passaram no head `459f12a`. QA manual e integração pendentes.
 - A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
 
 ### Etapas concluídas da Fase 2
@@ -110,9 +110,9 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - Formulário pré-preenche data efetiva com hoje, sugere a fatura pelo período e permite alterar para o destino real do extrato; pré-seleciona a única conta ativa disponível.
 
 ### Validação automatizada
-- Web CI: testes Node, teste de projeção financeira, ESLint e build de produção aprovados no head de código `36c4db4`.
-- Backend CI: Pint aprovado; 111 testes Laravel e 713 assertions aprovados no head de código `36c4db`.
-- PR Quality Gate aprovado no head de código `36c4db`.
+- Web CI: 88 testes Node, teste de projeção financeira, ESLint e build de produção aprovados no head `459f12a`.
+- Backend CI: Pint aprovado; 113 testes Laravel e 738 assertions aprovados no head `459f12a`.
+- PR Quality Gate aprovado no head `459f12a`.
 - QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente, incluindo criação, confirmação idempotente e cancelamento de reembolso pendente.
 
 ### QA manual antes de integrar
