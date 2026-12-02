@@ -171,7 +171,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Cancelar compra</button> : null}
-                {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Registar devolução</button> : null}
+                {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
                 {canManagePendingRefund ? <button type="button" role="menuitem" onClick={() => { setPendingRefundOpen(true); setMenuOpen(false) }}>Confirmar devolução</button> : null}
                 {!canEdit && !canConfirm && !canCancelPurchase && !canRefundPurchase && !canManagePendingRefund ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
               </div> : null}
