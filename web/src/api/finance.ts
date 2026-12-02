@@ -181,6 +181,21 @@ export async function createCardPurchase(input: CardPurchaseWriteInput): Promise
   return apiRequest<Operation>('/purchases', { method: 'POST', body: JSON.stringify(input) })
 }
 
+export type PurchaseRefundInput = {
+  amount: string
+  destination_type: 'INVOICE' | 'ACCOUNT'
+  destination_id: number
+  refunded_at: string
+  idempotency_key: string
+}
+
+export async function refundCardPurchase(purchaseId: number, input: PurchaseRefundInput): Promise<Operation> {
+  return apiRequest<Operation>(`/purchases/${purchaseId}/refunds`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
 export async function cancelCardPurchase(purchaseId: number, idempotencyKey: string): Promise<Operation> {
   return apiRequest<Operation>(`/purchases/${purchaseId}/cancel`, {
     method: 'POST',
