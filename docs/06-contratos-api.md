@@ -513,6 +513,41 @@ A experiência de cartão/fatura segue a referência mobile aprovada:
 - O painel mostra movimentos apenas nas abas «Compras a pronto» e «Parcelamentos»; não apresenta ação duplicada para consultar Movimentos nem menu genérico de opções de pagamento.
 
 
+## Devoluções e reembolsos de compras com cartão — PR #28
+
+### Registar devolução total ou parcial
+
+`POST /api/purchases/{purchase}/refunds`
+
+Payload:
+
+```json
+{
+  "amount": "30.00",
+  "destination_type": "INVOICE",
+  "destination_id": 42,
+  "refunded_at": "2026-12-02",
+  "idempotency_key": "uuid"
+}
+```
+
+`destination_type` aceita:
+- `INVOICE`: crédito efetivamente aplicado pelo emissor. `destination_id` identifica a fatura exata do mesmo cartão da compra original.
+- `ACCOUNT`: dinheiro efetivamente recebido. `destination_id` identifica uma conta ativa do utilizador.
+
+Regras:
+- `amount` deve ser positivo, com até duas casas decimais.
+- `refunded_at` usa `Y-m-d`, não pode estar no futuro e representa a data real do crédito/recebimento.
+- O utilizador autenticado deve ser proprietário da compra e do destino.
+- A soma de todas as devoluções da compra não pode exceder o valor original.
+- A compra original não é alterada; cria-se operação `PURCHASE_REFUND` ligada por `source_operation_id`, com categoria original e lançamento compensatório `INCREASE`.
+- Crédito de fatura é registado na fatura selecionada, não distribuído artificialmente pelas prestações da compra. Se exceder o saldo em aberto, a fatura mantém saldo credor negativo, apresentado como crédito disponível. Não há transporte automático para outra fatura.
+- Reembolso em conta cria lançamento `INCREASE` na conta selecionada e não é classificado como rendimento operacional. O efeito de caixa começa na data efetiva.
+- Prestações futuras não são canceladas automaticamente. O cancelamento operacional integral da compra fica bloqueado se já existir qualquer devolução.
+- A mesma chave/payload devolve a operação já criada; a reutilização da chave com outro payload é rejeitada. O serviço é transacional e serializa alterações financeiras por utilizador.
+
+Resposta de sucesso: `201 Created`, com a operação compensatória e o lançamento de destino em `data`. Erros de regra de negócio são devolvidos como `422 Unprocessable Entity` no campo `financial`.
+
 ## Liquidação de faturas de cartão
 
 O pagamento de uma fatura liquida uma obrigação já reconhecida pelas compras do cartão. **Não cria uma segunda despesa** nem altera a data/competência da compra original.
