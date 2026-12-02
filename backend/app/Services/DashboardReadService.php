@@ -44,7 +44,14 @@ final class DashboardReadService
             })
             ->where('operations.user_id', $userId)
             ->where('operations.state', 'REALIZED')
-            ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
+            ->whereIn('operations.operation_type', ['EXPENSE', 'PURCHASE', 'PURCHASE_REFUND'])
+            ->whereNotExists(function ($reversalQuery): void {
+                $reversalQuery->selectRaw('1')
+                    ->from('operations as purchase_reversals')
+                    ->whereColumn('purchase_reversals.source_operation_id', 'operations.id')
+                    ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
+                    ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
+            })
             ->where(function ($query) use ($start, $end, $monthStart, $monthEnd): void {
                 $query->where(function ($query) use ($start, $end): void {
                     $query->where('operations.operation_type', 'EXPENSE')
@@ -62,7 +69,7 @@ final class DashboardReadService
                                 ->where('ci.period_end', '<', $monthEnd);
                         });
                 })->orWhere(function ($query) use ($monthStart, $monthEnd): void {
-                    $query->whereIn('operations.operation_type', ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
+                    $query->where('operations.operation_type', 'PURCHASE_REFUND')
                         ->whereExists(function ($query) use ($monthStart, $monthEnd): void {
                             $query->select(DB::raw('1'))
                                 ->from('financial_entries as credit_entries')
@@ -120,6 +127,14 @@ final class DashboardReadService
         $recentOperationCandidates = Operation::query()
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where('operation_type', '!=', 'PURCHASE_REVERSAL')
+            ->whereNotExists(function ($reversalQuery): void {
+                $reversalQuery->selectRaw('1')
+                    ->from('operations as purchase_reversals')
+                    ->whereColumn('purchase_reversals.source_operation_id', 'operations.id')
+                    ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
+                    ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
+            })
             ->where(function ($query) use ($today, $monthStart, $monthEnd): void {
                 $query->whereDate('transaction_at', '<=', $today)
                     ->orWhereDate('effective_at', '<=', $today)
