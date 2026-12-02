@@ -10,14 +10,6 @@ import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
 import type { PurchaseRefundInput } from '../../../api/finance'
 import '../styles/movement-details.css'
 
-type DetailsTab = 'summary' | 'history' | 'notes'
-
-const detailsTabs: Array<{ value: DetailsTab; label: string }> = [
-  { value: 'summary', label: 'Resumo' },
-  { value: 'history', label: 'Histórico' },
-  { value: 'notes', label: 'Observações' },
-]
-
 function operationTypeName(operation: Operation) {
   if (operation.operation_type === 'PURCHASE') return 'Compra no cartão'
   if (operation.operation_type === 'PURCHASE_REFUND') return 'Devolução de compra'
@@ -64,7 +56,6 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
 }) {
   const { symbol } = useCurrency()
-  const [activeTab, setActiveTab] = useState<DetailsTab>('summary')
   const [installmentPage, setInstallmentPage] = useState(0)
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
@@ -115,29 +106,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     submitting={submitting}
   >
     <div className="movement-details-content">
-      <nav className="movement-details-tabs" role="tablist" aria-label="Detalhes do movimento" onKeyDown={(event) => {
-        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-        event.preventDefault()
-        const currentIndex = detailsTabs.findIndex((tab) => tab.value === activeTab)
-        const direction = event.key === 'ArrowRight' ? 1 : -1
-        const nextTab = detailsTabs[(currentIndex + direction + detailsTabs.length) % detailsTabs.length].value
-        setActiveTab(nextTab)
-        event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${nextTab}"]`)?.focus()
-      }}>
-        {detailsTabs.map(({ value: tab, label }) => <button
-          key={tab}
-          type="button"
-          role="tab"
-          id={`movement-details-tab-${tab}`}
-          aria-selected={activeTab === tab}
-          tabIndex={activeTab === tab ? 0 : -1}
-          data-tab={tab}
-          aria-controls={`movement-details-panel-${tab}`}
-          className={activeTab === tab ? 'active' : ''}
-          onClick={() => setActiveTab(tab)}
-        >{label}</button>)}
-      </nav>
-      <section id="movement-details-panel-summary" role="tabpanel" aria-labelledby="movement-details-tab-summary" hidden={activeTab !== 'summary'}>
+      <section className="movement-details-panel">
+
         <div className="movement-details-overview">
           <div className="movement-details-amount">
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
@@ -225,18 +195,11 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       </section>
 
 
-      <section id="movement-details-panel-history" role="tabpanel" aria-labelledby="movement-details-tab-history" hidden={activeTab !== 'history'} className="movement-details-empty">
-        {operation.source_operation_id ? <p>Este movimento está relacionado com a operação de origem #{operation.source_operation_id}.</p> : null}
-        <p>O read model atual não disponibiliza o histórico de eventos e alterações deste movimento.</p>
-      </section>
-      <section id="movement-details-panel-notes" role="tabpanel" aria-labelledby="movement-details-tab-notes" hidden={activeTab !== 'notes'} className={operation.notes ? 'movement-details-notes' : 'movement-details-empty'}>
-        {operation.notes ? <p>{operation.notes}</p> : <p>Não existem observações registadas para este movimento.</p>}
-      </section>
       <footer className="movement-details-actions">
         {canEdit ? <button type="button" className="orbe-button orbe-button-secondary" onClick={editOperation}>Editar movimento</button> : null}
         {canRefund ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
         {canCancel ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
-        {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => { setActiveTab('summary'); setConfirmationOpen(true) }} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
+        {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
       </footer>
       {refundOpen && canRefund && onRefundPurchase ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} /> : null}
       {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
