@@ -157,6 +157,39 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     }
   }
 
+  async function refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId: number) {
+    const requestedPage = Math.max(1, invoiceInstallments.page)
+    setInvoiceInstallments((current) => ({ ...current, loading: true, error: '' }))
+    try {
+      let result = await fetchPurchaseInstallments({ invoiceId, page: requestedPage, perPage: 25 })
+      const validPage = Math.min(requestedPage, Math.max(1, result.meta.last_page))
+      if (result.meta.current_page !== validPage) {
+        result = await fetchPurchaseInstallments({ invoiceId, page: validPage, perPage: 25 })
+      }
+      setInvoiceInstallments((current) => current.invoiceId === invoiceId
+        ? { ...current, items: result.items, page: result.meta.current_page, lastPage: result.meta.last_page, loading: false, error: '' }
+        : current)
+    } catch (cause) {
+      setInvoiceInstallments((current) => current.invoiceId === invoiceId
+        ? { ...current, loading: false, error: cause instanceof Error ? cause.message : 'A operação foi registada, mas não foi possível atualizar os movimentos da fatura.' }
+        : current)
+    }
+  }
+
+  async function refundPurchaseFromInvoice(purchaseId: number, input: PurchaseRefundInput) {
+    const invoiceId = selectedInvoiceId
+    if (!invoiceId || !onRefundPurchase) return
+    await onRefundPurchase(purchaseId, input)
+    await refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId)
+  }
+
+  async function createPendingRefundFromInvoice(purchaseId: number, input: PendingPurchaseRefundInput) {
+    const invoiceId = selectedInvoiceId
+    if (!invoiceId || !onCreatePendingRefund) return
+    await onCreatePendingRefund(purchaseId, input)
+    await refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId)
+  }
+
   async function cancelPurchaseFromInvoice(purchaseId: number, idempotencyKey: string) {
     const invoiceId = selectedInvoiceId
     if (!invoiceId || !onCancelPurchase) return
@@ -507,7 +540,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           const total = operation.installments_count ?? 1
           const installmentLabel = total > 1 ? `${installment.installment_number}/${total}` : null
           const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
-          return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase} onCreatePendingRefund={onCreatePendingRefund} onConfirmPendingRefund={onConfirmPendingRefund} onCancelPendingRefund={onCancelPendingRefund} refundCardId={selectedInvoice.card_id} />
+          return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined} onCreatePendingRefund={onCreatePendingRefund ? createPendingRefundFromInvoice : undefined} onConfirmPendingRefund={onConfirmPendingRefund} onCancelPendingRefund={onCancelPendingRefund} refundCardId={selectedInvoice.card_id} />
         })}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
           <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
