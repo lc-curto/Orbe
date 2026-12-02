@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelCardPurchase, confirmOperation } from '../api/finance'
+import { cancelCardPurchase, confirmOperation, refundCardPurchase, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -315,6 +315,15 @@ export default function App() {
     notify('Compra cancelada. Os valores foram atualizados.', 4000)
   }
 
+  async function refundPurchase(purchaseId: number, input: PurchaseRefundInput) {
+    await refundCardPurchase(purchaseId, input)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Devolução registada. Os valores financeiros foram atualizados.', 4000)
+  }
+
   async function handleLogout() {
     setLogoutError(null)
     try {
@@ -451,11 +460,11 @@ export default function App() {
           <Stack className={`main-content ${activeKey === 'Movimentos' ? 'movements-mode' : ''} ${activeKey === 'Rota' ? 'route-mode' : ''} ${activeKey === 'Contas' ? 'accounts-mode' : ''} ${activeKey === 'Cartões' ? 'cards-mode' : ''} ${activeKey === 'Relatórios' ? 'reports-mode' : ''} ${activeKey === 'Configurações' ? 'settings-mode' : ''}`} flex={1}>
             <DesktopPageFrame>
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
-            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} /> : null}
+            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} /> : null}
             {activeKey === 'Rota' ? <FinancialRoutePage accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} refreshKey={financialReadModelVersion} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage month={reportsMonth} onMonthChange={changeReportsMonth} onHelpClick={() => setHelpPage('reports')} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
-            {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} refreshVersion={movementRefreshVersion} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onCancelPurchase={cancelPurchase} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} onHelpClick={() => setHelpPage('movements')} /> : null}
+            {activeKey === 'Movimentos' ? <MovementsPage tab={movementTab} setTab={changeMovementTab} refreshVersion={movementRefreshVersion} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} onHelpClick={() => setHelpPage('movements')} /> : null}
             {activeKey === 'Início' ? <DashboardPage period={period} userName={user.name} availableBalance={displayAvailableBalance} displayPeriod={displayPeriod} month={dashboardMonth} currencySymbol={currencySymbol} movements={movements} onViewReport={() => { changeReportsMonth(dashboardMonth); navigateTo('Relatórios') }} categories={dashboardCategories} loading={dashboardLoading} cards={dashboardCards} invoices={dashboardInvoices} setActiveKey={navigateTo} authError={authError ?? dashboard.error} logoutError={logoutError} onHelpClick={() => setHelpPage('dashboard')} /> : null}
             </DesktopPageFrame>
           </Stack>
