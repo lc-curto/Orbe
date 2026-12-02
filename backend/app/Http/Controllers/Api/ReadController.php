@@ -113,6 +113,13 @@ final class ReadController extends Controller
             ->where('cards.user_id', $userId)
             ->where('operations.user_id', $userId)
             ->where('operations.operation_type', 'PURCHASE')
+            ->whereNotExists(function ($reversalQuery): void {
+                $reversalQuery->selectRaw('1')
+                    ->from('operations as purchase_reversals')
+                    ->whereColumn('purchase_reversals.source_operation_id', 'operations.id')
+                    ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
+                    ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
+            })
             ->select('purchase_allocations.*')
             ->selectRaw('(SELECT COUNT(*) FROM purchase_allocations pa2 INNER JOIN card_invoices ci2 ON ci2.id = pa2.invoice_id WHERE pa2.purchase_operation_id = purchase_allocations.purchase_operation_id AND (ci2.period_end < card_invoices.period_end OR (ci2.period_end = card_invoices.period_end AND pa2.id <= purchase_allocations.id))) as installment_number')
             ->with(['operation.category', 'invoice.card']);
@@ -189,6 +196,17 @@ final class ReadController extends Controller
         $query = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
+            // Cancellation/reversal records are internal compensation entries.
+            // A reversed purchase is retained in the database, but omitted from
+            // the customer-facing operational list.
+            ->where('operation_type', '!=', 'PURCHASE_REVERSAL')
+            ->whereNotExists(function ($reversalQuery): void {
+                $reversalQuery->selectRaw('1')
+                    ->from('operations as purchase_reversals')
+                    ->whereColumn('purchase_reversals.source_operation_id', 'operations.id')
+                    ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
+                    ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
+            })
             ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
             ->withExists(['purchaseReversals as has_purchase_reversal']);
 
