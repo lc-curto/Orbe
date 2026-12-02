@@ -9,6 +9,9 @@ const financeApi = await readFile(new URL('../src/api/finance.ts', import.meta.u
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const readController = await readFile(new URL('../../backend/app/Http/Controllers/Api/ReadController.php', import.meta.url), 'utf8')
 const operationModel = await readFile(new URL('../../backend/app/Models/Operation.php', import.meta.url), 'utf8')
+const movementsPage = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
+const appShellStyles = await readFile(new URL('../src/styles/app-shell.css', import.meta.url), 'utf8')
+const themeStyles = await readFile(new URL('../src/styles/theme.css', import.meta.url), 'utf8')
 
 test('purchase cancellation is offered only for realized card purchases not already reversed', () => {
   assert.match(row, /isPurchase && operation\.state === 'REALIZED' && !operation\.has_purchase_reversal/)
@@ -56,6 +59,15 @@ test('cancelled purchases and reversal records are omitted from customer movemen
   assert.match(readController, /whereNotExists\(function \(\$reversalQuery\)/)
   assert.match(readController, /where\('operation_type', '!=', 'PURCHASE_REVERSAL'\)/)
   assert.match(readController, /where\('operations\.operation_type', 'PURCHASE'\)/)
+})
+
+test('cancellation success feedback is concise, high contrast, and readable in both themes', () => {
+  assert.match(app, /Compra cancelada\. Os valores foram atualizados\./)
+  assert.match(app, /notify\('Compra cancelada\. Os valores foram atualizados\.', 4000\)/)
+  assert.doesNotMatch(app, /Text color="#ffffff" fontWeight="600">\{feedback\}/)
+  assert.match(appShellStyles, /\.feedback-toast \* \{ color: inherit !important; \}/)
+  assert.match(themeStyles, /\[data-theme="dark"\] \.feedback-toast \{ background: #123b2c !important; border-color: #2b7a56 !important; color: #e7f8ee !important; \}/)
+  assert.doesNotMatch(movementsPage, /Reversões cartão/)
 })
 
 test('cancellation styles adapt narrow viewports and use theme tokens', () => {
