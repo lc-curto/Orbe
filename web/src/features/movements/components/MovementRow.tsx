@@ -131,27 +131,6 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           : !onCancelPurchase
             ? 'Ação indisponível nesta página'
             : ''
-  const refundListReason = canRefundPurchase
-    ? 'disponível'
-    : !purchaseCanBeReversed
-      ? operation.has_purchase_reversal ? 'compra anulada' : 'compra não realizada'
-      : refundableAmount <= 0
-        ? alreadyRefunded ? 'já devolvida' : 'devolução pendente'
-        : 'indisponível'
-  const cancelListReason = canCancelPurchase
-    ? 'disponível'
-    : !purchaseCanBeReversed
-      ? operation.has_purchase_reversal ? 'compra anulada' : 'compra não realizada'
-      : alreadyRefunded
-        ? 'devolução registada'
-        : pendingRefundAmount > 0
-          ? 'devolução pendente'
-          : !cancellationWindowOpen
-            ? 'fatura fechada ou paga'
-            : 'indisponível'
-  const showPurchaseActionHint = isPurchase && Boolean(onViewDetails)
-    && (Boolean(onRefundPurchase && onCreatePendingRefund) || Boolean(onCancelPurchase))
-
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
@@ -265,10 +244,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
             </div>
           </div>
           {isPurchase ? <div className="movement-purchase-context" aria-label="Prestação e valor da compra"><span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span><span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span></div> : null}
-          {showPurchaseActionHint ? <div className="movement-purchase-action-hint" aria-label="Disponibilidade das ações da compra">
-            {onRefundPurchase && onCreatePendingRefund ? <span className={canRefundPurchase ? 'available' : 'unavailable'}>Devolver: {refundListReason}</span> : null}
-            {onCancelPurchase ? <span className={canCancelPurchase ? 'available' : 'unavailable'}>Anular: {cancelListReason}</span> : null}
-          </div> : null}
+
         </div>
       </div>
 
