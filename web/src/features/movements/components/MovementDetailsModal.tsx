@@ -65,6 +65,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
 }) {
   const { symbol } = useCurrency()
   const [activeTab, setActiveTab] = useState<DetailsTab>('summary')
+  const [installmentPage, setInstallmentPage] = useState(0)
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -81,6 +82,10 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     : (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
   const allocations = operation.purchase_allocations ?? []
+  const installmentPageSize = 10
+  const installmentPageCount = Math.max(1, Math.ceil(allocations.length / installmentPageSize))
+  const currentInstallmentPage = Math.min(installmentPage, installmentPageCount - 1)
+  const visibleAllocations = allocations.slice(currentInstallmentPage * installmentPageSize, (currentInstallmentPage + 1) * installmentPageSize)
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const canRefund = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - Number(operation.pending_refund_amount ?? 0) > 0 && Boolean(onRefundPurchase)
@@ -158,23 +163,27 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             <div><h3>Plano de pagamento</h3><span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span></div>
             <span className="movement-details-purchase-card">{allocations.find((allocation) => allocation.invoice?.card?.name)?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
-          <div className="movement-details-installments">
-            {allocations.map((allocation, index) => {
+          <div className="movement-details-installments" role="list" aria-label="Prestações da compra">
+            {visibleAllocations.map((allocation, visibleIndex) => {
+              const index = currentInstallmentPage * installmentPageSize + visibleIndex
               const invoice = invoices.find((item) => item.id === allocation.invoice_id) ?? allocation.invoice
               const invoiceDate = invoice?.period_end ?? invoice?.period_start
-              const invoiceMonth = invoiceDate ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${invoiceDate.slice(0, 10)}T00:00:00`)) : 'Fatura associada'
-              return <article className="movement-details-installment" key={allocation.id}>
-                <div className="movement-details-installment-main">
-                  <strong>{`Prestação ${index + 1}/${allocations.length}`}</strong>
-                  <strong>{formatCurrency(allocation.amount, symbol)}</strong>
-                </div>
-                <div className="movement-details-installment-meta">
-                  <span>Fatura {invoiceMonth}</span>
-                  {invoice?.due_date ? <span>Vencimento {formatDate(invoice.due_date)}</span> : null}
-                </div>
-              </article>
+              const invoiceMonth = invoiceDate ? new Intl.DateTimeFormat('pt-PT', { month: 'short', year: 'numeric' }).format(new Date(`${invoiceDate.slice(0, 10)}T00:00:00`)).replace('.', '') : 'Fatura associada'
+              return <div className="movement-details-installment" role="listitem" key={allocation.id}>
+                <span className="movement-details-installment-number">{String(index + 1).padStart(2, '0')}</span>
+                <strong className="movement-details-installment-amount">{formatCurrency(allocation.amount, symbol)}</strong>
+                <span className="movement-details-installment-invoice">{invoiceMonth}</span>
+                <span className="movement-details-installment-due">{invoice?.due_date ? formatDate(invoice.due_date) : 'Vencimento não disponível'}</span>
+              </div>
             })}
           </div>
+          {allocations.length > installmentPageSize ? <nav className="movement-details-installment-pagination" aria-label="Navegação das prestações">
+            <span>{currentInstallmentPage * installmentPageSize + 1}–{Math.min((currentInstallmentPage + 1) * installmentPageSize, allocations.length)} de {allocations.length}</span>
+            <div>
+              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setInstallmentPage((page) => Math.max(0, page - 1))} disabled={currentInstallmentPage === 0}>Anterior</button>
+              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setInstallmentPage((page) => Math.min(installmentPageCount - 1, page + 1))} disabled={currentInstallmentPage >= installmentPageCount - 1}>Seguinte</button>
+            </div>
+          </nav> : null}
           <div className="movement-details-purchase-extra">
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
             <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
