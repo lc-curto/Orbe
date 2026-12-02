@@ -59,3 +59,5 @@
 
 .movement-details-related > p { align-items: flex-start; }
 .movement-details-related > p > span { min-width: 0; overflow-wrap: anywhere; }
+
+.movement-details-actions button:only-child { grid-column: 1 / -1; }
