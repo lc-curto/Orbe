@@ -1,0 +1,47 @@
+.purchase-cancellation-dialog-content {
+  color: var(--orbe-form-text);
+  min-width: 0;
+}
+
+.purchase-cancellation-dialog-content p {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.purchase-cancellation-dialog-content .purchase-cancellation-note {
+  color: var(--orbe-form-muted);
+  font-size: 12px;
+}
+
+.purchase-cancellation-dialog-content .purchase-cancellation-error {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--orbe-form-danger) 35%, var(--orbe-form-border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orbe-form-danger) 10%, var(--orbe-form-surface));
+  color: var(--orbe-form-danger);
+  font-size: 13px;
+}
+
+.purchase-cancellation-actions {
+  flex-wrap: wrap;
+  margin: 18px -22px 0;
+}
+
+.purchase-cancellation-actions .orbe-button {
+  min-width: 0;
+}
+
+@media (max-width: 520px) {
+  .purchase-cancellation-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .purchase-cancellation-actions .orbe-button {
+    width: 100%;
+  }
+}

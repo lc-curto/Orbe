@@ -4,6 +4,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementDate, movementName, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
+import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
 
  function formatMovementDate(value: string | null) {
   if (!value) return 'Sem data'
@@ -18,6 +19,7 @@ type MovementRowProps = {
   operation: Operation
   accounts?: Account[]
   onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
   onEditOperation?: (operation: Operation) => void
@@ -41,9 +43,10 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, statusLabel, onEditOperation, onViewDetails, showMoreActions = true, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -75,6 +78,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
   const isOutgoing = isExpense || isPurchase || isPurchaseCredit || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
+  const canCancelPurchase = Boolean(onCancelPurchase) && isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
@@ -135,7 +139,8 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
               {menuOpen ? <div className="movement-more-menu" role="menu">
                 {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
-                {!canEdit && !canConfirm ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
+                {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Cancelar compra</button> : null}
+                {!canEdit && !canConfirm && !canCancelPurchase ? <span className="movement-more-empty">Sem ações disponíveis</span> : null}
               </div> : null}
             </div> : null}
           </div>
@@ -177,6 +182,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, statusLabel, 
       </div>
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
+      {canCancelPurchase && onCancelPurchase ? <PurchaseCancellationDialog open={cancelPurchaseOpen} purchaseId={operation.id} onClose={() => setCancelPurchaseOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </article>
   )
 }

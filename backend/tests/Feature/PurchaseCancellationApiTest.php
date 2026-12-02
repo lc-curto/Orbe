@@ -61,6 +61,10 @@ final class PurchaseCancellationApiTest extends TestCase
                 ->assertJsonCount(3, 'data.entries');
 
             $reversalId = (int) $response->json('data.id');
+            $this->getJson('/api/operations/page?type=PURCHASE')
+                ->assertOk()
+                ->assertJsonPath('data.items.0.has_purchase_reversal', true);
+
             $this->assertDatabaseHas('operations', [
                 'id' => $purchaseId,
                 'operation_type' => 'PURCHASE',

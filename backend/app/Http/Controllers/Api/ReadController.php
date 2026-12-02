@@ -189,7 +189,8 @@ final class ReadController extends Controller
         $query = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account']);
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
+            ->withExists(['purchaseReversals as has_purchase_reversal']);
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';

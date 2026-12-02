@@ -184,6 +184,15 @@ Respostas e erros:
 
 Fora deste endpoint: devolução parcial, crédito de fatura fechada/paga, reembolso em conta e reversão de pagamentos. Esses casos exigem contratos e alocações próprias; não devem ser representados como cancelamento simples.
 
+### UI de cancelamento — PR #27
+
+- Em Movimentos, o menu contextual de uma compra de cartão realizada apresenta «Cancelar compra» quando `has_purchase_reversal=false`.
+- `GET /api/operations/page` devolve `has_purchase_reversal` como boolean, calculado no backend com `withExists` a partir de operações `PURCHASE_REVERSAL` relacionadas por `source_operation_id`. O read model evita voltar a apresentar a ação para uma compra já cancelada, independentemente do mês de prestação.
+- A UI envia `POST /api/purchases/{purchase}/cancel` com `idempotency_key`; não envia valores de crédito, invoice IDs nem efeitos financeiros calculados no cliente.
+- A confirmação é integral; comunica que a compra original permanece no histórico e que não há reembolso para a conta. A elegibilidade é validada exclusivamente pelo backend.
+- Em sucesso, o frontend atualiza os read models já existentes de Movimentos, Dashboard, Cartões/Faturas e Rota. Em 422 apresenta uma mensagem de regra de negócio; 403/404 são tratados sem expor stack traces.
+- O modal usa o container responsivo existente e tokens do Design System; suportar tema claro/escuro e larguras mobile/tablet/desktop, sem overflow horizontal.
+
 ### Consulta paginada de prestações (implementado na PR #22)
 - `GET /api/installments?card_id=&invoice_id=&purchase_operation_id=&page=&per_page=` lista alocações de prestações; os filtros de cartão e fatura são opcionais e limitados ao utilizador autenticado.
 - Paginação server-side por `page`/`per_page`; `per_page` default 25, máximo 100.
