@@ -48,6 +48,7 @@ test('purchase details distinguish the monthly installment from the original pur
   assert.match(modal, /allocations\.length/)
   assert.match(modal, /selectedAllocation\?\.amount/)
   assert.match(modal, /Ver compra/)
+  assert.match(app, /invoice\.period_end\.slice\(0, 7\) === targetMonth/)
   assert.match(modal, /onViewPurchase\(selectedAllocation\.invoice!\.card_id, selectedAllocation\.invoice_id, operation\.id\)/)
   assert.match(modal, /Cancelar transferência/)
   assert.doesNotMatch(modal, /Estado da saída|Estado da entrada/)
