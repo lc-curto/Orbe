@@ -91,8 +91,8 @@ test('refunds are visible in invoice activity and linked to the original purchas
 
 test('purchase details distinguish refund status from the still-active installment plan', () => {
   assert.match(row, /Parcialmente devolvida/)
-  assert.match(row, /Plano de prestações ativo/)
+  assert.match(row, /Plano mantido/)
   assert.match(details, /Compra integralmente devolvida/)
-  assert.match(details, /O plano de prestações permanece ativo até confirmação do emissor do cartão/)
+  assert.match(details, /O Orbe mantém as prestações futuras/)
   assert.match(details, /Plano original:.*mantido até confirmação do emissor/)
 })
