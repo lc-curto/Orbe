@@ -8,7 +8,7 @@ import { useCurrency } from '../../currency/useCurrency'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { ApiError } from '../../../api/client'
 import type { Account, Card, Category, Operation } from '../../../api/types'
-import { createCardPurchase, createExpense, createIncome, createRecurrence, createTransfer, updateOperation, updateTransfer } from '../../../api/finance'
+import { createCardPurchase, createExpense, createIncome, createRecurrence, createTransfer, fetchAccounts, updateOperation, updateTransfer } from '../../../api/finance'
 import './formStyles.css'
 
 type FormKind = 'expense' | 'income' | 'transfer'
@@ -164,6 +164,15 @@ export function Textarea({ id, value, onChange, maxLength, disabled }: { id: str
 
 export function MoneyInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const { symbol } = useCurrency()
+  const [latestAccounts, setLatestAccounts] = useState(accountRecords)
+
+  useEffect(() => {
+    let active = true
+    fetchAccounts()
+      .then((result) => { if (active) setLatestAccounts(result) })
+      .catch(() => { if (active) setLatestAccounts(accountRecords) })
+    return () => { active = false }
+  }, [accountRecords])
   return <div className="orbe-money-input"><span aria-hidden="true">{symbol}</span><input id={id} name={id} className="orbe-input orbe-money-input-control" inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} /></div>
 }
 
@@ -332,14 +341,14 @@ export function MovementForm({
   const title = kind === 'expense' ? 'Novo gasto' : kind === 'income' ? 'Novo rendimento' : 'Nova transferência'
   const nature = kind === 'income' ? 'INCOME' : 'EXPENSE'
   const accounts: SelectOption[] = useMemo(
-    () => accountRecords.filter((item) => item.status === 'ACTIVE').map((item) => ({
+    () => latestAccounts.filter((item) => item.status === 'ACTIVE').map((item) => ({
       value: String(item.id),
       label: item.name,
       secondary: item.current_balance === null || item.current_balance === undefined
         ? 'Saldo indisponível'
         : formatCurrency(item.current_balance, symbol),
     })),
-    [accountRecords, symbol],
+    [latestAccounts, symbol],
   )
   const cards: SelectOption[] = useMemo(
     () => cardRecords.filter((item) => item.status === 'ACTIVE').map((item) => ({ value: String(item.id), label: item.name, secondary: `Disponível ${formatCurrency(item.summary.available_amount, symbol)}` })),
