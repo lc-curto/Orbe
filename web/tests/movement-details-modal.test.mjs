@@ -38,7 +38,7 @@ test('movement details use a compact contextual action hierarchy', () => {
   assert.match(styles, /@media \(max-width: 520px\)/)
 })
 
-test('purchase details distinguish the monthly installment from the original purchase', () => {
+test('purchase details show the installment and route all management actions to the invoice', () => {
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /operation\.transfer_legs/)
   assert.match(modal, /movement-details-overview/)
@@ -48,9 +48,6 @@ test('purchase details distinguish the monthly installment from the original pur
   assert.match(modal, /allocations\.length/)
   assert.match(modal, /selectedAllocation\?\.amount/)
   assert.match(modal, /Ver compra/)
-  assert.match(modal, /\{\(canRefund \|\| canCancel\) && isPurchase \? <details className="movement-details-more"/)
-  assert.match(modal, /canRefund \? <button type="button" onClick=\{\(\) => setRefundOpen\(true\)\}>Devolver compra/)
-  assert.match(modal, /canCancel \? <button type="button" onClick=\{\(\) => setCancelOpen\(true\)\}>Anular compra/)
   assert.match(app, /invoice\.period_end\.slice\(0, 7\) === targetMonth/)
   assert.match(modal, /onViewPurchase\(selectedAllocation\.invoice!\.card_id, selectedAllocation\.invoice_id, operation\.id\)/)
   assert.match(modal, /Cancelar transferência/)
