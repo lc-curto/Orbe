@@ -5,9 +5,6 @@ import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { ConfirmDialog, ResponsiveFormContainer } from './MovementForm'
-import { PurchaseRefundDialog } from './PurchaseRefundDialog'
-import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
-import type { PurchaseRefundInput } from '../../../api/finance'
 import '../styles/movement-details.css'
 
 function operationTypeName(operation: Operation) {
@@ -45,7 +42,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase, onCancelTransfer, onViewPurchase }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onViewPurchase }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -53,8 +50,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onClose: () => void
   onEditOperation: (operation: Operation) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
-  onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
-  onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onViewPurchase?: (cardId: number, invoiceId: number, purchaseId: number) => void
 }) {
@@ -62,8 +57,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [refundOpen, setRefundOpen] = useState(false)
-  const [cancelOpen, setCancelOpen] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
   const [transferCancelConfirmOpen, setTransferCancelConfirmOpen] = useState(false)
   const [transferError, setTransferError] = useState('')
@@ -76,10 +69,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
   const allocations = operation.purchase_allocations ?? []
-  const today = new Date()
-  const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
-  const canRefund = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.amount) - Number(operation.refunded_amount ?? 0) - Number(operation.pending_refund_amount ?? 0) > 0 && Boolean(onRefundPurchase)
-  const canCancel = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal && Number(operation.refunded_amount ?? 0) === 0 && Number(operation.pending_refund_amount ?? 0) === 0 && allocations.length > 0 && allocations.every((allocation) => allocation.invoice && ['OPEN', 'PLANNED'].includes(allocation.invoice.cycle_state.toUpperCase()) && allocation.invoice.period_end.slice(0, 10) >= localToday) && Boolean(onCancelPurchase)
   const typeName = operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
@@ -118,13 +107,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
       </button> : null}
-      {(canRefund || canCancel) && isPurchase ? <details className="movement-details-more">
-        <summary aria-label="Mais ações" title="Mais ações">⋯</summary>
-        <div className="movement-details-more-menu" role="group" aria-label="Mais ações do movimento">
-          {canRefund ? <button type="button" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
-          {canCancel ? <button type="button" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
-        </div>
-      </details> : null}
     </div>}
     onClose={onClose}
     dirty={confirmationDirty}
@@ -215,8 +197,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
-      {refundOpen && canRefund && onRefundPurchase ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} /> : null}
-      {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </div>
   </ResponsiveFormContainer>
 }
