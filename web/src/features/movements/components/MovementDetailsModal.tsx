@@ -84,8 +84,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const creditEntries = (operation.entries ?? [])
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
-
-
+  const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
 
   function editOperation() {
     onClose()
@@ -95,13 +94,28 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   return <ResponsiveFormContainer
     open
     title={movementName(operation) || typeName}
-    description="Detalhe do movimento"
+    description={typeName}
     onClose={onClose}
     dirty={confirmationDirty}
     submitting={submitting}
   >
     <div className="movement-details-content">
       <section className="movement-details-panel">
+        <div className="movement-details-toolbar">
+          <span className="movement-details-toolbar-label">DETALHES DO MOVIMENTO</span>
+          <div className="movement-details-toolbar-actions">
+            {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
+            </button> : null}
+            {(canRefund || canCancel) ? <details className="movement-details-more">
+              <summary aria-label="Mais ações" title="Mais ações">⋯</summary>
+              <div className="movement-details-more-menu" role="group" aria-label="Mais ações do movimento">
+                {canRefund ? <button type="button" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
+                {canCancel ? <button type="button" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
+              </div>
+            </details> : null}
+          </div>
+        </div>
 
         <div className="movement-details-overview">
           <div className="movement-details-amount">
@@ -111,8 +125,10 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <div className="movement-details-overview-meta">
             <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span>
             <span className="movement-details-type">{typeName}</span>
+            <span className="movement-details-date">{formatDate(operationDate(operation))}</span>
           </div>
         </div>
+
         <dl className="movement-details-fields">
           <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
           {isPurchase ? null : <>
@@ -123,6 +139,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             {operation.planned_account?.name ? <div><dt>Conta prevista</dt><dd>{operation.planned_account.name}</dd></div> : null}
           </>}
         </dl>
+
         {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
             <div><h3>Plano de pagamento</h3></div>
@@ -139,6 +156,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
             {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
           </div>
         </section> : null}
+
         {isTransfer ? <div className="movement-details-related">
           <h3>Contas da transferência</h3>
           <p><span>Origem</span><strong>{outgoing?.account?.name ?? (outgoing ? `Conta #${outgoing.account_id}` : 'Não disponível')}</strong></p>
@@ -156,6 +174,14 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
         </div> : isPurchaseRefund && accountName(operation) ? <p className="movement-details-info">Devolução recebida na conta {accountName(operation)}. Este valor não é rendimento comum.</p> : <p className="movement-details-info">Este crédito está relacionado com uma compra e não é rendimento comum.</p> : null}
 
+        {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
+          <div className="movement-details-primary-copy">
+            <strong>{isIncome ? 'Recebimento por confirmar' : 'Pagamento por confirmar'}</strong>
+            <span>{isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}</span>
+          </div>
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
+        </section> : null}
+
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
           accounts={accounts}
@@ -166,20 +192,6 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           onDirtyChange={setConfirmationDirty}
         /> : null}
       </section>
-
-
-      <footer className="movement-details-actions">
-        {canEdit ? <button type="button" className="orbe-button orbe-button-secondary" onClick={editOperation}>Editar movimento</button> : null}
-        {canRefund ? <div className="movement-details-action-explainer">
-          <button type="button" className="orbe-button orbe-button-primary" onClick={() => setRefundOpen(true)}>Devolver compra</button>
-          <p>Regista uma devolução já recebida. A compra e as prestações continuam; é registado o valor devolvido.</p>
-        </div> : null}
-        {canCancel ? <div className="movement-details-action-explainer">
-          <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setCancelOpen(true)}>Anular compra</button>
-          <p>Esta compra ainda está em faturas abertas ou planeadas. Anular remove as prestações elegíveis, sem registar dinheiro recebido.</p>
-        </div> : null}
-        {canConfirm ? <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={confirmationOpen || submitting}>{isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}</button> : null}
-      </footer>
       {refundOpen && canRefund && onRefundPurchase ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} /> : null}
       {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </div>
