@@ -253,8 +253,7 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Idempotência, locks, transação atómica, isolamento por utilizador e precisão decimal exata são obrigatórios.
 - UX contextual: apresentar apenas uma ação de resolução por compra. "Cancelar compra" apenas quando todas as prestações estão em faturas abertas/previstas dentro do prazo e não existe devolução; caso a janela de cancelamento tenha terminado ou exista devolução parcial, apresentar "Registar devolução" enquanto houver valor devolvível. O backend valida sempre a regra.
 - O formulário de devolução pré-preenche a data com hoje e sugere a fatura pelo período da data efetiva; o utilizador pode corrigir a fatura para corresponder ao extrato do emissor. Se existir apenas uma conta ativa, pré-selecioná-la como destino quando escolhido reembolso em conta.
-- Não existe registo de devolução pendente no livro financeiro. Só se regista uma devolução quando o crédito estiver aplicado à fatura ou o dinheiro tiver sido efetivamente recebido numa conta.
-- Uma promessa ou previsão de reembolso pode ser acompanhada fora dos movimentos financeiros; não reserva o valor devolvível, não altera saldos e não cria uma operação `PURCHASE_REFUND`.
+- O Orbe regista apenas devoluções efetivas: crédito já aplicado à fatura ou dinheiro efetivamente recebido numa conta. Não há fluxo financeiro de devolução pendente.
 
 
 
