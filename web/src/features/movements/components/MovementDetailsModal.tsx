@@ -7,7 +7,7 @@ import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { ConfirmDialog, ResponsiveFormContainer } from './MovementForm'
 import { PurchaseRefundDialog } from './PurchaseRefundDialog'
 import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
-import { cancelTransfer, type PurchaseRefundInput } from '../../../api/finance'
+import type { PurchaseRefundInput } from '../../../api/finance'
 import '../styles/movement-details.css'
 
 function operationTypeName(operation: Operation) {
