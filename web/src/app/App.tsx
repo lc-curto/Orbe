@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelTransfer, cancelCardPurchase, cancelPendingPurchaseRefund, confirmOperation, confirmPendingPurchaseRefund, createPendingPurchaseRefund, refundCardPurchase, type PendingPurchaseRefundInput, type PurchaseRefundConfirmationInput, type PurchaseRefundInput } from '../api/finance'
+import { cancelTransfer, cancelCardPurchase, confirmOperation, refundCardPurchase, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -318,33 +318,6 @@ export default function App() {
     notify('Compra anulada. As faturas foram atualizadas.', 4000)
   }
 
-  async function createPendingRefund(purchaseId: number, input: PendingPurchaseRefundInput) {
-    await createPendingPurchaseRefund(purchaseId, input)
-    setMovementRefreshVersion((version) => version + 1)
-    finance.refresh()
-    setFinancialReadModelVersion((version) => version + 1)
-    dashboard.refresh()
-    notify('Reembolso registado como pendente. Os saldos não foram alterados.', 4000)
-  }
-
-  async function confirmPendingRefund(refundId: number, input: PurchaseRefundConfirmationInput) {
-    await confirmPendingPurchaseRefund(refundId, input)
-    setMovementRefreshVersion((version) => version + 1)
-    finance.refresh()
-    setFinancialReadModelVersion((version) => version + 1)
-    dashboard.refresh()
-    notify('Reembolso confirmado. Os valores financeiros foram atualizados.', 4000)
-  }
-
-  async function cancelPendingRefund(refundId: number) {
-    await cancelPendingPurchaseRefund(refundId)
-    setMovementRefreshVersion((version) => version + 1)
-    finance.refresh()
-    setFinancialReadModelVersion((version) => version + 1)
-    dashboard.refresh()
-    notify('Pendência de reembolso cancelada. Nenhum efeito financeiro foi registado.', 4000)
-  }
-
   async function refundPurchase(purchaseId: number, input: PurchaseRefundInput) {
     await refundCardPurchase(purchaseId, input)
     setSelectedMovement(null)
@@ -515,7 +488,7 @@ export default function App() {
           <Stack className={`main-content ${activeKey === 'Movimentos' ? 'movements-mode' : ''} ${activeKey === 'Rota' ? 'route-mode' : ''} ${activeKey === 'Contas' ? 'accounts-mode' : ''} ${activeKey === 'Cartões' ? 'cards-mode' : ''} ${activeKey === 'Relatórios' ? 'reports-mode' : ''} ${activeKey === 'Configurações' ? 'settings-mode' : ''}`} flex={1}>
             <DesktopPageFrame>
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
-            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCreatePendingRefund={createPendingRefund} onConfirmPendingRefund={confirmPendingRefund} onCancelPendingRefund={cancelPendingRefund} /> : null}
+            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} /> : null}
             {activeKey === 'Rota' ? <FinancialRoutePage accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} refreshKey={financialReadModelVersion} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage month={reportsMonth} onMonthChange={changeReportsMonth} onHelpClick={() => setHelpPage('reports')} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
