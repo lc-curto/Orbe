@@ -56,6 +56,7 @@ final class PurchaseCancellationService
             $hasRefund = Operation::query()
                 ->where('user_id', $userId)
                 ->where('operation_type', 'PURCHASE_REFUND')
+                ->where('state', 'REALIZED')
                 ->where('source_operation_id', $purchase->id)
                 ->exists();
 
