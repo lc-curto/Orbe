@@ -90,7 +90,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
   const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isPendingPurchaseRefund && !isAccountRefund)
   const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPendingPurchaseRefund && !isPurchaseRefund) || isInvoicePayment
-  const canEdit = Boolean(onEditOperation) && (operation.operation_type === 'TRANSFER' ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) : ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state))
+  const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
   const pendingRefundAmount = Number(operation.pending_refund_amount ?? 0)
@@ -181,7 +181,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           <div className="movement-status-line">
             <div className="movement-status-left">
-              {!isPurchase ? <em className={`state-badge ${stateClass}`}>{stateText}</em> : null}
+              {!isPurchase && !isTransfer ? <em className={`state-badge ${stateClass}`}>{stateText}</em> : null}
               {isTransfer
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
