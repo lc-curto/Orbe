@@ -405,7 +405,7 @@ export default function App() {
     const matchingAllocation = allocations.find((allocation) => {
       const invoice = allocation.invoice
       if (!invoice) return false
-      return invoice.period_end.slice(0, 7) === targetMonth || invoice.due_date.slice(0, 7) === targetMonth
+      return invoice.period_end.slice(0, 7) === targetMonth
     })
     setSelectedMovementInvoiceId(matchingAllocation?.invoice_id ?? allocations[0]?.invoice_id ?? null)
     setSelectedMovement(operation)
