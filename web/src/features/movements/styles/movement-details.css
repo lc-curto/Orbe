@@ -508,3 +508,67 @@
   align-items: center;
   gap: 3px;
 }
+
+
+/* Purchase refund details: remove repeated metadata and prioritize source + destination. */
+.movement-details-refund-summary {
+  min-width: 0;
+  padding: 2px 0;
+}
+.movement-details-refund-source {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.movement-details-refund-source > span,
+.movement-details-refund-destination > h3 {
+  color: var(--orbe-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.movement-details-refund-source > strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.movement-details-refund-destination {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+}
+.movement-details-refund-destination > h3 {
+  margin: 0;
+}
+.movement-details-refund-destination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-refund-destination-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.movement-details-refund-destination-row strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.movement-details-refund-destination-row span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-overview:has(.movement-details-state-realized) .movement-details-type {
+  display: none;
+}
