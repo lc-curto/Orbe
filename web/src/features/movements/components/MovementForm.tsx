@@ -335,9 +335,11 @@ export function MovementForm({
     () => accountRecords.filter((item) => item.status === 'ACTIVE').map((item) => ({
       value: String(item.id),
       label: item.name,
-      secondary: ({ BANK: 'Conta bancária', CASH: 'Dinheiro', WALLET: 'Carteira' } as Record<string, string>)[item.account_type] ?? item.account_type,
+      secondary: item.current_balance === null || item.current_balance === undefined
+        ? 'Saldo indisponível'
+        : formatCurrency(item.current_balance, symbol),
     })),
-    [accountRecords],
+    [accountRecords, symbol],
   )
   const cards: SelectOption[] = useMemo(
     () => cardRecords.filter((item) => item.status === 'ACTIVE').map((item) => ({ value: String(item.id), label: item.name, secondary: `Disponível ${formatCurrency(item.summary.available_amount, symbol)}` })),
