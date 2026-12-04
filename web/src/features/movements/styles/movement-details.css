@@ -481,11 +481,12 @@
 @media (max-width: 767px) {
   .orbe-form-backdrop:has(.movement-details-content) {
     align-items: flex-end;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
   .orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
     height: min(78dvh, 720px);
     max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
+    height: min(78dvh, 720px);
     margin: 0;
   }
 }
