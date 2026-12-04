@@ -9,7 +9,8 @@ O cenário de QA usa o utilizador `test@example.com` (password local: `password`
 Na pasta `backend`, confirma primeiro o ficheiro `.env` e a ligação de base de dados. Depois executa:
 
 ```bash
-php artisan orbe:qa-reset --force
+php artisan qa:reset --dry-run
+php artisan qa:reset --force
 ```
 
 Não executar contra uma base partilhada, staging ou produção.
