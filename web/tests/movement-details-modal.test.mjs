@@ -52,6 +52,8 @@ test('purchase details distinguish the monthly installment from the original pur
   assert.match(modal, /onViewPurchase\(selectedAllocation\.invoice!\.card_id, selectedAllocation\.invoice_id, operation\.id\)/)
   assert.match(modal, /Cancelar transferência/)
   assert.doesNotMatch(modal, /Estado da saída|Estado da entrada/)
+  assert.match(row, /!isPurchase && !isTransfer \? <em className/)
+  assert.doesNotMatch(row, /operation\.operation_type === 'TRANSFER' \? \['PENDING', 'PARTIAL', 'REALIZED'\]/)
   assert.match(modal, /invoices\.find/)
   assert.match(row, /movement-purchase-context/)
   assert.match(row, /amountOverride \?\? operation\.amount/)
