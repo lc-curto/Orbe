@@ -36,10 +36,7 @@ test('refund service preserves purchase history and enforces cumulative amount a
   assert.match(service, /DB::transaction/)
 })
 
-test('refund action is available from purchase details and shows amount and destination effect', () => {
-  assert.match(details, /canRefund/)
-  assert.match(details, /Devolver compra/)
-  assert.match(details, /PurchaseRefundDialog/)
+test('refund management is handled from the invoice, not movement details', () => {
   assert.match(dialog, /Crédito na fatura do cartão/)
   assert.match(dialog, /Dinheiro numa conta/)
   assert.match(dialog, /Fatura que recebeu o crédito/)
