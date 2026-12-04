@@ -146,7 +146,10 @@ test('More > Cards remounts the Cards page to reset invoice detail state', () =>
 
 test('bottom navigation uses native click targets and only prompts for unsaved forms', () => {
   assert.match(app, /return <button key=\{item\.label\} type="button" onClick=\{\(\) =>/)
-  assert.match(app, /const hasUnsavedForm = Boolean\(activeForm \|\| editingOperation\)/)
+  assert.match(app, /const hasOpenForm = Boolean\(activeForm \|\| editingOperation\)/)
+  assert.match(app, /setDiscardAction\(\(\) => onDiscard\)/)
+  assert.match(app, /confirmLabel="Sair sem guardar"/)
+  assert.match(app, /onConfirm=\{discardFormAndContinue\}/)
   assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
   assert.match(appShellStyles, /\.mobile-bottom-bar \{ position: fixed; bottom: 0; z-index: 2147483000; pointer-events: auto; isolation: isolate;/)
 })
