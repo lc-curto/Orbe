@@ -64,7 +64,7 @@ final class QaMonthlyScenarioSeeder extends Seeder
             $savings = $accounts['Poupança'];
             $today = CarbonImmutable::today();
             $monthStart = $today->startOfMonth();
-            $date = fn (int $day, int $hour = 12): CarbonImmutable => $monthStart->setDay(min($day, $monthStart->daysInMonth))->setTime($hour, 0);
+            $date = fn (int $day, int $hour = 12): CarbonImmutable => $monthStart->setDay(min($day, $today->day))->setTime($hour, 0);
 
             $this->entryOperation($user->id, $bank->id, $categories['Salário']->id, 'INCOME', '1650.00', 'Salário', $date(2, 9));
             $this->entryOperation($user->id, $bank->id, $categories['Trabalho extra']->id, 'INCOME', '180.00', 'Trabalho extra', $date(3, 17));
