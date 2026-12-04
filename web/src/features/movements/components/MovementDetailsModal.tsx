@@ -121,12 +121,12 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </div>
           <div className="movement-details-overview-meta">
             {!isTransfer ? <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span> : null}
-            <span className="movement-details-type">{typeName}</span>
+            {!isPurchase && !isPurchaseRefund ? <span className="movement-details-type">{typeName}</span> : null}
             <span className="movement-details-date">{formatDate(operationDate(operation))}</span>
           </div>
         </div>
 
-        {isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
+        {isPurchase ? null : isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
           <div className="movement-details-refund-source">
             <span>Compra original</span>
             <strong>{operation.source?.description || (operation.source_operation_id ? `Compra #${operation.source_operation_id}` : 'Compra associada')}</strong>
