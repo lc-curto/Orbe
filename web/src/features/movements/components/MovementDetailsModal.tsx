@@ -4,7 +4,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
-import { ResponsiveFormContainer } from './MovementForm'
+import { ConfirmDialog, ResponsiveFormContainer } from './MovementForm'
 import { PurchaseRefundDialog } from './PurchaseRefundDialog'
 import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
 import { cancelTransfer, type PurchaseRefundInput } from '../../../api/finance'
@@ -65,6 +65,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [refundOpen, setRefundOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
+  const [transferCancelConfirmOpen, setTransferCancelConfirmOpen] = useState(false)
   const [transferError, setTransferError] = useState('')
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
@@ -137,7 +138,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
-            <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span>
+            {!isTransfer ? <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span> : null}
             <span className="movement-details-type">{typeName}</span>
             <span className="movement-details-date">{formatDate(operationDate(operation))}</span>
           </div>
@@ -175,8 +176,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <h3>Contas da transferência</h3>
           <p><span>Origem</span><strong>{outgoing?.account?.name ?? (outgoing ? `Conta #${outgoing.account_id}` : 'Não disponível')}</strong></p>
           <p><span>Destino</span><strong>{incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}</strong></p>
-          <p><span>Estado da saída</span><strong>{outgoing ? stateLabel(outgoing.state) : 'Não disponível'}</strong></p>
-          <p><span>Estado da entrada</span><strong>{incoming ? stateLabel(incoming.state) : 'Não disponível'}</strong></p>
         </div> : null}
 
         {isPurchaseCredit ? creditEntries.length ? <div className="movement-details-related">
@@ -194,7 +193,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
           {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
-          <button type="button" className="orbe-button orbe-button-danger" onClick={handleCancelTransfer} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
+          <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
         </section> : null}
 
         {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
@@ -215,6 +214,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           onDirtyChange={setConfirmationDirty}
         /> : null}
       </section>
+      {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
       {refundOpen && canRefund && onRefundPurchase ? <PurchaseRefundDialog open purchase={operation} cardId={allocations[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundOpen(false)} onConfirm={onRefundPurchase} /> : null}
       {cancelOpen && canCancel && onCancelPurchase ? <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setCancelOpen(false)} onConfirm={onCancelPurchase} /> : null}
     </div>
