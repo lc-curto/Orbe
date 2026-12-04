@@ -4,6 +4,7 @@ import test from 'node:test'
 
 const modal = await readFile(new URL('../src/features/movements/components/MovementDetailsModal.tsx', import.meta.url), 'utf8')
 const confirmation = await readFile(new URL('../src/features/movements/components/OperationConfirmationForm.tsx', import.meta.url), 'utf8')
+const formContainer = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
 const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
 const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
 const routeDay = await readFile(new URL('../src/features/financial-route/components/RouteDayModal.tsx', import.meta.url), 'utf8')
@@ -23,7 +24,9 @@ test('movement detail modal reuses the existing edit and confirmation flows', ()
 })
 
 test('movement details use a compact contextual action hierarchy', () => {
-  assert.match(modal, /movement-details-toolbar/)
+  assert.match(modal, /headerActions=/)
+  assert.match(formContainer, /headerActions\?: ReactNode/)
+  assert.match(formContainer, /orbe-form-header-controls/)
   assert.match(modal, /movement-details-icon-action/)
   assert.match(modal, /movement-details-more-menu/)
   assert.match(modal, /movement-details-primary-action/)
