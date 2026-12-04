@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useState } from 'react'
-import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -23,8 +23,6 @@ type Props = {
   onMonthChange: (month: string) => void
   onNotify: (message: string) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
-  onCancelPurchase: (purchaseId: number, idempotencyKey: string) => Promise<void>
-  onRefundPurchase: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   onHelpClick: () => void
@@ -58,7 +56,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loa
   </div>
 }
 
-export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onCancelPurchase, onRefundPurchase, onEditOperation, onViewOperation, onHelpClick }: Props) {
+export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation, onHelpClick }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
@@ -143,7 +141,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
           <time className="movement-day-title" dateTime={group.key === 'undated' ? undefined : group.key}>{group.label}</time>
           <span className="movement-day-count">{group.operations.length} {group.operations.length === 1 ? 'movimento' : 'movimentos'}</span>
         </header>
-        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} dateOverride={purchaseInstallmentDateForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onCancelPurchase={onCancelPurchase} onRefundPurchase={onRefundPurchase} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
+        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} dateOverride={purchaseInstallmentDateForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
       </section>)}</div>
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
         <div className="movement-pagination-controls">
