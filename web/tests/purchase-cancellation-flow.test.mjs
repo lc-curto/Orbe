@@ -14,10 +14,8 @@ const movementsPage = await readFile(new URL('../src/features/movements/pages/Mo
 const appShellStyles = await readFile(new URL('../src/styles/app-shell.css', import.meta.url), 'utf8')
 const themeStyles = await readFile(new URL('../src/styles/theme.css', import.meta.url), 'utf8')
 
-test('purchase cancellation is offered only for realized card purchases not already reversed', () => {
+test('purchase cancellation is managed from the invoice, not movement details', () => {
   assert.match(row, /isPurchase && operation\.state === 'REALIZED' && !operation\.has_purchase_reversal/)
-  assert.match(details, /canCancel/)
-  assert.match(details, /Anular compra/)
   assert.match(row, /const showRowActions = showMoreActions \?\? !onViewDetails/)
   assert.match(row, /PurchaseCancellationDialog open=\{cancelPurchaseOpen\}/)
 })
