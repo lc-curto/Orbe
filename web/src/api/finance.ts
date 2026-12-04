@@ -56,6 +56,7 @@ export type OperationsPageQuery = {
   accountId?: string
   categoryId?: string
   search?: string
+  invoiceId?: number
 }
 
 export async function fetchOperationsPage(query: OperationsPageQuery, signal?: AbortSignal): Promise<OperationPage> {
@@ -70,6 +71,7 @@ export async function fetchOperationsPage(query: OperationsPageQuery, signal?: A
   if (query.accountId) params.set('account_id', query.accountId)
   if (query.categoryId) params.set('category_id', query.categoryId)
   if (query.search?.trim()) params.set('search', query.search.trim())
+  if (query.invoiceId) params.set('invoice_id', String(query.invoiceId))
   return apiRequest<OperationPage>(`/operations/page?${params.toString()}`, { signal })
 }
 
