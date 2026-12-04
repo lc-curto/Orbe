@@ -440,6 +440,64 @@
 }
 
 
+/* Keep movement details within the viewport while leaving the mobile navigation visible. */
+.orbe-form-backdrop:has(.movement-details-content) {
+  align-items: flex-start;
+  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
+  height: min(78dvh, 720px);
+  max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
+  margin-top: auto;
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-modal {
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-header {
+  flex: 0 0 auto;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.movement-details-primary-action-compact {
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.movement-details-primary-action-compact .orbe-button {
+  min-width: 180px;
+}
+.movement-details-primary-action-compact .orbe-button-danger {
+  color: #fff;
+  background: var(--orbe-danger);
+  border-color: var(--orbe-danger);
+}
+@media (max-width: 520px) {
+  .orbe-form-backdrop:has(.movement-details-content) {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
+    height: min(78dvh, 720px);
+    max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
+  }
+  .movement-details-primary-action-compact .orbe-button {
+    width: 100%;
+  }
+}
+
 /* Header controls are shared by the dialog shell and appear only when supplied. */
 .orbe-form-header-controls {
   display: flex;
