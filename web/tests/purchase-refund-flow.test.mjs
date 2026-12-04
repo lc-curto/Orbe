@@ -76,3 +76,23 @@ test('realized purchase refund details use a compact source and destination hier
   assert.doesNotMatch(details, /Crédito associado à fatura|não é rendimento comum/)
   assert.match(details, /movement-details-refund-destination-row/)
 })
+
+
+test('refunds are visible in invoice activity and linked to the original purchase', () => {
+  const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+  assert.match(api, /invoiceId\?: number/)
+  assert.match(api, /params\.set\('invoice_id', String\(query\.invoiceId\)\)/)
+  assert.match(readController, /'invoice_id' => \['sometimes', 'required', 'integer', 'min:1'\]/)
+  assert.match(readController, /whereHas\('entries'.*invoice_id/s)
+  assert.match(cardsPage, /fetchOperationsPage\(\{ invoiceId: selectedInvoiceId, type: 'PURCHASE_REFUND'/)
+  assert.match(cardsPage, /selectedInvoiceRefunds\.map/)
+  assert.match(cardsPage, /onViewDetails=\{onViewOperation\}/)
+})
+
+test('purchase details distinguish refund status from the still-active installment plan', () => {
+  assert.match(row, /Parcialmente devolvida/)
+  assert.match(row, /Plano de prestações ativo/)
+  assert.match(details, /Compra integralmente devolvida/)
+  assert.match(details, /O plano de prestações permanece ativo até confirmação do emissor do cartão/)
+  assert.match(details, /Plano original:.*mantido até confirmação do emissor/)
+})
