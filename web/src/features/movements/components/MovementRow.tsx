@@ -206,7 +206,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </strong>
             </div>
           </div>
-          {isPurchase ? <div className="movement-purchase-context" aria-label="Prestação e valor da compra"><span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span><span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span></div> : null}
+          {isPurchase ? <><div className="movement-purchase-context" aria-label="Prestação e valor da compra"><span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span><span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span></div>{alreadyRefunded ? <div className="movement-purchase-context"><span className="state-badge cancelled">{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Devolvida' : 'Parcialmente devolvida'}</span><span className="movement-meta">Plano de prestações ativo</span></div> : null}</> : null}
 
         </div>
       </div>
