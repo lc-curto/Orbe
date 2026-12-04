@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelCardPurchase, cancelPendingPurchaseRefund, confirmOperation, confirmPendingPurchaseRefund, createPendingPurchaseRefund, refundCardPurchase, type PendingPurchaseRefundInput, type PurchaseRefundConfirmationInput, type PurchaseRefundInput } from '../api/finance'
+import { cancelTransfer, cancelCardPurchase, cancelPendingPurchaseRefund, confirmOperation, confirmPendingPurchaseRefund, createPendingPurchaseRefund, refundCardPurchase, type PendingPurchaseRefundInput, type PurchaseRefundConfirmationInput, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -117,6 +117,7 @@ export default function App() {
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
   const [cardListNavigationRequest, setCardListNavigationRequest] = useState(0)
+  const [cardPurchaseNavigation, setCardPurchaseNavigation] = useState<{ cardId: number; invoiceId: number; purchaseId: number } | null>(null)
 
   function confirmDiscardOpenOverlay(): boolean {
     const hasUnsavedForm = Boolean(activeForm || editingOperation)
@@ -380,6 +381,22 @@ export default function App() {
     setEditingOperation(operation)
   }
 
+  async function cancelTransferOperation(transferId: number) {
+    await cancelTransfer(transferId)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Transferência cancelada. Os saldos das contas foram atualizados.', 4000)
+  }
+
+  function openPurchaseInCards(cardId: number, invoiceId: number, purchaseId: number) {
+    setSelectedMovement(null)
+    setCardPurchaseNavigation({ cardId, invoiceId, purchaseId })
+    setCardListNavigationRequest((request) => request + 1)
+    setActiveKey('Cartões')
+  }
+
   function openMovementDetails(operation: Operation) {
     setEditingOperation(null)
     setSelectedMovement(operation)
@@ -489,7 +506,7 @@ export default function App() {
           <Stack className={`main-content ${activeKey === 'Movimentos' ? 'movements-mode' : ''} ${activeKey === 'Rota' ? 'route-mode' : ''} ${activeKey === 'Contas' ? 'accounts-mode' : ''} ${activeKey === 'Cartões' ? 'cards-mode' : ''} ${activeKey === 'Relatórios' ? 'reports-mode' : ''} ${activeKey === 'Configurações' ? 'settings-mode' : ''}`} flex={1}>
             <DesktopPageFrame>
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
-            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCreatePendingRefund={createPendingRefund} onConfirmPendingRefund={confirmPendingRefund} onCancelPendingRefund={cancelPendingRefund} /> : null}
+            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCreatePendingRefund={createPendingRefund} onConfirmPendingRefund={confirmPendingRefund} onCancelPendingRefund={cancelPendingRefund} /> : null}
             {activeKey === 'Rota' ? <FinancialRoutePage accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} refreshKey={financialReadModelVersion} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage month={reportsMonth} onMonthChange={changeReportsMonth} onHelpClick={() => setHelpPage('reports')} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
@@ -532,7 +549,7 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal operation={selectedMovement} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} /> : null}
+        {selectedMovement ? <MovementDetailsModal operation={selectedMovement} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelTransfer={cancelTransferOperation} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
