@@ -272,7 +272,7 @@ final class PurchaseRefundApiTest extends TestCase
     }
 
     #[Test]
-    public function pending_refund_endpoints_are_not_available(): void
+    public function refunds_are_recorded_only_after_effective_receipt(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -281,7 +281,7 @@ final class PurchaseRefundApiTest extends TestCase
 
         $this->postJson('/api/purchases/'.$purchase->id.'/refunds/pending', [
             'amount' => '20.00',
-            'idempotency_key' => 'pending-refund-disabled',
+            'idempotency_key' => 'effective-refund-only',
         ])->assertNotFound();
     }
 
