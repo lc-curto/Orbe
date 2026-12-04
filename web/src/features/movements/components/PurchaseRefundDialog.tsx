@@ -55,8 +55,7 @@ export function PurchaseRefundDialog({
   onClose: () => void
   onConfirm: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
 }) {
-  const pendingAmount = Number(purchase.pending_refund_amount ?? 0)
-  const remaining = Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0) - pendingAmount)
+  const remaining = Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0))
   const [amount, setAmount] = useState(remaining.toFixed(2))
   const [destinationType, setDestinationType] = useState<'INVOICE' | 'ACCOUNT'>('INVOICE')
   const [destinationId, setDestinationId] = useState('')
