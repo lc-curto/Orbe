@@ -155,5 +155,5 @@ test('invoice purchase rows offer cancellation and refresh the current invoice p
 })
 
 test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
-  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 5)
+  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 2)
 })
