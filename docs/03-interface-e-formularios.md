@@ -1671,3 +1671,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O detalhe apresenta o valor total original, a quantidade de prestações e o valor da prestação; a consulta da obrigação mensal continua disponível em Cartões/Faturas.
 - O estado apresentado na linha deve descrever o estado da operação que a linha representa. Não inferir que uma compra está paga apenas porque uma prestação foi liquidada ou que a fatura está paga.
 - O menu contextual não deve listar ações indisponíveis com estado desativado nem mensagens explicativas de inelegibilidade. Só renderizar ações efetivamente elegíveis.
+
+
+### Modal de devolução efetivada — hierarquia compacta
+
+- O título é «Devolução de compra», sem repetir o mesmo tipo como subtítulo.
+- O resumo apresenta apenas valor devolvido, estado e data efetiva.
+- A compra original aparece como referência curta, sem repetir a descrição completa da devolução.
+- O destino financeiro aparece num único bloco: cartão/fatura ou conta e respetivo valor.
+- Não apresentar categoria, ID técnico, texto explicativo genérico nem datas repetidas neste modal.
