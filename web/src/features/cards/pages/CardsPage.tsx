@@ -176,10 +176,10 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     const requestedPage = Math.max(1, invoiceInstallments.page)
     setInvoiceInstallments((current) => ({ ...current, loading: true, error: '' }))
     try {
-      let result = await fetchPurchaseInstallments({ invoiceId, page: requestedPage, perPage: 25 })
+      let result = await fetchPurchaseInstallments({ invoiceId, purchaseOperationId: selectedPurchaseId ?? undefined, page: requestedPage, perPage: 25 })
       const validPage = Math.min(requestedPage, Math.max(1, result.meta.last_page))
       if (result.meta.current_page !== validPage) {
-        result = await fetchPurchaseInstallments({ invoiceId, page: validPage, perPage: 25 })
+        result = await fetchPurchaseInstallments({ invoiceId, purchaseOperationId: selectedPurchaseId ?? undefined, page: validPage, perPage: 25 })
       }
       setInvoiceInstallments((current) => current.invoiceId === invoiceId
         ? { ...current, items: result.items, page: result.meta.current_page, lastPage: result.meta.last_page, loading: false, error: '' }
@@ -214,7 +214,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     const requestedPage = Math.max(1, invoiceInstallments.page)
     setInvoiceInstallments((current) => ({ ...current, loading: true, error: '' }))
     try {
-      let result = await fetchPurchaseInstallments({ invoiceId, page: requestedPage, perPage: 25 })
+      let result = await fetchPurchaseInstallments({ invoiceId, purchaseOperationId: selectedPurchaseId ?? undefined, page: requestedPage, perPage: 25 })
       const validPage = Math.min(requestedPage, Math.max(1, result.meta.last_page))
       if (result.meta.current_page !== validPage) {
         result = await fetchPurchaseInstallments({ invoiceId, page: validPage, perPage: 25 })
