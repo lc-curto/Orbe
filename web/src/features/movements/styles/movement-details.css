@@ -441,24 +441,17 @@
 
 
 /* Keep movement details within the viewport while leaving the mobile navigation visible. */
-.orbe-form-backdrop:has(.movement-details-content) {
-  align-items: flex-start;
-  padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
-  height: min(78dvh, 720px);
-  max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
-  margin-top: auto;
-  margin-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
 .orbe-form-backdrop:has(.movement-details-content) .orbe-form-modal {
   max-height: calc(100dvh - 48px);
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 88dvh;
 }
 .orbe-form-backdrop:has(.movement-details-content) .orbe-form-header {
   flex: 0 0 auto;
@@ -485,14 +478,18 @@
   background: var(--orbe-danger);
   border-color: var(--orbe-danger);
 }
-@media (max-width: 520px) {
+@media (max-width: 767px) {
   .orbe-form-backdrop:has(.movement-details-content) {
+    align-items: flex-end;
     padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
   .orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
     height: min(78dvh, 720px);
     max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
+    margin: 0;
   }
+}
+@media (max-width: 520px) {
   .movement-details-primary-action-compact .orbe-button {
     width: 100%;
   }
