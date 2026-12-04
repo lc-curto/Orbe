@@ -45,8 +45,9 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase, onCancelTransfer, onViewPurchase }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase, onCancelTransfer, onViewPurchase }: {
   operation: Operation
+  selectedInvoiceId?: number | null
   accounts: Account[]
   invoices?: CardInvoice[]
   onClose: () => void
@@ -87,7 +88,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
-  const firstAllocation = allocations[0]
+  const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   async function handleCancelTransfer() {
     if (!onCancelTransfer || transferCancelling) return
@@ -133,7 +134,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         <div className="movement-details-overview">
           <div className="movement-details-amount">
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
-            <strong>{formatCurrency(isPurchase ? (allocations[0]?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
+            <strong>{formatCurrency(isPurchase ? (selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
             <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span>
@@ -156,7 +157,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
         {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
             <div><h3>Plano de pagamento</h3></div>
-            <span className="movement-details-purchase-card">{allocations.find((allocation) => allocation.invoice?.card?.name)?.invoice?.card?.name ?? 'Cartão'}</span>
+            <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
           <div className="movement-details-installment-summary">
             <span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
@@ -187,8 +188,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
         </div> : isPurchaseRefund && accountName(operation) ? <p className="movement-details-info">Devolução recebida na conta {accountName(operation)}. Este valor não é rendimento comum.</p> : <p className="movement-details-info">Este crédito está relacionado com uma compra e não é rendimento comum.</p> : null}
 
-        {isPurchase && firstAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
-          <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(firstAllocation.invoice!.card_id, firstAllocation.invoice_id, operation.id)}>Ver compra</button>
+        {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</button>
         </section> : null}
 
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
