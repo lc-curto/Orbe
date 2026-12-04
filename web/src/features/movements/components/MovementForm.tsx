@@ -18,6 +18,7 @@ type FormContainerProps = {
   open: boolean
   title: string
   description?: string
+  headerActions?: ReactNode
   children: ReactNode
   onClose: () => void
   dirty?: boolean
@@ -108,16 +109,16 @@ function CloseGuard({ confirming, setConfirming, onClose }: { confirming: boolea
   return createPortal(<div className="orbe-confirm-backdrop" role="presentation" style={formTokens}><div className="orbe-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="orbe-confirm-title"><h2 id="orbe-confirm-title">Tem alterações por guardar</h2><p>Se sair agora, as alterações não serão guardadas.</p><DialogActions onCancel={() => setConfirming(false)} onConfirm={onClose} confirmLabel="Sair sem guardar" danger /></div></div>, document.body)
 }
 
-export function FormModal({ open, title, description, children, onClose, dirty, submitting, fullScreen }: FormContainerProps) {
+export function FormModal({ open, title, description, headerActions, children, onClose, dirty, submitting, fullScreen }: FormContainerProps) {
   const guard = useCloseGuard({ open, dirty, submitting, onClose })
   if (!open) return null
-  return createPortal(<div className={`orbe-form-backdrop ${fullScreen ? 'orbe-form-fullscreen' : ''}`} role="presentation" style={formTokens} onMouseDown={(event) => { if (event.target === event.currentTarget) guard.requestClose() }}><section className="orbe-form-container orbe-form-modal" role="dialog" aria-modal="true" aria-labelledby="orbe-form-title"><FormHeader title={title} description={description} onClose={guard.requestClose} /><div className="orbe-form-scroll">{children}</div><CloseGuard {...guard} onClose={onClose} /></section></div>, document.body)
+  return createPortal(<div className={`orbe-form-backdrop ${fullScreen ? 'orbe-form-fullscreen' : ''}`} role="presentation" style={formTokens} onMouseDown={(event) => { if (event.target === event.currentTarget) guard.requestClose() }}><section className="orbe-form-container orbe-form-modal" role="dialog" aria-modal="true" aria-labelledby="orbe-form-title"><FormHeader title={title} description={description} headerActions={headerActions} onClose={guard.requestClose} /><div className="orbe-form-scroll">{children}</div><CloseGuard {...guard} onClose={onClose} /></section></div>, document.body)
 }
 
 export function FormSheet(props: FormContainerProps) {
   const guard = useCloseGuard(props)
   if (!props.open) return null
-  return createPortal(<div className="orbe-form-backdrop" role="presentation" style={formTokens} onMouseDown={(event) => { if (event.target === event.currentTarget) guard.requestClose() }}><section className="orbe-form-container orbe-form-sheet" role="dialog" aria-modal="true" aria-labelledby="orbe-form-title"><div className="orbe-sheet-handle" aria-hidden="true" /><FormHeader title={props.title} description={props.description} onClose={guard.requestClose} /><div className="orbe-form-scroll">{props.children}</div><CloseGuard {...guard} onClose={props.onClose} /></section></div>, document.body)
+  return createPortal(<div className="orbe-form-backdrop" role="presentation" style={formTokens} onMouseDown={(event) => { if (event.target === event.currentTarget) guard.requestClose() }}><section className="orbe-form-container orbe-form-sheet" role="dialog" aria-modal="true" aria-labelledby="orbe-form-title"><div className="orbe-sheet-handle" aria-hidden="true" /><FormHeader title={props.title} description={props.description} headerActions={props.headerActions} onClose={guard.requestClose} /><div className="orbe-form-scroll">{props.children}</div><CloseGuard {...guard} onClose={props.onClose} /></section></div>, document.body)
 }
 
 export function FullScreenForm(props: FormContainerProps) {
@@ -145,8 +146,8 @@ export function MultiStepForm({ open, title, description, steps, onClose, onComp
   return createPortal(<div className={`orbe-form-backdrop orbe-form-fullscreen ${mobile ? 'orbe-form-fullscreen-mobile' : ''}`} role="presentation" style={formTokens}>{container}</div>, document.body)
 }
 
-function FormHeader({ title, description, onClose }: { title: string; description?: string; onClose: () => void }) {
-  return <header className="orbe-form-header"><div><h2 id="orbe-form-title">{title}</h2>{description ? <p>{description}</p> : null}</div><button type="button" className="orbe-icon-close" aria-label="Fechar" onClick={onClose}>×</button></header>
+function FormHeader({ title, description, headerActions, onClose }: { title: string; description?: string; headerActions?: ReactNode; onClose: () => void }) {
+  return <header className="orbe-form-header"><div><h2 id="orbe-form-title">{title}</h2>{description ? <p>{description}</p> : null}</div><div className="orbe-form-header-controls">{headerActions}<button type="button" className="orbe-icon-close" aria-label="Fechar" onClick={onClose}>×</button></div></header>
 }
 
 export function FormField({ label, name, error, required, children }: { label: string; name: string; error?: string; required?: boolean; children: ReactNode }) {
