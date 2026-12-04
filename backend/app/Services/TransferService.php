@@ -107,8 +107,7 @@ final class TransferService
 
             foreach ([$outgoing, $incoming] as $leg) {
                 $expectedEffect = $leg->direction === 'IN' ? 'INCREASE' : 'DECREASE';
-                $matchingEntry = $original->entries->first(fn (FinancialEntry $entry): bool =>
-                    (int) $entry->account_id === (int) $leg->account_id
+                $matchingEntry = $original->entries->first(fn (FinancialEntry $entry): bool => (int) $entry->account_id === (int) $leg->account_id
                     && $entry->effect === $expectedEffect
                     && $entry->state === 'REALIZED'
                     && bccomp((string) $entry->amount, (string) $leg->amount, 4) === 0
