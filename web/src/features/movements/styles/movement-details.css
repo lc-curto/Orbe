@@ -569,6 +569,3 @@
   color: var(--orbe-muted);
   font-size: 11px;
 }
-.movement-details-overview:has(.movement-details-state-realized) .movement-details-type {
-  display: none;
-}
