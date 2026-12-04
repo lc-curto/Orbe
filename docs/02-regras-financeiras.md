@@ -253,9 +253,8 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Idempotência, locks, transação atómica, isolamento por utilizador e precisão decimal exata são obrigatórios.
 - UX contextual: apresentar apenas uma ação de resolução por compra. "Cancelar compra" apenas quando todas as prestações estão em faturas abertas/previstas dentro do prazo e não existe devolução; caso a janela de cancelamento tenha terminado ou exista devolução parcial, apresentar "Registar devolução" enquanto houver valor devolvível. O backend valida sempre a regra.
 - O formulário de devolução pré-preenche a data com hoje e sugere a fatura pelo período da data efetiva; o utilizador pode corrigir a fatura para corresponder ao extrato do emissor. Se existir apenas uma conta ativa, pré-selecioná-la como destino quando escolhido reembolso em conta.
-- Reembolso ainda não recebido: criar `PURCHASE_REFUND` em `PENDING`, ligado à compra, sem `financial_entries` e sem alterar saldo, fatura, Dashboard ou gastos líquidos. O montante pendente reserva parte do limite devolvível da compra para evitar sobre-reembolso.
-- Ao confirmar a receção, converter a mesma operação pendente em `REALIZED`, recolher destino efetivo (fatura do mesmo cartão ou conta ativa) e data real, e criar um único lançamento `INCREASE` na mesma transação. Repetir a confirmação com destino/data iguais devolve a operação existente; dados diferentes são rejeitados.
-- Se o comerciante cancelar o reembolso, marcar a operação pendente como `CANCELLED`, sem efeito financeiro e libertar o montante reservado. A operação técnica permanece no histórico.
+- Não existe registo de devolução pendente no livro financeiro. Só se regista uma devolução quando o crédito estiver aplicado à fatura ou o dinheiro tiver sido efetivamente recebido numa conta.
+- Uma promessa ou previsão de reembolso pode ser acompanhada fora dos movimentos financeiros; não reserva o valor devolvível, não altera saldos e não cria uma operação `PURCHASE_REFUND`.
 
 
 
