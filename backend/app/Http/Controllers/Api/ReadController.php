@@ -212,9 +212,7 @@ final class ReadController extends Controller
             ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withExists(['purchaseReversals as has_purchase_reversal'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
-            ->where(function ($refundQuery): void {
-                $refundQuery->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'PENDING');
-            });
+            ;
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
