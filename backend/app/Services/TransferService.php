@@ -41,8 +41,8 @@ final class TransferService
             $accounts = FinancialAccount::query()->whereIn('id', $accountIds)->lockForUpdate()->get()->keyBy('id');
             foreach ($accountIds as $accountId) {
                 $account = $accounts->get($accountId);
-                if ($account === null || $account->user_id !== $userId || $account->status !== 'ACTIVE') {
-                    throw new FinancialInvariantViolation('As contas da transferência devem pertencer ao utilizador e estar ativas.');
+                if ($account === null || $account->user_id !== $userId) {
+                    throw new FinancialInvariantViolation('As contas da transferência devem pertencer ao utilizador.');
                 }
             }
 
