@@ -1646,3 +1646,16 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ### Histórico de pagamento — texto de reversão (2026-12-01)
 - O histórico comunica explicitamente «Revertido integralmente: valor» quando o pagamento foi totalmente revertido e «Reversão parcial: valor» quando só parte foi revertida, evitando o rótulo ambíguo «Reversão».
+
+
+## Modal de detalhes de movimentos — hierarquia contextual (2026-12-04)
+
+- O modal mantém o contentor responsivo e os fluxos existentes de edição e confirmação; não duplica regras nem formulários.
+- O cabeçalho interno apresenta ações discretas de edição e «Mais ações». O controlo de fechar continua a ser o do contentor partilhado.
+- O resumo apresenta valor, estado, tipo e data; os metadados específicos permanecem no corpo.
+- A confirmação de despesa/receita pendente aparece num bloco contextual destacado, apenas quando a operação permite confirmação. Ao abrir o formulário, reutiliza-se `OperationConfirmationForm`.
+- Devolução e anulação de compra ficam no menu «Mais ações» e só são apresentadas quando elegíveis. Não apresentar ações desativadas nem explicações de indisponibilidade como ruído permanente.
+- A compra no cartão continua a distinguir valor da prestação apresentado na linha, valor total da compra e plano de pagamento no detalhe.
+- O modal não apresenta uma barra fixa de botões no rodapé.
+- A listagem mantém o menu contextual enxuto: mostrar apenas operações disponíveis para o estado atual, preservando a ação de abrir detalhes.
+- QA obrigatório: despesa/receita pendente e realizada, transferência, compra parcelada, compra anulável, compra devolvível, compra sem ações, devolução pendente/confirmada; desktop/mobile e temas claro/escuro.
