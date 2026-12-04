@@ -95,3 +95,9 @@ test('account selectors show the latest account balance beside the account name'
   assert.match(formContainer, /fetchAccounts\(\)/)
   assert.match(formContainer, /\[latestAccounts, symbol\]/)
 })
+
+test('card purchase details do not repeat the operation type or description', () => {
+  assert.match(modal, /!isPurchase && !isPurchaseRefund \? <span className="movement-details-type">/)
+  assert.match(modal, /\{isPurchase \? null : isPurchaseRefund \?/)
+  assert.match(modal, /movement-details-purchase-plan/)
+})
