@@ -76,11 +76,12 @@ O estado da operação é derivado das duas pernas: ambas pendentes resultam em 
 ## Endpoints — transferências
 
 - `POST /api/transfers` cria a operação e as duas pernas.
+- `POST /api/transfers/{operation}/cancel` cancela uma transferência integralmente realizada, preservando a operação, as pernas e os lançamentos em estado `CANCELLED`.
 - `POST /api/operations/{operation}/transfer-legs/{leg}/confirm` confirma uma perna pendente.
 
 O payload de criação contém `amount`, opcionalmente `description` e `idempotency_key`, e `legs.out`/`legs.in` com `account_id`, `state` e a data correspondente. A criação é atómica e adquire os locks das contas por ordem crescente de ID para reduzir deadlocks concorrentes.
 
-O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, contas inativas, estados sem a data correspondente e valores não positivos. A repetição da mesma chave de idempotência devolve a operação original.\n\nA edição de transferência é atómica: a operação anterior passa a `SUPERSEDED`, as pernas anteriores passam a `CANCELLED` e os lançamentos realizados anteriores a `CANCELLED`; a nova transferência é criada com `source_operation_id` apontando para a origem. A API de leitura omite a operação substituída. Antes da correção, o serviço valida a correspondência de cada perna realizada com um lançamento realizado da mesma conta, direção/efeito e valor; lançamentos extra ou divergências bloqueiam a edição sem alterações parciais. Datas efetivas de pernas realizadas não podem ser futuras.
+O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, contas inativas, estados sem a data correspondente e valores não positivos. O cancelamento é idempotente para uma transferência já cancelada; valida a correspondência das duas pernas com os lançamentos realizados e bloqueia a reversão se o saldo atual da conta de destino for inferior ao valor a retirar. A repetição da mesma chave de idempotência devolve a operação original.\n\nA edição de transferência é atómica: a operação anterior passa a `SUPERSEDED`, as pernas anteriores passam a `CANCELLED` e os lançamentos realizados anteriores a `CANCELLED`; a nova transferência é criada com `source_operation_id` apontando para a origem. A API de leitura omite a operação substituída. Antes da correção, o serviço valida a correspondência de cada perna realizada com um lançamento realizado da mesma conta, direção/efeito e valor; lançamentos extra ou divergências bloqueiam a edição sem alterações parciais. Datas efetivas de pernas realizadas não podem ser futuras.
 
 ---
 
