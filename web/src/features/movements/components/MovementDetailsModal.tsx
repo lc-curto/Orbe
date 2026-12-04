@@ -162,7 +162,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </header>
           <div className="movement-details-installment-summary">
             <span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
-            <strong>{formatCurrency(allocations[0]?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
+            <strong>{formatCurrency(selectedAllocation?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
           </div>
           <div className="movement-details-purchase-extra">
             <div><dt>Valor total da compra</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
