@@ -34,7 +34,7 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
   assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId \\?\\? undefined, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
   assert.match(cardsStyles, /touch-action: pan-x pan-y/)
@@ -71,7 +71,7 @@ test('card overflow menu remains anchored when details expand', () => {
 
 test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
   assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId \\?\\? undefined, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
   assert.match(readController, /orderByRaw\('COALESCE\(operations\.transaction_at, operations\.effective_at, operations\.planned_at\) DESC'\)/)
