@@ -127,6 +127,9 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - O formulário não permite programar transferências, criar pernas pendentes nem definir datas/estados independentes. A capacidade técnica/API de estados e datas por perna mantém-se para compatibilidade com operações já existentes e fluxos fora deste formulário; não deve ser exposta como programação de transferência na interface.
 - O formulário contém valor, conta de origem, conta de destino e observações opcionais (description). Origem e destino têm de ser contas distintas.
 - Transferência não é receita nem despesa.
+- No fluxo normal do Orbe, a transferência é liquidada integralmente no momento da criação: as duas pernas são realizadas na mesma data e não existe confirmação posterior nem estado pendente na interface.
+- O detalhe da transferência apresenta uma única ação: «Cancelar transferência». O cancelamento preserva a operação e os lançamentos para auditoria, marcando as pernas e os lançamentos como CANCELLED; não cria receita, despesa ou operação compensatória.
+- O cancelamento só é permitido quando a transferência está integralmente realizada e a conta de destino ainda dispõe do valor transferido. Se o saldo disponível já não permitir a reversão, a operação permanece intacta e o backend devolve erro de regra de negócio.
 
 ### Saldo inicial de conta
 - Ao criar uma conta no Orbe, o utilizador informa o saldo que essa conta já tinha no início da sua utilização no Orbe. O saldo inicial é uma posição de abertura, não uma receita ou despesa.
