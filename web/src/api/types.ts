@@ -51,6 +51,7 @@ export type Operation = {
   source_operation_id?: number | null
   has_purchase_reversal?: boolean
   refunded_amount?: string | null
+  pending_refund_amount?: string | null
   source?: Operation | null
   category?: Category | null
   account?: Account | null
