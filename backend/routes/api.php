@@ -56,9 +56,6 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('/purchases', [FinancialController::class, 'purchase']);
     Route::post('/purchases/{purchase}/cancel', [FinancialController::class, 'cancelPurchase']);
     Route::post('/purchases/{purchase}/refunds', [FinancialController::class, 'refundPurchase']);
-    Route::post('/purchases/{purchase}/refunds/pending', [FinancialController::class, 'createPendingPurchaseRefund']);
-    Route::post('/purchase-refunds/{refund}/confirm', [FinancialController::class, 'confirmPendingPurchaseRefund']);
-    Route::post('/purchase-refunds/{refund}/cancel', [FinancialController::class, 'cancelPendingPurchaseRefund']);
     Route::post('/operations/{payment}/payment-allocations', [FinancialController::class, 'allocatePayment']);
     Route::post('/payment-allocations/{allocation}/reversals', [FinancialController::class, 'reversePayment']);
 });
