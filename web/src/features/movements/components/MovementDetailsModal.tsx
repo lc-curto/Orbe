@@ -95,28 +95,24 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     open
     title={movementName(operation) || typeName}
     description={typeName}
+    headerActions={<div className="movement-details-toolbar-actions">
+      {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
+      </button> : null}
+      {(canRefund || canCancel) ? <details className="movement-details-more">
+        <summary aria-label="Mais ações" title="Mais ações">⋯</summary>
+        <div className="movement-details-more-menu" role="group" aria-label="Mais ações do movimento">
+          {canRefund ? <button type="button" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
+          {canCancel ? <button type="button" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
+        </div>
+      </details> : null}
+    </div>}
     onClose={onClose}
     dirty={confirmationDirty}
     submitting={submitting}
   >
     <div className="movement-details-content">
       <section className="movement-details-panel">
-        <div className="movement-details-toolbar">
-          <span className="movement-details-toolbar-label">DETALHES DO MOVIMENTO</span>
-          <div className="movement-details-toolbar-actions">
-            {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
-            </button> : null}
-            {(canRefund || canCancel) ? <details className="movement-details-more">
-              <summary aria-label="Mais ações" title="Mais ações">⋯</summary>
-              <div className="movement-details-more-menu" role="group" aria-label="Mais ações do movimento">
-                {canRefund ? <button type="button" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
-                {canCancel ? <button type="button" onClick={() => setCancelOpen(true)}>Anular compra</button> : null}
-              </div>
-            </details> : null}
-          </div>
-        </div>
-
         <div className="movement-details-overview">
           <div className="movement-details-amount">
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
