@@ -6,8 +6,7 @@ import { movementDate, movementName, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
 import { PurchaseRefundDialog } from './PurchaseRefundDialog'
-import { PendingPurchaseRefundDialog } from './PendingPurchaseRefundDialog'
-import type { PendingPurchaseRefundInput, PurchaseRefundConfirmationInput, PurchaseRefundInput } from '../../../api/finance'
+import type { PurchaseRefundInput } from '../../../api/finance'
 
  function formatMovementDate(value: string | null) {
   if (!value) return 'Sem data'
@@ -24,14 +23,13 @@ type MovementRowProps = {
   onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
-  onCreatePendingRefund?: (purchaseId: number, input: PendingPurchaseRefundInput) => Promise<void>
-  onConfirmPendingRefund?: (refundId: number, input: PurchaseRefundConfirmationInput) => Promise<void>
-  onCancelPendingRefund?: (refundId: number) => Promise<void>
   refundCardId?: number | null
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
   onEditOperation?: (operation: Operation) => void
   onViewDetails?: (operation: Operation) => void
+  /** Enable purchase management actions only in the card invoice context. */
+  allowPurchaseActions?: boolean
   /** Hide edit/options menu in compact dashboard previews. */
   showMoreActions?: boolean
   /** Hide the per-row date when the parent renders date groups. */
@@ -51,13 +49,12 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCreatePendingRefund, onConfirmPendingRefund, onCancelPendingRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, showMoreActions, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
   const [refundPurchaseOpen, setRefundPurchaseOpen] = useState(false)
-  const [pendingRefundOpen, setPendingRefundOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -86,14 +83,12 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
   const isInvoicePaymentReversal = operation.operation_type === 'PAYMENT_REVERSAL'
   const isIncome = operation.operation_type === 'INCOME'
-  const isPendingPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.state === 'PENDING' && operation.source_operation_id !== null && operation.source_operation_id !== undefined
   const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
-  const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isPendingPurchaseRefund && !isAccountRefund)
-  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPendingPurchaseRefund && !isPurchaseRefund) || isInvoicePayment
+  const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isAccountRefund)
+  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPurchaseRefund) || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
-  const pendingRefundAmount = Number(operation.pending_refund_amount ?? 0)
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const allocations = operation.purchase_allocations ?? []
@@ -105,14 +100,10 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
       && invoice.period_end.slice(0, 10) >= localToday
   })
   const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
-  // Cancellation and refund are distinct actions: keep both available while
-  // the purchase is eligible. A confirmed or pending refund disables cancellation
-  // and the remaining refundable amount prevents over-refunding.
-  const canCancelPurchase = Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && pendingRefundAmount <= 0 && cancellationWindowOpen
-  const canManagePendingRefund = isPendingPurchaseRefund && Boolean(onConfirmPendingRefund) && Boolean(onCancelPendingRefund)
-  const refundableAmount = Number(operation.amount) - Number(operation.refunded_amount ?? 0) - pendingRefundAmount
-  const canRefundPurchase = Boolean(onRefundPurchase) && Boolean(onCreatePendingRefund) && purchaseCanBeReversed
-    && refundableAmount > 0
+  // Purchase management is enabled only inside the invoice context.
+  const canCancelPurchase = allowPurchaseActions && Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && cancellationWindowOpen
+  const refundableAmount = Number(operation.amount) - Number(operation.refunded_amount ?? 0)
+  const canRefundPurchase = allowPurchaseActions && Boolean(onRefundPurchase) && purchaseCanBeReversed && refundableAmount > 0
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
@@ -120,9 +111,9 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isPendingPurchaseRefund ? 'Devolução pendente' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? 'Crédito na fatura' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? 'Crédito na fatura' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
      : operation.state === 'PENDING'
-      ? isPendingPurchaseRefund ? 'Devolução pendente' : 'Pendente'
+      ? 'Pendente'
       : operation.state === 'PARTIAL'
         ? isTransfer || isPurchase ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
         : operation.state === 'CANCELLED'
@@ -186,9 +177,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                 : isPurchase
                   ? <><span className="movement-meta movement-purchase-card">{purchaseCardName}</span>{dateOverride ? <span className="movement-meta movement-purchase-invoice">Fatura {new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(`${dateOverride.slice(0, 10)}T00:00:00`))}</span> : null}</>
-                  : isPendingPurchaseRefund
-                    ? <span className="movement-meta">A aguardar confirmação{operation.planned_at ? ` · previsto ${formatMovementDate(operation.planned_at)}` : ''}</span>
-                    : isPurchaseRefund
+                  : isPurchaseRefund
                     ? <span className="movement-meta">{isAccountRefund ? 'Recebido na conta' : 'Crédito na fatura'}</span>
                     : isPurchaseCredit
                     ? <span className="movement-meta">Crédito cartão</span>
@@ -224,8 +213,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
       {canCancelPurchase && onCancelPurchase ? <PurchaseCancellationDialog open={cancelPurchaseOpen} purchaseId={operation.id} purchase={operation} onClose={() => setCancelPurchaseOpen(false)} onConfirm={onCancelPurchase} /> : null}
-      {refundPurchaseOpen && canRefundPurchase && onRefundPurchase && onCreatePendingRefund ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}
-      {pendingRefundOpen && canManagePendingRefund && onConfirmPendingRefund && onCancelPendingRefund ? <PendingPurchaseRefundDialog open={true} refund={operation} cardId={operation.source?.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setPendingRefundOpen(false)} onConfirm={onConfirmPendingRefund} onCancel={onCancelPendingRefund} /> : null}
+      {refundPurchaseOpen && canRefundPurchase && onRefundPurchase ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}
     </article>
   )
 }
