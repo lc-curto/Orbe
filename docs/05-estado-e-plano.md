@@ -7,7 +7,7 @@
 ### Estado confirmado
 - PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
 - PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
-- PR #28 — devoluções e reembolsos avançados, incluindo ciclo de reembolso pendente, implementados na branch `feat/advanced-card-refunds`; Web CI, Backend CI e PR Quality Gate passaram no head `459f12a`. QA manual e integração pendentes.
+- PR #28 — devoluções efetivas totais e parciais de compras com cartão na branch `feat/advanced-card-refunds`; Web CI, Backend CI e PR Quality Gate passaram no head `459f12a`. QA manual e integração pendentes.
 - A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
 
 ### Etapas concluídas da Fase 2
@@ -101,8 +101,6 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - Destino: fatura do mesmo cartão onde o emissor aplicou o crédito, ou conta ativa onde o reembolso foi efetivamente recebido.
 - Total acumulado devolvido limitado ao valor original; idempotência e serialização transacional por utilizador.
 - Crédito excedente permanece como saldo credor da fatura selecionada. Sem distribuição artificial pelas prestações ou transporte automático para outra fatura.
-- Reembolso ainda não recebido é registado como `PURCHASE_REFUND/PENDING`, reserva o montante devolvível e não cria lançamento nem altera saldo/read models.
-- Confirmação transforma a mesma operação em `REALIZED` e cria o efeito no destino real, com data efetiva. Cancelar a pendência marca-a `CANCELLED` e liberta o valor reservado.
 - Devolução em conta altera saldo de caixa pela data efetiva, mas não é rendimento operacional.
 - Cancelamento operacional integral bloqueado após devolução registada; prestações futuras não são canceladas automaticamente.
 - Interface no menu contextual da compra em Movimentos e Cartões/Faturas. Atualiza read models após sucesso.
@@ -113,7 +111,7 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - Web CI: 88 testes Node, teste de projeção financeira, ESLint e build de produção aprovados no head `459f12a`.
 - Backend CI: Pint aprovado; 113 testes Laravel e 738 assertions aprovados no head `459f12a`.
 - PR Quality Gate aprovado no head `459f12a`.
-- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente, incluindo criação, confirmação idempotente e cancelamento de reembolso pendente.
+- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente para devoluções efetivas e atualização dos read models.
 
 ### QA manual antes de integrar
 - [ ] Devolução parcial em compra não paga.
@@ -121,9 +119,6 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - [ ] Devolução após liquidação de fatura.
 - [ ] Crédito na fatura correta, incluindo fatura fechada/paga.
 - [ ] Reembolso em conta: saldo correto e sem aumento de receitas.
-- [ ] Reembolso pendente: não altera saldo, fatura, gastos ou receitas e reserva valor para impedir excesso.
-- [ ] Confirmar pendência: regista um único efeito no destino/data reais; repetição igual não duplica; payload diferente é rejeitado.
-- [ ] Cancelar pendência: sem efeito financeiro e valor reservado libertado.
 - [ ] Crédito excedente apresentado como crédito disponível.
 - [ ] Repetição/idempotência e limite acumulado.
 - [ ] Não permitir cancelar compra após devolução.
