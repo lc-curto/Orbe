@@ -87,3 +87,9 @@ test('Financial Route daily details use the projection read model for all filter
   assert.match(routeDay, /route-detail-adjustment/)
   assert.doesNotMatch(routeDay, /fetchOperationsPage/)
 })
+
+test('account selectors show the latest account balance beside the account name', () => {
+  assert.match(formContainer, /secondary: item\.current_balance === null \|\| item\.current_balance === undefined/)
+  assert.match(formContainer, /formatCurrency\(item\.current_balance, symbol\)/)
+  assert.match(formContainer, /\[accountRecords, symbol\]/)
+})
