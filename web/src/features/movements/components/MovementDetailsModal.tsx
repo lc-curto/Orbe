@@ -130,6 +130,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <div className="movement-details-refund-source">
             <span>Compra original</span>
             <strong>{operation.source?.description || (operation.source_operation_id ? `Compra #${operation.source_operation_id}` : 'Compra associada')}</strong>
+            {operation.source ? <span>Valor original: {formatCurrency(operation.source.amount, symbol)}</span> : null}
+            {operation.source?.installments_count ? <span>Plano original: {operation.source.installments_count} prestações · mantido até confirmação do emissor</span> : null}
           </div>
         </section> : <dl className="movement-details-fields">
           <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
@@ -142,7 +144,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </>}
         </dl>}
 
-        {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
+        {isPurchase ? <>{Number(operation.refunded_amount ?? 0) > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução"><div className="movement-details-refund-source"><span>{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Compra integralmente devolvida' : 'Compra parcialmente devolvida'}</span><strong>Devolvido: {formatCurrency(operation.refunded_amount ?? '0', symbol)}</strong><span>O plano de prestações permanece ativo até confirmação do emissor do cartão.</span></div></section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
             <div><h3>Plano de pagamento</h3></div>
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
@@ -157,7 +159,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
             {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
           </div>
-        </section> : null}
+        </section></> : null}
 
         {isTransfer ? <div className="movement-details-related">
           <h3>Contas da transferência</h3>
