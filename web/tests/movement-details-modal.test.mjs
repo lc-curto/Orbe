@@ -64,7 +64,9 @@ test('movement list only exposes purchase actions that are currently eligible', 
   assert.match(row, /allowPurchaseActions && Boolean\(onCancelPurchase\)/)
   assert.doesNotMatch(row, /disabled=\{!canRefundPurchase\}/)
   assert.doesNotMatch(row, /disabled=\{!canCancelPurchase\}/)
-  assert.doesNotMatch(row, /refundUnavailableReason|cancellationUnavailableReason/)\n  assert.match(row, /allowPurchaseActions = false/)\n  assert.doesNotMatch(row, /PendingPurchaseRefundDialog|onCreatePendingRefund|onConfirmPendingRefund|onCancelPendingRefund/)
+  assert.doesNotMatch(row, /refundUnavailableReason|cancellationUnavailableReason/)
+  assert.match(row, /allowPurchaseActions = false/)
+  assert.doesNotMatch(row, /PendingPurchaseRefundDialog|onCreatePendingRefund|onConfirmPendingRefund|onCancelPendingRefund/)
 })
 
 test('Movements and Financial Route share the same operation detail callback', () => {
