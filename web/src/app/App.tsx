@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, Text, Row, Stack } from '../design-system/primitives'
-import { EditMovementForm, MovementForm } from '../features/movements/components/MovementForm'
+import { ConfirmDialog, EditMovementForm, MovementForm } from '../features/movements/components/MovementForm'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
 import { AppShell, DesktopPageFrame, MobilePageFrame } from './AppShell'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
@@ -113,6 +113,7 @@ export default function App() {
   const closePageHelp = useCallback(() => setHelpPage(null), [])
   const [activeForm, setActiveForm] = useState<'expense' | 'income' | 'transfer' | null>(null)
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
+  const [discardAction, setDiscardAction] = useState<(() => void) | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
   const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
@@ -120,31 +121,39 @@ export default function App() {
   const [cardListNavigationRequest, setCardListNavigationRequest] = useState(0)
   const [cardPurchaseNavigation, setCardPurchaseNavigation] = useState<{ cardId: number; invoiceId: number; purchaseId: number } | null>(null)
 
-  function confirmDiscardOpenOverlay(): boolean {
-    const hasUnsavedForm = Boolean(activeForm || editingOperation)
-    if (!hasUnsavedForm) {
+  function confirmDiscardOpenOverlay(onDiscard: () => void): boolean {
+    const hasOpenForm = Boolean(activeForm || editingOperation)
+    if (!hasOpenForm) {
       setSelectedMovement(null)
       return true
     }
-    const accepted = window.confirm('Existe um formulário com alterações por guardar. Ao mudar de página, essas alterações serão descartadas. Continuar?')
-    if (!accepted) return false
+    setDiscardAction(() => onDiscard)
+    return false
+  }
+
+  function discardFormAndContinue() {
+    const action = discardAction
+    setDiscardAction(null)
     setActiveForm(null)
     setEditingOperation(null)
     setSelectedMovement(null)
-    return true
+    action?.()
   }
 
   function navigateTo(page: string) {
     // A navegação global fecha overlays e respeita a intenção de abrir a listagem.
     setMorePagesOpen(false)
     setAddMenuOpen(false)
-    if (page !== activeKey && !confirmDiscardOpenOverlay()) return
+    if (page !== activeKey && !confirmDiscardOpenOverlay(() => {
+      if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
+      setActiveKey(page)
+    })) return
     if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
     setActiveKey(page)
   }
 
   function changeMovementTab(tab: 'movements' | 'schedules') {
-    if (tab !== movementTab && !confirmDiscardOpenOverlay()) return
+    if (tab !== movementTab && !confirmDiscardOpenOverlay(() => setMovementTab(tab))) return
     setMovementTab(tab)
     setAddMenuOpen(false)
     setMorePagesOpen(false)
@@ -499,6 +508,7 @@ export default function App() {
         </div>
         {activeKey === 'Cartões' ? <MobilePageFrame className="cards-mobile-shell"><CardsPage key={cardListNavigationRequest} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} /></MobilePageFrame> : activeKey === 'Contas' ? <MobilePageFrame className="accounts-mobile-shell"><AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /></MobilePageFrame> : activeKey === 'Movimentos' ? <MobilePageFrame className="movements-mobile-shell"><MovementsPage tab={movementTab} setTab={changeMovementTab} refreshVersion={movementRefreshVersion} recurrences={finance.data.recurrences} accounts={finance.data.accounts} categories={finance.data.categories} month={periodMonth} onMonthChange={changeMovementMonth} onNotify={notify} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} onHelpClick={() => setHelpPage('movements')} /></MobilePageFrame> : activeKey === 'Rota' ? <MobilePageFrame className="route-mobile-shell"><FinancialRoutePage accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} refreshKey={financialReadModelVersion} /></MobilePageFrame> : activeKey === 'Relatórios' ? <MobilePageFrame className="reports-mobile-shell"><ReportsPage month={reportsMonth} onMonthChange={changeReportsMonth} onHelpClick={() => setHelpPage('reports')} /></MobilePageFrame> : activeKey === 'Configurações' ? <MobilePageFrame><SettingsPage user={user} categories={finance.data.categories} /></MobilePageFrame> : <MobilePageFrame className="mobile-dashboard-shell"><MobileDashboard period={displayPeriod} availableBalance={displayAvailableBalance} month={dashboardMonth} cards={dashboardCards} invoices={dashboardInvoices} setActiveKey={navigateTo} userName={user.name} authError={authError ?? dashboard.error} logoutError={logoutError} onHelpClick={() => setHelpPage('dashboard')} currencySymbol={currencySymbol} movements={movements} onViewReport={() => { changeReportsMonth(periodMonth); navigateTo('Relatórios') }} categories={dashboardCategories} loading={dashboardLoading} /></MobilePageFrame>}
         {feedback ? <Row className="feedback-toast" role="status" aria-live="polite"><Text fontWeight="600">{feedback}</Text></Row> : null}
+        <ConfirmDialog open={discardAction !== null} title="Descartar alterações?" description="As alterações feitas neste formulário ainda não foram guardadas. Se saíres agora, serão perdidas." confirmLabel="Sair sem guardar" danger onCancel={() => setDiscardAction(null)} onConfirm={discardFormAndContinue} />
         <div className="mobile-bottom-bar">
           {navigation.map((item) => {
             const isSelected = item.label === 'Mais'
