@@ -11,7 +11,7 @@ Artisan::command('orbe:qa-reset {--force : Confirma a eliminação de todas as t
     if (! app()->environment(['local', 'testing'])) {
         $this->error('Este comando só pode ser executado nos ambientes local ou testing.');
 
-        return self::FAILURE;
+        return 1;
     }
 
     if (! $this->option('force')) {
@@ -29,5 +29,5 @@ Artisan::command('orbe:qa-reset {--force : Confirma a eliminação de todas as t
 
     $this->info('Base de QA recriada com o cenário mensal Orbe.');
 
-    return self::SUCCESS;
+    return 0;
 })->purpose('Recria a base local de QA e carrega o cenário financeiro mensal');
