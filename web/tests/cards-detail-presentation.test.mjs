@@ -131,7 +131,7 @@ test('dashboard recent list is realized-only, read-only, and card purchases have
   assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
   assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
   assert.match(dashboardSections, /showMoreActions=\{false\}/)
-  assert.match(movementRow, /!isPurchase \? <em className/)
+  assert.match(movementRow, /!isPurchase && !isTransfer \? <em className/)
 })
 test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
   assert.match(dashboardSections, /function dashboardInvoiceLabel\(invoice: CardInvoice\)/)
