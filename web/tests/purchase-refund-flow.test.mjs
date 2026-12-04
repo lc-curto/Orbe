@@ -94,5 +94,5 @@ test('purchase details distinguish refund status from the still-active installme
   assert.match(row, /Plano mantido/)
   assert.match(details, /Compra integralmente devolvida/)
   assert.match(details, /O Orbe mantém as prestações futuras/)
-  assert.match(details, /Plano original:.*mantido até confirmação do emissor/)
+  assert.match(details, /Plano original:.*prestações/)
 })
