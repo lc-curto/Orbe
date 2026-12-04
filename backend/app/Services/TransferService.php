@@ -74,6 +74,68 @@ final class TransferService
         });
     }
 
+    public function cancel(int $userId, Operation $operation): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation): Operation {
+            $original = Operation::query()->lockForUpdate()->with(['transferLegs', 'entries'])->findOrFail($operation->id);
+            if ($original->user_id !== $userId || $original->operation_type !== 'TRANSFER') {
+                throw new FinancialInvariantViolation('Esta transferência não pertence ao utilizador.');
+            }
+            if ($original->state === 'CANCELLED') {
+                return $original->fresh()->load('transferLegs.account', 'entries.account');
+            }
+            if ($original->state !== 'REALIZED' || $original->transferLegs->count() !== 2
+                || $original->transferLegs->contains(fn (TransferLeg $leg): bool => $leg->state !== 'REALIZED')) {
+                throw new FinancialInvariantViolation('Apenas transferências integralmente realizadas podem ser canceladas.');
+            }
+
+            $incoming = $original->transferLegs->firstWhere('direction', 'IN');
+            $outgoing = $original->transferLegs->firstWhere('direction', 'OUT');
+            if ($incoming === null || $outgoing === null) {
+                throw new FinancialInvariantViolation('As duas contas da transferência não foram identificadas.');
+            }
+
+            $accountIds = [(int) $incoming->account_id, (int) $outgoing->account_id];
+            sort($accountIds);
+            $accounts = FinancialAccount::query()->whereIn('id', $accountIds)->lockForUpdate()->get()->keyBy('id');
+            foreach ($accountIds as $accountId) {
+                $account = $accounts->get($accountId);
+                if ($account === null || $account->user_id !== $userId || $account->status !== 'ACTIVE') {
+                    throw new FinancialInvariantViolation('As contas da transferência devem pertencer ao utilizador e estar ativas.');
+                }
+            }
+
+            foreach ([$outgoing, $incoming] as $leg) {
+                $expectedEffect = $leg->direction === 'IN' ? 'INCREASE' : 'DECREASE';
+                $matchingEntry = $original->entries->first(fn (FinancialEntry $entry): bool =>
+                    (int) $entry->account_id === (int) $leg->account_id
+                    && $entry->effect === $expectedEffect
+                    && $entry->state === 'REALIZED'
+                    && bccomp((string) $entry->amount, (string) $leg->amount, 4) === 0
+                );
+                if ($matchingEntry === null) {
+                    throw new FinancialInvariantViolation('Os lançamentos financeiros não correspondem às pernas da transferência.');
+                }
+            }
+
+            $destinationBalance = (string) FinancialEntry::query()
+                ->where('user_id', $userId)
+                ->where('account_id', $incoming->account_id)
+                ->where('state', 'REALIZED')
+                ->selectRaw("COALESCE(SUM(CASE WHEN effect = 'INCREASE' THEN amount ELSE -amount END), 0) as balance")
+                ->value('balance');
+            if (bccomp($destinationBalance, (string) $incoming->amount, 4) < 0) {
+                throw new FinancialInvariantViolation('Não é possível cancelar: a conta de destino já não tem saldo suficiente para reverter esta transferência.');
+            }
+
+            $original->transferLegs()->where('state', 'REALIZED')->update(['state' => 'CANCELLED']);
+            $original->entries()->where('state', 'REALIZED')->update(['state' => 'CANCELLED']);
+            $original->update(['state' => 'CANCELLED']);
+
+            return $original->fresh()->load('transferLegs.account', 'entries.account');
+        });
+    }
+
     public function update(int $userId, Operation $operation, string $amount, array $legs, ?string $description): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $amount, $legs, $description): Operation {
