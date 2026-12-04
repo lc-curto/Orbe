@@ -101,8 +101,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
   return <ResponsiveFormContainer
     open
-    title={movementName(operation) || typeName}
-    description={typeName}
+    title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
+    description={isPurchaseRefund ? undefined : typeName}
     headerActions={<div className="movement-details-toolbar-actions">
       {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
@@ -126,7 +126,12 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </div>
         </div>
 
-        <dl className="movement-details-fields">
+        {isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
+          <div className="movement-details-refund-source">
+            <span>Compra original</span>
+            <strong>{operation.source?.description || (operation.source_operation_id ? `Compra #${operation.source_operation_id}` : 'Compra associada')}</strong>
+          </div>
+        </section> : <dl className="movement-details-fields">
           <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
           {isPurchase ? null : <>
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
@@ -135,7 +140,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             {accountName(operation) ? <div><dt>Conta efetiva</dt><dd>{accountName(operation)}</dd></div> : null}
             {operation.planned_account?.name ? <div><dt>Conta prevista</dt><dd>{operation.planned_account.name}</dd></div> : null}
           </>}
-        </dl>
+        </dl>}
 
         {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
@@ -160,14 +165,19 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <p><span>Destino</span><strong>{incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}</strong></p>
         </div> : null}
 
-        {isPurchaseCredit ? creditEntries.length ? <div className="movement-details-related">
-          <h3>Crédito associado à fatura ({creditEntries.length})</h3>
+        {isPurchaseCredit ? creditEntries.length ? <section className="movement-details-refund-destination" aria-label="Destino do crédito">
+          <h3>Destino do crédito</h3>
           {creditEntries.map((entry) => {
             const invoice = invoices.find((item) => item.id === entry.invoice_id) ?? entry.invoice
-            return <p key={entry.id}><span>{invoice?.card?.name ?? 'Cartão'} · {formatDate(invoice?.period_start)} · Venc. {formatDate(invoice?.due_date)}</span><strong>{formatCurrency(entry.amount, symbol)}</strong></p>
+            return <div className="movement-details-refund-destination-row" key={entry.id}>
+              <div><strong>{invoice?.card?.name ?? 'Cartão de crédito'}</strong><span>Fatura de {formatDate(invoice?.period_start)}</span></div>
+              <strong>{formatCurrency(entry.amount, symbol)}</strong>
+            </div>
           })}
-          <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
-        </div> : isPurchaseRefund && accountName(operation) ? <p className="movement-details-info">Devolução recebida na conta {accountName(operation)}. Este valor não é rendimento comum.</p> : <p className="movement-details-info">Este crédito está relacionado com uma compra e não é rendimento comum.</p> : null}
+        </section> : isPurchaseRefund && accountName(operation) ? <section className="movement-details-refund-destination" aria-label="Destino do crédito">
+          <h3>Destino do crédito</h3>
+          <div className="movement-details-refund-destination-row"><div><strong>{accountName(operation)}</strong><span>Conta de recebimento</span></div><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
+        </section> : <section className="movement-details-refund-destination"><h3>Destino do crédito</h3><span>Destino não disponível</span></section> : null}
 
         {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
           <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</button>
