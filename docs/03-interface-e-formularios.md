@@ -1659,3 +1659,13 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O modal não apresenta uma barra fixa de botões no rodapé.
 - A listagem mantém o menu contextual enxuto: mostrar apenas operações disponíveis para o estado atual, preservando a ação de abrir detalhes.
 - QA obrigatório: despesa/receita pendente e realizada, transferência, compra parcelada, compra anulável, compra devolvível, compra sem ações, devolução pendente/confirmada; desktop/mobile e temas claro/escuro.
+
+
+## Movimentos — apresentação híbrida de compras no cartão (2026-12-04)
+
+- A compra permanece uma operação original única, ligada às suas alocações e prestações; a interface não cria operações artificiais por prestação.
+- Na listagem do mês, o valor apresentado corresponde à alocação da fatura daquele período, não ao total da compra.
+- A linha identifica o contexto da prestação (índice quando disponível) e mantém visível o valor total da compra como referência secundária.
+- O detalhe apresenta o valor total original, a quantidade de prestações e o valor da prestação; a consulta da obrigação mensal continua disponível em Cartões/Faturas.
+- O estado apresentado na linha deve descrever o estado da operação que a linha representa. Não inferir que uma compra está paga apenas porque uma prestação foi liquidada ou que a fatura está paga.
+- O menu contextual não deve listar ações indisponíveis com estado desativado nem mensagens explicativas de inelegibilidade. Só renderizar ações efetivamente elegíveis.
