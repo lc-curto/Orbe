@@ -1,7 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState } from 'react'
-import type { Account, Card, CardInvoice, PurchaseInstallment } from '../../../api/types'
-import { fetchCardInvoicePayments, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
+import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
+import { fetchCardInvoicePayments, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -120,6 +120,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [paymentError, setPaymentError] = useState('')
   const [paymentHistory, setPaymentHistory] = useState<{ invoiceId: number | null; items: CardInvoicePayment[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
   const [invoiceInstallments, setInvoiceInstallments] = useState<{ invoiceId: number | null; items: PurchaseInstallment[]; page: number; lastPage: number; loading: boolean; error: string }>({ invoiceId: null, items: [], page: 0, lastPage: 1, loading: false, error: '' })
+  const [invoiceRefunds, setInvoiceRefunds] = useState<{ invoiceId: number | null; items: Operation[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
   const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
   const [reversalError, setReversalError] = useState('')
@@ -169,6 +170,15 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     }
   }
 
+  async function refreshInvoiceRefunds(invoiceId: number) {
+    try {
+      const result = await fetchOperationsPage({ invoiceId, type: 'PURCHASE_REFUND', page: 1, perPage: 100 })
+      setInvoiceRefunds({ invoiceId, items: result.items, loading: false, error: '' })
+    } catch (cause) {
+      setInvoiceRefunds((current) => current.invoiceId === invoiceId ? { ...current, loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível atualizar as devoluções da fatura.' } : current)
+    }
+  }
+
   async function refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId: number) {
     const requestedPage = Math.max(1, invoiceInstallments.page)
     setInvoiceInstallments((current) => ({ ...current, loading: true, error: '' }))
@@ -192,7 +202,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     const invoiceId = selectedInvoiceId
     if (!invoiceId || !onRefundPurchase) return
     await onRefundPurchase(purchaseId, input)
-    await refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId)
+    await Promise.all([refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId), refreshInvoiceRefunds(invoiceId)])
   }
 
   async function cancelPurchaseFromInvoice(purchaseId: number, idempotencyKey: string) {
@@ -221,11 +231,18 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
 
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const selectedInvoiceInstallments = invoiceInstallments.invoiceId === selectedInvoiceId ? invoiceInstallments.items : []
+  const selectedInvoiceRefunds = invoiceRefunds.invoiceId === selectedInvoiceId ? invoiceRefunds.items.filter((refund) => selectedPurchaseId === null || refund.source_operation_id === selectedPurchaseId) : []
   useEffect(() => {
     if (!selectedInvoiceId) {
       setInvoiceInstallments({ invoiceId: null, items: [], page: 0, lastPage: 1, loading: false, error: '' })
+      setInvoiceRefunds({ invoiceId: null, items: [], loading: false, error: '' })
       return
     }
+    setInvoiceRefunds({ invoiceId: selectedInvoiceId, items: [], loading: true, error: '' })
+    const refundController = new AbortController()
+    void fetchOperationsPage({ invoiceId: selectedInvoiceId, type: 'PURCHASE_REFUND', page: 1, perPage: 100 }, refundController.signal)
+      .then((result) => { if (!refundController.signal.aborted) setInvoiceRefunds({ invoiceId: selectedInvoiceId, items: result.items, loading: false, error: '' }) })
+      .catch((cause: unknown) => { if (!refundController.signal.aborted) setInvoiceRefunds({ invoiceId: selectedInvoiceId, items: [], loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar as devoluções da fatura.' }) })
     const controller = new AbortController()
     setInvoiceInstallments({ invoiceId: selectedInvoiceId, items: [], page: 0, lastPage: 1, loading: true, error: '' })
     void fetchPurchaseInstallments({ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId ?? undefined, page: 1, perPage: 25 }, controller.signal)
@@ -235,7 +252,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) setInvoiceInstallments({ invoiceId: selectedInvoiceId, items: [], page: 0, lastPage: 1, loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar as prestações da fatura.' })
       })
-    return () => controller.abort()
+    return () => { controller.abort(); refundController.abort() }
   }, [selectedInvoiceId, selectedPurchaseId])
 
   useEffect(() => {
@@ -549,6 +566,9 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
           return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined} allowPurchaseActions refundCardId={selectedInvoice.card_id} />
         })}
+        {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
+        {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
+        {selectedInvoiceRefunds.map((refund) => <MovementRow key={`refund-${refund.id}`} operation={refund} showDate />)}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
           <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
           <span aria-live="polite">Página {invoiceInstallments.page} de {invoiceInstallments.lastPage}</span>
