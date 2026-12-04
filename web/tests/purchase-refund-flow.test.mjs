@@ -78,7 +78,7 @@ test('realized purchase refund details use a compact source and destination hier
 })
 
 
-test('refunds are visible in invoice activity and linked to the original purchase', () => {
+test('refunds are visible in invoice activity and linked to the original purchase', async () => {
   const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
   assert.match(api, /invoiceId\?: number/)
   assert.match(api, /params\.set\('invoice_id', String\(query\.invoiceId\)\)/)
