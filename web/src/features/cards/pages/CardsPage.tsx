@@ -20,6 +20,8 @@ type Props = {
   onCreatePendingRefund?: (purchaseId: number, input: PendingPurchaseRefundInput) => Promise<void>
   onConfirmPendingRefund?: (refundId: number, input: PurchaseRefundConfirmationInput) => Promise<void>
   onCancelPendingRefund?: (refundId: number) => Promise<void>
+  initialPurchaseNavigation?: { cardId: number; invoiceId: number; purchaseId: number } | null
+  onPurchaseNavigationHandled?: () => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -93,12 +95,25 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCreatePendingRefund, onConfirmPendingRefund, onCancelPendingRefund }: Props) {
+export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCreatePendingRefund, onConfirmPendingRefund, onCancelPendingRefund, initialPurchaseNavigation, onPurchaseNavigationHandled }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
+  const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
+  useEffect(() => {
+    if (!initialPurchaseNavigation) return
+    const targetCard = cards.find((card) => card.id === initialPurchaseNavigation.cardId)
+    const targetInvoice = targetCard?.invoices?.find((invoice) => invoice.id === initialPurchaseNavigation.invoiceId)
+    if (!targetCard || !targetInvoice) return
+    setFilter(targetCard.status === 'ACTIVE' ? 'ACTIVE' : 'CLOSED')
+    setSelectedCardId(targetCard.id)
+    setSelectedInvoiceId(targetInvoice.id)
+    setSelectedPurchaseId(initialPurchaseNavigation.purchaseId)
+    setExpandedCardId(null)
+    onPurchaseNavigationHandled?.()
+  }, [initialPurchaseNavigation, cards, onPurchaseNavigationHandled])
   const [paymentMode, setPaymentMode] = useState<'full' | 'partial'>('full')
   const [paymentAmount, setPaymentAmount] = useState('')
   const [paymentAccountId, setPaymentAccountId] = useState('')
@@ -150,7 +165,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     if (!invoiceId || invoiceInstallments.loading || page < 1 || page > invoiceInstallments.lastPage || page === invoiceInstallments.page) return
     setInvoiceInstallments((current) => ({ ...current, loading: true, error: '' }))
     try {
-      const result = await fetchPurchaseInstallments({ invoiceId, page, perPage: 25 })
+      const result = await fetchPurchaseInstallments({ invoiceId, purchaseOperationId: selectedPurchaseId ?? undefined, page, perPage: 25 })
       setInvoiceInstallments((current) => current.invoiceId === invoiceId ? { ...current, items: result.items, page: result.meta.current_page, lastPage: result.meta.last_page, loading: false, error: '' } : current)
     } catch (cause) {
       setInvoiceInstallments((current) => current.invoiceId === invoiceId ? { ...current, loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar a página de prestações.' } : current)
@@ -223,7 +238,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     }
     const controller = new AbortController()
     setInvoiceInstallments({ invoiceId: selectedInvoiceId, items: [], page: 0, lastPage: 1, loading: true, error: '' })
-    void fetchPurchaseInstallments({ invoiceId: selectedInvoiceId, page: 1, perPage: 25 }, controller.signal)
+    void fetchPurchaseInstallments({ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId ?? undefined, page: 1, perPage: 25 }, controller.signal)
       .then((result) => {
         if (!controller.signal.aborted) setInvoiceInstallments({ invoiceId: selectedInvoiceId, items: result.items, page: result.meta.current_page, lastPage: result.meta.last_page, loading: false, error: '' })
       })
@@ -231,7 +246,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         if (!controller.signal.aborted) setInvoiceInstallments({ invoiceId: selectedInvoiceId, items: [], page: 0, lastPage: 1, loading: false, error: cause instanceof Error ? cause.message : 'Não foi possível carregar as prestações da fatura.' })
       })
     return () => controller.abort()
-  }, [selectedInvoiceId])
+  }, [selectedInvoiceId, selectedPurchaseId])
 
   useEffect(() => {
     if (!selectedInvoiceId) return
@@ -373,6 +388,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   }
 
   function selectCard(card: Card) {
+    setSelectedPurchaseId(null)
     const invoices = card.invoices ?? []
     const initialInvoice = invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Aberta') ?? invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Fechada') ?? invoices.find((invoice) => Number(invoice.summary.open_amount) > 0 && invoiceKind(invoice) === 'Previsão') ?? invoices[0]
     setOpenMenuId(null)
@@ -404,6 +420,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     const target = orderedInvoices[Math.max(0, Math.min(orderedInvoices.length - 1, index + direction))]
     if (!target) return
     userScrollingRef.current = false
+    setSelectedPurchaseId(null)
     setSelectedInvoiceId(target.id)
   }
 
@@ -423,7 +440,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   }
 
   function renderInvoice(invoice: CardInvoice) {
-    return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedInvoiceId(invoice.id);  }}>
+    return <button className="cards-invoice-row cards-invoice-button" type="button" key={invoice.id} onClick={() => { setSelectedPurchaseId(null); setSelectedInvoiceId(invoice.id); }}>
       <div className="cards-invoice-heading">
         <div className="cards-invoice-heading-main">
           <strong>{invoiceMonth(invoice.period_end)}</strong>
