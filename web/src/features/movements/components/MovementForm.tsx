@@ -164,15 +164,6 @@ export function Textarea({ id, value, onChange, maxLength, disabled }: { id: str
 
 export function MoneyInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const { symbol } = useCurrency()
-  const [latestAccounts, setLatestAccounts] = useState(accountRecords)
-
-  useEffect(() => {
-    let active = true
-    fetchAccounts()
-      .then((result) => { if (active) setLatestAccounts(result) })
-      .catch(() => { if (active) setLatestAccounts(accountRecords) })
-    return () => { active = false }
-  }, [accountRecords])
   return <div className="orbe-money-input"><span aria-hidden="true">{symbol}</span><input id={id} name={id} className="orbe-input orbe-money-input-control" inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} /></div>
 }
 
@@ -311,6 +302,16 @@ export function MovementForm({
   onSuccess: (message: string) => void
 }) {
   const { symbol } = useCurrency()
+  const [latestAccounts, setLatestAccounts] = useState(accountRecords)
+
+  useEffect(() => {
+    let active = true
+    fetchAccounts()
+      .then((result) => { if (active) setLatestAccounts(result) })
+      .catch(() => { if (active) setLatestAccounts(accountRecords) })
+    return () => { active = false }
+  }, [accountRecords])
+
   const [description, setDescription] = useState('')
   const [notes, setNotes] = useState('')
   const [amount, setAmount] = useState('')
