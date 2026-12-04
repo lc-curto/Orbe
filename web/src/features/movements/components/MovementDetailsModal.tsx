@@ -7,7 +7,7 @@ import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { ResponsiveFormContainer } from './MovementForm'
 import { PurchaseRefundDialog } from './PurchaseRefundDialog'
 import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
-import type { PurchaseRefundInput } from '../../../api/finance'
+import { cancelTransfer, type PurchaseRefundInput } from '../../../api/finance'
 import '../styles/movement-details.css'
 
 function operationTypeName(operation: Operation) {
@@ -45,7 +45,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase }: {
+export function MovementDetailsModal({ operation, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPurchase, onRefundPurchase, onCancelTransfer, onViewPurchase }: {
   operation: Operation
   accounts: Account[]
   invoices?: CardInvoice[]
@@ -54,6 +54,8 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCancelTransfer?: (transferId: number) => Promise<void>
+  onViewPurchase?: (cardId: number, invoiceId: number, purchaseId: number) => void
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
@@ -61,15 +63,15 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
   const [submitting, setSubmitting] = useState(false)
   const [refundOpen, setRefundOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [transferCancelling, setTransferCancelling] = useState(false)
+  const [transferError, setTransferError] = useState('')
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
-  const canEdit = isTransfer
-    ? ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state)
-    : (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
+  const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
   const allocations = operation.purchase_allocations ?? []
   const today = new Date()
@@ -85,6 +87,21 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
+  const firstAllocation = allocations[0]
+  const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
+  async function handleCancelTransfer() {
+    if (!onCancelTransfer || transferCancelling) return
+    setTransferCancelling(true)
+    setTransferError('')
+    try {
+      await onCancelTransfer(operation.id)
+      onClose()
+    } catch (error) {
+      setTransferError(error instanceof Error ? error.message : 'Não foi possível cancelar a transferência.')
+    } finally {
+      setTransferCancelling(false)
+    }
+  }
 
   function editOperation() {
     onClose()
@@ -99,7 +116,7 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
       {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
       </button> : null}
-      {(canRefund || canCancel) ? <details className="movement-details-more">
+      {(canRefund || canCancel) && !isPurchase ? <details className="movement-details-more">
         <summary aria-label="Mais ações" title="Mais ações">⋯</summary>
         <div className="movement-details-more-menu" role="group" aria-label="Mais ações do movimento">
           {canRefund ? <button type="button" onClick={() => setRefundOpen(true)}>Devolver compra</button> : null}
@@ -169,6 +186,15 @@ export function MovementDetailsModal({ operation, accounts, invoices = [], onClo
           })}
           <p className="movement-details-info">Este crédito está associado à compra original{operation.source_operation_id ? ` #${operation.source_operation_id}` : ''} e não é rendimento comum.</p>
         </div> : isPurchaseRefund && accountName(operation) ? <p className="movement-details-info">Devolução recebida na conta {accountName(operation)}. Este valor não é rendimento comum.</p> : <p className="movement-details-info">Este crédito está relacionado com uma compra e não é rendimento comum.</p> : null}
+
+        {isPurchase && firstAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(firstAllocation.invoice!.card_id, firstAllocation.invoice_id, operation.id)}>Ver compra</button>
+        </section> : null}
+
+        {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
+          {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
+          <button type="button" className="orbe-button orbe-button-danger" onClick={handleCancelTransfer} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
+        </section> : null}
 
         {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
           <div className="movement-details-primary-copy">
