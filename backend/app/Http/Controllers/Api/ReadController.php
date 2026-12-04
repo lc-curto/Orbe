@@ -188,6 +188,7 @@ final class ReadController extends Controller
             'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL,ACCOUNT_OPENING_BALANCE'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'invoice_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'required', 'integer', 'min:1'],
@@ -249,6 +250,11 @@ final class ReadController extends Controller
         }
         if (isset($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
+        }
+        if (isset($filters['invoice_id'])) {
+            $invoiceId = (int) $filters['invoice_id'];
+            CardInvoice::query()->where('user_id', $request->user()->id)->findOrFail($invoiceId);
+            $query->whereHas('entries', fn ($entries) => $entries->where('invoice_id', $invoiceId));
         }
         if (isset($filters['account_id'])) {
             $accountId = (int) $filters['account_id'];
