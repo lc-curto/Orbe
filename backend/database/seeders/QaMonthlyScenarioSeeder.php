@@ -114,7 +114,7 @@ final class QaMonthlyScenarioSeeder extends Seeder
                 $categories['Supermercado']->id, 'qa:monthly:purchase:grocery',
                 'Supermercado — cartão',
             );
-            $purchaseService->createForCard(
+            $previousPurchase = $purchaseService->createForCard(
                 $user->id, $card->id, '79.90', $today->subMonthNoOverflow()->toDateString(), 1,
                 $categories['Compras e serviços']->id, 'qa:monthly:purchase:previous-cycle',
                 'Compra do ciclo anterior',
@@ -127,7 +127,7 @@ final class QaMonthlyScenarioSeeder extends Seeder
             );
 
             // Settle the previous-cycle invoice using the real payment allocator.
-            $previousAllocation = $purchase->entries()->whereHas('invoice', fn ($query) => $query->where('period_end', '<', $today->toDateString()))->first();
+            $previousAllocation = $previousPurchase->entries()->first();
             if ($previousAllocation?->invoice_id) {
                 $invoiceAmount = (string) $previousAllocation->amount;
                 app(CardInvoicePaymentService::class)->pay(
