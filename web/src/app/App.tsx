@@ -114,6 +114,7 @@ export default function App() {
   const [activeForm, setActiveForm] = useState<'expense' | 'income' | 'transfer' | null>(null)
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
+  const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
   const [cardListNavigationRequest, setCardListNavigationRequest] = useState(0)
@@ -399,6 +400,14 @@ export default function App() {
 
   function openMovementDetails(operation: Operation) {
     setEditingOperation(null)
+    const targetMonth = activeKey === 'Rota' ? routeMonth : periodMonth
+    const allocations = operation.purchase_allocations ?? []
+    const matchingAllocation = allocations.find((allocation) => {
+      const invoice = allocation.invoice
+      if (!invoice) return false
+      return invoice.period_end.slice(0, 7) === targetMonth || invoice.due_date.slice(0, 7) === targetMonth
+    })
+    setSelectedMovementInvoiceId(matchingAllocation?.invoice_id ?? allocations[0]?.invoice_id ?? null)
     setSelectedMovement(operation)
   }
 
@@ -549,7 +558,7 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal operation={selectedMovement} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelTransfer={cancelTransferOperation} onViewPurchase={openPurchaseInCards} /> : null}
+        {selectedMovement ? <MovementDetailsModal operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelTransfer={cancelTransferOperation} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
