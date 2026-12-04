@@ -438,3 +438,17 @@
     width: 100%;
   }
 }
+
+
+/* Header controls are shared by the dialog shell and appear only when supplied. */
+.orbe-form-header-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+}
+.movement-details-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
