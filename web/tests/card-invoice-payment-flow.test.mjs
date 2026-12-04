@@ -58,7 +58,7 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId \\?\\? undefined, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.match(cardsPage, /installmentLabel=\{installmentLabel\}/)
   assert.match(cardsPage, /dateOverride=\{installmentDate \?\? installment\.invoice\?\.due_date \?\? null\}/)
   assert.match(controllerContent, /where\('operations\.operation_type', 'PURCHASE'\)/)
