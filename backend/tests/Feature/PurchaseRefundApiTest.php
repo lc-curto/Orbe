@@ -285,6 +285,96 @@ final class PurchaseRefundApiTest extends TestCase
         ])->assertNotFound();
     }
 
+
+    #[Test]
+    public function reduced_installment_plan_replaces_the_invoice_credit_without_double_counting(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '90.00', 3);
+            $invoiceId = (int) PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->value('invoice_id');
+
+            $response = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '15.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-reduced-plan-001',
+                'installment_plan_action' => 'REDUCED',
+                'new_installment_amount' => '25.00',
+            ])->assertCreated();
+
+            self::assertSame('PURCHASE_REFUND', $response->json('data.operation_type'));
+            $this->assertDatabaseHas('purchase_plan_adjustments', [
+                'purchase_operation_id' => $purchase->id,
+                'refund_operation_id' => $response->json('data.id'),
+                'action' => 'REDUCED',
+                'refund_amount' => '15.0000',
+            ]);
+            $this->assertDatabaseCount('purchase_plan_adjustment_items', 3);
+            self::assertSame(3, PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->where('amount', '25.0000')
+                ->count());
+            self::assertSame('25.0000', app(\\App\\Services\\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
+            self::assertSame(1, $response->json('data.entries.0.purchase_plan_adjustment_item_id') !== null ? 1 : 0);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function cancelled_installments_are_removed_from_the_active_plan_and_credit_once(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '90.00', 3);
+            $allocations = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+            $invoiceId = (int) $allocations->last()->invoice_id;
+
+            $response = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '30.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-cancel-plan-001',
+                'installment_plan_action' => 'CANCELLED',
+                'cancelled_installments_count' => 1,
+            ])->assertCreated();
+
+            $this->assertDatabaseHas('purchase_plan_adjustments', [
+                'purchase_operation_id' => $purchase->id,
+                'refund_operation_id' => $response->json('data.id'),
+                'action' => 'CANCELLED',
+                'refund_amount' => '30.0000',
+            ]);
+            $this->assertDatabaseHas('purchase_plan_adjustment_items', [
+                'purchase_allocation_id' => $allocations->last()->id,
+                'adjusted_amount' => '0.0000',
+                'difference_amount' => '30.0000',
+                'cancelled' => true,
+            ]);
+            self::assertSame('0.0000', PurchaseAllocation::query()->findOrFail($allocations->last()->id)->amount);
+            self::assertSame('0.0000', app(\\App\\Services\\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
