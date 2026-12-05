@@ -48,6 +48,16 @@ class Operation extends Model
             ->where('operation_type', 'PURCHASE_REFUND');
     }
 
+    public function purchasePlanAdjustments()
+    {
+        return $this->hasMany(PurchasePlanAdjustment::class, 'purchase_operation_id');
+    }
+
+    public function planAdjustment()
+    {
+        return $this->hasOne(PurchasePlanAdjustment::class, 'refund_operation_id');
+    }
+
     public function entries()
     {
         return $this->hasMany(FinancialEntry::class);
