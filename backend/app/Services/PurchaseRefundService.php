@@ -134,7 +134,9 @@ final class PurchaseRefundService
                     ->lockForUpdate()
                     ->findOrFail($invoice->card_id);
 
-                if ($installmentPlanAction === 'KEEP') {\n                    $entryAttributes['invoice_id'] = $invoice->id;\n                }
+                if ($installmentPlanAction === 'KEEP') {
+                    $entryAttributes['invoice_id'] = $invoice->id;
+                }
             } else {
                 throw new FinancialInvariantViolation('Destino de devolução inválido.');
             }
@@ -155,7 +157,24 @@ final class PurchaseRefundService
             ]);
 
             $entryAttributes['operation_id'] = $refund->id;
-            if ($destinationType === 'ACCOUNT' || $installmentPlanAction === 'KEEP') {\n                FinancialEntry::query()->create($entryAttributes);\n            }\n\n            if ($installmentPlanAction !== 'KEEP') {\n                ($planAdjustmentService ?? app(PurchasePlanAdjustmentService::class))->apply(\n                    $userId,\n                    $purchase,\n                    $refund,\n                    $installmentPlanAction,\n                    $normalizedAmount,\n                    $refundedAt,\n                    $newInstallmentAmount,\n                    $cancelledInstallmentsCount,\n                );\n            }\n\n            return $refund->load(['entries.invoice', 'entries.account', 'source']);
+            if ($destinationType === 'ACCOUNT' || $installmentPlanAction === 'KEEP') {
+                FinancialEntry::query()->create($entryAttributes);
+            }
+
+            if ($installmentPlanAction !== 'KEEP') {
+                ($planAdjustmentService ?? app(PurchasePlanAdjustmentService::class))->apply(
+                    $userId,
+                    $purchase,
+                    $refund,
+                    $installmentPlanAction,
+                    $normalizedAmount,
+                    $refundedAt,
+                    $newInstallmentAmount,
+                    $cancelledInstallmentsCount,
+                );
+            }
+
+            return $refund->load(['entries.invoice', 'entries.account', 'source']);
         });
     }
 }
