@@ -1,7 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
-import { fetchCardInvoicePayments, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -122,6 +122,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [paymentHistory, setPaymentHistory] = useState<{ invoiceId: number | null; items: CardInvoicePayment[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
   const [invoiceInstallments, setInvoiceInstallments] = useState<{ invoiceId: number | null; items: PurchaseInstallment[]; page: number; lastPage: number; loading: boolean; error: string }>({ invoiceId: null, items: [], page: 0, lastPage: 1, loading: false, error: '' })
   const [invoiceRefunds, setInvoiceRefunds] = useState<{ invoiceId: number | null; items: Operation[]; loading: boolean; error: string }>({ invoiceId: null, items: [], loading: false, error: '' })
+  const [invoiceSummaryOverride, setInvoiceSummaryOverride] = useState<{ invoiceId: number; summary: CardInvoice['summary'] } | null>(null)
   const [reversingPaymentId, setReversingPaymentId] = useState<number | null>(null)
   const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
   const [reversalError, setReversalError] = useState('')
@@ -153,7 +154,10 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const closedCards = cards.filter((card) => card.status !== 'ACTIVE')
   const visibleCards = filter === 'ACTIVE' ? activeCards : closedCards
   const selectedCard = cards.find((card) => card.id === selectedCardId) ?? null
-  const selectedInvoice = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
+  const selectedInvoiceFromCards = selectedCard?.invoices?.find((invoice) => invoice.id === selectedInvoiceId) ?? null
+  const selectedInvoice = selectedInvoiceFromCards && invoiceSummaryOverride?.invoiceId === selectedInvoiceFromCards.id
+    ? { ...selectedInvoiceFromCards, summary: invoiceSummaryOverride.summary }
+    : selectedInvoiceFromCards
   const invoicePayments = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.items : []
   const paymentHistoryExpanded = expandedPaymentHistoryInvoiceId === selectedInvoiceId
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
@@ -203,7 +207,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     const invoiceId = selectedInvoiceId
     if (!invoiceId || !onRefundPurchase) return
     await onRefundPurchase(purchaseId, input)
-    await Promise.all([refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId), refreshInvoiceRefunds(invoiceId)])
+    const [latestInvoices] = await Promise.all([
+      fetchInvoices(),
+      refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId),
+      refreshInvoiceRefunds(invoiceId),
+    ])
+    const latestInvoice = latestInvoices.find((invoice) => invoice.id === invoiceId)
+    if (latestInvoice) setInvoiceSummaryOverride({ invoiceId, summary: latestInvoice.summary })
   }
 
   async function cancelPurchaseFromInvoice(purchaseId: number, idempotencyKey: string) {

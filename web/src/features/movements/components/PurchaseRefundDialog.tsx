@@ -3,6 +3,8 @@ import { ApiError } from '../../../api/client'
 import { fetchInvoices, type PurchaseRefundInput } from '../../../api/finance'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { ResponsiveFormContainer } from './MovementForm'
+import { useCurrency } from '../../currency/useCurrency'
+import { formatCurrency } from '../../currency/formatCurrency'
 
 function createIdempotencyKey(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -31,6 +33,17 @@ function suggestInvoice(invoices: CardInvoice[], date: string): CardInvoice | un
     ?? ordered[ordered.length - 1]
 }
 
+function toCents(value: string | number): number {
+  const normalized = String(value).trim().replace(',', '.')
+  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) return 0
+  const [whole, fraction = ''] = normalized.split('.')
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+}
+
+function euro(valueInCents: number, symbol: string): string {
+  return formatCurrency((valueInCents / 100).toFixed(2), symbol as '€')
+}
+
 function refundErrorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 422) {
     return 'Não foi possível registar a devolução. Confirme o valor ainda devolvível, a data e o destino do crédito.'
@@ -55,14 +68,18 @@ export function PurchaseRefundDialog({
   onClose: () => void
   onConfirm: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
 }) {
-  const remaining = Math.max(0, Number(purchase.amount) - Number(purchase.refunded_amount ?? 0))
-  const [amount, setAmount] = useState(remaining.toFixed(2))
+  const { symbol } = useCurrency()
+  const alreadyRefundedCents = toCents(purchase.refunded_amount ?? 0)
+  const purchaseCents = toCents(purchase.amount)
+  const remainingCents = Math.max(0, purchaseCents - alreadyRefundedCents)
+  const [amount, setAmount] = useState((remainingCents / 100).toFixed(2))
   const [destinationType, setDestinationType] = useState<'INVOICE' | 'ACCOUNT'>('INVOICE')
   const [destinationId, setDestinationId] = useState('')
   const [refundedAt, setRefundedAt] = useState(localToday())
   const [installmentPlanAction, setInstallmentPlanAction] = useState<'KEEP' | 'REDUCED' | 'CANCELLED'>('KEEP')
   const [newInstallmentAmount, setNewInstallmentAmount] = useState('')
   const [cancelledInstallmentsCount, setCancelledInstallmentsCount] = useState('1')
+  const [step, setStep] = useState<'FORM' | 'REVIEW'>('FORM')
   const [invoices, setInvoices] = useState<CardInvoice[]>([])
   const [loadingInvoices, setLoadingInvoices] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -71,6 +88,46 @@ export function PurchaseRefundDialog({
   const suggestedInvoiceId = String(suggestInvoice(invoices, refundedAt)?.id ?? '')
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
   const resolvedDestinationId = destinationId || (destinationType === 'INVOICE' ? suggestedInvoiceId : activeAccounts.length === 1 ? String(activeAccounts[0].id) : '')
+  const destinationOptions = destinationType === 'ACCOUNT'
+    ? activeAccounts.map((account) => ({ id: account.id, label: account.name }))
+    : invoices.map((invoice) => ({ id: invoice.id, label: invoiceLabel(invoice) }))
+  const selectedDestination = destinationOptions.find((option) => String(option.id) === resolvedDestinationId)
+  const refundCents = toCents(amount)
+  const refundedAfterThisCents = alreadyRefundedCents + refundCents
+  const netPurchaseCostCents = Math.max(0, purchaseCents - refundedAfterThisCents)
+  const futureAllocations = [...(purchase.purchase_allocations ?? [])]
+    .filter((allocation) => allocation.invoice && allocation.invoice.period_end.slice(0, 10) >= refundedAt)
+    .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))
+  const newInstallmentCents = toCents(newInstallmentAmount)
+  const reducedAllocations = futureAllocations.map((allocation) => ({
+    ...allocation,
+    reductionCents: Math.max(0, toCents(allocation.amount) - newInstallmentCents),
+  }))
+  const cancelledCount = Number(cancelledInstallmentsCount)
+  const cancelledAllocations = [...futureAllocations].reverse().slice(0, Number.isInteger(cancelledCount) && cancelledCount > 0 ? cancelledCount : 0)
+  const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
+    ? reducedAllocations.reduce((total, allocation) => total + allocation.reductionCents, 0)
+    : installmentPlanAction === 'CANCELLED'
+      ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
+      : 0
+  const validPlanAmount = installmentPlanAction !== 'REDUCED'
+    || (/^\\d+(?:\\.\\d{1,2})?$/.test(newInstallmentAmount)
+      && newInstallmentCents > 0
+      && futureAllocations.length > 0
+      && reducedAllocations.every((allocation) => newInstallmentCents <= toCents(allocation.amount))
+      && expectedPlanAdjustmentCents === refundCents)
+  const validCancelledCount = installmentPlanAction !== 'CANCELLED'
+    || (Number.isInteger(cancelledCount)
+      && cancelledCount > 0
+      && cancelledCount <= futureAllocations.length
+      && expectedPlanAdjustmentCents === refundCents)
+  const validAmount = /^\\d+(?:\\.\\d{1,2})?$/.test(amount)
+    && refundCents > 0
+    && refundCents <= remainingCents
+  const validDestination = Boolean(resolvedDestinationId)
+  const validDate = Boolean(refundedAt) && refundedAt <= localToday()
+  const canContinue = validAmount && validDestination && validDate && validPlanAmount && validCancelledCount
+    && !(destinationType === 'INVOICE' && loadingInvoices)
 
   useEffect(() => {
     let active = true
@@ -81,84 +138,171 @@ export function PurchaseRefundDialog({
     return () => { active = false }
   }, [cardId])
 
+  useEffect(() => {
+    if (!open) return
+    setAmount((remainingCents / 100).toFixed(2))
+    setDestinationType('INVOICE')
+    setDestinationId('')
+    setRefundedAt(localToday())
+    setInstallmentPlanAction('KEEP')
+    setNewInstallmentAmount('')
+    setCancelledInstallmentsCount('1')
+    setStep('FORM')
+    setErrorMessage(null)
+    idempotencyKey.current = null
+  }, [open, purchase.id, remainingCents])
+
   function resetIdempotency() {
     idempotencyKey.current = null
     setErrorMessage(null)
   }
 
-  async function submitRefund() {
-    if (submitting || remaining <= 0) return
-    const numericAmount = Number(amount)
-    const validPlanAmount = installmentPlanAction !== 'REDUCED' || (/^\d+(?:\.\d{1,2})?$/.test(newInstallmentAmount) && Number(newInstallmentAmount) > 0)
-    const validCancelledCount = installmentPlanAction !== 'CANCELLED' || (Number.isInteger(Number(cancelledInstallmentsCount)) && Number(cancelledInstallmentsCount) > 0)
-    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !resolvedDestinationId || !refundedAt || refundedAt > localToday() || !validPlanAmount || !validCancelledCount) {
-      setErrorMessage('Introduza um valor válido e confirme os dados do devolução.')
+  function continueToReview() {
+    if (!canContinue) {
+      setErrorMessage('Verifique o valor, o destino, a data e o efeito escolhido para as prestações.')
       return
     }
+    setErrorMessage(null)
+    setStep('REVIEW')
+  }
+
+  async function confirmRefund() {
+    if (submitting || !canContinue || step !== 'REVIEW') return
     setSubmitting(true)
     setErrorMessage(null)
     idempotencyKey.current ??= createIdempotencyKey()
     try {
-      const input: PurchaseRefundInput = { amount, destination_type: destinationType, destination_id: Number(resolvedDestinationId), refunded_at: refundedAt, idempotency_key: idempotencyKey.current, installment_plan_action: installmentPlanAction, ...(installmentPlanAction === 'REDUCED' ? { new_installment_amount: newInstallmentAmount } : {}), ...(installmentPlanAction === 'CANCELLED' ? { cancelled_installments_count: Number(cancelledInstallmentsCount) } : {}) }
+      const input: PurchaseRefundInput = {
+        amount,
+        destination_type: destinationType,
+        destination_id: Number(resolvedDestinationId),
+        refunded_at: refundedAt,
+        idempotency_key: idempotencyKey.current,
+        installment_plan_action: installmentPlanAction,
+        ...(installmentPlanAction === 'REDUCED' ? { new_installment_amount: newInstallmentAmount } : {}),
+        ...(installmentPlanAction === 'CANCELLED' ? { cancelled_installments_count: cancelledCount } : {}),
+      }
       await onConfirm(purchase.id, input)
       idempotencyKey.current = null
       onClose()
     } catch (error) {
       setErrorMessage(refundErrorMessage(error))
+      setStep('FORM')
     } finally {
       setSubmitting(false)
     }
   }
 
-  const destinationOptions = destinationType === 'ACCOUNT'
-    ? activeAccounts.map((account) => ({ id: account.id, label: account.name }))
-    : invoices.map((invoice) => ({ id: invoice.id, label: invoiceLabel(invoice) }))
+  const destinationLabel = selectedDestination?.label ?? 'Destino selecionado'
+  const refundDateLabel = refundedAt
+    ? new Intl.DateTimeFormat('pt-PT', { dateStyle: 'long' }).format(new Date(`${refundedAt}T00:00:00`))
+    : '—'
+  const actionLabel = installmentPlanAction === 'KEEP'
+    ? 'Plano mantido'
+    : installmentPlanAction === 'REDUCED'
+      ? 'Prestações reduzidas'
+      : 'Prestações canceladas'
+  const adjustmentIsExact = expectedPlanAdjustmentCents === refundCents
+  const previewInstallments = installmentPlanAction === 'REDUCED'
+    ? reducedAllocations.filter((allocation) => allocation.reductionCents > 0)
+    : cancelledAllocations
 
   return <ResponsiveFormContainer
     open={open}
-    title="Devolver compra"
-    description="Registe apenas o valor que já recebeu do comerciante."
+    title={step === 'FORM' ? 'Devolver compra' : 'Rever devolução'}
+    description={step === 'FORM'
+      ? 'Registe apenas o valor que já recebeu do comerciante.'
+      : 'Confirme o destino do dinheiro e o efeito nas prestações antes de concluir.'}
     onClose={() => { if (!submitting) onClose() }}
     submitting={submitting}
   >
     <div className="purchase-cancellation-dialog-content">
-      <div className="purchase-cancellation-note" role="note">Compra original: {Number(purchase.amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}. Valor ainda disponível para devolver: {remaining.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}.</div>
-      <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor a devolver (€)</label>
-        <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={remaining} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
-      </div>
-      <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Onde recebeu a devolução?</label>
-        <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
-          <option value="INVOICE">Crédito na fatura do cartão</option>
-          <option value="ACCOUNT">Dinheiro numa conta</option>
-        </select>
-      </div>
-      <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'Fatura que recebeu o crédito' : 'Fatura de referência do cartão') : 'Conta que recebeu o dinheiro'}</label>
-        <select id="purchase-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
-          <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
-          {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-        </select>
-      </div>
-      {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
-      <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
-        <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
-      </div>
-      <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>
-        <select id="purchase-refund-plan" className="orbe-input" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>
-          <option value="KEEP">Continuaram iguais</option>
-          <option value="REDUCED">Foram reduzidas</option>
-          <option value="CANCELLED">Foram canceladas</option>
-        </select>
-      </div>
-      {installmentPlanAction === 'REDUCED' ? <div className="orbe-field"><label htmlFor="purchase-refund-new-installment">Novo valor de cada prestação (€)</label><input id="purchase-refund-new-installment" className="orbe-input" type="number" min="0.01" step="0.01" value={newInstallmentAmount} onChange={(event) => { setNewInstallmentAmount(event.target.value); resetIdempotency() }} required /></div> : null}
-      {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}
-      <div className="purchase-cancellation-note" role="status">Devolução de {Number(amount || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} para {destinationOptions.find((option) => String(option.id) === resolvedDestinationId)?.label ?? 'o destino selecionado'}. {destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'O crédito será aplicado à fatura selecionada.' : 'A redução será refletida nas faturas das prestações afetadas.') : 'O saldo da conta aumentará.'}</div>
-      {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
-      <div className="orbe-form-actions purchase-cancellation-actions">
-        <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
-        <button type="button" className="orbe-button orbe-button-primary" onClick={() => void submitRefund()} disabled={submitting || remaining <= 0 || (destinationType === 'INVOICE' && loadingInvoices)}>
-          {submitting ? 'A registar…' : 'Confirmar devolução'}
-        </button>
-      </div>
+      {step === 'FORM' ? <>
+        <div className="purchase-cancellation-note" role="note">
+          Compra original: {euro(purchaseCents, symbol)}. Valor já devolvido: {euro(alreadyRefundedCents, symbol)}. Ainda disponível: {euro(remainingCents, symbol)}.
+        </div>
+        <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor a devolver (€)</label>
+          <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={(remainingCents / 100).toFixed(2)} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
+        </div>
+        <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Onde recebeu a devolução?</label>
+          <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
+            <option value="INVOICE">Crédito na fatura do cartão</option>
+            <option value="ACCOUNT">Dinheiro numa conta</option>
+          </select>
+        </div>
+        <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'Fatura que recebeu o crédito' : 'Fatura de referência do cartão') : 'Conta que recebeu o dinheiro'}</label>
+          <select id="purchase-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
+            <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
+            {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+          </select>
+        </div>
+        {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
+        <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
+          <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
+        </div>
+        <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>
+          <select id="purchase-refund-plan" className="orbe-input" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>
+            <option value="KEEP">Continuaram iguais</option>
+            <option value="REDUCED">Foram reduzidas</option>
+            <option value="CANCELLED">Foram canceladas</option>
+          </select>
+        </div>
+        {installmentPlanAction === 'REDUCED' ? <div className="orbe-field"><label htmlFor="purchase-refund-new-installment">Novo valor de cada prestação (€)</label><input id="purchase-refund-new-installment" className="orbe-input" type="number" min="0.01" step="0.01" value={newInstallmentAmount} onChange={(event) => { setNewInstallmentAmount(event.target.value); resetIdempotency() }} required /></div> : null}
+        {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}
+        {installmentPlanAction !== 'KEEP' && futureAllocations.length === 0 ? <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras no plano para ajustar nesta data.</p> : null}
+        {installmentPlanAction === 'REDUCED' && newInstallmentCents > 0 && futureAllocations.some((allocation) => newInstallmentCents > toCents(allocation.amount)) ? <p className="purchase-cancellation-error" role="alert">O novo valor não pode ser superior ao valor de uma prestação existente.</p> : null}
+        {installmentPlanAction !== 'KEEP' && !adjustmentIsExact && refundCents > 0 && futureAllocations.length > 0 ? <p className="purchase-cancellation-error" role="alert">O ajuste estimado das prestações ({euro(expectedPlanAdjustmentCents, symbol)}) tem de corresponder exatamente à devolução ({euro(refundCents, symbol)}).</p> : null}
+        {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
+        <div className="orbe-form-actions purchase-cancellation-actions">
+          <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Cancelar</button>
+          <button type="button" className="orbe-button orbe-button-primary" onClick={continueToReview} disabled={!canContinue || submitting}>Rever devolução</button>
+        </div>
+      </> : <>
+        <section className="purchase-refund-review" aria-label="Resumo da devolução">
+          <div className="purchase-refund-review-total">
+            <span>Valor a devolver</span>
+            <strong>{euro(refundCents, symbol)}</strong>
+          </div>
+          <div className="purchase-refund-review-grid">
+            <div><span>Compra original</span><strong>{euro(purchaseCents, symbol)}</strong></div>
+            <div><span>Devoluções anteriores</span><strong>{euro(alreadyRefundedCents, symbol)}</strong></div>
+            <div><span>Após esta devolução</span><strong>{euro(netPurchaseCostCents, symbol)}</strong></div>
+          </div>
+          <div className="purchase-refund-review-section">
+            <h3>Destino do valor</h3>
+            <strong>{destinationType === 'INVOICE' ? 'Crédito na fatura do cartão' : 'Dinheiro numa conta'}</strong>
+            <span>{destinationLabel} · {refundDateLabel}</span>
+            {destinationType === 'INVOICE' && installmentPlanAction !== 'KEEP'
+              ? <small>A fatura selecionada serve de referência. O ajuste será lançado nas faturas das prestações afetadas.</small>
+              : null}
+            {destinationType === 'ACCOUNT' ? <small>O saldo da conta aumenta. A devolução não será classificada como rendimento.</small> : null}
+          </div>
+          <div className="purchase-refund-review-section">
+            <h3>Efeito nas prestações</h3>
+            <strong>{actionLabel}</strong>
+            {installmentPlanAction === 'KEEP' ? <>
+              <p>O plano original permanece inalterado. A devolução será registada separadamente como crédito no destino selecionado.</p>
+              {purchase.purchase_allocations?.length ? <ul>{[...purchase.purchase_allocations].sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? '')).map((allocation) => <li key={allocation.id}>{allocation.invoice ? invoiceLabel(allocation.invoice) : 'Fatura'}: {euro(toCents(allocation.amount), symbol)}</li>)}</ul> : <p>As prestações originais permanecem iguais.</p>}
+            </> : <>
+              <p>{installmentPlanAction === 'REDUCED'
+                ? `O novo valor será ${euro(newInstallmentCents, symbol)} por prestação futura elegível.`
+                : `${cancelledCount} prestação(ões) futura(s) elegível(is) serão canceladas.`}</p>
+              <ul>{previewInstallments.map((allocation) => <li key={allocation.id}>{allocation.invoice ? invoiceLabel(allocation.invoice) : 'Fatura'}: {euro(toCents(allocation.amount), symbol)} → {euro(installmentPlanAction === 'REDUCED' ? newInstallmentCents : 0, symbol)}</li>)}</ul>
+              <div className="purchase-refund-review-adjustment"><span>Redução estimada das obrigações</span><strong>{euro(expectedPlanAdjustmentCents, symbol)}</strong></div>
+              <small>Estimativa baseada nas prestações futuras. O servidor valida quais ainda não foram liquidadas antes de registar o ajuste.</small>
+            </>}
+          </div>
+          <div className="purchase-refund-review-net">
+            <span>Custo líquido da compra após a devolução</span>
+            <strong>{euro(netPurchaseCostCents, symbol)}</strong>
+          </div>
+        </section>
+        {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
+        <div className="orbe-form-actions purchase-cancellation-actions">
+          <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setStep('FORM')} disabled={submitting}>Voltar e corrigir</button>
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => void confirmRefund()} disabled={submitting}>{submitting ? 'A registar…' : 'Confirmar devolução'}</button>
+        </div>
+      </>}
     </div>
   </ResponsiveFormContainer>
 }
