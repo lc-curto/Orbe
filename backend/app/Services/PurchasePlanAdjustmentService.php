@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\DB;
 final class PurchasePlanAdjustmentService
 {
     /**
-     * Adjust only future, unpaid installments. The sum of obligation reductions
-     * must equal the effective refund, preventing a second financial benefit.
+     * Adjust only future, unpaid installments. Keep original purchase allocations
+     * immutable; adjustment entries represent the reduction in invoice obligations.
+     * The total reduction must equal the effective refund.
      */
     public function apply(
         int $userId,
@@ -134,9 +135,6 @@ final class PurchasePlanAdjustmentService
                 'difference_amount' => $difference,
                 'cancelled' => $cancelled,
             ]);
-
-            $allocation->amount = $newAmount;
-            $allocation->save();
 
             FinancialEntry::query()->create([
                 'user_id' => $userId,
