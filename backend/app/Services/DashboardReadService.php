@@ -79,6 +79,7 @@ final class DashboardReadService
                                     ->whereColumn('credit_entries.operation_id', 'operations.id')
                                     ->whereColumn('credit_invoices.user_id', 'operations.user_id')
                                     ->where('credit_entries.state', 'REALIZED')
+                                    ->whereNull('credit_entries.purchase_plan_adjustment_item_id')
                                     ->where('credit_invoices.period_end', '>=', $monthStart)
                                     ->where('credit_invoices.period_end', '<', $monthEnd);
                             })->orWhere(function ($accountRefundQuery) use ($start, $end): void {
@@ -89,7 +90,7 @@ final class DashboardReadService
                         });
                 });
             })
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type = 'PURCHASE_REFUND' THEN -COALESCE((SELECT SUM(credit_entries.amount) FROM financial_entries credit_entries JOIN card_invoices credit_invoices ON credit_invoices.id = credit_entries.invoice_id WHERE credit_entries.operation_id = operations.id AND credit_entries.state = 'REALIZED' AND credit_invoices.user_id = operations.user_id AND credit_invoices.period_end >= ? AND credit_invoices.period_end < ?), 0) - CASE WHEN operations.account_id IS NOT NULL AND operations.effective_at >= ? AND operations.effective_at < ? THEN operations.amount ELSE 0 END ELSE operations.amount END) as amount", [$monthStart, $monthEnd, $monthStart, $monthEnd, $start, $end])
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type = 'PURCHASE_REFUND' THEN -COALESCE((SELECT SUM(credit_entries.amount) FROM financial_entries credit_entries JOIN card_invoices credit_invoices ON credit_invoices.id = credit_entries.invoice_id WHERE credit_entries.operation_id = operations.id AND credit_entries.state = 'REALIZED' AND credit_entries.purchase_plan_adjustment_item_id IS NULL AND credit_invoices.user_id = operations.user_id AND credit_invoices.period_end >= ? AND credit_invoices.period_end < ?), 0) - CASE WHEN operations.account_id IS NOT NULL AND operations.effective_at >= ? AND operations.effective_at < ? THEN operations.amount ELSE 0 END ELSE operations.amount END) as amount", [$monthStart, $monthEnd, $monthStart, $monthEnd, $start, $end])
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
             ->orderByDesc('amount')
             ->orderBy('name')
@@ -231,6 +232,7 @@ final class DashboardReadService
             ->where('operations.user_id', $userId)
             ->whereIn('operations.operation_type', ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('credits.state', 'REALIZED')
+            ->whereNull('credits.purchase_plan_adjustment_item_id')
             ->where('card_invoices.user_id', $userId)
             ->where('card_invoices.period_end', '>=', $monthStart)
             ->where('card_invoices.period_end', '<', $monthEnd)
