@@ -36,9 +36,10 @@ function suggestInvoice(invoices: CardInvoice[], date: string): CardInvoice | un
 
 function toCents(value: string | number): number {
   const normalized = String(value).trim().replace(',', '.')
-  if (!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)) return 0
+  if (!/^\\d+(?:\\.\\d{1,4})?$/.test(normalized)) return 0
   const [whole, fraction = ''] = normalized.split('.')
-  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  const tenThousandths = Number(whole) * 10000 + Number(fraction.padEnd(4, '0'))
+  return Math.floor((tenThousandths + 50) / 100)
 }
 
 function toSignedCents(value: string | number): number {
