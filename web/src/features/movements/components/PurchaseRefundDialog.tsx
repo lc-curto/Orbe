@@ -89,7 +89,9 @@ export function PurchaseRefundDialog({
   async function submitRefund() {
     if (submitting || remaining <= 0) return
     const numericAmount = Number(amount)
-    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !resolvedDestinationId || !refundedAt || refundedAt > localToday()) {
+    const validPlanAmount = installmentPlanAction !== 'REDUCED' || (/^\d+(?:\.\d{1,2})?$/.test(newInstallmentAmount) && Number(newInstallmentAmount) > 0)
+    const validCancelledCount = installmentPlanAction !== 'CANCELLED' || (Number.isInteger(Number(cancelledInstallmentsCount)) && Number(cancelledInstallmentsCount) > 0)
+    if (!/^\d+(?:\.\d{1,2})?$/.test(amount) || !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > remaining || !resolvedDestinationId || !refundedAt || refundedAt > localToday() || !validPlanAmount || !validCancelledCount) {
       setErrorMessage('Introduza um valor válido e confirme os dados do devolução.')
       return
     }
