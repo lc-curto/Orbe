@@ -263,3 +263,19 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - As alocações e os lançamentos de conta/fatura permanecem individualizados em `payment_reversal_allocations` e `financial_entries` para rastreabilidade e cálculo da obrigação.
 - A reversão recompõe o saldo da conta de origem e reabre a obrigação da fatura, sem criar despesa nem receita operacional.
 - Repetir a mesma reversão com a mesma chave de idempotência não pode criar outro efeito.
+
+
+## Ajustes do plano de prestações após devolução — PR #28
+
+- Ao registar uma devolução, o utilizador declara o resultado efetivo comunicado pelo comerciante/emissor: KEEP (prestações mantidas), REDUCED (valor das prestações futuras reduzido) ou CANCELLED (prestações futuras canceladas).
+- O reembolso e o ajuste do plano são uma única operação atómica. O utilizador não precisa de voltar ao Orbe para uma segunda confirmação.
+- Só podem ser ajustadas prestações futuras e sem pagamentos líquidos associados. Prestações pagas ou parcialmente pagas permanecem intactas.
+- REDUCED: o novo valor é aplicado às prestações futuras elegíveis; a soma das reduções tem de corresponder exatamente ao valor efetivamente devolvido.
+- CANCELLED: o número indicado de prestações futuras é cancelado (começando pelas mais distantes); a soma dos valores cancelados tem de corresponder exatamente ao reembolso.
+- Se o ajuste informado não corresponder ao valor devolvido, rejeitar a operação integralmente. Não inferir diferenças nem criar crédito adicional.
+- KEEP: não altera as prestações; o crédito é lançado no destino efetivo indicado (fatura ou conta).
+- REDUCED/CANCELLED: o efeito sobre a obrigação é registado nas faturas das prestações afetadas. Se o dinheiro foi recebido numa conta, registar também a entrada de caixa. Não criar um segundo crédito na fatura selecionada pelo mesmo valor.
+- O plano atual apresentado é atualizado, mas cada ajuste guarda os valores anteriores e posteriores por prestação em purchase_plan_adjustment_items; a compra, pagamentos e lançamentos originais permanecem preservados.
+- A idempotência inclui a escolha de ajuste e os seus parâmetros. Uma repetição igual devolve a operação existente; a mesma chave com plano/valores diferentes é rejeitada.
+- O ajuste não pode aumentar o valor de uma prestação. Valores monetários são processados com BCMath e persistidos com precisão decimal exata.
+- Limitação da primeira versão: prestações reduzidas usam um único novo valor aplicado às prestações elegíveis; planos com valores irregulares que não satisfaçam a igualdade exata são rejeitados, não aproximados.
