@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\Operation;
 use App\Models\PurchaseAllocation;
+use App\Models\PurchasePlanAdjustmentItem;
 use App\Models\User;
 use App\Services\AccountBalanceService;
 use App\Services\CardInvoiceSummaryService;
@@ -323,7 +324,7 @@ final class PurchaseRefundApiTest extends TestCase
                 ->where('purchase_operation_id', $purchase->id)
                 ->where('amount', '30.0000')
                 ->count());
-            self::assertSame(3, \\App\\Models\\PurchasePlanAdjustmentItem::query()
+            self::assertSame(3, PurchasePlanAdjustmentItem::query()
                 ->where('adjusted_amount', '25.0000')
                 ->count());
             self::assertSame('25.0000', app(\App\Services\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
