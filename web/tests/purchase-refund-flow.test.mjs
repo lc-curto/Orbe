@@ -53,7 +53,7 @@ test('refund management is handled from the invoice, not movement details', () =
   assert.match(dialog, /O saldo da conta aumentará|O saldo da conta aumenta/)
   assert.match(dialog, /createIdempotencyKey/)
   assert.match(dialog, /Rever devolução/)
-  assert.match(dialog, /step === 'REVIEW'/)
+  assert.match(dialog, /step !== 'REVIEW'/)
   assert.match(dialog, /Custo líquido da compra após a devolução/)
   assert.match(dialog, /Valor em aberto da fatura/)
   assert.match(dialog, /invoiceOpenAfterCents/)
