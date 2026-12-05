@@ -323,7 +323,7 @@ final class PurchaseRefundApiTest extends TestCase
                 ->where('purchase_operation_id', $purchase->id)
                 ->where('amount', '25.0000')
                 ->count());
-            self::assertSame('25.0000', app(\\App\\Services\\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
+            self::assertSame('25.0000', app(\App\Services\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
             self::assertSame(1, $response->json('data.entries.0.purchase_plan_adjustment_item_id') !== null ? 1 : 0);
         } finally {
             CarbonImmutable::setTestNow();
@@ -369,7 +369,7 @@ final class PurchaseRefundApiTest extends TestCase
                 'cancelled' => true,
             ]);
             self::assertSame('0.0000', PurchaseAllocation::query()->findOrFail($allocations->last()->id)->amount);
-            self::assertSame('0.0000', app(\\App\\Services\\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
+            self::assertSame('0.0000', app(\App\Services\CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
         } finally {
             CarbonImmutable::setTestNow();
         }
