@@ -246,7 +246,12 @@ final class DashboardReadService
         $total = Operation::query()
             ->where('user_id', $userId)
             ->where('operation_type', 'PURCHASE_REFUND')
-            ->whereNotExists(function ($query): void {\n                $query->select(DB::raw('1'))\n                    ->from('purchase_plan_adjustments as plan_adjustments')\n                    ->whereColumn('plan_adjustments.refund_operation_id', 'operations.id');\n            })\n            ->whereNotNull('account_id')
+            ->whereNotExists(function ($query): void {
+                $query->select(DB::raw('1'))
+                    ->from('purchase_plan_adjustments as plan_adjustments')
+                    ->whereColumn('plan_adjustments.refund_operation_id', 'operations.id');
+            })
+            ->whereNotNull('account_id')
             ->where('state', 'REALIZED')
             ->where('effective_at', '>=', $start)
             ->where('effective_at', '<', $end)
