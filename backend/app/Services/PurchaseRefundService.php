@@ -24,8 +24,12 @@ final class PurchaseRefundService
         int $destinationId,
         string $refundedAt,
         ?string $idempotencyKey = null,
+        string $installmentPlanAction = 'KEEP',
+        ?string $newInstallmentAmount = null,
+        ?int $cancelledInstallmentsCount = null,
+        ?PurchasePlanAdjustmentService $planAdjustmentService = null,
     ): Operation {
-        return DB::transaction(function () use ($userId, $purchase, $amount, $destinationType, $destinationId, $refundedAt, $idempotencyKey): Operation {
+        return DB::transaction(function () use ($userId, $purchase, $amount, $destinationType, $destinationId, $refundedAt, $idempotencyKey, $installmentPlanAction, $newInstallmentAmount, $cancelledInstallmentsCount, $planAdjustmentService): Operation {
             User::query()->lockForUpdate()->findOrFail($userId);
 
             $purchase = Operation::query()
@@ -130,7 +134,7 @@ final class PurchaseRefundService
                     ->lockForUpdate()
                     ->findOrFail($invoice->card_id);
 
-                $entryAttributes['invoice_id'] = $invoice->id;
+                if ($installmentPlanAction === 'KEEP') {\n                    $entryAttributes['invoice_id'] = $invoice->id;\n                }
             } else {
                 throw new FinancialInvariantViolation('Destino de devolução inválido.');
             }
@@ -151,9 +155,7 @@ final class PurchaseRefundService
             ]);
 
             $entryAttributes['operation_id'] = $refund->id;
-            FinancialEntry::query()->create($entryAttributes);
-
-            return $refund->load(['entries.invoice', 'entries.account', 'source']);
+            if ($destinationType === 'ACCOUNT' || $installmentPlanAction === 'KEEP') {\n                FinancialEntry::query()->create($entryAttributes);\n            }\n\n            if ($installmentPlanAction !== 'KEEP') {\n                ($planAdjustmentService ?? app(PurchasePlanAdjustmentService::class))->apply(\n                    $userId,\n                    $purchase,\n                    $refund,\n                    $installmentPlanAction,\n                    $normalizedAmount,\n                    $refundedAt,\n                    $newInstallmentAmount,\n                    $cancelledInstallmentsCount,\n                );\n            }\n\n            return $refund->load(['entries.invoice', 'entries.account', 'source']);
         });
     }
 }
