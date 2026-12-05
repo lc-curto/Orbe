@@ -122,7 +122,8 @@ final class ReadController extends Controller
             })
             ->select('purchase_allocations.*')
             ->selectRaw('(SELECT COUNT(*) FROM purchase_allocations pa2 INNER JOIN card_invoices ci2 ON ci2.id = pa2.invoice_id WHERE pa2.purchase_operation_id = purchase_allocations.purchase_operation_id AND (ci2.period_end < card_invoices.period_end OR (ci2.period_end = card_invoices.period_end AND pa2.id <= purchase_allocations.id))) as installment_number')
-            ->with(['operation.category', 'invoice.card']);
+            ->with(['operation' => fn ($operationQuery) => $operationQuery->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
+                ->with(['category', 'purchaseAllocations.invoice']), 'invoice.card']);
 
         if (isset($filters['card_id'])) {
             $query->where('card_invoices.card_id', (int) $filters['card_id']);
@@ -168,7 +169,8 @@ final class ReadController extends Controller
         $operations = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
             ->orderByDesc('id')
@@ -186,6 +188,7 @@ final class ReadController extends Controller
             'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL,ACCOUNT_OPENING_BALANCE'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'invoice_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'required', 'integer', 'min:1'],
@@ -207,8 +210,9 @@ final class ReadController extends Controller
                     ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
                     ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
             })
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
-            ->withExists(['purchaseReversals as has_purchase_reversal']);
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->withExists(['purchaseReversals as has_purchase_reversal'])
+            ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount');
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
@@ -246,6 +250,11 @@ final class ReadController extends Controller
         }
         if (isset($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
+        }
+        if (isset($filters['invoice_id'])) {
+            $invoiceId = (int) $filters['invoice_id'];
+            CardInvoice::query()->where('user_id', $request->user()->id)->findOrFail($invoiceId);
+            $query->whereHas('entries', fn ($entries) => $entries->where('invoice_id', $invoiceId));
         }
         if (isset($filters['account_id'])) {
             $accountId = (int) $filters['account_id'];

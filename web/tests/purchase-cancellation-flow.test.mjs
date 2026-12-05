@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
+const details = await readFile(new URL('../src/features/movements/components/MovementDetailsModal.tsx', import.meta.url), 'utf8')
 const dialog = await readFile(new URL('../src/features/movements/components/PurchaseCancellationDialog.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../src/features/movements/components/purchase-cancellation.css', import.meta.url), 'utf8')
 const financeApi = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
@@ -13,9 +14,9 @@ const movementsPage = await readFile(new URL('../src/features/movements/pages/Mo
 const appShellStyles = await readFile(new URL('../src/styles/app-shell.css', import.meta.url), 'utf8')
 const themeStyles = await readFile(new URL('../src/styles/theme.css', import.meta.url), 'utf8')
 
-test('purchase cancellation is offered only for realized card purchases not already reversed', () => {
+test('purchase cancellation is managed from the invoice, not movement details', () => {
   assert.match(row, /isPurchase && operation\.state === 'REALIZED' && !operation\.has_purchase_reversal/)
-  assert.match(row, /role="menuitem" onClick=\{\(\) => \{ setCancelPurchaseOpen\(true\); setMenuOpen\(false\) \}\}>Cancelar compra/)
+  assert.match(row, /const showRowActions = showMoreActions \?\? !onViewDetails/)
   assert.match(row, /PurchaseCancellationDialog open=\{cancelPurchaseOpen\}/)
 })
 
@@ -35,7 +36,7 @@ test('cancellation dialog reuses responsive form and handles business errors acc
   assert.match(dialog, /error\.status === 403/)
   assert.match(dialog, /error\.status === 404/)
   assert.match(dialog, /A cancelar…/)
-  assert.match(dialog, /Confirmar cancelamento/)
+  assert.match(dialog, /Confirmar anulação/)
 })
 
 test('successful cancellation refreshes financial read models and reports success', () => {
@@ -44,7 +45,7 @@ test('successful cancellation refreshes financial read models and reports succes
   assert.match(app, /setMovementRefreshVersion\(\(version\) => version \+ 1\)/)
   assert.match(app, /setFinancialReadModelVersion\(\(version\) => version \+ 1\)/)
   assert.match(app, /dashboard\.refresh\(\)/)
-  assert.match(app, /Compra cancelada\. Os valores foram atualizados\./)
+  assert.match(app, /Compra anulada\. As faturas foram atualizadas\./)
   assert.match(app, /onCancelPurchase=\{cancelPurchase\}/)
 })
 
@@ -62,8 +63,8 @@ test('cancelled purchases and reversal records are omitted from customer movemen
 })
 
 test('cancellation success feedback is concise, high contrast, and readable in both themes', () => {
-  assert.match(app, /Compra cancelada\. Os valores foram atualizados\./)
-  assert.match(app, /notify\('Compra cancelada\. Os valores foram atualizados\.', 4000\)/)
+  assert.match(app, /Compra anulada\. As faturas foram atualizadas\./)
+  assert.match(app, /notify\('Compra anulada\. As faturas foram atualizadas\.', 4000\)/)
   assert.doesNotMatch(app, /Text color="#ffffff" fontWeight="600">\{feedback\}/)
   assert.match(appShellStyles, /\.feedback-toast \* \{ color: inherit !important; \}/)
   assert.match(themeStyles, /\[data-theme="dark"\] \.feedback-toast \{ background: #123b2c !important; border-color: #2b7a56 !important; color: #e7f8ee !important; \}/)
@@ -74,6 +75,6 @@ test('cancellation styles adapt narrow viewports and use theme tokens', () => {
   assert.match(styles, /var\(--orbe-form-text\)/)
   assert.match(styles, /var\(--orbe-form-surface\)/)
   assert.match(styles, /@media \(max-width: 520px\)/)
-  assert.match(styles, /grid-template-columns: minmax\(0, 1fr\)/)
+  assert.match(styles, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
   assert.match(styles, /overflow-wrap: anywhere/)
 })

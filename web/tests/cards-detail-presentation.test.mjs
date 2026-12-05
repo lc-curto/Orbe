@@ -34,7 +34,7 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
   assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
   assert.match(cardsStyles, /touch-action: pan-x pan-y/)
@@ -71,7 +71,7 @@ test('card overflow menu remains anchored when details expand', () => {
 
 test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
   assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
   assert.match(readController, /orderByRaw\('COALESCE\(operations\.transaction_at, operations\.effective_at, operations\.planned_at\) DESC'\)/)
@@ -131,7 +131,7 @@ test('dashboard recent list is realized-only, read-only, and card purchases have
   assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
   assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
   assert.match(dashboardSections, /showMoreActions=\{false\}/)
-  assert.match(movementRow, /!isPurchase \? <em className/)
+  assert.match(movementRow, /!isPurchase && !isTransfer \? <em className/)
 })
 test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
   assert.match(dashboardSections, /function dashboardInvoiceLabel\(invoice: CardInvoice\)/)
@@ -149,9 +149,11 @@ test('invoice purchase rows offer cancellation and refresh the current invoice p
   assert.match(cardsPage, /await onCancelPurchase\(purchaseId, idempotencyKey\)/)
   assert.match(cardsPage, /onCancelPurchase=\{onCancelPurchase \? cancelPurchaseFromInvoice : undefined\}/)
   assert.match(cardsPage, /const validPage = Math\.min\(requestedPage, Math\.max\(1, result\.meta\.last_page\)\)/)
-  assert.match(movementRow, /canCancelPurchase \? <button type="button" role="menuitem".*Cancelar compra/)
+  assert.match(movementRow, /canCancelPurchase/)
+  assert.match(cardsPage, /allowPurchaseActions/)
+  assert.match(movementRow, /Anular compra/)
 })
 
 test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
-  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 4)
+  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 2)
 })

@@ -30,14 +30,15 @@
   margin: 18px -22px 0;
 }
 
-.purchase-cancellation-actions .orbe-button {
+ .purchase-cancellation-actions .orbe-button {
   min-width: 0;
+  flex: 1 1 0;
 }
 
 @media (max-width: 520px) {
   .purchase-cancellation-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
