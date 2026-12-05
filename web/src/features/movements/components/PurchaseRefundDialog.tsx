@@ -5,6 +5,7 @@ import type { Account, CardInvoice, Operation } from '../../../api/types'
 import { ResponsiveFormContainer } from './MovementForm'
 import { useCurrency } from '../../currency/useCurrency'
 import { formatCurrency } from '../../currency/formatCurrency'
+import type { CurrencySymbol } from '../../currency/types'
 
 function createIdempotencyKey(): string {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
@@ -40,8 +41,15 @@ function toCents(value: string | number): number {
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
 }
 
-function euro(valueInCents: number, symbol: string): string {
-  return formatCurrency((valueInCents / 100).toFixed(2), symbol as '€')
+function toSignedCents(value: string | number): number {
+  const normalized = String(value).trim().replace(',', '.')
+  const negative = normalized.startsWith('-')
+  const absolute = negative ? normalized.slice(1) : normalized
+  return (negative ? -1 : 1) * toCents(absolute)
+}
+
+function euro(valueInCents: number, symbol: CurrencySymbol): string {
+  return formatCurrency((valueInCents / 100).toFixed(2), symbol)
 }
 
 function refundErrorMessage(error: unknown): string {
@@ -92,6 +100,9 @@ export function PurchaseRefundDialog({
     ? activeAccounts.map((account) => ({ id: account.id, label: account.name }))
     : invoices.map((invoice) => ({ id: invoice.id, label: invoiceLabel(invoice) }))
   const selectedDestination = destinationOptions.find((option) => String(option.id) === resolvedDestinationId)
+  const selectedInvoice = destinationType === 'INVOICE' ? invoices.find((invoice) => String(invoice.id) === resolvedDestinationId) : undefined
+  const invoiceOpenBeforeCents = selectedInvoice ? toSignedCents(selectedInvoice.summary.open_amount) : 0
+  const invoiceOpenAfterCents = invoiceOpenBeforeCents - (installmentPlanAction === 'KEEP' ? toCents(amount) : 0)
   const refundCents = toCents(amount)
   const refundedAfterThisCents = alreadyRefundedCents + refundCents
   const netPurchaseCostCents = Math.max(0, purchaseCents - refundedAfterThisCents)
@@ -272,6 +283,9 @@ export function PurchaseRefundDialog({
             <h3>Destino do valor</h3>
             <strong>{destinationType === 'INVOICE' ? 'Crédito na fatura do cartão' : 'Dinheiro numa conta'}</strong>
             <span>{destinationLabel} · {refundDateLabel}</span>
+            {destinationType === 'INVOICE' && installmentPlanAction === 'KEEP' && selectedInvoice
+              ? <div className="purchase-refund-review-invoice-balance"><span>Valor em aberto da fatura</span><strong>{euro(invoiceOpenBeforeCents, symbol)} <span aria-hidden="true">→</span> {euro(invoiceOpenAfterCents, symbol)}</strong></div>
+              : null}
             {destinationType === 'INVOICE' && installmentPlanAction !== 'KEEP'
               ? <small>A fatura selecionada serve de referência. O ajuste será lançado nas faturas das prestações afetadas.</small>
               : null}

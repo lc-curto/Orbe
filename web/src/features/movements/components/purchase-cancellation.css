@@ -136,3 +136,24 @@
     grid-template-columns: 1fr;
   }
 }
+
+.purchase-refund-review-invoice-balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--orbe-form-border);
+  color: var(--orbe-form-muted);
+  font-size: 12px;
+}
+.purchase-refund-review-invoice-balance strong {
+  color: var(--orbe-form-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.purchase-refund-review-invoice-balance strong span {
+  color: var(--orbe-form-muted);
+  padding: 0 3px;
+}

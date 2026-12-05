@@ -208,11 +208,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     if (!invoiceId || !onRefundPurchase) return
     await onRefundPurchase(purchaseId, input)
     const [latestInvoices] = await Promise.all([
-      fetchInvoices(),
+      fetchInvoices().catch(() => null),
       refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId),
       refreshInvoiceRefunds(invoiceId),
     ])
-    const latestInvoice = latestInvoices.find((invoice) => invoice.id === invoiceId)
+    const latestInvoice = latestInvoices?.find((invoice) => invoice.id === invoiceId)
     if (latestInvoice) setInvoiceSummaryOverride({ invoiceId, summary: latestInvoice.summary })
   }
 
