@@ -189,6 +189,9 @@ export type PurchaseRefundInput = {
   destination_id: number
   refunded_at: string
   idempotency_key: string
+  installment_plan_action?: 'KEEP' | 'REDUCED' | 'CANCELLED'
+  new_installment_amount?: string
+  cancelled_installments_count?: number
 }
 
 export async function refundCardPurchase(purchaseId: number, input: PurchaseRefundInput): Promise<Operation> {
