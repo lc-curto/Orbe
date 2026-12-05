@@ -101,6 +101,8 @@ test('refunds are visible in invoice activity and linked to the original purchas
   assert.match(readController, /whereHas\('entries'.*invoice_id/s)
   assert.match(cardsPage, /fetchOperationsPage\(\{ invoiceId: selectedInvoiceId, type: 'PURCHASE_REFUND'/)
   assert.match(cardsPage, /selectedInvoiceRefunds\.map/)
+  assert.match(cardsPage, /fetchInvoices/)
+  assert.match(cardsPage, /invoiceSummaryOverride/)
   assert.match(cardsPage, /onViewDetails=\{onViewOperation\}/)
 })
 
