@@ -60,6 +60,9 @@ export function PurchaseRefundDialog({
   const [destinationType, setDestinationType] = useState<'INVOICE' | 'ACCOUNT'>('INVOICE')
   const [destinationId, setDestinationId] = useState('')
   const [refundedAt, setRefundedAt] = useState(localToday())
+  const [installmentPlanAction, setInstallmentPlanAction] = useState<'KEEP' | 'REDUCED' | 'CANCELLED'>('KEEP')
+  const [newInstallmentAmount, setNewInstallmentAmount] = useState('')
+  const [cancelledInstallmentsCount, setCancelledInstallmentsCount] = useState('1')
   const [invoices, setInvoices] = useState<CardInvoice[]>([])
   const [loadingInvoices, setLoadingInvoices] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -94,7 +97,7 @@ export function PurchaseRefundDialog({
     setErrorMessage(null)
     idempotencyKey.current ??= createIdempotencyKey()
     try {
-      const input: PurchaseRefundInput = { amount, destination_type: destinationType, destination_id: Number(resolvedDestinationId), refunded_at: refundedAt, idempotency_key: idempotencyKey.current }
+      const input: PurchaseRefundInput = { amount, destination_type: destinationType, destination_id: Number(resolvedDestinationId), refunded_at: refundedAt, idempotency_key: idempotencyKey.current, installment_plan_action: installmentPlanAction, ...(installmentPlanAction === 'REDUCED' ? { new_installment_amount: newInstallmentAmount } : {}), ...(installmentPlanAction === 'CANCELLED' ? { cancelled_installments_count: Number(cancelledInstallmentsCount) } : {}) }
       await onConfirm(purchase.id, input)
       idempotencyKey.current = null
       onClose()
@@ -137,7 +140,7 @@ export function PurchaseRefundDialog({
       <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
         <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
       </div>
-      <div className="purchase-cancellation-note" role="status">Devolução de {Number(amount || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} para {destinationOptions.find((option) => String(option.id) === resolvedDestinationId)?.label ?? 'o destino selecionado'}. {destinationType === 'INVOICE' ? 'A fatura será reduzida.' : 'O saldo da conta aumentará.'}</div>
+      <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>\n        <select id="purchase-refund-plan" className="orbe-input" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>\n          <option value="KEEP">Continuaram iguais</option>\n          <option value="REDUCED">Foram reduzidas</option>\n          <option value="CANCELLED">Foram canceladas</option>\n        </select>\n      </div>\n      {installmentPlanAction === 'REDUCED' ? <div className="orbe-field"><label htmlFor="purchase-refund-new-installment">Novo valor de cada prestação (€)</label><input id="purchase-refund-new-installment" className="orbe-input" type="number" min="0.01" step="0.01" value={newInstallmentAmount} onChange={(event) => { setNewInstallmentAmount(event.target.value); resetIdempotency() }} required /></div> : null}\n      {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}\n      <div className="purchase-cancellation-note" role="status">Devolução de {Number(amount || 0).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} para {destinationOptions.find((option) => String(option.id) === resolvedDestinationId)?.label ?? 'o destino selecionado'}. {destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'O crédito será aplicado à fatura selecionada.' : 'A redução será refletida nas faturas das prestações afetadas.') : 'O saldo da conta aumentará.'}</div>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
         <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
