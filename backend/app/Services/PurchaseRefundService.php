@@ -57,6 +57,9 @@ final class PurchaseRefundService
                 'destination_type' => $destinationType,
                 'destination_id' => $destinationId,
                 'refunded_at' => $refundedAt,
+                'installment_plan_action' => $installmentPlanAction,
+                'new_installment_amount' => $newInstallmentAmount,
+                'cancelled_installments_count' => $cancelledInstallmentsCount,
             ], JSON_THROW_ON_ERROR));
 
             if ($idempotencyKey !== null) {
@@ -174,7 +177,7 @@ final class PurchaseRefundService
                 );
             }
 
-            return $refund->load(['entries.invoice', 'entries.account', 'source']);
+            return $refund->load(['entries.invoice', 'entries.account', 'source', 'planAdjustment.items.allocation.invoice']);
         });
     }
 }
