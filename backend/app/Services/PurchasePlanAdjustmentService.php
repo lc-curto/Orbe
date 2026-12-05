@@ -135,7 +135,10 @@ final class PurchasePlanAdjustmentService
                 'cancelled' => $cancelled,
             ]);
 
-            $allocation->amount = $newAmount;\n            $allocation->save();\n\n            FinancialEntry::query()->create([
+            $allocation->amount = $newAmount;
+            $allocation->save();
+
+            FinancialEntry::query()->create([
                 'user_id' => $userId,
                 'operation_id' => $refund->id,
                 'invoice_id' => $allocation->invoice_id,
