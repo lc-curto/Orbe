@@ -264,7 +264,7 @@ export function PurchaseRefundDialog({
           <div className="purchase-refund-review-grid">
             <div><span>Compra original</span><strong>{euro(purchaseCents, symbol)}</strong></div>
             <div><span>Devoluções anteriores</span><strong>{euro(alreadyRefundedCents, symbol)}</strong></div>
-            <div><span>Após esta devolução</span><strong>{euro(netPurchaseCostCents, symbol)}</strong></div>
+            <div><span>Esta devolução</span><strong>{euro(refundCents, symbol)}</strong></div>
           </div>
           <div className="purchase-refund-review-section">
             <h3>Destino do valor</h3>
