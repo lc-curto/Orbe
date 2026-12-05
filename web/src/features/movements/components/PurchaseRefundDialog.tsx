@@ -132,7 +132,7 @@ export function PurchaseRefundDialog({
           <option value="ACCOUNT">Dinheiro numa conta</option>
         </select>
       </div>
-      <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? 'Fatura que recebeu o crédito' : 'Conta que recebeu o dinheiro'}</label>
+      <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'Fatura que recebeu o crédito' : 'Fatura de referência do cartão') : 'Conta que recebeu o dinheiro'}</label>
         <select id="purchase-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
           <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
           {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
