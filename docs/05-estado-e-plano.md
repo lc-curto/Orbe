@@ -1238,3 +1238,13 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 - As alocações individuais continuam registadas como detalhe contabilístico, sem aparecer como movimentos independentes.
 - Teste de regressão: reverter um pagamento alocado a três compras deve criar uma operação de reversão, três alocações de reversão e efeitos totais iguais ao pagamento; retry idempotente não duplica.
 - Registos antigos criados pela implementação fragmentada não são automaticamente consolidados; para QA, limpar os dados anteriores e executar o seed controlado antes de validar a correção.
+
+
+## PR #28 — ajuste do plano de prestações em devoluções
+
+- Autorizada a criação de estrutura persistente para ajustes do plano, sem alterar migrations anteriores.
+- Criadas tabelas purchase_plan_adjustments e purchase_plan_adjustment_items, mais a ligação opcional financial_entries.purchase_plan_adjustment_item_id.
+- Implementados os serviços/modelos para manter, reduzir ou cancelar prestações futuras elegíveis dentro da mesma transação do reembolso.
+- Regra de não duplicação: no ajuste reduzido/cancelado, o crédito é refletido nas prestações afetadas; não é criado crédito genérico adicional na fatura. Se o reembolso foi recebido em conta, a entrada de caixa é registada separadamente.
+- Testes de integração adicionados para redução e cancelamento. Execução local não realizada neste ambiente; CI e QA manual continuam obrigatórios.
+- Limitação conhecida: redução de prestações usa um valor uniforme para as prestações futuras elegíveis; valores irregulares não suportados nesta primeira versão são rejeitados se não fecharem exatamente com o valor devolvido.
