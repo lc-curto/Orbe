@@ -150,20 +150,6 @@ export function PurchaseRefundDialog({
     return () => { active = false }
   }, [cardId])
 
-  useEffect(() => {
-    if (!open) return
-    setAmount((remainingCents / 100).toFixed(2))
-    setDestinationType('INVOICE')
-    setDestinationId('')
-    setRefundedAt(localToday())
-    setInstallmentPlanAction('KEEP')
-    setNewInstallmentAmount('')
-    setCancelledInstallmentsCount('1')
-    setStep('FORM')
-    setErrorMessage(null)
-    idempotencyKey.current = null
-  }, [open, purchase.id, remainingCents])
-
   function resetIdempotency() {
     idempotencyKey.current = null
     setErrorMessage(null)
