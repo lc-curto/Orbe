@@ -13,3 +13,8 @@
 - Atualizar os dados locais afetados (listagens, totais, saldos e resumos) após sucesso.
 - Não remover nem alterar dados visualmente antes de o backend confirmar a operação, salvo quando existir rollback otimista explícito e seguro.
 - Em caso de falha, manter os dados apresentados e comunicar o erro através dos componentes de feedback do Orbe.
+
+## Ordenação das atividades de fatura
+
+- A atividade da fatura (compras/prestações e devoluções) é apresentada numa única sequência cronológica, da mais recente para a mais antiga.
+- Não agrupar devoluções no fim da lista apenas por serem de outro tipo de operação.
