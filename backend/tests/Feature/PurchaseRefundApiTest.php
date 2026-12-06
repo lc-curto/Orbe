@@ -498,7 +498,8 @@ final class PurchaseRefundApiTest extends TestCase
                 ->orderBy('purchase_allocation_id')
                 ->get();
             self::assertSame(['3.3400', '3.3400', '3.3300'], $items->pluck('difference_amount')->all());
-            self::assertSame('10.0100', $items->sum('difference_amount'));
+            $differenceTotal = $items->reduce(fn (string $total, object $item): string => bcadd($total, (string) $item->difference_amount, 4), '0.0000');
+            self::assertSame('10.0100', $differenceTotal);
         } finally {
             CarbonImmutable::setTestNow();
         }
