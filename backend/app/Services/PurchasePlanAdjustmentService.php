@@ -124,7 +124,8 @@ final class PurchasePlanAdjustmentService
                     $extra = $remainingCents % $indexes->count();
                     $distributed = 0;
                     foreach ($indexes as $position => $index) {
-                        $capacity = $active[$index]['available'] - $active[$index]['discount'];
+                        $item = $active->get($index);
+                        $capacity = $item['available'] - $item['discount'];
                         $applied = min($base + ($position < $extra ? 1 : 0), $capacity);
                         $item['discount'] += $applied;
                         $active->put($index, $item);
