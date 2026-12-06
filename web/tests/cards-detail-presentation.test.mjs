@@ -185,7 +185,7 @@ test('invoice rows display adjusted installment values and do not duplicate dist
   assert.match(movementRow, /Prestações reduzidas/)
   assert.match(movementRow, /Prestações canceladas/)
   assert.match(movementRow, /Prestação reduzida/)
-  assert.match(movementRow, /installmentAdjustment\.discountAmount/)
+  assert.doesNotMatch(movementRow, /Redução \$\{formatCurrency\(installmentAdjustment\.discountAmount/)
 })
 
 
