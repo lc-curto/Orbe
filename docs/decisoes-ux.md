@@ -18,3 +18,11 @@
 
 - A atividade da fatura (compras/prestações e devoluções) é apresentada numa única sequência cronológica, da mais recente para a mais antiga.
 - Não agrupar devoluções no fim da lista apenas por serem de outro tipo de operação.
+
+## Devoluções e distribuição de prestações
+
+- Ao escolher reduzir prestações futuras, o utilizador não deve ter de calcular manualmente o novo valor de cada prestação.
+- O Orbe distribui automaticamente o valor efetivamente devolvido pelas prestações futuras elegíveis, de forma equilibrada e em cêntimos exatos.
+- Antes da confirmação, apresentar o valor original, o desconto aplicado e o novo valor de cada prestação, além do total distribuído.
+- O total dos descontos deve corresponder exatamente ao valor da devolução; o backend valida novamente as prestações elegíveis e os valores antes de persistir o ajuste.
+- Se não existir distribuição válida, explicar o motivo em linguagem financeira simples e impedir a confirmação.
