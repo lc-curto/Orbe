@@ -204,6 +204,19 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     }
   }
 
+  async function cancelPurchaseRefundFromInvoice(refundId: number) {
+    const invoiceId = selectedInvoiceId
+    if (!invoiceId || !onCancelRefund) return
+
+    await onCancelRefund(refundId)
+    const [latestInvoices] = await Promise.all([
+      fetchInvoices().catch(() => null),
+      refreshInvoiceRefunds(invoiceId),
+    ])
+    const latestInvoice = latestInvoices?.find((invoice) => invoice.id === invoiceId)
+    if (latestInvoice) setInvoiceSummaryOverride({ invoiceId, summary: latestInvoice.summary })
+  }
+
   async function refundPurchaseFromInvoice(purchaseId: number, input: PurchaseRefundInput) {
     const invoiceId = selectedInvoiceId
     if (!invoiceId || !onRefundPurchase) return
@@ -580,7 +593,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         })}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
-        {selectedInvoiceRefunds.map((refund) => <MovementRow key={`refund-${refund.id}`} operation={refund} showDate showMoreActions onViewDetails={onViewOperation} onCancelRefund={onCancelRefund} />)}
+        {selectedInvoiceRefunds.map((refund) => <MovementRow key={`refund-${refund.id}`} operation={refund} showDate showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />)}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
           <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
           <span aria-live="polite">Página {invoiceInstallments.page} de {invoiceInstallments.lastPage}</span>
