@@ -341,10 +341,11 @@ final class PurchaseRefundApiTest extends TestCase
                 self::assertSame('REDUCED', $installment['plan_adjustment_action']);
             }
 
-            $invoiceRefund = $this->getJson('/api/operations/page?type=PURCHASE_REFUND&invoice_id='.$invoiceId)
+            $invoiceRefunds = $this->getJson('/api/operations/page?type=PURCHASE_REFUND&invoice_id='.$invoiceId)
                 ->assertOk()
-                ->json('data.items.0');
-            self::assertSame('REDUCED', $invoiceRefund['plan_adjustment']['action']);
+                ->json('data.items');
+            self::assertCount(1, $invoiceRefunds);
+            self::assertSame($response->json('data.id'), $invoiceRefunds[0]['id']);
         } finally {
             CarbonImmutable::setTestNow();
         }
