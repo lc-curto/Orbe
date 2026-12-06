@@ -39,3 +39,13 @@
 - A distribuição detalhada é progressiva: apresenta uma pequena amostra e permite consultar o restante em páginas de 20 prestações.
 - A revisão final permanece compacta e mostra apenas uma amostra, o total distribuído e a validação financeira.
 - Os descontos são calculados em cêntimos inteiros, com distribuição determinística dos cêntimos residuais.
+
+## Apresentação dos ajustes nas faturas
+
+- O valor apresentado numa linha de prestação deve ser o valor efetivo após todos os ajustes ativos, sem alterar a alocação original da compra.
+- Cada prestação ajustada deve identificar o valor original, a redução acumulada e o valor atual. Prestações canceladas apresentam valor efetivo zero e estado próprio.
+- O estado do plano apresentado na compra deve refletir os ajustes efetivamente registados: mantido, reduzido ou cancelado. Não inferir que o plano foi mantido apenas porque existe uma devolução parcial.
+- Devoluções cujo efeito foi distribuído pelas prestações (REDUCED ou CANCELLED) não são apresentadas como um crédito integral numa única fatura. O impacto é mostrado em cada fatura através da respetiva prestação ajustada.
+- Na página Movimentos, a devolução continua a ser apresentada uma única vez pelo seu valor total. Na página de cada fatura, apresentar apenas o impacto financeiro correspondente àquela fatura.
+- Devoluções com plano mantido (KEEP) continuam a aparecer como crédito na fatura de destino.
+- A soma dos impactos apresentados nas faturas deve corresponder ao valor total da devolução, sem duplicação.
