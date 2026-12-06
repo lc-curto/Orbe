@@ -124,7 +124,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? 'Crédito na fatura' : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? (operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura') : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
      : operation.state === 'PENDING'
       ? 'Pendente'
       : operation.state === 'PARTIAL'
@@ -194,7 +194,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 : isPurchase
                   ? dateOverride ? null : <span className="movement-meta movement-purchase-card">{purchaseCardName}</span>
                   : isPurchaseRefund
-                    ? <span className="movement-meta">{isAccountRefund ? 'Recebido na conta' : 'Crédito na fatura'}</span>
+                    ? <span className="movement-meta">{isAccountRefund ? 'Recebido na conta' : operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura'}</span>
                     : isPurchaseCredit
                     ? <span className="movement-meta">Crédito cartão</span>
                     : accountLabel
