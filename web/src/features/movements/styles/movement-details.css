@@ -593,3 +593,38 @@
   color: var(--orbe-muted);
   padding-inline: 3px;
 }
+
+
+/* Compact financial summary for refunded card purchases. */
+.movement-details-refund-line,
+.movement-details-purchase-plan-values > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-refund-line strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+}
+.movement-details-refund-line .movement-details-refund-amount {
+  color: var(--orbe-success, #35b987);
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-purchase-plan-values {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.movement-details-purchase-plan-values > div > span {
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-purchase-plan-values > div > strong {
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
