@@ -379,6 +379,83 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function refund_can_be_cancelled_and_disappears_from_financial_views(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '100.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
+
+            $refund = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '20.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-cancel-view-001',
+            ])->assertCreated();
+            $refundId = (int) $refund->json('data.id');
+
+            self::assertSame('80.0000', app(CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
+
+            $this->postJson('/api/purchase-refunds/'.$refundId.'/cancel')
+                ->assertOk()
+                ->assertJsonPath('data.state', 'CANCELLED');
+
+            self::assertSame('100.0000', app(CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
+            $this->assertDatabaseHas('operations', ['id' => $refundId, 'state' => 'CANCELLED']);
+            $this->assertDatabaseHas('financial_entries', ['operation_id' => $refundId, 'state' => 'CANCELLED']);
+            $this->getJson('/api/operations/page?type=PURCHASE_REFUND')->assertOk()->assertJsonCount(0, 'data.items');
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function refund_cannot_be_cancelled_after_its_invoice_credit_has_been_used(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $account = FinancialAccount::query()->create([
+                'user_id' => $user->id, 'name' => 'Conta pagamento crédito', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+            ]);
+            $purchase = $this->purchase($user, $card, '100.00', 1);
+            $invoiceId = (int) PurchaseAllocation::query()->where('purchase_operation_id', $purchase->id)->value('invoice_id');
+
+            $refund = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '20.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-cancel-used-001',
+            ])->assertCreated();
+            $refundId = (int) $refund->json('data.id');
+
+            $this->postJson('/api/invoices/'.$invoiceId.'/payments', [
+                'account_id' => $account->id,
+                'amount' => '80.00',
+                'paid_at' => '2026-11-18',
+                'idempotency_key' => 'refund-cancel-used-payment',
+            ])->assertCreated();
+
+            $this->postJson('/api/purchase-refunds/'.$refundId.'/cancel')
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('financial');
+
+            $this->assertDatabaseHas('operations', ['id' => $refundId, 'state' => 'REALIZED']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
