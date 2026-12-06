@@ -270,12 +270,12 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Ao registar uma devolução, o utilizador declara o resultado efetivo comunicado pelo comerciante/emissor: KEEP (prestações mantidas), REDUCED (valor das prestações futuras reduzido) ou CANCELLED (prestações futuras canceladas).
 - O reembolso e o ajuste do plano são uma única operação atómica. O utilizador não precisa de voltar ao Orbe para uma segunda confirmação.
 - Só podem ser ajustadas prestações futuras e sem pagamentos líquidos associados. Prestações pagas ou parcialmente pagas permanecem intactas.
-- REDUCED: o novo valor é aplicado às prestações futuras elegíveis; a soma das reduções tem de corresponder exatamente ao valor efetivamente devolvido.
-- CANCELLED: o número indicado de prestações futuras é cancelado (começando pelas mais distantes); a soma dos valores cancelados tem de corresponder exatamente ao reembolso.
-- Se o ajuste informado não corresponder ao valor devolvido, rejeitar a operação integralmente. Não inferir diferenças nem criar crédito adicional.
+- REDUCED: o backend distribui automaticamente o valor pelas prestações futuras elegíveis, de forma equilibrada. O resto de cêntimos é distribuído deterministicamente, e a soma das reduções corresponde exatamente ao valor efetivamente devolvido.
+- CANCELLED: o backend percorre as prestações futuras elegíveis por ordem cronológica, começando pela mais próxima. Cancela prestações completas e, se o valor restante não completar a prestação seguinte, reduz essa prestação parcialmente. A soma dos cancelamentos e reduções corresponde exatamente ao reembolso.
+- O utilizador não informa quantidades nem valores por prestação. A interface apresenta uma simulação; o backend recalcula e valida o mesmo resultado dentro da transação. Não confiar em valores calculados pelo cliente.
 - KEEP: não altera as prestações; o crédito é lançado no destino efetivo indicado (fatura ou conta).
 - REDUCED/CANCELLED: o efeito sobre a obrigação é registado nas faturas das prestações afetadas. Se o dinheiro foi recebido numa conta, registar também a entrada de caixa. Não criar um segundo crédito na fatura selecionada pelo mesmo valor.
 - O plano atual apresentado é atualizado, mas cada ajuste guarda os valores anteriores e posteriores por prestação em purchase_plan_adjustment_items; a compra, pagamentos e lançamentos originais permanecem preservados.
-- A idempotência inclui a escolha de ajuste e os seus parâmetros. Uma repetição igual devolve a operação existente; a mesma chave com plano/valores diferentes é rejeitada.
+- A idempotência inclui a escolha de ajuste e os dados efetivos da devolução. Uma repetição igual devolve a operação existente; a mesma chave com pedido diferente é rejeitada.
 - O ajuste não pode aumentar o valor de uma prestação. Valores monetários são processados com BCMath e persistidos com precisão decimal exata.
-- Limitação da primeira versão: prestações reduzidas usam um único novo valor aplicado às prestações elegíveis; planos com valores irregulares que não satisfaçam a igualdade exata são rejeitados, não aproximados.
+- A distribuição suporta prestações de valores irregulares e diferenças de cêntimos; o backend usa aritmética decimal/inteira e rejeita apenas quando o total elegível é insuficiente.
