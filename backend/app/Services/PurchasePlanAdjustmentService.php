@@ -82,8 +82,11 @@ final class PurchasePlanAdjustmentService
 
         $changes = [];
         if ($action === 'REDUCED') {
-            if ($newInstallmentAmount === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $newInstallmentAmount)
-                || bccomp($newInstallmentAmount, '0.0000', 4) <= 0) {
+            if ($installmentAdjustments === null && $newInstallmentAmount === null) {
+                throw new FinancialInvariantViolation('A distribuição das prestações é obrigatória.');
+            }
+            if ($installmentAdjustments === null && ($newInstallmentAmount === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $newInstallmentAmount)
+                || bccomp($newInstallmentAmount, '0.0000', 4) <= 0)) {
                 throw new FinancialInvariantViolation('Indique um valor positivo para cada prestação futura.');
             }
 
