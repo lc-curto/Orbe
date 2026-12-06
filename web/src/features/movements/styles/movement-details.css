@@ -628,3 +628,105 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Refunded purchase details: clear hierarchy with a compact financial summary. */
+.movement-details-refund-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 1px 0 0;
+}
+.movement-details-refund-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.movement-details-refund-heading > strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 750;
+}
+.movement-details-refund-heading > span {
+  color: var(--orbe-success, #35b987);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-refund-summary > p {
+  margin: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-purchase-plan {
+  gap: 9px;
+}
+.movement-details-purchase-plan-values {
+  gap: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orbe-surface) 94%, var(--orbe-bg));
+}
+.movement-details-purchase-plan-values > div {
+  min-height: 28px;
+}
+.movement-details-purchase-plan-values > div + div {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--orbe-border);
+}
+.movement-details-purchase-plan-values > div > span {
+  font-size: 11px;
+}
+.movement-details-purchase-plan-values > div > strong {
+  font-size: 12px;
+}
+.movement-details-purchase-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-purchase-totals,
+.movement-details-purchase-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.movement-details-purchase-totals > div,
+.movement-details-purchase-context > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.movement-details-purchase-totals span,
+.movement-details-purchase-context span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-purchase-totals strong {
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-purchase-context strong {
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .movement-details-purchase-totals,
+  .movement-details-purchase-context {
+    gap: 8px;
+  }
+  .movement-details-purchase-totals strong {
+    font-size: 13px;
+  }
+}
