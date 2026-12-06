@@ -89,9 +89,7 @@ function distributeRefundAcrossInstallments(
   }
 
   if (remaining > 0) return []
-  return items
-    .filter((item) => item.discountCents > 0)
-    .map((item) => ({ ...item, newCents: item.originalCents - item.discountCents }))
+  return items.map((item) => ({ ...item, newCents: item.originalCents - item.discountCents }))
 }
 
 function euro(valueInCents: number, symbol: CurrencySymbol): string {
