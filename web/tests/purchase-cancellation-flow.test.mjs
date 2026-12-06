@@ -67,7 +67,7 @@ test('cancellation success feedback is concise, high contrast, and readable in b
   assert.match(app, /notify\('Compra anulada\. As faturas foram atualizadas\.', 4000\)/)
   assert.doesNotMatch(app, /Text color="#ffffff" fontWeight="600">\{feedback\}/)
   assert.match(appShellStyles, /\.feedback-toast \* \{ color: inherit !important; \}/)
-  assert.match(themeStyles, /\[data-theme="dark"\] \.feedback-toast \{ background: #123b2c !important; border-color: #2b7a56 !important; color: #e7f8ee !important; \}/)
+  assert.match(themeStyles, /\[data-theme="dark"\] \.feedback-toast \{ background: var(--orbe-success-soft) !important; border-color: var(--orbe-success-border) !important; color: var(--orbe-success-text) !important; \}/)
   assert.doesNotMatch(movementsPage, /Reversões cartão/)
 })
 
