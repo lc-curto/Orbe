@@ -35,3 +35,14 @@ As compras, transferências, devoluções e pagamentos de faturas são criados a
 - Password: `password`
 
 Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
+
+
+## Anulação de devolução (PR #28)
+
+- Registar uma devolução efetiva numa compra com cartão.
+- No movimento da devolução, abrir o menu de ações e escolher **Anular devolução**.
+- Confirmar que o crédito é desfeito, a compra original permanece e a devolução deixa de aparecer na listagem financeira.
+- Confirmar que a fatura ou conta recupera o valor anterior.
+- Confirmar que uma devolução aplicada à fatura não pode ser anulada depois de o crédito ter sido utilizado num pagamento posterior.
+- Para REDUCED/CANCELLED, confirmar que as prestações ajustadas continuam por liquidar; se alguma já tiver sido paga, a anulação deve ser recusada.
+- A anulação mantém o registo técnico e não apaga fisicamente a operação original.
