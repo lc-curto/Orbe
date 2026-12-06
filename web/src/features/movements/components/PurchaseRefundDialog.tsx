@@ -49,6 +49,51 @@ function toSignedCents(value: string | number): number {
   return (negative ? -1 : 1) * toCents(absolute)
 }
 
+type InstallmentReduction = {
+  allocationId: number
+  originalCents: number
+  discountCents: number
+  newCents: number
+}
+
+function distributeRefundAcrossInstallments(
+  allocations: Operation['purchase_allocations'],
+  refundCents: number,
+): InstallmentReduction[] {
+  const items = (allocations ?? []).map((allocation) => ({
+    allocationId: allocation.id,
+    originalCents: toCents(allocation.amount),
+    discountCents: 0,
+  }))
+  if (refundCents <= 0 || items.length === 0 || refundCents > items.reduce((sum, item) => sum + item.originalCents, 0)) return []
+
+  let remaining = refundCents
+  let active = items.map((_, index) => index)
+  while (remaining > 0 && active.length > 0) {
+    const base = Math.floor(remaining / active.length)
+    const extra = remaining % active.length
+    let distributed = 0
+    const nextActive: number[] = []
+    active.forEach((index, position) => {
+      const item = items[index]
+      const requested = base + (position < extra ? 1 : 0)
+      const available = item.originalCents - item.discountCents
+      const applied = Math.min(requested, available)
+      item.discountCents += applied
+      distributed += applied
+      if (item.discountCents < item.originalCents) nextActive.push(index)
+    })
+    if (distributed === 0) break
+    remaining -= distributed
+    active = nextActive
+  }
+
+  if (remaining > 0) return []
+  return items
+    .filter((item) => item.discountCents > 0)
+    .map((item) => ({ ...item, newCents: item.originalCents - item.discountCents }))
+}
+
 function euro(valueInCents: number, symbol: CurrencySymbol): string {
   return formatCurrency((valueInCents / 100).toFixed(2), symbol)
 }
@@ -86,7 +131,6 @@ export function PurchaseRefundDialog({
   const [destinationId, setDestinationId] = useState('')
   const [refundedAt, setRefundedAt] = useState(localToday())
   const [installmentPlanAction, setInstallmentPlanAction] = useState<'KEEP' | 'REDUCED' | 'CANCELLED'>('KEEP')
-  const [newInstallmentAmount, setNewInstallmentAmount] = useState('')
   const [cancelledInstallmentsCount, setCancelledInstallmentsCount] = useState('1')
   const [step, setStep] = useState<'FORM' | 'REVIEW'>('FORM')
   const [invoices, setInvoices] = useState<CardInvoice[]>([])
@@ -111,11 +155,12 @@ export function PurchaseRefundDialog({
   const futureAllocations = [...(purchase.purchase_allocations ?? [])]
     .filter((allocation) => allocation.invoice && allocation.invoice.period_end.slice(0, 10) >= refundedAt)
     .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))
-  const newInstallmentCents = toCents(newInstallmentAmount)
-  const reducedAllocations = futureAllocations.map((allocation) => ({
-    ...allocation,
-    reductionCents: Math.max(0, toCents(allocation.amount) - newInstallmentCents),
-  }))
+  const reducedAllocations = distributeRefundAcrossInstallments(futureAllocations, refundCents)
+  const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
+    ? reducedAllocations.reduce((total, allocation) => total + allocation.discountCents, 0)
+    : installmentPlanAction === 'CANCELLED'
+      ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
+      : 0
   const cancelledCount = Number(cancelledInstallmentsCount)
   const cancelledAllocations = [...futureAllocations].reverse().slice(0, Number.isInteger(cancelledCount) && cancelledCount > 0 ? cancelledCount : 0)
   const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
@@ -124,11 +169,7 @@ export function PurchaseRefundDialog({
       ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
       : 0
   const validPlanAmount = installmentPlanAction !== 'REDUCED'
-    || (/^\d+(?:\.\d{1,2})?$/.test(newInstallmentAmount)
-      && newInstallmentCents > 0
-      && futureAllocations.length > 0
-      && reducedAllocations.every((allocation) => newInstallmentCents <= toCents(allocation.amount))
-      && expectedPlanAdjustmentCents === refundCents)
+    || (reducedAllocations.length > 0 && expectedPlanAdjustmentCents === refundCents)
   const validCancelledCount = installmentPlanAction !== 'CANCELLED'
     || (Number.isInteger(cancelledCount)
       && cancelledCount > 0
@@ -178,7 +219,7 @@ export function PurchaseRefundDialog({
         refunded_at: refundedAt,
         idempotency_key: idempotencyKey.current,
         installment_plan_action: installmentPlanAction,
-        ...(installmentPlanAction === 'REDUCED' ? { new_installment_amount: newInstallmentAmount } : {}),
+        ...(installmentPlanAction === 'REDUCED' ? { installment_adjustments: reducedAllocations.map((allocation) => ({ allocation_id: allocation.allocationId, new_amount: (allocation.newCents / 100).toFixed(2) })) } : {}),
         ...(installmentPlanAction === 'CANCELLED' ? { cancelled_installments_count: cancelledCount } : {}),
       }
       await onConfirm(purchase.id, input)
@@ -246,11 +287,25 @@ export function PurchaseRefundDialog({
             <option value="CANCELLED">Foram canceladas</option>
           </select>
         </div> : null}
-        {installmentPlanAction === 'REDUCED' ? <div className="orbe-field"><label htmlFor="purchase-refund-new-installment">Novo valor de cada prestação (€)</label><input id="purchase-refund-new-installment" className="orbe-input" type="number" min="0.01" step="0.01" value={newInstallmentAmount} onChange={(event) => { setNewInstallmentAmount(event.target.value); resetIdempotency() }} required /></div> : null}
+        {installmentPlanAction === 'REDUCED' ? <section className="purchase-refund-distribution" aria-label="Distribuição automática da devolução">
+          <h3>Distribuição da devolução</h3>
+          <p>O Orbe distribui os {euro(refundCents, symbol)} pelas prestações futuras, de forma equilibrada. Podes rever os valores antes de confirmar.</p>
+          {reducedAllocations.length > 0 ? <>
+            <ul>{reducedAllocations.map((allocation) => {
+              const source = futureAllocations.find((item) => item.id === allocation.allocationId)
+              return <li key={allocation.allocationId}>
+                <span>{source?.invoice ? invoiceLabel(source.invoice) : 'Prestação futura'}</span>
+                <span>{euro(allocation.originalCents, symbol)} <span aria-hidden="true">→</span> <strong>{euro(allocation.newCents, symbol)}</strong></span>
+                <small>Desconto: {euro(allocation.discountCents, symbol)}</small>
+              </li>
+            })}</ul>
+            <div className="purchase-refund-review-adjustment"><span>Total distribuído</span><strong>{euro(expectedPlanAdjustmentCents, symbol)}</strong></div>
+          </> : <p className="purchase-cancellation-error" role="alert">O valor da devolução é superior ao total das prestações futuras disponíveis para redução. Escolhe outra opção ou revê o valor da devolução.</p>}
+        </section> : null}
         {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}
         {installmentPlanAction !== 'KEEP' && futureAllocations.length === 0 ? <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras no plano para ajustar nesta data.</p> : null}
         {installmentPlanAction === 'REDUCED' && newInstallmentCents > 0 && futureAllocations.some((allocation) => newInstallmentCents > toCents(allocation.amount)) ? <p className="purchase-cancellation-error" role="alert">O novo valor não pode ser superior ao valor de uma prestação existente.</p> : null}
-        {installmentPlanAction !== 'KEEP' && !adjustmentIsExact && refundCents > 0 && futureAllocations.length > 0 ? <p className="purchase-cancellation-error" role="alert">O ajuste estimado das prestações ({euro(expectedPlanAdjustmentCents, symbol)}) tem de corresponder exatamente à devolução ({euro(refundCents, symbol)}).</p> : null}
+        {installmentPlanAction === 'CANCELLED' && !adjustmentIsExact && refundCents > 0 && futureAllocations.length > 0 ? <p className="purchase-cancellation-error" role="alert">O total das prestações selecionadas para cancelamento ({euro(expectedPlanAdjustmentCents, symbol)}) tem de corresponder à devolução ({euro(refundCents, symbol)}). Ajusta a quantidade de prestações.</p> : null}
         {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
         <div className="orbe-form-actions purchase-cancellation-actions">
           <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Cancelar</button>
@@ -287,9 +342,11 @@ export function PurchaseRefundDialog({
               {purchase.purchase_allocations?.length ? <ul>{[...purchase.purchase_allocations].sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? '')).map((allocation) => <li key={allocation.id}>{allocation.invoice ? invoiceLabel(allocation.invoice) : 'Fatura'}: {euro(toCents(allocation.amount), symbol)}</li>)}</ul> : <p>As prestações originais permanecem iguais.</p>}
             </> : <>
               <p>{installmentPlanAction === 'REDUCED'
-                ? `O novo valor será ${euro(newInstallmentCents, symbol)} por prestação futura elegível.`
+                ? 'O valor devolvido será distribuído de forma equilibrada pelas prestações futuras apresentadas.'
                 : `${cancelledCount} prestação(ões) futura(s) elegível(is) serão canceladas.`}</p>
-              <ul>{previewInstallments.map((allocation) => <li key={allocation.id}>{allocation.invoice ? invoiceLabel(allocation.invoice) : 'Fatura'}: {euro(toCents(allocation.amount), symbol)} → {euro(installmentPlanAction === 'REDUCED' ? newInstallmentCents : 0, symbol)}</li>)}</ul>
+              <ul>{installmentPlanAction === 'REDUCED'
+                ? reducedAllocations.map((allocation) => <li key={allocation.allocationId}>{euro(allocation.originalCents, symbol)} → {euro(allocation.newCents, symbol)} (desconto {euro(allocation.discountCents, symbol)})</li>)
+                : previewInstallments.map((allocation) => <li key={allocation.id}>{allocation.invoice ? invoiceLabel(allocation.invoice) : 'Fatura'}: {euro(toCents(allocation.amount), symbol)} → {euro(0, symbol)}</li>)}</ul>
               <div className="purchase-refund-review-adjustment"><span>Redução estimada das obrigações</span><strong>{euro(expectedPlanAdjustmentCents, symbol)}</strong></div>
               <small>Estimativa baseada nas prestações futuras. O servidor valida quais ainda não foram liquidadas antes de registar o ajuste.</small>
             </>}
