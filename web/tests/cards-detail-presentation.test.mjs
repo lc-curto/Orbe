@@ -33,7 +33,8 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /cards-invoices-carousel/)
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
-  assert.match(cardsPage, /invoiceActivityItems\\.map\\(\\(item) =>/)
+  assert.match(cardsPage, /invoiceActivityItems\.map\(\(item\) =>/)
+  assert.match(cardsPage, /right\.date\.localeCompare\(left\.date\)/)
   assert.match(cardsPage, /right\.date\.localeCompare\(left\.date\)/)
   assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
@@ -71,7 +72,7 @@ test('card overflow menu remains anchored when details expand', () => {
 
 
 test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
-  assert.match(cardsPage, /invoiceActivityItems\\.map\\(\\(item) =>/)
+  assert.match(cardsPage, /invoiceActivityItems\.map\(\(item\) =>/)
   assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
   assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
