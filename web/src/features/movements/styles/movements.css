@@ -707,6 +707,7 @@
 .movement-purchase-context-item { min-width: 0; }
 .movement-purchase-total { font-weight: 500; }
 .movement-purchase-context span { min-width: 0; }
+.movement-purchase-context .movement-amount { margin-left: auto; flex: 0 0 auto; text-align: right; white-space: nowrap; }
 
 
 /* Refund installment distribution: compact summary with progressive disclosure. */
