@@ -7,7 +7,6 @@ namespace Database\\Seeders;
 use App\\Models\\Card;
 use App\\Models\\Category;
 use App\\Models\\FinancialAccount;
-use App\\Models\\Operation;
 use App\\Models\\User;
 use App\\Services\\CardInvoicePaymentService;
 use App\\Services\\PurchaseService;
@@ -51,19 +50,20 @@ final class QaRefundScenarioSeeder extends Seeder
             $today = CarbonImmutable::today();
             $purchaseService = app(PurchaseService::class);
 
+            $dateKey = $today->format('Ymd');
             $scenarios = [
                 [
-                    'key' => 'qa:refund:keep',
+                    'key' => 'qa:refund:keep:'.$dateKey,
                     'description' => 'QA PR28 — KEEP — 600 EUR em 6x100',
                     'date' => $today->toDateString(),
                 ],
                 [
-                    'key' => 'qa:refund:reduced',
+                    'key' => 'qa:refund:reduced:'.$dateKey,
                     'description' => 'QA PR28 — REDUCED — 600 EUR em 6x100',
                     'date' => $today->toDateString(),
                 ],
                 [
-                    'key' => 'qa:refund:cancelled',
+                    'key' => 'qa:refund:cancelled:'.$dateKey,
                     'description' => 'QA PR28 — CANCELLED — 600 EUR em 6x100',
                     'date' => $today->toDateString(),
                 ],
@@ -84,7 +84,7 @@ final class QaRefundScenarioSeeder extends Seeder
 
             // This purchase starts in a past cycle so its first two invoices
             // are payable now. The remaining four allocations stay unpaid.
-            $paidScenarioKey = 'qa:refund:paid-installments';
+            $paidScenarioKey = 'qa:refund:paid-installments:'.$dateKey;
             $paidScenarioDate = $today->subMonthsNoOverflow(3)->setDay(6)->toDateString();
             $paidPurchase = $purchaseService->createForCard(
                 userId: $user->id,
@@ -114,7 +114,7 @@ final class QaRefundScenarioSeeder extends Seeder
                     accountId: $account->id,
                     amount: '100.00',
                     paidAt: $today->toDateString(),
-                    idempotencyKey: 'qa:refund:paid-installment:'.($index + 1),
+                    idempotencyKey: 'qa:refund:paid-installment:'.$dateKey.':'.($index + 1),
                 );
             }
 
