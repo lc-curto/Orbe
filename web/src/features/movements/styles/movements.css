@@ -707,3 +707,87 @@
 .movement-purchase-context-item { min-width: 0; }
 .movement-purchase-total { font-weight: 500; }
 .movement-purchase-context span { min-width: 0; }
+
+
+/* Refund installment distribution: compact summary with progressive disclosure. */
+.purchase-refund-distribution {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-surface) 92%, var(--orbe-bg));
+  padding: 14px;
+}
+.purchase-refund-distribution h3 { margin: 0; font-size: 15px; }
+.purchase-refund-distribution > p { margin: 0; color: var(--orbe-muted); font-size: 13px; line-height: 1.5; }
+.purchase-refund-distribution-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.purchase-refund-distribution-summary > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  padding: 9px;
+}
+.purchase-refund-distribution-summary span,
+.purchase-refund-distribution-row small,
+.purchase-refund-distribution-pagination > span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.purchase-refund-distribution-summary strong { font-size: 14px; overflow-wrap: anywhere; }
+.purchase-refund-distribution-preview,
+.purchase-refund-distribution-details { display: grid; gap: 8px; }
+.purchase-refund-distribution-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 12px;
+  border-bottom: 1px solid var(--orbe-border);
+  padding: 8px 0;
+  font-size: 12px;
+}
+.purchase-refund-distribution-row > span:first-child { min-width: 0; overflow-wrap: anywhere; color: var(--orbe-muted); }
+.purchase-refund-distribution-row > span:nth-child(2) { text-align: right; white-space: nowrap; }
+.purchase-refund-distribution-row small { grid-column: 1 / -1; }
+.purchase-refund-distribution-toggle {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  color: var(--orbe-primary);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 0;
+}
+.purchase-refund-distribution-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+}
+.purchase-refund-distribution-pagination > div { display: flex; gap: 6px; }
+.purchase-refund-distribution-pagination button {
+  min-height: 32px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 8px;
+  background: var(--orbe-surface);
+  color: var(--orbe-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  padding: 0 9px;
+}
+.purchase-refund-distribution-pagination button:disabled { cursor: not-allowed; opacity: .45; }
+@media (max-width: 520px) {
+  .purchase-refund-distribution { padding: 11px; }
+  .purchase-refund-distribution-summary { grid-template-columns: 1fr 1fr; }
+  .purchase-refund-distribution-summary > div:last-child { grid-column: 1 / -1; }
+  .purchase-refund-distribution-row { font-size: 11px; gap: 3px 8px; }
+}
