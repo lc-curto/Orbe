@@ -140,7 +140,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     submitting={submitting}
   >
     <div className="movement-details-content">
-      <section className="movement-details-panel">
+      <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
