@@ -730,3 +730,50 @@
     font-size: 13px;
   }
 }
+
+
+/* Refunded purchase summary: consistent vertical rhythm and balanced insets. */
+.movement-details-panel-refunded-purchase .movement-details-overview {
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.movement-details-panel-refunded-purchase .movement-details-refund-summary {
+  gap: 8px;
+  padding-top: 2px;
+}
+.movement-details-panel-refunded-purchase .movement-details-refund-heading {
+  gap: 8px 14px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-plan {
+  gap: 11px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-plan-values {
+  padding: 11px 14px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-plan-values > div {
+  min-height: 30px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-meta {
+  gap: 15px;
+  padding-top: 1px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-totals,
+.movement-details-panel-refunded-purchase .movement-details-purchase-context {
+  column-gap: 18px;
+  row-gap: 10px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-totals > div,
+.movement-details-panel-refunded-purchase .movement-details-purchase-context > div {
+  gap: 5px;
+}
+.movement-details-panel-refunded-purchase .movement-details-primary-action-compact {
+  margin-top: 2px;
+}
+@media (max-width: 520px) {
+  .movement-details-panel-refunded-purchase .movement-details-purchase-plan-values {
+    padding: 10px 12px;
+  }
+  .movement-details-panel-refunded-purchase .movement-details-purchase-meta {
+    gap: 13px;
+  }
+}
