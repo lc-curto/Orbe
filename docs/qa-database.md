@@ -25,6 +25,34 @@ php artisan migrate:fresh --seed
 
 O `DatabaseSeeder` chama `QaMonthlyScenarioSeeder`, que prepara o cenário financeiro de QA.
 
+## 3. Cenário controlado de devoluções — PR #28
+
+Depois de preparar o workspace vazio com `QaEmptyStateSeeder`, execute:
+
+```powershell
+php artisan db:seed --class=QaRefundScenarioSeeder
+```
+
+O seeder cria quatro compras independentes no cartão **Cartão QA — Devoluções**:
+
+| Cenário | Compra | Plano inicial |
+|---|---:|---|
+| KEEP | 600,00 € | 6 × 100,00 €, todas por pagar |
+| REDUCED | 600,00 € | 6 × 100,00 €, todas por pagar |
+| CANCELLED | 600,00 € | 6 × 100,00 €, todas por pagar |
+| Prestações pagas | 600,00 € | 6 × 100,00 €, duas pagas e quatro por pagar |
+
+As compras dos três primeiros cenários são datadas no dia da execução. A compra com prestações pagas começa num ciclo passado, permitindo liquidar as duas primeiras prestações através de `CardInvoicePaymentService`. O seeder cria também a conta bancária e a categoria necessárias.
+
+Para voltar ao estado limpo e reconstruir o cenário:
+
+```powershell
+php artisan migrate:fresh --seed --seeder=QaEmptyStateSeeder
+php artisan db:seed --class=QaRefundScenarioSeeder
+```
+
+O primeiro comando apaga todos os dados da base selecionada. Use apenas em desenvolvimento/QA.
+
 ## Notas
 
 - Não execute `cd backend` se o terminal já estiver dentro da pasta `backend`.
