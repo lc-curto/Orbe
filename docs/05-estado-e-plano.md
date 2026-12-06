@@ -1049,8 +1049,10 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 
 ### Validação automatizada
 - Testes de tokens cobrem as oito combinações, contraste de texto/superfície, texto secundário, seleção, botões primários e estados de sucesso/perigo/alerta.
-- Web CI (testes, ESLint, TypeScript e build) e PR Quality Gate: **pendentes de execução nesta branch**.
-- Não foram alegados testes locais; a execução depende do CI do repositório.
+- Web CI: **aprovado** no head `24063711a0d57b9d6929dbbc4650432f9898fc1b` (100 testes Node, teste da projeção da Rota, ESLint, TypeScript e build Vite passaram).
+- PR Quality Gate: **aprovado** no mesmo head.
+- Uma execução inicial encontrou uma asserção de teste legada que esperava cores hexadecimais do toast em Dark Mode. A asserção foi atualizada para validar os tokens semânticos; a execução seguinte passou.
+- Os comandos foram executados pelo GitHub Actions; não foi alegada execução local neste ambiente.
 
 ### Findings e limitações conhecidos
 - `web/src/styles/theme.css` ainda contém 141 declarações `!important` herdadas; as cores fixas de identidade foram substituídas por tokens, mas a remoção integral exige migrar estilos inline/legados dos componentes correspondentes. Não foram adicionadas novas ocorrências.
