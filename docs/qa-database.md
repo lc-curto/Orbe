@@ -42,7 +42,7 @@ O seeder cria quatro compras independentes no cartão **Cartão QA — Devoluç�
 | CANCELLED | 600,00 € | 6 × 100,00 €, todas por pagar |
 | Prestações pagas | 600,00 € | 6 × 100,00 €, duas pagas e quatro por pagar |
 
-As compras dos três primeiros cenários são datadas no dia da execução. A compra com prestações pagas começa num ciclo passado, permitindo liquidar as duas primeiras prestações através de `CardInvoicePaymentService`. O seeder cria também a conta bancária e a categoria necessárias.
+As compras dos três primeiros cenários são datadas no dia da execução. A compra com prestações pagas é datada no mês anterior: as prestações 1/6 e 2/6 pertencem a ciclos já iniciados e as prestações 3/6 a 6/6 ficam em ciclos futuros. Este cenário usa um segundo cartão exclusivo para impedir que os pagamentos sejam alocados às compras dos outros cenários. As duas prestações são liquidadas através de `CardInvoicePaymentService`. O seeder cria também a conta bancária e a categoria necessárias.
 
 Para voltar ao estado limpo e reconstruir o cenário:
 
