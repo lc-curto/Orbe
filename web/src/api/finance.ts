@@ -191,6 +191,7 @@ export type PurchaseRefundInput = {
   idempotency_key: string
   installment_plan_action?: 'KEEP' | 'REDUCED' | 'CANCELLED'
   new_installment_amount?: string
+  installment_adjustments?: Array<{ allocation_id: number; new_amount: string }>
   cancelled_installments_count?: number
 }
 
