@@ -192,18 +192,20 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 })
 
 
-test('purchase amount and installment are displayed in separate, readable rows', () => {
-  assert.match(movementRow, /<div className="movement-status-line">/)
-  const purchaseContextStart = movementRow.indexOf('className="movement-purchase-context" aria-label="Prestação e valor da compra"')
-  const purchaseContextEnd = movementRow.indexOf('</div>', purchaseContextStart)
-  const purchaseContext = movementRow.slice(purchaseContextStart, purchaseContextEnd)
-  assert.ok(purchaseContextStart >= 0 && purchaseContextEnd > purchaseContextStart)
-  assert.match(purchaseContext, /movement-purchase-total/)
-  assert.match(purchaseContext, /movement-installment/)
-  assert.doesNotMatch(purchaseContext, /movement-amount/)
+test('purchase badge, purchase value, and installment share one compact status row', () => {
+  const statusStart = movementRow.indexOf('className="movement-status-line"')
+  const statusEnd = movementRow.indexOf('          </div>}', statusStart)
+  const status = movementRow.slice(statusStart, statusEnd)
+  assert.ok(statusStart >= 0 && statusEnd > statusStart)
+  assert.match(status, /state-badge card-credit/)
+  assert.match(status, /movement-purchase-total/)
+  assert.match(status, /movement-installment/)
+  assert.match(status, /movement-amount/)
   assert.doesNotMatch(movementRow, /Compra imediata/)
-  assert.match(movementRow, /state-badge card-credit/)
+  assert.match(movementsPage, /showInstallmentAdjustment=\{false\}/)
+  assert.match(movementRow, /showInstallmentAdjustment && installmentAdjustment/)
 })
+
 
 test('movements list and purchase details use the backend-adjusted installment amount', () => {
   assert.match(movementsPage, /installmentAdjustment=\{purchaseAllocationAdjustmentForMonth\(operation, month\)\}/)
