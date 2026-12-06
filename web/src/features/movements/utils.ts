@@ -1,7 +1,7 @@
 import type { Operation } from '../../api/types'
 
 export function typeLabel(type: string) {
-  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', PURCHASE_REFUND: 'Reembolso de cartão', PURCHASE_REVERSAL: 'Reversão de compra no cartão', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta', INVOICE_PAYMENT: 'Pagamento de fatura', PAYMENT_REVERSAL: 'Reversão de pagamento de fatura' } as Record<string, string>)[type] ?? type
+  return ({ EXPENSE: 'Gasto', INCOME: 'Ganho', TRANSFER: 'Transferência', PURCHASE: 'Compra no cartão', PURCHASE_REFUND: 'Devolução de compra', PURCHASE_REVERSAL: 'Compra anulada', CARD_OPENING_BALANCE: 'Saldo inicial do cartão', ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta', INVOICE_PAYMENT: 'Pagamento de fatura', PAYMENT_REVERSAL: 'Reversão de pagamento de fatura' } as Record<string, string>)[type] ?? type
 }
 
 export function stateLabel(state: string) {
@@ -85,7 +85,7 @@ export function groupOperationsByDate(operations: Operation[], installmentMonth?
   })
 }
 
-type PurchaseInstallmentInfo = { amount: string; index: number; total: number; date: string | null }
+type PurchaseInstallmentInfo = { amount: string; originalAmount: string; discountAmount: string; action: 'REDUCED' | 'CANCELLED' | null; index: number; total: number; date: string | null }
 
 function amountToUnits(value: string | number): bigint | null {
   const match = /^(\d+)(?:\.(\d{1,4}))?$/.exec(String(value))
@@ -121,12 +121,18 @@ function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number):
     ? operation.purchase_allocations.map((allocation) => ({
       invoiceId: allocation.invoice_id,
       periodEnd: allocation.invoice?.period_end ?? '',
-      amount: amountToUnits(allocation.amount),
+      amount: amountToUnits(allocation.adjusted_amount ?? allocation.amount),
+      originalAmount: amountToUnits(allocation.amount) ?? 0n,
+      discountAmount: amountToUnits(allocation.plan_adjustment_discount ?? '0') ?? 0n,
+      action: allocation.plan_adjustment_action ?? null,
     }))
     : (operation.entries ?? []).map((entry) => ({
       invoiceId: entry.invoice_id ?? 0,
       periodEnd: entry.invoice?.period_end ?? '',
       amount: amountToUnits(entry.amount),
+      originalAmount: amountToUnits(entry.amount),
+      discountAmount: 0n,
+      action: null,
     }))
 
   const allocations = sourceAllocations
@@ -137,9 +143,15 @@ function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number):
   if (!allocation) return null
 
   const index = allocations.findIndex((entry) => entry.invoiceId === invoiceId) + 1
-  const amount = allocations.filter((entry) => entry.invoiceId === invoiceId).reduce((sum, entry) => sum + entry.amount, 0n)
+  const matchingAllocations = allocations.filter((entry) => entry.invoiceId === invoiceId)
+  const amount = matchingAllocations.reduce((sum, entry) => sum + entry.amount, 0n)
+  const originalAmount = matchingAllocations.reduce((sum, entry) => sum + (entry.originalAmount ?? 0n), 0n)
+  const discountAmount = matchingAllocations.reduce((sum, entry) => sum + entry.discountAmount, 0n)
+  const action = matchingAllocations.some((entry) => entry.action === 'CANCELLED')
+    ? 'CANCELLED'
+    : matchingAllocations.some((entry) => entry.action === 'REDUCED') ? 'REDUCED' : null
   // Place the installment in its invoice cycle month, not the original purchase month.
-  return { amount: unitsToAmount(amount), index, total: operation.installments_count ?? allocations.length, date: allocation.periodEnd.slice(0, 10) || installmentDateFromPurchase(operation, index) }
+  return { amount: unitsToAmount(amount), originalAmount: unitsToAmount(originalAmount), discountAmount: unitsToAmount(discountAmount), action, index, total: operation.installments_count ?? allocations.length, date: allocation.periodEnd.slice(0, 10) || installmentDateFromPurchase(operation, index) }
 }
 
 /** Exact monthly allocation. A missing invoice allocation means the purchase is not part of this month. */
@@ -153,6 +165,15 @@ export function purchaseAllocationForMonthInstallment(operation: Operation, mont
     ? operation.purchase_allocations.find((allocation) => allocation.invoice?.period_end?.startsWith(month))?.invoice_id
     : (operation.entries ?? []).find((entry) => entry.invoice_id && entry.invoice?.period_end?.startsWith(month))?.invoice_id
   return invoiceId ? purchaseInstallmentForInvoice(operation, invoiceId) : null
+}
+
+export function purchaseAllocationAdjustmentForMonth(operation: Operation, month: string): { originalAmount: string; discountAmount: string; action: 'REDUCED' | 'CANCELLED' } | null {
+  const installment = purchaseAllocationForMonthInstallment(operation, month)
+  return installment?.action ? {
+    originalAmount: installment.originalAmount,
+    discountAmount: installment.discountAmount,
+    action: installment.action,
+  } : null
 }
 
 export function purchaseAllocationForMonth(operation: Operation, month: string): string | null {

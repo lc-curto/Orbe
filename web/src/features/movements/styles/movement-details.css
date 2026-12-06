@@ -25,12 +25,12 @@
 .movement-details-notes p { margin: 0; white-space: pre-wrap; }
 .movement-details-empty p { margin: 0 0 10px; }
 .movement-details-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 0 16px; border-top: 1px solid var(--orbe-border); }
-.movement-details-actions button { min-height: 42px; }
+.movement-details-actions button { min-height: 42px; flex: 1 1 0; min-width: 0; }
 .movement-details-content .movement-confirm-panel { margin-top: 16px; }
 @media (max-width: 520px) {
   .movement-details-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .movement-details-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .movement-details-actions button { width: 100%; }
+  .movement-details-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .movement-details-actions button { width: 100%; padding-inline: 8px; }
 }
 
 
@@ -59,3 +59,721 @@
 
 .movement-details-related > p { align-items: flex-start; }
 .movement-details-related > p > span { min-width: 0; overflow-wrap: anywhere; }
+
+.movement-details-actions button:only-child { grid-column: 1 / -1; }
+
+
+/* Card purchase details: make the total purchase distinct from its installment schedule. */
+.movement-details-purchase-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.movement-details-purchase-plan-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.movement-details-purchase-plan-header > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+.movement-details-purchase-plan-header h3 {
+  margin: 0;
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.movement-details-purchase-plan-header > div > span,
+.movement-details-purchase-card {
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-purchase-card {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.movement-details-installments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.movement-details-installment {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orbe-surface) 92%, var(--orbe-bg));
+}
+.movement-details-installment-main {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.movement-details-installment-main strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-installment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 5px;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-purchase-extra {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding-top: 2px;
+}
+.movement-details-purchase-extra > div { min-width: 0; }
+.movement-details-purchase-extra dt {
+  margin-bottom: 4px;
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-purchase-extra dd {
+  margin: 0;
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 420px) {
+  .movement-details-purchase-plan-header { align-items: flex-start; }
+  .movement-details-installment { padding: 10px; }
+  .movement-details-purchase-extra { gap: 10px; }
+}
+
+
+/* Compact, readable installment rows; layout is independent of text-flow defaults. */
+.movement-details-installments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.movement-details-installment {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  background: var(--orbe-surface);
+}
+.movement-details-installment-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-installment-number {
+  min-width: 0;
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+.movement-details-installment-amount {
+  flex: 0 0 auto;
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-installment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  min-width: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-installment-invoice,
+.movement-details-installment-due {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.movement-details-installment-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 2px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-installment-page-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.movement-details-installment-page-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.movement-details-installment-page-controls select {
+  max-width: 100px;
+  min-height: 34px;
+  padding: 4px 7px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 7px;
+  color: var(--orbe-text);
+  background: var(--orbe-surface);
+  font: inherit;
+}
+.movement-details-installment-page-controls button {
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+@media (max-width: 420px) {
+  .movement-details-installment-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .movement-details-installment-page-controls {
+    width: 100%;
+  }
+  .movement-details-installment-page-controls button {
+    flex: 1 1 0;
+  }
+}
+
+
+/* Minimal installment-plan summary in the movement details. */
+.movement-details-installment-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-installment-summary strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* Explain the financial consequence of each purchase action beside the action itself. */
+.movement-details-action-explainer {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+}
+.movement-details-action-explainer .orbe-button {
+  width: 100%;
+  flex: 0 0 auto;
+}
+.movement-details-action-explainer p {
+  margin: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  .movement-details-action-explainer {
+    min-width: 0;
+  }
+  .movement-details-action-explainer .orbe-button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+}
+
+
+/* Movement details: compact contextual toolbar and primary action panel. */
+.movement-details-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 0 2px;
+}
+.movement-details-toolbar-label {
+  color: var(--orbe-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .075em;
+}
+.movement-details-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.movement-details-icon-action,
+.movement-details-more summary {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--orbe-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.movement-details-icon-action:hover,
+.movement-details-more summary:hover,
+.movement-details-more[open] summary {
+  border-color: var(--orbe-border);
+  background: color-mix(in srgb, var(--orbe-muted) 7%, var(--orbe-surface));
+  color: var(--orbe-text);
+}
+.movement-details-more { position: relative; }
+.movement-details-more summary::-webkit-details-marker { display: none; }
+.movement-details-more summary { font-size: 23px; line-height: 1; padding-bottom: 8px; }
+.movement-details-more-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 180px;
+  padding: 5px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+.movement-details-more-menu button {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--orbe-text);
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.movement-details-more-menu button:hover {
+  background: color-mix(in srgb, var(--orbe-muted) 8%, var(--orbe-surface));
+}
+.movement-details-icon-action:focus-visible,
+.movement-details-more summary:focus-visible,
+.movement-details-more-menu button:focus-visible {
+  outline: 2px solid var(--orbe-focus);
+  outline-offset: 2px;
+}
+.movement-details-overview-meta { gap: 7px 9px; }
+.movement-details-date {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-primary-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 15px 16px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-primary) 4%, var(--orbe-surface));
+}
+.movement-details-primary-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.movement-details-primary-copy strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+.movement-details-primary-copy span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-primary-action .orbe-button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.movement-details-content .movement-confirm-panel { margin-top: 18px; }
+@media (max-width: 520px) {
+  .movement-details-primary-action {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 13px;
+  }
+  .movement-details-primary-action .orbe-button {
+    width: 100%;
+  }
+}
+
+
+/* Keep movement details within the viewport while leaving the mobile navigation visible. */
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-modal {
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 88dvh;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-header {
+  flex: 0 0 auto;
+}
+.orbe-form-backdrop:has(.movement-details-content) .orbe-form-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+}
+.movement-details-primary-action-compact {
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.movement-details-primary-action-compact .orbe-button {
+  min-width: 180px;
+}
+.movement-details-primary-action-compact .orbe-button-danger {
+  color: #fff;
+  background: var(--orbe-danger);
+  border-color: var(--orbe-danger);
+}
+@media (max-width: 767px) {
+  .orbe-form-backdrop:has(.movement-details-content) {
+    align-items: flex-end;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  .orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
+    height: min(78dvh, 720px);
+    max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
+    height: min(78dvh, 720px);
+    margin: 0;
+  }
+}
+@media (max-width: 520px) {
+  .movement-details-primary-action-compact .orbe-button {
+    width: 100%;
+  }
+}
+
+/* Header controls are shared by the dialog shell and appear only when supplied. */
+.orbe-form-header-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 3px;
+}
+.movement-details-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+
+/* Purchase refund details: remove repeated metadata and prioritize source + destination. */
+.movement-details-refund-summary {
+  min-width: 0;
+  padding: 2px 0;
+}
+.movement-details-refund-source {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.movement-details-refund-source > span,
+.movement-details-refund-destination > h3 {
+  color: var(--orbe-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.movement-details-refund-source > strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.movement-details-refund-destination {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+}
+.movement-details-refund-destination > h3 {
+  margin: 0;
+}
+.movement-details-refund-destination-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-refund-destination-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.movement-details-refund-destination-row strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.movement-details-refund-destination-row span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+
+
+/* Show the actual per-installment amount after a realized purchase refund. */
+.movement-details-purchase-adjustment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-purchase-adjustment strong {
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-purchase-adjustment strong span {
+  color: var(--orbe-muted);
+  padding-inline: 3px;
+}
+
+
+/* Compact financial summary for refunded card purchases. */
+.movement-details-refund-line,
+.movement-details-purchase-plan-values > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-refund-line strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+}
+.movement-details-refund-line .movement-details-refund-amount {
+  color: var(--orbe-success, #35b987);
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-purchase-plan-values {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.movement-details-purchase-plan-values > div > span {
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-purchase-plan-values > div > strong {
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refunded purchase details: clear hierarchy with a compact financial summary. */
+.movement-details-refund-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 1px 0 0;
+}
+.movement-details-refund-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.movement-details-refund-heading > strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+  font-weight: 750;
+}
+.movement-details-refund-heading > span {
+  color: var(--orbe-success, #35b987);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-refund-summary > p {
+  margin: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.movement-details-purchase-plan {
+  gap: 9px;
+}
+.movement-details-purchase-plan-values {
+  gap: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orbe-surface) 94%, var(--orbe-bg));
+}
+.movement-details-purchase-plan-values > div {
+  min-height: 28px;
+}
+.movement-details-purchase-plan-values > div + div {
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--orbe-border);
+}
+.movement-details-purchase-plan-values > div > span {
+  font-size: 11px;
+}
+.movement-details-purchase-plan-values > div > strong {
+  font-size: 12px;
+}
+.movement-details-purchase-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.movement-details-purchase-totals,
+.movement-details-purchase-context {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.movement-details-purchase-totals > div,
+.movement-details-purchase-context > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.movement-details-purchase-totals span,
+.movement-details-purchase-context span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-purchase-totals strong {
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-purchase-context strong {
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 380px) {
+  .movement-details-purchase-totals,
+  .movement-details-purchase-context {
+    gap: 8px;
+  }
+  .movement-details-purchase-totals strong {
+    font-size: 13px;
+  }
+}
+
+
+/* Refunded purchase summary: consistent vertical rhythm and balanced insets. */
+.movement-details-panel-refunded-purchase .movement-details-overview {
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.movement-details-panel-refunded-purchase .movement-details-refund-summary {
+  gap: 8px;
+  padding-top: 2px;
+}
+.movement-details-panel-refunded-purchase .movement-details-refund-heading {
+  gap: 8px 14px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-plan {
+  gap: 11px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-plan-values {
+  padding: 11px 14px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-plan-values > div {
+  min-height: 30px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-meta {
+  gap: 15px;
+  padding-top: 1px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-totals,
+.movement-details-panel-refunded-purchase .movement-details-purchase-context {
+  column-gap: 18px;
+  row-gap: 10px;
+}
+.movement-details-panel-refunded-purchase .movement-details-purchase-totals > div,
+.movement-details-panel-refunded-purchase .movement-details-purchase-context > div {
+  gap: 5px;
+}
+.movement-details-panel-refunded-purchase .movement-details-primary-action-compact {
+  margin-top: 2px;
+}
+@media (max-width: 520px) {
+  .movement-details-panel-refunded-purchase .movement-details-purchase-plan-values {
+    padding: 10px 12px;
+  }
+  .movement-details-panel-refunded-purchase .movement-details-purchase-meta {
+    gap: 13px;
+  }
+}

@@ -76,11 +76,12 @@ O estado da operação é derivado das duas pernas: ambas pendentes resultam em 
 ## Endpoints — transferências
 
 - `POST /api/transfers` cria a operação e as duas pernas.
+- `POST /api/transfers/{operation}/cancel` cancela uma transferência integralmente realizada, preservando a operação, as pernas e os lançamentos em estado `CANCELLED`.
 - `POST /api/operations/{operation}/transfer-legs/{leg}/confirm` confirma uma perna pendente.
 
 O payload de criação contém `amount`, opcionalmente `description` e `idempotency_key`, e `legs.out`/`legs.in` com `account_id`, `state` e a data correspondente. A criação é atómica e adquire os locks das contas por ordem crescente de ID para reduzir deadlocks concorrentes.
 
-O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, contas inativas, estados sem a data correspondente e valores não positivos. A repetição da mesma chave de idempotência devolve a operação original.\n\nA edição de transferência é atómica: a operação anterior passa a `SUPERSEDED`, as pernas anteriores passam a `CANCELLED` e os lançamentos realizados anteriores a `CANCELLED`; a nova transferência é criada com `source_operation_id` apontando para a origem. A API de leitura omite a operação substituída. Antes da correção, o serviço valida a correspondência de cada perna realizada com um lançamento realizado da mesma conta, direção/efeito e valor; lançamentos extra ou divergências bloqueiam a edição sem alterações parciais. Datas efetivas de pernas realizadas não podem ser futuras.
+O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, contas inativas, estados sem a data correspondente e valores não positivos. O cancelamento é idempotente para uma transferência já cancelada; valida a correspondência das duas pernas com os lançamentos realizados e bloqueia a reversão se o saldo atual da conta de destino for inferior ao valor a retirar. A repetição da mesma chave de idempotência devolve a operação original.\n\nA edição de transferência é atómica: a operação anterior passa a `SUPERSEDED`, as pernas anteriores passam a `CANCELLED` e os lançamentos realizados anteriores a `CANCELLED`; a nova transferência é criada com `source_operation_id` apontando para a origem. A API de leitura omite a operação substituída. Antes da correção, o serviço valida a correspondência de cada perna realizada com um lançamento realizado da mesma conta, direção/efeito e valor; lançamentos extra ou divergências bloqueiam a edição sem alterações parciais. Datas efetivas de pernas realizadas não podem ser futuras.
 
 ---
 
@@ -513,7 +514,42 @@ A experiência de cartão/fatura segue a referência mobile aprovada:
 - O painel mostra movimentos apenas nas abas «Compras a pronto» e «Parcelamentos»; não apresenta ação duplicada para consultar Movimentos nem menu genérico de opções de pagamento.
 
 
-## Liquidação de faturas de cartão
+## Devoluções e reembolsos de compras com cartão — PR #28
+
+### Registar devolução total ou parcial
+
+`POST /api/purchases/{purchase}/refunds`
+
+Payload:
+
+```json
+{
+  "amount": "30.00",
+  "destination_type": "INVOICE",
+  "destination_id": 42,
+  "refunded_at": "2026-12-02",
+  "idempotency_key": "uuid"
+}
+```
+
+`destination_type` aceita:
+- `INVOICE`: crédito efetivamente aplicado pelo emissor. `destination_id` identifica a fatura exata do mesmo cartão da compra original.
+- `ACCOUNT`: dinheiro efetivamente recebido. `destination_id` identifica uma conta ativa do utilizador.
+
+Regras:
+- `amount` deve ser positivo, com até duas casas decimais.
+- `refunded_at` usa `Y-m-d`, não pode estar no futuro e representa a data real do crédito/recebimento.
+- O utilizador autenticado deve ser proprietário da compra e do destino.
+- A soma de todas as devoluções da compra não pode exceder o valor original.
+- A compra original não é alterada; cria-se operação `PURCHASE_REFUND` ligada por `source_operation_id`, com categoria original e lançamento compensatório `INCREASE`.
+- Crédito de fatura é registado na fatura selecionada, não distribuído artificialmente pelas prestações da compra. Se exceder o saldo em aberto, a fatura mantém saldo credor negativo, apresentado como crédito disponível. Não há transporte automático para outra fatura.
+- Reembolso em conta cria lançamento `INCREASE` na conta selecionada e não é classificado como rendimento operacional. O efeito de caixa começa na data efetiva.
+- Prestações futuras não são canceladas automaticamente. O cancelamento operacional integral da compra fica bloqueado se já existir qualquer devolução.
+- A mesma chave/payload devolve a operação já criada; a reutilização da chave com outro payload é rejeitada. O serviço é transacional e serializa alterações financeiras por utilizador.
+
+Resposta de sucesso: `201 Created`, com a operação compensatória e o lançamento de destino em `data`. Erros de regra de negócio são devolvidos como `422 Unprocessable Entity` no campo `financial`.
+
+### Devoluções efetivadas apenas\n\nNão existem endpoints para criar, confirmar ou cancelar devoluções pendentes. `PURCHASE_REFUND` só é criado quando o crédito já foi aplicado à fatura ou o dinheiro já foi recebido numa conta.\n\n## Liquidação de faturas de cartão
 
 O pagamento de uma fatura liquida uma obrigação já reconhecida pelas compras do cartão. **Não cria uma segunda despesa** nem altera a data/competência da compra original.
 
@@ -592,3 +628,36 @@ Não persistir um estado de pagamento duplicado; derivá-lo de `obligation_amoun
 - A Rota inclui o ID do saldo inicial no dia da sua data efetiva para que o detalhe diário apresente a origem do saldo. O tipo não entra nos totais income nem expenses.
 - Os filtros do detalhe são Todos, Receitas, Gastos fixos, Gastos variáveis e Ajustes. Todos não envia filtro de tipo e representa a união de operações do dia; Ajustes consulta o saldo inicial de conta. A correção manual do saldo de conta exige endpoint/fluxo rastreável próprio, ainda não exposto, e não pode ser implementada como edição direta.
 - O modal diário usa as operações associadas a operation_ids[] no read model da Rota; filtros e paginação são aplicados localmente sobre essa lista. GET /api/operations/page sem type continua a ser uma leitura geral que deve devolver todos os tipos da data, sem exclusão implícita de receitas/despesas.
+
+
+## Ajuste do plano de prestações no registo de devolução — PR #28
+
+O endpoint existente POST /api/purchases/{purchase}/refunds aceita os campos adicionais:
+
+```json
+{
+  "amount": "200.00",
+  "destination_type": "INVOICE",
+  "destination_id": 42,
+  "refunded_at": "2026-12-05",
+  "idempotency_key": "uuid",
+  "installment_plan_action": "REDUCED",
+  "new_installment_amount": "50.00"
+}
+```
+
+installment_plan_action:
+- KEEP (omissão mantém compatibilidade): mantém o plano original e lança o crédito no destino efetivo.
+- REDUCED: o backend distribui automaticamente o valor de forma equilibrada pelas prestações futuras elegíveis.
+- CANCELLED: o backend percorre as prestações futuras por ordem cronológica, começando pela mais próxima; cancela prestações completas e reduz parcialmente a seguinte se necessário.
+
+Regras adicionais:
+- Só são elegíveis prestações com período de fatura igual ou posterior à data efetiva e sem pagamentos líquidos alocados. Pagamentos existentes nunca são alterados.
+- O cliente não envia quantidades nem valores por prestação. O backend calcula e valida os ajustes dentro da transação.
+- A simulação do frontend segue as mesmas regras, mas não é fonte de verdade; o servidor recalcula no momento da confirmação.
+- Para REDUCED e CANCELLED, a soma das diferenças por prestação tem de ser exatamente igual a amount. O resto de cêntimos é distribuído deterministicamente.
+- A operação é rejeitada integralmente (422) se não houver prestações elegíveis suficientes para corresponder ao reembolso.
+- Em REDUCED/CANCELLED, o efeito de redução da obrigação é registado nas faturas das prestações afetadas. O destino ACCOUNT regista adicionalmente o recebimento em caixa; não é criado crédito duplicado na fatura de destino.
+- purchase_plan_adjustments liga a compra à operação PURCHASE_REFUND; purchase_plan_adjustment_items guarda os valores original/ajustado/diferença e o indicador de cancelamento. financial_entries.purchase_plan_adjustment_item_id liga o efeito financeiro ao item de ajuste.
+- O hash de idempotência inclui a escolha de ajuste e os dados efetivos da devolução.
+- A resposta inclui planAdjustment.items.allocation.invoice para consulta do ajuste efetuado.

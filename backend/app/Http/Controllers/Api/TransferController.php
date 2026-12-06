@@ -37,6 +37,15 @@ final class TransferController extends Controller
         }
     }
 
+    public function cancel(Request $request, Operation $operation, TransferService $service): JsonResponse
+    {
+        try {
+            return response()->json(['data' => $service->cancel((int) $request->user()->id, $operation)]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function update(Request $request, Operation $operation, TransferService $service): JsonResponse
     {
         abort_unless($operation->user_id === $request->user()->id, 404);

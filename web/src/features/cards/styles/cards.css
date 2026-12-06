@@ -373,16 +373,21 @@
 .cards-payment-history-menu > button:hover { background: var(--orbe-bg); }
 
 
-/* Invoice detail: one compact, chronological movement list; no per-day cards. */
+/* Invoice movements reuse the compact, date-grouped visual language from Movements. */
 .cards-invoice-movements { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--orbe-border); }
-.cards-invoice-movements > .movement-row { gap: 4px; padding: 11px 0; border: 0; border-bottom: 1px solid var(--orbe-border); border-radius: 0; background: transparent; box-shadow: none; }
-.cards-invoice-movements > .movement-row .movement-date-row { min-height: 16px; }
-.cards-invoice-movements > .movement-row .movement-date { font-size: 10px; }
-.cards-invoice-movements > .movement-row .movement-content .movement-icon { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; font-size: 15px; }
-.cards-invoice-movements > .movement-row .movement-description { font-size: 13px; }
-.cards-invoice-movements > .movement-row .movement-status-line { min-height: 18px; }
-.cards-invoice-movements > .movement-row .movement-meta { font-size: 10px; }
-.cards-invoice-movements > .movement-row .movement-amount { font-size: 12px; }
+.cards-invoice-day-list { display: flex; flex-direction: column; gap: 14px; }
+.cards-invoice-day-group { gap: 5px; }
+.cards-invoice-day-group .movement-day-heading { padding: 4px 0 7px; }
+.cards-invoice-day-group .movement-day-title { font-size: 12px; }
+.cards-invoice-day-group .movement-day-count { font-size: 10px; }
+.cards-invoice-day-group .movement-day-items { display: grid; gap: 0; }
+.cards-invoice-movements .movement-day-items > .movement-row { gap: 4px; padding: 9px 0; border: 0; border-bottom: 1px solid var(--orbe-border); border-radius: 0; background: transparent; box-shadow: none; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-content .movement-icon { width: 30px; height: 30px; flex-basis: 30px; border-radius: 9px; font-size: 15px; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-description { font-size: 13px; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-status-line { min-height: 18px; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-meta { font-size: 10px; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-amount { font-size: 12px; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-purchase-context .movement-amount { margin-left: auto; flex: 0 0 auto; text-align: right; white-space: nowrap; }
 .cards-payment-history-content { gap: 0; }
 .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--orbe-border); border-radius: 0; background: transparent; }
 .cards-payment-history-main, .cards-payment-history-amount { display: grid; min-width: 0; gap: 3px; }

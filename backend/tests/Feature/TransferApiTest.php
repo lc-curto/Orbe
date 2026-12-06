@@ -66,6 +66,62 @@ final class TransferApiTest extends TestCase
         $this->assertDatabaseCount('operations', 0);
     }
 
+    #[Test]
+    public function realized_transfer_can_be_cancelled_once_and_reverses_both_account_effects(): void
+    {
+        $user = User::factory()->create();
+        $out = $this->account($user, 'Banco');
+        $in = $this->account($user, 'Carteira');
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/transfers', ['amount' => '40.0000', 'legs' => [
+            'out' => ['account_id' => $out->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+            'in' => ['account_id' => $in->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+        ]])->assertCreated();
+        $transferId = (int) $created->json('data.id');
+
+        $this->postJson('/api/transfers/'.$transferId.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'CANCELLED');
+        $this->postJson('/api/transfers/'.$transferId.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'CANCELLED');
+
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $transferId, 'direction' => 'OUT', 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $transferId, 'direction' => 'IN', 'state' => 'CANCELLED']);
+        $this->assertDatabaseCount('financial_entries', 2);
+        $this->assertDatabaseMissing('financial_entries', ['operation_id' => $transferId, 'state' => 'REALIZED']);
+        $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $out->id)['current_balance']);
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $in->id)['current_balance']);
+    }
+
+    #[Test]
+    public function transfer_cancellation_is_blocked_when_destination_no_longer_has_the_transferred_balance(): void
+    {
+        $user = User::factory()->create();
+        $out = $this->account($user, 'Banco');
+        $in = $this->account($user, 'Carteira');
+        $other = $this->account($user, 'Outra conta');
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/transfers', ['amount' => '40.0000', 'legs' => [
+            'out' => ['account_id' => $out->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+            'in' => ['account_id' => $in->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+        ]])->assertCreated();
+        $transferId = (int) $created->json('data.id');
+
+        $this->postJson('/api/transfers', ['amount' => '40.0000', 'legs' => [
+            'out' => ['account_id' => $in->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+            'in' => ['account_id' => $other->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+        ]])->assertCreated();
+
+        $this->postJson('/api/transfers/'.$transferId.'/cancel')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('financial');
+        $this->assertDatabaseHas('operations', ['id' => $transferId, 'state' => 'REALIZED']);
+    }
+
     private function account(User $user, string $name): FinancialAccount
     {
         return FinancialAccount::query()->create(['user_id' => $user->id, 'name' => $name, 'account_type' => 'BANK', 'status' => 'ACTIVE']);

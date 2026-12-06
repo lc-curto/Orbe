@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\FinancialEntry;
 use App\Models\Operation;
+use App\Models\PaymentReversalAllocation;
 use App\Models\PurchaseAllocation;
 use App\Services\CardInvoiceSummaryService;
 use App\Services\DashboardReadService;
@@ -122,7 +124,8 @@ final class ReadController extends Controller
             })
             ->select('purchase_allocations.*')
             ->selectRaw('(SELECT COUNT(*) FROM purchase_allocations pa2 INNER JOIN card_invoices ci2 ON ci2.id = pa2.invoice_id WHERE pa2.purchase_operation_id = purchase_allocations.purchase_operation_id AND (ci2.period_end < card_invoices.period_end OR (ci2.period_end = card_invoices.period_end AND pa2.id <= purchase_allocations.id))) as installment_number')
-            ->with(['operation.category', 'invoice.card']);
+            ->with(['operation' => fn ($operationQuery) => $operationQuery->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
+                ->with(['category', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment']), 'invoice.card', 'planAdjustmentItems.adjustment.refund']);
 
         if (isset($filters['card_id'])) {
             $query->where('card_invoices.card_id', (int) $filters['card_id']);
@@ -146,6 +149,52 @@ final class ReadController extends Controller
             ->paginate((int) ($filters['per_page'] ?? 25))
             ->withQueryString();
 
+        $page->setCollection($page->getCollection()->map(function (PurchaseAllocation $allocation): PurchaseAllocation {
+            $activeItems = $allocation->planAdjustmentItems
+                ->filter(fn ($item): bool => $item->adjustment?->refund?->state === 'REALIZED');
+            $discount = $activeItems->reduce(
+                fn (string $total, $item): string => bcadd($total, (string) $item->difference_amount, 4),
+                '0.0000',
+            );
+            $cancelled = $activeItems->contains(fn ($item): bool => (bool) $item->cancelled);
+            $obligation = $allocation->entries->first(
+                fn ($entry): bool => $entry->effect === 'DECREASE' && $entry->state === 'REALIZED',
+            );
+            $netPaid = '0.0000';
+            foreach ($obligation?->paymentAllocations ?? [] as $paymentAllocation) {
+                $reversed = $paymentAllocation->reversals->reduce(
+                    fn (string $total, $reversal): string => bcadd($total, (string) $reversal->amount, 4),
+                    '0.0000',
+                );
+                $netPaid = bcadd($netPaid, bcsub((string) $paymentAllocation->amount, $reversed, 4), 4);
+            }
+            $adjustable = ! $cancelled && bccomp($netPaid, '0.0000', 4) === 0
+                && bccomp(bcsub((string) $allocation->amount, $discount, 4), '0.0000', 4) > 0;
+
+            $obligation = $allocation->entries->first(
+                fn (FinancialEntry $entry): bool => $entry->effect === 'DECREASE' && $entry->state === 'REALIZED',
+            );
+            $netPaid = '0.0000';
+            foreach ($obligation?->paymentAllocations ?? [] as $paymentAllocation) {
+                $reversed = $paymentAllocation->reversals->reduce(
+                    fn (string $total, PaymentReversalAllocation $reversal): string => bcadd($total, (string) $reversal->amount, 4),
+                    '0.0000',
+                );
+                $netPaid = bcadd($netPaid, bcsub((string) $paymentAllocation->amount, $reversed, 4), 4);
+            }
+            $adjustedAmount = $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4);
+            $allocation->setAttribute('adjusted_amount', $adjustedAmount);
+            $allocation->setAttribute('plan_adjustment_discount', $discount);
+            $allocation->setAttribute('plan_adjustment_action', $cancelled ? 'CANCELLED' : (bccomp($discount, '0.0000', 4) > 0 ? 'REDUCED' : null));
+            $allocation->setAttribute(
+                'refund_adjustable',
+                ! $cancelled && bccomp($netPaid, '0.0000', 4) === 0 && bccomp($adjustedAmount, '0.0000', 4) > 0,
+            );
+            $allocation->setAttribute('refund_adjustable', $adjustable);
+
+            return $allocation;
+        }));
+
         return response()->json([
             'data' => [
                 'items' => $page->items(),
@@ -168,11 +217,15 @@ final class ReadController extends Controller
         $operations = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
+            ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
             ->orderByDesc('id')
             ->get();
+
+        $operations->each(fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation));
 
         return response()->json(['data' => $operations]);
     }
@@ -186,6 +239,7 @@ final class ReadController extends Controller
             'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL,ACCOUNT_OPENING_BALANCE'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
+            'invoice_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'search' => ['sometimes', 'nullable', 'string', 'max:120'],
             'per_page' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'required', 'integer', 'min:1'],
@@ -196,6 +250,7 @@ final class ReadController extends Controller
         $query = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
             // Cancellation/reversal records are internal compensation entries.
             // A reversed purchase is retained in the database, but omitted from
             // the customer-facing operational list.
@@ -207,8 +262,9 @@ final class ReadController extends Controller
                     ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
                     ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
             })
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'transferLegs.account'])
-            ->withExists(['purchaseReversals as has_purchase_reversal']);
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->withExists(['purchaseReversals as has_purchase_reversal'])
+            ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount');
 
         if (isset($filters['month'])) {
             $start = $filters['month'].'-01';
@@ -247,6 +303,11 @@ final class ReadController extends Controller
         if (isset($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);
         }
+        if (isset($filters['invoice_id'])) {
+            $invoiceId = (int) $filters['invoice_id'];
+            CardInvoice::query()->where('user_id', $request->user()->id)->findOrFail($invoiceId);
+            $query->whereHas('entries', fn ($entries) => $entries->where('invoice_id', $invoiceId));
+        }
         if (isset($filters['account_id'])) {
             $accountId = (int) $filters['account_id'];
             $query->where(function ($accountQuery) use ($accountId): void {
@@ -274,6 +335,10 @@ final class ReadController extends Controller
             ->paginate((int) ($filters['per_page'] ?? 25))
             ->withQueryString();
 
+        $page->setCollection($page->getCollection()->map(
+            fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation),
+        ));
+
         return response()->json([
             'data' => [
                 'items' => $page->items(),
@@ -287,6 +352,43 @@ final class ReadController extends Controller
                 ],
             ],
         ]);
+    }
+
+    private function appendPurchaseAllocationAdjustments(Operation $operation): Operation
+    {
+        foreach ($operation->purchaseAllocations as $allocation) {
+            $activeItems = $allocation->planAdjustmentItems
+                ->filter(fn ($item): bool => $item->adjustment?->refund?->state === 'REALIZED');
+            $discount = $activeItems->reduce(
+                fn (string $total, $item): string => bcadd($total, (string) $item->difference_amount, 4),
+                '0.0000',
+            );
+            $cancelled = $activeItems->contains(fn ($item): bool => (bool) $item->cancelled);
+
+            $adjustedAmount = $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4);
+            $obligation = $allocation->entries->first(
+                fn ($entry): bool => $entry->effect === 'DECREASE' && $entry->state === 'REALIZED',
+            );
+            $netPaid = '0.0000';
+
+            foreach ($obligation?->paymentAllocations ?? [] as $paymentAllocation) {
+                $reversed = $paymentAllocation->reversals->reduce(
+                    fn (string $total, $reversal): string => bcadd($total, (string) $reversal->amount, 4),
+                    '0.0000',
+                );
+                $netPaid = bcadd($netPaid, bcsub((string) $paymentAllocation->amount, $reversed, 4), 4);
+            }
+
+            $allocation->setAttribute('adjusted_amount', $adjustedAmount);
+            $allocation->setAttribute('plan_adjustment_discount', $discount);
+            $allocation->setAttribute('plan_adjustment_action', $cancelled ? 'CANCELLED' : (bccomp($discount, '0.0000', 4) > 0 ? 'REDUCED' : null));
+            $allocation->setAttribute(
+                'refund_adjustable',
+                ! $cancelled && bccomp($netPaid, '0.0000', 4) === 0 && bccomp($adjustedAmount, '0.0000', 4) > 0,
+            );
+        }
+
+        return $operation;
     }
 
     /** @param array<int, array{obligation_amount:string,paid_amount:string,open_amount:string}> $summaries

@@ -13,6 +13,8 @@ use App\Services\CardOpeningBalanceService;
 use App\Services\PaymentAllocationService;
 use App\Services\PaymentReversalService;
 use App\Services\PurchaseCancellationService;
+use App\Services\PurchaseRefundCancellationService;
+use App\Services\PurchaseRefundService;
 use App\Services\PurchaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -94,6 +96,56 @@ final class FinancialController extends Controller
             );
 
             return response()->json(['data' => $reversal], 201);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function cancelPurchaseRefund(Request $request, Operation $refund, PurchaseRefundCancellationService $service): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+        Gate::authorize('update', $refund);
+
+        try {
+            return response()->json(['data' => $service->cancel((int) $user->id, $refund)]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function refundPurchase(Request $request, Operation $purchase, PurchaseRefundService $service): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+        Gate::authorize('update', $purchase);
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'destination_type' => ['required', 'in:INVOICE,ACCOUNT'],
+            'destination_id' => ['required', 'integer', 'min:1'],
+            'refunded_at' => ['required', 'date_format:Y-m-d'],
+            'idempotency_key' => ['required', 'string', 'max:191'],
+            'installment_plan_action' => ['sometimes', 'in:KEEP,REDUCED,CANCELLED'],
+        ]);
+
+        if ($data['refunded_at'] > now()->toDateString()) {
+            throw ValidationException::withMessages(['refunded_at' => 'A data do reembolso não pode estar no futuro.']);
+        }
+
+        try {
+            $refund = $service->refund(
+                (int) $user->id,
+                $purchase,
+                (string) $data['amount'],
+                $data['destination_type'],
+                (int) $data['destination_id'],
+                $data['refunded_at'],
+                $data['idempotency_key'],
+                $data['installment_plan_action'] ?? 'KEEP',
+            );
+
+            return response()->json(['data' => $refund], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }

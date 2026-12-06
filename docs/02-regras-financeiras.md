@@ -127,6 +127,9 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - O formulário não permite programar transferências, criar pernas pendentes nem definir datas/estados independentes. A capacidade técnica/API de estados e datas por perna mantém-se para compatibilidade com operações já existentes e fluxos fora deste formulário; não deve ser exposta como programação de transferência na interface.
 - O formulário contém valor, conta de origem, conta de destino e observações opcionais (description). Origem e destino têm de ser contas distintas.
 - Transferência não é receita nem despesa.
+- No fluxo normal do Orbe, a transferência é liquidada integralmente no momento da criação: as duas pernas são realizadas na mesma data e não existe confirmação posterior nem estado pendente na interface.
+- O detalhe da transferência apresenta uma única ação: «Cancelar transferência». O cancelamento preserva a operação e os lançamentos para auditoria, marcando as pernas e os lançamentos como CANCELLED; não cria receita, despesa ou operação compensatória.
+- O cancelamento só é permitido quando a transferência está integralmente realizada e a conta de destino ainda dispõe do valor transferido. Se o saldo disponível já não permitir a reversão, a operação permanece intacta e o backend devolve erro de regra de negócio.
 
 ### Saldo inicial de conta
 - Ao criar uma conta no Orbe, o utilizador informa o saldo que essa conta já tinha no início da sua utilização no Orbe. O saldo inicial é uma posição de abertura, não uma receita ou despesa.
@@ -236,3 +239,43 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Datas de negócio como `effective_at` são valores de calendário (`YYYY-MM-DD`), não instantes UTC; não devem sofrer conversão de fuso ao gravar ou exibir.
 - A regra “não posterior a hoje” depende do timezone do utilizador. O timezone deve vir de uma preferência de utilizador persistida ou contexto autenticado validado; o backend deve aplicar essa zona à validação sem mudar o timezone global. Até existir essa preferência, UTC é o fallback técnico, não uma afirmação de que todos os utilizadores vivem em UTC.
 - Movimentos realizados com data futura legada não são alterados automaticamente; corrigir a data real por fluxo auditável.
+
+## PR #28 — regra operacional de devolução e crédito excedente
+
+- A devolução é uma operação `PURCHASE_REFUND` compensatória ligada à compra original; não altera a compra nem os pagamentos já registados.
+- A soma acumulada de devoluções é limitada ao valor original da compra.
+- O utilizador indica o destino real: fatura do mesmo cartão onde o emissor aplicou o crédito, ou conta ativa onde o reembolso foi efetivamente recebido.
+- Crédito de cartão é lançado na fatura exata selecionada. Não é distribuído artificialmente pelas prestações da compra nem atribuído à fatura mais antiga.
+- Se o crédito exceder o saldo dessa fatura, o saldo em aberto fica negativo e representa crédito disponível. O Orbe não cria uma entrada bancária nem transporta automaticamente esse excedente para outra fatura. Se o extrato mostrar o crédito aplicado a um ciclo posterior, registar o destino real nesse ciclo.
+- Reembolso em conta cria lançamento `INCREASE` na conta pela data efetiva de recebimento. Não é rendimento operacional e não deve aumentar os KPIs de receitas.
+- O crédito de fatura reduz os gastos do mês da fatura; o reembolso em conta reduz os gastos do mês em que o dinheiro foi recebido. Ambos mantêm a categoria da compra original para análise líquida.
+- Não cancelar prestações futuras sem confirmação real do comerciante/emissor. Compra com devolução registada não pode ser cancelada posteriormente como cancelamento operacional integral.
+- Idempotência, locks, transação atómica, isolamento por utilizador e precisão decimal exata são obrigatórios.
+- UX contextual: apresentar apenas uma ação de resolução por compra. "Cancelar compra" apenas quando todas as prestações estão em faturas abertas/previstas dentro do prazo e não existe devolução; caso a janela de cancelamento tenha terminado ou exista devolução parcial, apresentar "Registar devolução" enquanto houver valor devolvível. O backend valida sempre a regra.
+- O formulário de devolução pré-preenche a data com hoje e sugere a fatura pelo período da data efetiva; o utilizador pode corrigir a fatura para corresponder ao extrato do emissor. Se existir apenas uma conta ativa, pré-selecioná-la como destino quando escolhido reembolso em conta.
+- O Orbe regista apenas devoluções efetivas: crédito já aplicado à fatura ou dinheiro efetivamente recebido numa conta. Não há fluxo financeiro de devolução pendente.
+
+
+
+## Reversão de pagamento de fatura — operação agregada
+- A reversão integral de um pagamento de fatura é uma única operação financeira visível, ligada ao pagamento original por `source_operation_id`.
+- O montante da operação é o total revertido; não criar uma operação visível por compra/alocação da fatura.
+- As alocações e os lançamentos de conta/fatura permanecem individualizados em `payment_reversal_allocations` e `financial_entries` para rastreabilidade e cálculo da obrigação.
+- A reversão recompõe o saldo da conta de origem e reabre a obrigação da fatura, sem criar despesa nem receita operacional.
+- Repetir a mesma reversão com a mesma chave de idempotência não pode criar outro efeito.
+
+
+## Ajustes do plano de prestações após devolução — PR #28
+
+- Ao registar uma devolução, o utilizador declara o resultado efetivo comunicado pelo comerciante/emissor: KEEP (prestações mantidas), REDUCED (valor das prestações futuras reduzido) ou CANCELLED (prestações futuras canceladas).
+- O reembolso e o ajuste do plano são uma única operação atómica. O utilizador não precisa de voltar ao Orbe para uma segunda confirmação.
+- Só podem ser ajustadas prestações futuras e sem pagamentos líquidos associados. Prestações pagas ou parcialmente pagas permanecem intactas.
+- REDUCED: o backend distribui automaticamente o valor pelas prestações futuras elegíveis, de forma equilibrada. O resto de cêntimos é distribuído deterministicamente, e a soma das reduções corresponde exatamente ao valor efetivamente devolvido.
+- CANCELLED: o backend percorre as prestações futuras elegíveis por ordem cronológica, começando pela mais próxima. Cancela prestações completas e, se o valor restante não completar a prestação seguinte, reduz essa prestação parcialmente. A soma dos cancelamentos e reduções corresponde exatamente ao reembolso.
+- O utilizador não informa quantidades nem valores por prestação. A interface apresenta uma simulação; o backend recalcula e valida o mesmo resultado dentro da transação. Não confiar em valores calculados pelo cliente.
+- KEEP: não altera as prestações; o crédito é lançado no destino efetivo indicado (fatura ou conta).
+- REDUCED/CANCELLED: o efeito sobre a obrigação é registado nas faturas das prestações afetadas. Se o dinheiro foi recebido numa conta, registar também a entrada de caixa. Não criar um segundo crédito na fatura selecionada pelo mesmo valor.
+- O plano atual apresentado é atualizado, mas cada ajuste guarda os valores anteriores e posteriores por prestação em purchase_plan_adjustment_items; a compra, pagamentos e lançamentos originais permanecem preservados.
+- A idempotência inclui a escolha de ajuste e os dados efetivos da devolução. Uma repetição igual devolve a operação existente; a mesma chave com pedido diferente é rejeitada.
+- O ajuste não pode aumentar o valor de uma prestação. Valores monetários são processados com BCMath e persistidos com precisão decimal exata.
+- A distribuição suporta prestações de valores irregulares e diferenças de cêntimos; o backend usa aritmética decimal/inteira e rejeita apenas quando o total elegível é insuficiente.

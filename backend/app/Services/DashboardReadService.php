@@ -35,7 +35,8 @@ final class DashboardReadService
         $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
         $grossExpenses = bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4);
         $purchaseCredits = $this->purchaseCreditsForMonth($userId, $monthStart, $monthEnd);
-        $expenses = bcsub($grossExpenses, $purchaseCredits, 4);
+        $accountRefunds = $this->purchaseAccountRefundsForMonth($userId, $start, $end);
+        $expenses = bcsub(bcsub($grossExpenses, $purchaseCredits, 4), $accountRefunds, 4);
 
         $categoryRows = Operation::query()
             ->leftJoin('categories', function ($join): void {
@@ -68,21 +69,28 @@ final class DashboardReadService
                                 ->where('ci.period_end', '>=', $monthStart)
                                 ->where('ci.period_end', '<', $monthEnd);
                         });
-                })->orWhere(function ($query) use ($monthStart, $monthEnd): void {
+                })->orWhere(function ($query) use ($monthStart, $monthEnd, $start, $end): void {
                     $query->where('operations.operation_type', 'PURCHASE_REFUND')
-                        ->whereExists(function ($query) use ($monthStart, $monthEnd): void {
-                            $query->select(DB::raw('1'))
-                                ->from('financial_entries as credit_entries')
-                                ->join('card_invoices as credit_invoices', 'credit_invoices.id', '=', 'credit_entries.invoice_id')
-                                ->whereColumn('credit_entries.operation_id', 'operations.id')
-                                ->whereColumn('credit_invoices.user_id', 'operations.user_id')
-                                ->where('credit_entries.state', 'REALIZED')
-                                ->where('credit_invoices.period_end', '>=', $monthStart)
-                                ->where('credit_invoices.period_end', '<', $monthEnd);
+                        ->where(function ($refundQuery) use ($monthStart, $monthEnd, $start, $end): void {
+                            $refundQuery->whereExists(function ($query) use ($monthStart, $monthEnd): void {
+                                $query->select(DB::raw('1'))
+                                    ->from('financial_entries as credit_entries')
+                                    ->join('card_invoices as credit_invoices', 'credit_invoices.id', '=', 'credit_entries.invoice_id')
+                                    ->whereColumn('credit_entries.operation_id', 'operations.id')
+                                    ->whereColumn('credit_invoices.user_id', 'operations.user_id')
+                                    ->where('credit_entries.state', 'REALIZED')
+                                    ->whereNull('credit_entries.purchase_plan_adjustment_item_id')
+                                    ->where('credit_invoices.period_end', '>=', $monthStart)
+                                    ->where('credit_invoices.period_end', '<', $monthEnd);
+                            })->orWhere(function ($accountRefundQuery) use ($start, $end): void {
+                                $accountRefundQuery->whereNotNull('operations.account_id')
+                                    ->where('operations.effective_at', '>=', $start)
+                                    ->where('operations.effective_at', '<', $end);
+                            });
                         });
                 });
             })
-            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type = 'PURCHASE_REFUND' THEN -COALESCE((SELECT SUM(credit_entries.amount) FROM financial_entries credit_entries JOIN card_invoices credit_invoices ON credit_invoices.id = credit_entries.invoice_id WHERE credit_entries.operation_id = operations.id AND credit_entries.state = 'REALIZED' AND credit_invoices.user_id = operations.user_id AND credit_invoices.period_end >= ? AND credit_invoices.period_end < ?), 0) ELSE operations.amount END) as amount", [$monthStart, $monthEnd, $monthStart, $monthEnd])
+            ->selectRaw("COALESCE(categories.name, 'Sem categoria') as name, SUM(CASE WHEN operations.operation_type = 'PURCHASE' THEN COALESCE((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?), 0) WHEN operations.operation_type = 'PURCHASE_REFUND' THEN -COALESCE((SELECT SUM(credit_entries.amount) FROM financial_entries credit_entries JOIN card_invoices credit_invoices ON credit_invoices.id = credit_entries.invoice_id WHERE credit_entries.operation_id = operations.id AND credit_entries.state = 'REALIZED' AND credit_entries.purchase_plan_adjustment_item_id IS NULL AND credit_invoices.user_id = operations.user_id AND credit_invoices.period_end >= ? AND credit_invoices.period_end < ?), 0) - CASE WHEN operations.account_id IS NOT NULL AND operations.effective_at >= ? AND operations.effective_at < ? AND NOT EXISTS (SELECT 1 FROM purchase_plan_adjustments ppa WHERE ppa.refund_operation_id = operations.id) THEN operations.amount ELSE 0 END ELSE operations.amount END) as amount", [$monthStart, $monthEnd, $monthStart, $monthEnd, $start, $end])
             ->groupByRaw("COALESCE(categories.name, 'Sem categoria')")
             ->orderByDesc('amount')
             ->orderBy('name')
@@ -200,12 +208,17 @@ final class DashboardReadService
         $monthEnd = substr($end, 0, 10);
         $purchaseInstallments = $this->purchaseAllocationsForMonth($userId, $start, $end);
         $purchaseCredits = $this->purchaseCreditsForMonth($userId, $monthStart, $monthEnd);
+        $accountRefunds = $this->purchaseAccountRefundsForMonth($userId, $start, $end);
 
         return [
             'income' => bcadd((string) ($totals->get('INCOME')?->total ?? '0.0000'), '0.0000', 4),
             'expenses' => bcsub(
-                bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4),
-                $purchaseCredits,
+                bcsub(
+                    bcadd((string) ($totals->get('EXPENSE')?->total ?? '0.0000'), $purchaseInstallments, 4),
+                    $purchaseCredits,
+                    4,
+                ),
+                $accountRefunds,
                 4,
             ),
         ];
@@ -219,10 +232,38 @@ final class DashboardReadService
             ->where('operations.user_id', $userId)
             ->whereIn('operations.operation_type', ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'])
             ->where('credits.state', 'REALIZED')
+            ->whereNull('credits.purchase_plan_adjustment_item_id')
             ->where('card_invoices.user_id', $userId)
             ->where('card_invoices.period_end', '>=', $monthStart)
             ->where('card_invoices.period_end', '<', $monthEnd)
             ->sum('credits.amount');
+
+        return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
+    }
+
+    private function purchaseAccountRefundsForMonth(int $userId, string $start, string $end): string
+    {
+        $total = Operation::query()
+            ->where('user_id', $userId)
+            ->where('operation_type', 'PURCHASE_REFUND')
+            ->whereNotExists(function ($query): void {
+                $query->select(DB::raw('1'))
+                    ->from('purchase_plan_adjustments as plan_adjustments')
+                    ->whereColumn('plan_adjustments.refund_operation_id', 'operations.id');
+            })
+            ->whereNotNull('account_id')
+            ->where('state', 'REALIZED')
+            ->where('effective_at', '>=', $start)
+            ->where('effective_at', '<', $end)
+            ->whereExists(function ($query): void {
+                $query->select(DB::raw('1'))
+                    ->from('financial_entries as refund_entries')
+                    ->whereColumn('refund_entries.operation_id', 'operations.id')
+                    ->whereColumn('refund_entries.user_id', 'operations.user_id')
+                    ->whereNotNull('refund_entries.account_id')
+                    ->where('refund_entries.state', 'REALIZED');
+            })
+            ->sum('amount');
 
         return bcadd((string) ($total ?? '0.0000'), '0.0000', 4);
     }

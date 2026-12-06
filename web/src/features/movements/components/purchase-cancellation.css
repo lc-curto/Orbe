@@ -30,18 +30,130 @@
   margin: 18px -22px 0;
 }
 
-.purchase-cancellation-actions .orbe-button {
+ .purchase-cancellation-actions .orbe-button {
   min-width: 0;
+  flex: 1 1 0;
 }
 
 @media (max-width: 520px) {
   .purchase-cancellation-actions {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
 
   .purchase-cancellation-actions .orbe-button {
     width: 100%;
   }
+}
+
+
+.purchase-refund-review {
+  display: grid;
+  gap: 14px;
+}
+.purchase-refund-review-total,
+.purchase-refund-review-net {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--orbe-form-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-form-primary, var(--orbe-teal)) 8%, var(--orbe-form-surface));
+}
+.purchase-refund-review-total span,
+.purchase-refund-review-grid span,
+.purchase-refund-review-net span {
+  color: var(--orbe-form-muted);
+  font-size: 12px;
+}
+.purchase-refund-review-total strong {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.purchase-refund-review-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.purchase-refund-review-grid > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--orbe-form-border);
+  border-radius: 10px;
+}
+.purchase-refund-review-grid strong {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.purchase-refund-review-section {
+  display: grid;
+  gap: 7px;
+  padding: 13px 0;
+  border-top: 1px solid var(--orbe-form-border);
+}
+.purchase-refund-review-section h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.purchase-refund-review-section > strong {
+  font-size: 14px;
+}
+.purchase-refund-review-section p,
+.purchase-refund-review-section small {
+  margin: 0;
+  color: var(--orbe-form-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.purchase-refund-review-section ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--orbe-form-muted);
+  font-size: 12px;
+}
+.purchase-refund-review-adjustment {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--orbe-form-border);
+  font-size: 12px;
+}
+.purchase-refund-review-net strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .purchase-refund-review-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.purchase-refund-review-invoice-balance {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--orbe-form-border);
+  color: var(--orbe-form-muted);
+  font-size: 12px;
+}
+.purchase-refund-review-invoice-balance strong {
+  color: var(--orbe-form-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.purchase-refund-review-invoice-balance strong span {
+  color: var(--orbe-form-muted);
+  padding: 0 3px;
 }

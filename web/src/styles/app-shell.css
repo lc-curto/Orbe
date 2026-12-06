@@ -821,3 +821,19 @@ button.orbe-page-header-info:focus-visible { outline: 2px solid var(--orbe-focus
   .dashboard-card-invoice-row { gap: 10px; }
   .dashboard-card-invoice-amount .dashboard-card-preview-amount { font-size: 16px; }
 }
+
+
+/* Center the Movements mobile/tablet frame within the available viewport. */
+@media (max-width: 1024px) {
+  .mobile-page-shell.movements-mobile-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: center;
+  }
+  .mobile-page-shell.movements-mobile-shell > .mobile-page-content {
+    justify-self: center;
+    width: 100%;
+    max-width: 720px;
+    margin-inline: 0;
+  }
+}
