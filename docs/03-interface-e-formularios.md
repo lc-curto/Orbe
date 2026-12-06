@@ -88,7 +88,9 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
 - Não quebrar linhas no título/valor nem no estado/metadado. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar valor ou estado.
 - O botão flutuante global (+) é o ponto de entrada para ações de criação na página; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes partilhado entre Movimentos e Rota foi implementado e integrado na PR #19; consultar a secção de detalhe de movimento para os limites atuais do read model.
+- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes partilhado entre Movimentos e Rota apresenta o valor da prestação do período em destaque para compras parceladas; o total da compra é informação secundária.
+- Compra no cartão: o modal tem apenas a ação principal «Ver compra», que abre Cartões/Faturas na fatura e prestação correspondentes. Não apresenta ações de edição, anulação ou devolução; essas ações pertencem à área Cartões/Faturas.
+- Transferência: o modal apresenta «Cancelar transferência» como única ação. Não expõe edição, confirmação nem estados pendente/realizada; o cancelamento pede confirmação e só é aceite se a conta de destino mantiver saldo suficiente.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
 - Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
 - A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
@@ -1646,3 +1648,35 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ### Histórico de pagamento — texto de reversão (2026-12-01)
 - O histórico comunica explicitamente «Revertido integralmente: valor» quando o pagamento foi totalmente revertido e «Reversão parcial: valor» quando só parte foi revertida, evitando o rótulo ambíguo «Reversão».
+
+
+## Modal de detalhes de movimentos — hierarquia contextual (2026-12-04)
+
+- O modal mantém o contentor responsivo e os fluxos existentes de edição e confirmação; não duplica regras nem formulários.
+- O cabeçalho interno apresenta ações discretas de edição e «Mais ações». O controlo de fechar continua a ser o do contentor partilhado.
+- O resumo apresenta valor, estado, tipo e data; os metadados específicos permanecem no corpo.
+- A confirmação de despesa/receita pendente aparece num bloco contextual destacado, apenas quando a operação permite confirmação. Ao abrir o formulário, reutiliza-se `OperationConfirmationForm`.
+- A devolução e a anulação de compras são geridas exclusivamente na página Cartões/Faturas. Movimentos é uma área de consulta e encaminhamento para a compra original.
+- A compra no cartão continua a distinguir valor da prestação apresentado na linha, valor total da compra e plano de pagamento no detalhe.
+- O modal não apresenta uma barra fixa de botões no rodapé.
+- A listagem mantém o menu contextual enxuto: mostrar apenas operações disponíveis para o estado atual, preservando a ação de abrir detalhes.
+- QA obrigatório: despesa/receita pendente e realizada, transferência, compra parcelada, compra anulável, compra devolvível, compra sem ações, devolução efetivada; desktop/mobile e temas claro/escuro.
+
+
+## Movimentos — apresentação híbrida de compras no cartão (2026-12-04)
+
+- A compra permanece uma operação original única, ligada às suas alocações e prestações; a interface não cria operações artificiais por prestação.
+- Na listagem do mês, o valor apresentado corresponde à alocação da fatura daquele período, não ao total da compra.
+- A linha identifica o contexto da prestação (índice quando disponível) e mantém visível o valor total da compra como referência secundária.
+- O detalhe apresenta o valor total original, a quantidade de prestações e o valor da prestação; a consulta da obrigação mensal continua disponível em Cartões/Faturas.
+- O estado apresentado na linha deve descrever o estado da operação que a linha representa. Não inferir que uma compra está paga apenas porque uma prestação foi liquidada ou que a fatura está paga.
+- O menu contextual não deve listar ações indisponíveis com estado desativado nem mensagens explicativas de inelegibilidade. Só renderizar ações efetivamente elegíveis.
+
+
+### Modal de devolução efetivada — hierarquia compacta
+
+- O título é «Devolução de compra», sem repetir o mesmo tipo como subtítulo.
+- O resumo apresenta apenas valor devolvido, estado e data efetiva.
+- A compra original aparece como referência curta, sem repetir a descrição completa da devolução.
+- O destino financeiro aparece num único bloco: cartão/fatura ou conta e respetivo valor.
+- Não apresentar categoria, ID técnico, texto explicativo genérico nem datas repetidas neste modal.

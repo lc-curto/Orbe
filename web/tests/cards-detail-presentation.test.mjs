@@ -33,8 +33,11 @@ test('invoice detail follows touch-first reference with horizontal snap carousel
   assert.match(cardsPage, /cards-invoices-carousel/)
   assert.match(cardsPage, /onScroll=\{/)
   assert.match(cardsPage, /cards-invoice-payment-panel/)
-  assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /invoiceActivityGroups\.map\(\(group\) =>/)
+  assert.match(cardsPage, /cards-invoice-day-list/)
+  assert.match(cardsPage, /right\.date\.localeCompare\(left\.date\)/)
+  assert.match(cardsPage, /right\.date\.localeCompare\(left\.date\)/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /cards-invoice-tabs/)
   assert.match(cardsStyles, /scroll-snap-type: x mandatory/)
   assert.match(cardsStyles, /touch-action: pan-x pan-y/)
@@ -70,10 +73,11 @@ test('card overflow menu remains anchored when details expand', () => {
 
 
 test('invoice detail mixes immediate and installment purchases in one newest-first list', () => {
-  assert.match(cardsPage, /selectedInvoiceInstallments\.map\(\(installment\) =>/)
-  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, page: 1, perPage: 25 \}/)
+  assert.match(cardsPage, /invoiceActivityGroups\.map\(\(group\) =>/)
+  assert.match(cardsPage, /cards-invoice-day-list/)
+  assert.match(cardsPage, /fetchPurchaseInstallments\(\{ invoiceId: selectedInvoiceId, purchaseOperationId: selectedPurchaseId.*undefined, page: 1, perPage: 25 \}/)
   assert.doesNotMatch(cardsPage, /groupedInvoiceOperations/)
-  assert.doesNotMatch(cardsPage, /cards-invoice-day-group/)
+  assert.match(cardsPage, /cards-invoice-day-group/)
   assert.match(readController, /orderByRaw\('COALESCE\(operations\.transaction_at, operations\.effective_at, operations\.planned_at\) DESC'\)/)
   assert.match(cardsPage, /installmentLabel=\{installmentLabel\}/)
   assert.match(cardsPage, /dateOverride=\{installmentDate \?\? installment\.invoice\?\.due_date \?\? null\}/)
@@ -131,7 +135,7 @@ test('dashboard recent list is realized-only, read-only, and card purchases have
   assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
   assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
   assert.match(dashboardSections, /showMoreActions=\{false\}/)
-  assert.match(movementRow, /!isPurchase \? <em className/)
+  assert.match(movementRow, /!isPurchase && !isTransfer \? <em className/)
 })
 test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
   assert.match(dashboardSections, /function dashboardInvoiceLabel\(invoice: CardInvoice\)/)
@@ -149,9 +153,49 @@ test('invoice purchase rows offer cancellation and refresh the current invoice p
   assert.match(cardsPage, /await onCancelPurchase\(purchaseId, idempotencyKey\)/)
   assert.match(cardsPage, /onCancelPurchase=\{onCancelPurchase \? cancelPurchaseFromInvoice : undefined\}/)
   assert.match(cardsPage, /const validPage = Math\.min\(requestedPage, Math\.max\(1, result\.meta\.last_page\)\)/)
-  assert.match(movementRow, /canCancelPurchase \? <button type="button" role="menuitem".*Cancelar compra/)
+  assert.match(movementRow, /canCancelPurchase/)
+  assert.match(cardsPage, /allowPurchaseActions/)
+  assert.match(movementRow, /Anular compra/)
 })
 
 test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
-  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 4)
+  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 2)
+})
+
+
+test('cancelling an invoice refund immediately refreshes installment refund totals', () => {
+  const cancelStart = cardsPage.indexOf('async function cancelPurchaseRefundFromInvoice')
+  const cancelEnd = cardsPage.indexOf('async function refundPurchaseFromInvoice', cancelStart)
+  const cancelHandler = cardsPage.slice(cancelStart, cancelEnd)
+
+  assert.ok(cancelStart >= 0 && cancelEnd > cancelStart)
+  assert.match(cancelHandler, /await onCancelRefund\(refundId\)/)
+  assert.match(cancelHandler, /refreshInvoiceInstallmentsAfterPurchaseChange\(invoiceId\)/)
+  assert.match(cancelHandler, /refreshInvoiceRefunds\(invoiceId\)/)
+  assert.match(readController, /withSum\(\['purchaseRefunds as refunded_amount'.*where\('state', 'REALIZED'\)/s)
+})
+
+
+test('invoice rows display adjusted installment values and do not duplicate distributed refunds', () => {
+  assert.match(cardsPage, /amountOverride=\{installment\.adjusted_amount \?\? installment\.amount\}/)
+  assert.match(cardsPage, /installmentAdjustment=\{installment\.plan_adjustment_action \?/)
+  assert.match(cardsPage, /refund\.plan_adjustment\.action === 'KEEP'/)
+  assert.match(readController, /setAttribute\('adjusted_amount'/)
+  assert.match(readController, /setAttribute\('plan_adjustment_discount'/)
+  assert.match(readController, /setAttribute\('plan_adjustment_action'/)
+  assert.match(readController, /'planAdjustment'/)
+  assert.match(movementRow, /Prestações reduzidas/)
+  assert.match(movementRow, /Prestações canceladas/)
+  assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
+  assert.doesNotMatch(movementRow, /Redução \$\{formatCurrency\(installmentAdjustment\.discountAmount/)
+})
+
+
+test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
+  assert.match(movementRow, /Compra original \{formatCurrency\(refundSource\.amount/)
+  assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'KEEP'/)
+  assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
+  assert.match(movementRow, /installmentAdjustment\.action === 'CANCELLED'/)
+  assert.match(movementRow, /movement-installment-cancelled/)
+  assert.match(movementRow, /dateOverride \? null : <span className="movement-meta movement-purchase-card"/)
 })

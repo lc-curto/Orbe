@@ -56,6 +56,7 @@ export type OperationsPageQuery = {
   accountId?: string
   categoryId?: string
   search?: string
+  invoiceId?: number
 }
 
 export async function fetchOperationsPage(query: OperationsPageQuery, signal?: AbortSignal): Promise<OperationPage> {
@@ -70,6 +71,7 @@ export async function fetchOperationsPage(query: OperationsPageQuery, signal?: A
   if (query.accountId) params.set('account_id', query.accountId)
   if (query.categoryId) params.set('category_id', query.categoryId)
   if (query.search?.trim()) params.set('search', query.search.trim())
+  if (query.invoiceId) params.set('invoice_id', String(query.invoiceId))
   return apiRequest<OperationPage>(`/operations/page?${params.toString()}`, { signal })
 }
 
@@ -181,6 +183,29 @@ export async function createCardPurchase(input: CardPurchaseWriteInput): Promise
   return apiRequest<Operation>('/purchases', { method: 'POST', body: JSON.stringify(input) })
 }
 
+export type PurchaseRefundInput = {
+  amount: string
+  destination_type: 'INVOICE' | 'ACCOUNT'
+  destination_id: number
+  refunded_at: string
+  idempotency_key: string
+  installment_plan_action?: 'KEEP' | 'REDUCED' | 'CANCELLED'
+  new_installment_amount?: string
+  installment_adjustments?: Array<{ allocation_id: number; new_amount: string }>
+  cancelled_installments_count?: number
+}
+
+export async function cancelCardPurchaseRefund(refundId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/purchase-refunds/${refundId}/cancel`, { method: 'POST' })
+}
+
+export async function refundCardPurchase(purchaseId: number, input: PurchaseRefundInput): Promise<Operation> {
+  return apiRequest<Operation>(`/purchases/${purchaseId}/refunds`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
 export async function cancelCardPurchase(purchaseId: number, idempotencyKey: string): Promise<Operation> {
   return apiRequest<Operation>(`/purchases/${purchaseId}/cancel`, {
     method: 'POST',
@@ -202,6 +227,10 @@ export async function createTransfer(input: TransferWriteInput): Promise<Operati
 
 export async function updateOperation(operationId: number, input: OperationWriteInput): Promise<Operation> {
   return apiRequest<Operation>(`/operations/${operationId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export async function cancelTransfer(operationId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/transfers/${operationId}/cancel`, { method: 'POST' })
 }
 
 export async function updateTransfer(operationId: number, input: TransferWriteInput): Promise<Operation> {

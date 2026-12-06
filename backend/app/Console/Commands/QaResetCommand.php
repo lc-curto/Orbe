@@ -75,14 +75,11 @@ final class QaResetCommand extends Command
                     $connection->table($table)->delete();
                 }
 
-                foreach ([
-                    'Database\\Seeders\\QaFinancialDataSeeder',
-                    'Database\\Seeders\\QaCardDataSeeder',
-                    'Database\\Seeders\\QaClosedOctoberInvoiceSeeder',
-                ] as $seeder) {
-                    if ($this->call('db:seed', ['--class' => $seeder, '--force' => true]) !== self::SUCCESS) {
-                        throw new RuntimeException("Falha ao executar {$seeder}.");
-                    }
+                if ($this->call('db:seed', [
+                    '--class' => 'Database\\Seeders\\DatabaseSeeder',
+                    '--force' => true,
+                ]) !== self::SUCCESS) {
+                    throw new RuntimeException('Falha ao executar o cenário mensal de QA.');
                 }
 
                 $userCount = DB::table('users')->count();

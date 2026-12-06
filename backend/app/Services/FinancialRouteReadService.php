@@ -90,7 +90,7 @@ final class FinancialRouteReadService
 
                     $operation = $entry->operation;
                     $operationType = $operation?->operation_type;
-                    if ($operationType !== 'TRANSFER' && $operationType !== 'ACCOUNT_OPENING_BALANCE') {
+                    if ($operationType !== 'TRANSFER' && $operationType !== 'ACCOUNT_OPENING_BALANCE' && $operationType !== 'PURCHASE_REFUND') {
                         $nature = $entry->effect === 'INCREASE' ? 'income' : 'expenses';
                         $this->addFlow($actualFlowByDate, $effectiveDate, $nature, $amount);
                     }

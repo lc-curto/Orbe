@@ -40,6 +40,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('/incomes', [BasicOperationsController::class, 'store'])->defaults('nature', 'INCOME');
     Route::patch('/operations/{operation}', [BasicOperationsController::class, 'update']);
     Route::patch('/transfers/{operation}', [TransferController::class, 'update']);
+    Route::post('/transfers/{operation}/cancel', [TransferController::class, 'cancel']);
     Route::post('/operations/{operation}/confirm', [BasicOperationsController::class, 'confirm']);
     Route::post('/transfers', [TransferController::class, 'store']);
     Route::post('/operations/{operation}/transfer-legs/{leg}/confirm', [TransferController::class, 'confirm']);
@@ -54,6 +55,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('/cards/{card}/opening-balance', [FinancialController::class, 'openingBalance']);
     Route::post('/purchases', [FinancialController::class, 'purchase']);
     Route::post('/purchases/{purchase}/cancel', [FinancialController::class, 'cancelPurchase']);
+    Route::post('/purchases/{purchase}/refunds', [FinancialController::class, 'refundPurchase']);
+    Route::post('/purchase-refunds/{refund}/cancel', [FinancialController::class, 'cancelPurchaseRefund']);
     Route::post('/operations/{payment}/payment-allocations', [FinancialController::class, 'allocatePayment']);
     Route::post('/payment-allocations/{allocation}/reversals', [FinancialController::class, 'reversePayment']);
 });
