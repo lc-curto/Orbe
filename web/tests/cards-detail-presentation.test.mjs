@@ -192,16 +192,17 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 })
 
 
-test('invoice purchase amount stays beside installment metadata instead of leaving an empty right column', () => {
-  assert.match(movementRow, /!isPurchase \? <div className="movement-status-line">/)
+test('purchase amount and installment are displayed in separate, readable rows', () => {
+  assert.match(movementRow, /<div className="movement-status-line">/)
   const purchaseContextStart = movementRow.indexOf('className="movement-purchase-context" aria-label="Prestação e valor da compra"')
   const purchaseContextEnd = movementRow.indexOf('</div>', purchaseContextStart)
   const purchaseContext = movementRow.slice(purchaseContextStart, purchaseContextEnd)
   assert.ok(purchaseContextStart >= 0 && purchaseContextEnd > purchaseContextStart)
+  assert.match(purchaseContext, /movement-purchase-total/)
   assert.match(purchaseContext, /movement-installment/)
-  assert.match(purchaseContext, /movement-amount/)
-  assert.match(cardsStyles, /movement-purchase-context \.movement-amount \{ margin-left: auto;/)
-  assert.match(movementStyles, /movement-purchase-context \.movement-amount \{ margin-left: auto;/)
+  assert.doesNotMatch(purchaseContext, /movement-amount/)
+  assert.doesNotMatch(movementRow, /Compra imediata/)
+  assert.match(movementRow, /state-badge card-credit/)
 })
 
 test('movements list and purchase details use the backend-adjusted installment amount', () => {
@@ -220,5 +221,5 @@ test('invoice activity distinguishes kept refunds from distributed installment a
   assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.match(movementRow, /installmentAdjustment\.action === 'CANCELLED'/)
   assert.match(movementRow, /movement-installment-cancelled/)
-  assert.match(movementRow, /dateOverride \? null : <span className="movement-meta movement-purchase-card"/)
+  assert.match(movementRow, /isPurchase \? <em className="state-badge card-credit">Cartão de crédito/)
 })
