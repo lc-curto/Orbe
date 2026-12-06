@@ -146,11 +146,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
-          <div className="movement-details-overview-meta">
+          {!(isPurchase && refundedAmount > 0) ? <div className="movement-details-overview-meta">
             {!isTransfer ? <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span> : null}
             {!isPurchase && !isPurchaseRefund ? <span className="movement-details-type">{typeName}</span> : null}
             <span className="movement-details-date">{formatDate(operationDate(operation))}</span>
-          </div>
+          </div> : null}
         </div>
 
         {isPurchase ? null : isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
