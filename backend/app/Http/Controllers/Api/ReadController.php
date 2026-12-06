@@ -169,9 +169,25 @@ final class ReadController extends Controller
             $adjustable = ! $cancelled && bccomp($netPaid, '0.0000', 4) === 0
                 && bccomp(bcsub((string) $allocation->amount, $discount, 4), '0.0000', 4) > 0;
 
-            $allocation->setAttribute('adjusted_amount', $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4));
+            $obligation = $allocation->entries->first(
+                fn (FinancialEntry $entry): bool => $entry->effect === 'DECREASE' && $entry->state === 'REALIZED',
+            );
+            $netPaid = '0.0000';
+            foreach ($obligation?->paymentAllocations ?? [] as $paymentAllocation) {
+                $reversed = $paymentAllocation->reversals->reduce(
+                    fn (string $total, PaymentReversalAllocation $reversal): string => bcadd($total, (string) $reversal->amount, 4),
+                    '0.0000',
+                );
+                $netPaid = bcadd($netPaid, bcsub((string) $paymentAllocation->amount, $reversed, 4), 4);
+            }
+            $adjustedAmount = $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4);
+            $allocation->setAttribute('adjusted_amount', $adjustedAmount);
             $allocation->setAttribute('plan_adjustment_discount', $discount);
             $allocation->setAttribute('plan_adjustment_action', $cancelled ? 'CANCELLED' : (bccomp($discount, '0.0000', 4) > 0 ? 'REDUCED' : null));
+            $allocation->setAttribute(
+                'refund_adjustable',
+                ! $cancelled && bccomp($netPaid, '0.0000', 4) === 0 && bccomp($adjustedAmount, '0.0000', 4) > 0,
+            );
             $allocation->setAttribute('refund_adjustable', $adjustable);
 
             return $allocation;
