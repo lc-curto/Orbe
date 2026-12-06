@@ -17,6 +17,7 @@ type Props = {
   onPaymentComplete?: () => void
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCancelRefund?: (refundId: number) => Promise<void>
   onViewOperation?: (operation: Operation) => void
   initialPurchaseNavigation?: { cardId: number; invoiceId: number; purchaseId: number } | null
   onPurchaseNavigationHandled?: () => void
@@ -93,7 +94,7 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled }: Props) {
+export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
@@ -579,7 +580,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         })}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
-        {selectedInvoiceRefunds.map((refund) => <MovementRow key={`refund-${refund.id}`} operation={refund} showDate onViewDetails={onViewOperation} />)}
+        {selectedInvoiceRefunds.map((refund) => <MovementRow key={`refund-${refund.id}`} operation={refund} showDate showMoreActions onViewDetails={onViewOperation} onCancelRefund={onCancelRefund} />)}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
           <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
           <span aria-live="polite">Página {invoiceInstallments.page} de {invoiceInstallments.lastPage}</span>
