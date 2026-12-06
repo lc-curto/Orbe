@@ -1,3 +1,5 @@
+> **Padrão de execução:** este cenário deve seguir o [Padrão de QA guiado do Orbe](./qa-padrao.md), aplicável a todas as funcionalidades e PRs. Apresentar um cenário de cada vez e só avançar após validação.
+
 # Cenário financeiro mensal de QA
 
 O cenário de QA usa o utilizador `test@example.com` (password local: `password`) e dados em euros, com datas relativas ao mês de execução.
