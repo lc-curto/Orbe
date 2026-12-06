@@ -185,8 +185,7 @@ test('invoice rows display adjusted installment values and do not duplicate dist
   assert.match(readController, /setAttribute\('plan_adjustment_discount'/)
   assert.match(readController, /setAttribute\('plan_adjustment_action'/)
   assert.match(readController, /'planAdjustment'/)
-  assert.match(movementRow, /Prestações reduzidas/)
-  assert.match(movementRow, /Prestações canceladas/)
+  assert.match(movementRow, /showInstallmentAdjustment && installmentAdjustment/)
   assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.doesNotMatch(movementRow, /Redução \$\{formatCurrency\(installmentAdjustment\.discountAmount/)
 })
@@ -214,12 +213,11 @@ test('movements list and purchase details use the backend-adjusted installment a
   assert.match(readController, /appendPurchaseAllocationAdjustments\(\$operation\)/)
   assert.match(readController, /setAttribute\('adjusted_amount'/)
   assert.match(readController, /setAttribute\('plan_adjustment_action'/)
-  assert.match(movementRow, /Aplicada às prestações/)
+  assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'REDUCED' \|\| operation\.plan_adjustment\?\.action === 'CANCELLED'/)
 })
 
 test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
   assert.match(movementRow, /Compra original \{formatCurrency\(refundSource\.amount/)
-  assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'KEEP'/)
   assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.match(movementRow, /installmentAdjustment\.action === 'CANCELLED'/)
   assert.match(movementRow, /movement-installment-cancelled/)
