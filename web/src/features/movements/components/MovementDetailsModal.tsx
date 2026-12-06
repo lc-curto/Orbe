@@ -36,6 +36,15 @@ function formatDate(value: string | null | undefined) {
     .replace(/ de /g, ' ')
 }
 
+function subtractCurrencyAmounts(amount: string | number, refunded: string | number) {
+  const toCents = (value: string | number) => {
+    const [whole = '0', fraction = ''] = String(value).split('.')
+    return BigInt(whole || '0') * 100n + BigInt((fraction + '00').slice(0, 2))
+  }
+  const remaining = toCents(amount) - toCents(refunded)
+  return `${remaining / 100n}.${String(remaining % 100n).padStart(2, '0')}`
+}
+
 function accountName(operation: Operation) {
   return operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -79,6 +88,24 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
   const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
+  const refundedAmount = Number(operation.refunded_amount ?? 0)
+  const updatedPurchaseTotal = isPurchase && refundedAmount > 0
+    ? subtractCurrencyAmounts(operation.amount, operation.refunded_amount ?? '0')
+    : operation.amount
+  const originalInstallmentValues = allocations.map((allocation) => Number(allocation.amount)).filter(Number.isFinite)
+  const updatedInstallmentValues = allocations
+    .map((allocation) => Number(allocation.adjusted_amount ?? allocation.amount))
+    .filter((amount) => Number.isFinite(amount) && amount > 0)
+  const planLabel = (values: number[], cancelledCount = 0) => {
+    if (!values.length) return `${cancelledCount} prestações canceladas`
+    const minimum = Math.min(...values)
+    const maximum = Math.max(...values)
+    const valueLabel = minimum === maximum
+      ? formatCurrency(minimum.toFixed(2), symbol)
+      : `${formatCurrency(minimum.toFixed(2), symbol)}–${formatCurrency(maximum.toFixed(2), symbol)}`
+    const label = `${values.length} × ${valueLabel}`
+    return cancelledCount > 0 ? `${label} + ${cancelledCount} canceladas` : label
+  }
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   async function handleCancelTransfer() {
     if (!onCancelTransfer || transferCancelling) return
@@ -144,32 +171,30 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </>}
         </dl>}
 
-        {isPurchase ? <>{Number(operation.refunded_amount ?? 0) > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução"><div className="movement-details-refund-source"><span>{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Compra integralmente devolvida' : 'Compra parcialmente devolvida'}</span><strong>Devolvido: {formatCurrency(operation.refunded_amount ?? '0', symbol)}</strong><span>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
-              ? 'As prestações abrangidas pela devolução foram reduzidas.'
+        {isPurchase ? <>{refundedAmount > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução">
+          <div className="movement-details-refund-source">
+            <div className="movement-details-refund-line"><strong>Devolução</strong><strong className="movement-details-refund-amount">+ {formatCurrency(operation.refunded_amount ?? '0', symbol)}</strong></div>
+            <span>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
+              ? 'Prestações futuras reduzidas'
               : selectedAllocation?.plan_adjustment_action === 'CANCELLED'
-                ? 'As prestações selecionadas foram canceladas.'
+                ? 'Prestações futuras canceladas'
                 : operation.plan_adjustment?.action === 'KEEP'
-                  ? 'O plano de prestações foi mantido.'
-                  : 'A devolução foi registada. Consulte o plano de pagamento para ver os valores aplicáveis.'}</span></div></section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
+                  ? 'Plano de pagamento mantido'
+                  : 'Devolução registada'}</span>
+          </div>
+        </section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
-            <div><h3>Plano de pagamento</h3></div>
+            <h3>Plano de pagamento</h3>
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
-          <div className="movement-details-installment-summary">
-            <span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
-            <strong>{formatCurrency(selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
+          <div className="movement-details-purchase-plan-values">
+            <div><span>Original</span><strong>{planLabel(originalInstallmentValues)}</strong></div>
+            <div><span>Atualizado</span><strong>{planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)}</strong></div>
           </div>
-          {selectedAllocation?.plan_adjustment_action ? <div className="movement-details-purchase-adjustment" aria-label="Ajuste do plano de prestações">
-            <span>{selectedAllocation.plan_adjustment_action === 'CANCELLED' ? 'Prestação original cancelada' : 'Prestação ajustada'}</span>
-            <strong>{selectedAllocation.plan_adjustment_action === 'CANCELLED'
-              ? 'Cancelada'
-              : <>{formatCurrency(selectedAllocation.amount, symbol)} <span aria-hidden="true">→</span> {formatCurrency(selectedAllocation.adjusted_amount ?? selectedAllocation.amount, symbol)}</>}</strong>
-          </div> : null}
           <div className="movement-details-purchase-extra">
-            <div><dt>Valor total da compra</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
+            <div><dt>Compra original</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
+            {refundedAmount > 0 ? <div><dt>Novo total da compra</dt><dd>{formatCurrency(updatedPurchaseTotal, symbol)}</dd></div> : null}
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
-            <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
-            {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
           </div>
         </section></> : null}
 
