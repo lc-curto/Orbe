@@ -657,11 +657,6 @@ final class PurchaseRefundApiTest extends TestCase
                 'refunded_at' => '2026-11-18',
                 'idempotency_key' => 'refund-movements-read-model',
                 'installment_plan_action' => 'REDUCED',
-                'installment_adjustments' => [
-                    ['allocation_id' => $allocations[0]->id, 'new_amount' => '23.33'],
-                    ['allocation_id' => $allocations[1]->id, 'new_amount' => '23.33'],
-                    ['allocation_id' => $allocations[2]->id, 'new_amount' => '23.34'],
-                ],
             ])->assertCreated();
 
             $response = $this->getJson('/api/operations/page?month=2026-11')->assertOk();
@@ -669,9 +664,9 @@ final class PurchaseRefundApiTest extends TestCase
             self::assertNotNull($purchasePayload);
             $allocationPayload = collect($purchasePayload['purchase_allocations'])->keyBy('id');
 
-            self::assertSame('23.3300', $allocationPayload[$allocations[0]->id]['adjusted_amount']);
-            self::assertSame('23.3300', $allocationPayload[$allocations[1]->id]['adjusted_amount']);
-            self::assertSame('23.3400', $allocationPayload[$allocations[2]->id]['adjusted_amount']);
+            self::assertSame(bcsub((string) $allocations[0]->amount, '10.0000', 4), $allocationPayload[$allocations[0]->id]['adjusted_amount']);
+            self::assertSame(bcsub((string) $allocations[1]->amount, '10.0000', 4), $allocationPayload[$allocations[1]->id]['adjusted_amount']);
+            self::assertSame(bcsub((string) $allocations[2]->amount, '10.0000', 4), $allocationPayload[$allocations[2]->id]['adjusted_amount']);
             self::assertSame('REDUCED', $allocationPayload[$allocations[0]->id]['plan_adjustment_action']);
         } finally {
             CarbonImmutable::setTestNow();
