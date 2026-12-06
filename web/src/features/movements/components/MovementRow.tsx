@@ -186,7 +186,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </div> : null}
             </div> : null}
           </div>
-          <div className="movement-status-line">
+          {!isPurchase ? <div className="movement-status-line">
             <div className="movement-status-left">
               {!isPurchase && !isTransfer ? <em className={`state-badge ${stateClass}`}>{stateText}</em> : null}
               {isTransfer
@@ -223,11 +223,16 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 : <>{isOutgoing ? '− ' : isCashIncrease ? '+ ' : ''}{formatCurrency(amountOverride ?? operation.amount, symbol)}</>}
               </strong>
             </div>
-          </div>
+          </div> : null}
           {isPurchase ? <>
             <div className="movement-purchase-context" aria-label="Prestação e valor da compra">
               <span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
               {installmentLabel ? <span className="movement-purchase-context-item movement-installment">Prestação {installmentLabel}</span> : <span className="movement-purchase-context-item movement-installment">Compra imediata</span>}
+              <strong className={`movement-amount ${amountClass}`}>
+                {cancelledInstallment
+                  ? <span className="movement-installment-cancelled">Cancelada</span>
+                  : <>− {formatCurrency(amountOverride ?? operation.amount, symbol)}</>}
+              </strong>
             </div>
             {installmentAdjustment ? <div className="movement-purchase-context">
               <span className="movement-meta">{installmentAdjustment.action === 'CANCELLED'
