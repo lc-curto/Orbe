@@ -118,7 +118,7 @@ button:hover:not(:disabled) { box-shadow: none; }
 .accounts-new-button,
 .app-add-fab {
   background: var(--orbe-primary);
-  color: #ffffff;
+  color: var(--orbe-primary-button-text, #ffffff);
 }
 
 .accounts-new-button { border-radius: 12px; font-weight: 650; }

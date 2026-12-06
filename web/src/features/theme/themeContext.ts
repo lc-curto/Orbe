@@ -14,6 +14,6 @@ export const COLOR_PALETTE_STORAGE_KEY = 'orbe.color-palette'
 export const ThemeContext = createContext<ThemeContextValue>({
   theme: 'light',
   setTheme: () => undefined,
-  colorPalette: 'navy-gold',
+  colorPalette: 'obsidian',
   setColorPalette: () => undefined,
 })

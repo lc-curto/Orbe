@@ -1033,6 +1033,40 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 - Cores semânticas financeiras preservadas.
 - Web CI e testes de tokens; QA manual das seis combinações, desktop/mobile e persistência antes de integrar.
 
+- O registo acima descreve a primeira versão histórica de três paletas; foi substituído pela expansão para quatro identidades na PR de 2026-12-06.
+
+## PR — quatro identidades visuais e cobertura Light/Dark (2026-12-06)
+
+**Branch:** `feat/visual-theme-identities`, criada diretamente do merge da PR #28 na `main`.
+
+### Implementação
+- Quatro identidades: Obsidian (executivo), Paper (editorial), Pulse (digital) e Blush (pastel).
+- Oito combinações completas, cada identidade com Light e Dark.
+- Tokens semânticos abrangem superfícies, texto, bordas, primária, foreground, seleção, foco, hover, inputs e estados financeiros.
+- ThemeProvider valida as novas identidades e migra valores antigos de `orbe.color-palette`: `navy-gold` → `obsidian`, `mint-coral` → `blush`, `cream-olive` → `paper`. As chaves `orbe.theme` e `orbe.color-palette` são preservadas.
+- Design System passa a consumir variáveis CSS para as cores semânticas; Settings apresenta quatro opções em grelha responsiva.
+- Overrides de Dark Mode deixam de fixar cores específicas da antiga identidade e passam a consumir tokens semânticos. Nenhuma API, regra financeira, migration ou dependência foi alterada.
+
+### Validação automatizada
+- Testes de tokens cobrem as oito combinações, contraste de texto/superfície, texto secundário, seleção, botões primários e estados de sucesso/perigo/alerta.
+- Web CI (testes, ESLint, TypeScript e build) e PR Quality Gate: **pendentes de execução nesta branch**.
+- Não foram alegados testes locais; a execução depende do CI do repositório.
+
+### Findings e limitações conhecidos
+- `web/src/styles/theme.css` ainda contém 141 declarações `!important` herdadas; as cores fixas de identidade foram substituídas por tokens, mas a remoção integral exige migrar estilos inline/legados dos componentes correspondentes. Não foram adicionadas novas ocorrências.
+- `web/src/styles/palette-refinement.css` mantém overrides de compatibilidade para a zebra da tabela da Rota Financeira. A remoção depende de eliminar os fundos por célula legados sem regressão visual.
+- Cores hardcoded específicas de estados financeiros e superfícies de produto em folhas de feature permanecem exceções a auditar no QA visual; não devem ser confundidas com a identidade principal.
+- A aprovação automatizada de contraste não substitui a validação de contraste de ícones, gráficos, bordas, elementos disabled e conteúdo real em browser.
+
+### QA manual obrigatório antes de integrar
+- [ ] Dashboard, Movimentos, Rota Financeira, Contas, Cartões/Faturas, Relatórios e Configurações nas oito combinações.
+- [ ] Formulários, portais, modais, dropdowns, menus, tabelas, gráficos, badges e feedbacks nas oito combinações.
+- [ ] Light/Dark: texto principal/secundário, placeholders, inputs, botões, seleção, foco, hover, disabled, erro e loading.
+- [ ] Viewports 320, 375 e 445 px, tablet, desktop e larguras intermédias; sem overflow horizontal nem conteúdo cortado.
+- [ ] Persistência após reload e migração de cada uma das três identidades antigas.
+- [ ] Web CI, testes, lint, TypeScript, build e PR Quality Gate aprovados no head final.
+- [ ] Revisão do diff e atualização final da documentação/findings após QA.
+
 
 ## Próxima etapa — cobertura semântica do saldo da Rota (2026-11-30)
 - O modal de ajuda contextual da Rota Financeira foi implementado nesta PR conforme a referência visual aprovada; documentação em `docs/03-interface-e-formularios.md`.

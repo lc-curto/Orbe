@@ -1,18 +1,6 @@
 /* Global theme tokens and cross-page dark-mode surfaces. */
 :root[data-theme="light"] { color-scheme: light; }
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --orbe-bg: #101720;
-  --orbe-surface: #182230;
-  --orbe-border: #303d4d;
-  --orbe-text: #e7edf5;
-  --orbe-muted: #a4b0c0;
-  --orbe-primary: #91aaff;
-  --orbe-teal: #4fd1b5;
-  --orbe-focus: #a9c6ff;
-  --orbe-success: #58c99c;
-  --orbe-danger: #f28b9b;
-}
+:root[data-theme="dark"] { color-scheme: dark; }
 
 [data-theme="dark"] body,
 [data-theme="dark"] #root { background: var(--orbe-bg); color: var(--orbe-text); }
@@ -53,7 +41,7 @@
 [data-theme="dark"] .mobile-dashboard-nav button[aria-current="page"],
 [data-theme="dark"] .mobile-dashboard-nav button[aria-expanded="true"],
 [data-theme="dark"] .mobile-bottom-bar button[aria-current="page"] {
-  background: #203b38 !important; color: var(--orbe-teal) !important;
+  background: var(--orbe-selected-bg) !important; color: var(--orbe-teal) !important;
 }
 [data-theme="dark"] .mobile-dashboard-nav button[aria-current="page"] *,
 [data-theme="dark"] .mobile-dashboard-nav button[aria-expanded="true"] *,
@@ -114,7 +102,7 @@
 [data-theme="dark"] .accounts-menu-item { color: var(--orbe-text) !important; }
 [data-theme="dark"] .mobile-more-page-item:hover,
 [data-theme="dark"] .add-fab-menu-item:hover,
-[data-theme="dark"] .accounts-menu-item:hover { background: #263445 !important; }
+[data-theme="dark"] .accounts-menu-item:hover { background: var(--orbe-hover-bg) !important; }
 [data-theme="dark"] .mobile-more-pages-panel h2 { color: var(--orbe-muted); }
 [data-theme="dark"] .mobile-more-panel-dismiss {
   background: rgba(0, 0, 0, .52);
@@ -183,7 +171,7 @@
 [data-theme="dark"] .orbe-month-selector-arrow:hover:not(:disabled) {
   background: color-mix(in srgb, var(--orbe-primary) 14%, transparent) !important;
 }
-[data-theme="dark"] .route-period-selector button:hover { background: #263445 !important; }
+[data-theme="dark"] .route-period-selector button:hover { background: var(--orbe-hover-bg) !important; }
 [data-theme="dark"] .filter-chips button,
 [data-theme="dark"] .secondary-button,
 [data-theme="dark"] .toolbar-filter,
@@ -198,32 +186,32 @@
 }
 [data-theme="dark"] .movement-group h2 { border-bottom-color: var(--orbe-border) !important; }
 [data-theme="dark"] .filter-chips button.selected,
-[data-theme="dark"] .movement-filter-row .filter-chips button.selected { background: #25354c !important; border-color: #3b5479 !important; color: #a9c4ff !important; }
-[data-theme="dark"] .movement-tabs { background: #202b39 !important; border-color: var(--orbe-border) !important; }
+[data-theme="dark"] .movement-filter-row .filter-chips button.selected { background: var(--orbe-selected-bg) !important; border-color: var(--orbe-selected-border) !important; color: var(--orbe-primary) !important; }
+[data-theme="dark"] .movement-tabs { background: var(--orbe-surface-muted) !important; border-color: var(--orbe-border) !important; }
 [data-theme="dark"] .movement-tabs button.active { background: var(--orbe-surface) !important; color: var(--orbe-teal) !important; }
-[data-theme="dark"] .movement-icon.expense { background: #442a37 !important; }
-[data-theme="dark"] .movement-icon.income { background: #203b38 !important; }
-[data-theme="dark"] .movement-icon.transfer { background: #25354c !important; }
-[data-theme="dark"] .state-badge.pending { background: #44391f !important; color: #f4c76b !important; }
+[data-theme="dark"] .movement-icon.expense { background: var(--orbe-danger-soft) !important; }
+[data-theme="dark"] .movement-icon.income { background: var(--orbe-success-soft) !important; }
+[data-theme="dark"] .movement-icon.transfer { background: var(--orbe-selected-bg) !important; }
+[data-theme="dark"] .state-badge.pending { background: var(--orbe-warning-soft) !important; color: var(--orbe-warning) !important; }
 [data-theme="dark"] .state-badge.realized,
-[data-theme="dark"] .state-badge.active { background: #203b38 !important; color: var(--orbe-success) !important; }
+[data-theme="dark"] .state-badge.active { background: var(--orbe-success-soft) !important; color: var(--orbe-success) !important; }
 [data-theme="dark"] .state-badge.cancelled,
-[data-theme="dark"] .state-badge.ended { background: #263445 !important; color: var(--orbe-muted) !important; }
-[data-theme="dark"] .state-badge.paused { background: #452a35 !important; color: var(--orbe-danger) !important; }
+[data-theme="dark"] .state-badge.ended { background: var(--orbe-hover-bg) !important; color: var(--orbe-muted) !important; }
+[data-theme="dark"] .state-badge.paused { background: var(--orbe-danger-soft) !important; color: var(--orbe-danger) !important; }
 
 /* Financial route table and status colors. */
-[data-theme="dark"] .route-table th { background: #202c3a !important; color: var(--orbe-muted) !important; }
+[data-theme="dark"] .route-table th { background: var(--orbe-surface-muted) !important; color: var(--orbe-muted) !important; }
 [data-theme="dark"] .route-table td:not(.route-income-cell):not(.route-expense-cell):not(.route-balance-negative) { background: var(--orbe-surface) !important; border-top-color: var(--orbe-border) !important; color: var(--orbe-text); }
 [data-theme="dark"] .route-table td.route-income-cell { color: var(--orbe-success); }
 [data-theme="dark"] .route-table td.route-expense-cell,
 [data-theme="dark"] .route-table td.route-balance-negative { color: var(--orbe-danger); }
-[data-theme="dark"] .route-table tbody tr:nth-child(even) { background: #1c2937 !important; }
+[data-theme="dark"] .route-table tbody tr:nth-child(even) { background: var(--orbe-table-stripe) !important; }
 [data-theme="dark"] .route-flow-filters button { background: var(--orbe-surface) !important; border-color: var(--orbe-border) !important; color: var(--orbe-text) !important; }
 [data-theme="dark"] .route-flow-filters button.active { background: var(--orbe-text) !important; color: var(--orbe-bg) !important; }
-[data-theme="dark"] .route-detail-filters button.active { background: #2c3150 !important; border-color: #535c91 !important; color: #b6c2ff !important; }
-[data-theme="dark"] .route-detail-icon.income { background: #203b38 !important; }
-[data-theme="dark"] .route-detail-icon.expense { background: #442a37 !important; }
-[data-theme="dark"] .route-detail-icon.transfer { background: #263445 !important; }
+[data-theme="dark"] .route-detail-filters button.active { background: var(--orbe-selected-bg) !important; border-color: var(--orbe-selected-border) !important; color: var(--orbe-primary) !important; }
+[data-theme="dark"] .route-detail-icon.income { background: var(--orbe-success-soft) !important; }
+[data-theme="dark"] .route-detail-icon.expense { background: var(--orbe-danger-soft) !important; }
+[data-theme="dark"] .route-detail-icon.transfer { background: var(--orbe-hover-bg) !important; }
 
 /* Dashboard, account/card status and authentication. */
 [data-theme="dark"] .mobile-dashboard-greeting-text,
@@ -232,20 +220,20 @@
 [data-theme="dark"] .desktop-categories-card { background: var(--orbe-surface) !important; color: var(--orbe-text) !important; border-color: var(--orbe-border) !important; }
 [data-theme="dark"] .desktop-categories-card [class*="Text"] { color: var(--orbe-text) !important; }
 [data-theme="dark"] .accounts-row-icon,
-[data-theme="dark"] .cards-row-icon { background: #25354c !important; }
+[data-theme="dark"] .cards-row-icon { background: var(--orbe-selected-bg) !important; }
 [data-theme="dark"] .accounts-status-badge.is-active,
-[data-theme="dark"] .cards-invoice-status.is-paid { background: #203b38 !important; color: var(--orbe-success) !important; }
+[data-theme="dark"] .cards-invoice-status.is-paid { background: var(--orbe-success-soft) !important; color: var(--orbe-success) !important; }
 [data-theme="dark"] .accounts-status-badge.is-closed,
-[data-theme="dark"] .cards-invoice-status.is-open { background: #263445 !important; color: var(--orbe-muted) !important; }
-[data-theme="dark"] .cards-invoice-status.is-cancelled { background: #452a35 !important; color: var(--orbe-danger) !important; }
-[data-theme="dark"] .cards-usage-track { background: #303d4d !important; }
-[data-theme="dark"] .cards-invoice-button:hover { background: #202c3a !important; }
+[data-theme="dark"] .cards-invoice-status.is-open { background: var(--orbe-hover-bg) !important; color: var(--orbe-muted) !important; }
+[data-theme="dark"] .cards-invoice-status.is-cancelled { background: var(--orbe-danger-soft) !important; color: var(--orbe-danger) !important; }
+[data-theme="dark"] .cards-usage-track { background: var(--orbe-surface-muted) !important; }
+[data-theme="dark"] .cards-invoice-button:hover { background: var(--orbe-surface-muted) !important; }
 [data-theme="dark"] .accounts-menu-button:hover,
-[data-theme="dark"] .accounts-menu-button[aria-expanded="true"] { background: #263445 !important; }
-[data-theme="dark"] .accounts-action-notice { background: #202c3a !important; border-color: #334b68 !important; color: var(--orbe-text) !important; }
+[data-theme="dark"] .accounts-menu-button[aria-expanded="true"] { background: var(--orbe-hover-bg) !important; }
+[data-theme="dark"] .accounts-action-notice { background: var(--orbe-surface-muted) !important; border-color: var(--orbe-border-strong) !important; color: var(--orbe-text) !important; }
 [data-theme="dark"] .auth-screen { background: var(--orbe-bg) !important; }
 [data-theme="dark"] .auth-card { background: var(--orbe-surface) !important; border-color: var(--orbe-border) !important; color: var(--orbe-text) !important; }
-[data-theme="dark"] .feedback-toast { background: #123b2c !important; border-color: #2b7a56 !important; color: #e7f8ee !important; }
+[data-theme="dark"] .feedback-toast { background: var(--orbe-success-soft) !important; border-color: var(--orbe-success-border) !important; color: var(--orbe-success-text) !important; }
 
 
 /* Account menu remains theme-aware. */
@@ -312,7 +300,7 @@
 }
 [data-theme="dark"] .mobile-page-shell .app-add-fab {
   background: var(--orbe-primary) !important;
-  color: #08231f !important;
+  color: var(--orbe-primary-button-text) !important;
 }
 [data-theme="dark"] .mobile-page-shell .orbe-page-theme-toggle {
   background: var(--orbe-surface);

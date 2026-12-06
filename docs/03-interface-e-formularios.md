@@ -1476,28 +1476,25 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O botão mantém área de interação, nome acessível, tooltip, estado expandido e comportamento existente; não altera regra de elegibilidade nem fluxo de confirmação.
 
 
-## Preferências de aparência — paletas de cores
+## Preferências de aparência — identidades visuais
 
-- Em **Configurações → Preferências**, selecionar Azul-marinho e dourado, Menta e coral ou Creme e oliva.
-- A paleta é independente do modo **Claro / Escuro / Sistema** e define tokens próprios para ambos os modos.
-- A preferência é local ao navegador/dispositivo, persistida separadamente do modo e não sincronizada com a conta.
-- As amostras mostram as cores originais; foreground/acento podem usar variantes acessíveis. Validar contraste antes de usar uma cor como texto.
-- Usar tokens semânticos (`--orbe-bg`, `--orbe-surface`, `--orbe-text`, `--orbe-muted`, `--orbe-primary`, `--orbe-primary-foreground`, `--orbe-focus`) em vez de cores de marca hardcoded.
-- Cores semânticas de receita, despesa, vencido, sucesso e erro mantêm significado independente da paleta.
-- QA: seis combinações (3 × 2), contraste, foco, navegação/formulários, 320 px/tablet/desktop e persistência após recarregar.
+- Em **Configurações → Preferências**, o utilizador escolhe uma das quatro identidades visuais: **Obsidian** (executivo, grafite e azul), **Paper** (editorial, marfim e verde), **Pulse** (digital, violeta e lima) ou **Blush** (pastel, rosa e lavanda).
+- Cada identidade tem uma variante **Light** e outra **Dark**, totalizando oito combinações. A escolha da identidade é independente do modo **Claro / Escuro / Sistema**.
+- A preferência é local ao navegador/dispositivo, persistida em `orbe.color-palette`, separadamente do modo em `orbe.theme`; não é sincronizada com a conta.
+- A migração das identidades antigas é explícita: Azul-marinho e dourado → Obsidian; Menta e coral → Blush; Creme e oliva → Paper. A migração mantém a preferência local sem deixar IDs antigos ativos.
+- Os tokens semânticos são a fonte de verdade visual: fundo, superfícies, bordas, texto, texto secundário, primária, foreground, seleção, foco, inputs, hover e estados semânticos. Componentes não devem definir cores de identidade por hexadecimal.
+- A cor de identidade não substitui as cores semânticas de receitas, despesas, sucesso, erro, alertas ou estados financeiros.
+- O cartão de destaque financeiro do Dashboard mantém o gradiente aprovado, independente da identidade e igual nos modos claro/escuro.
+- QA automatizado: oito combinações, contraste WCAG 2.2 AA (texto normal ≥ 4,5:1), estados financeiros, seleção e botões primários.
+- QA manual obrigatório: as quatro identidades nos dois modos, em todas as páginas autenticadas, formulários, modais, menus, tabelas, gráficos e navegação; testar 320 px, 375 px, 445 px, tablet e desktop. Verificar foco, hover, disabled, erro, loading, placeholders, scroll e ausência de conteúdo cortado.
 
+## Refinamento visual e compatibilidade
 
-## Refinamento visual das paletas (2026-11-30)
-- As paletas usam a cor de identidade como acento; superfícies de página e cartões devem permanecer neutras e discretamente tintadas para reduzir saturação visual.
-- Hierarquia compartilhada: fundo, superfície, borda, texto, texto secundário, seleção, foco e elevação devem usar tokens da paleta; aplicar radius/sombra com consistência entre cartões, controles, menus e navegação.
-- Modo claro e escuro possuem tokens próprios. Não reutilizar valores fixos de uma paleta em componentes globais.
-- A zebra da tabela da Rota Financeira deve ser aplicada à linha completa (`tr`); células mantêm fundo transparente para não formar blocos de cores. Estados «hoje» e «com movimentos» são variações suaves da superfície.
-- Exceção: cores semânticas financeiras (receitas, despesas, estados e alertas) permanecem específicas e não são substituídas por cores de marca.
-- QA visual manual continua obrigatório nas seis combinações e em desktop/tablet/mobile; verificar contraste WCAG AA, foco visível, menus, cartões, formulários, tabela e overflow.
-
-- Correção posterior de QA: a zebra da Rota Financeira pinta cada célula (`td`) explicitamente, inclusive a coluna de saldo, pois estilos legados por célula impediam a linha completa. O dia atual mantém marcador lateral, sem substituir a cor zebra.
-- Tema Creme e oliva no modo escuro refinado com superfícies carvão quente e terracota mais suave; evitar fundo/superfície verdes dominantes.
-
+- Superfícies de página e cartões permanecem neutras e discretamente tintadas; a identidade aparece em primária, seleção, foco e detalhes de marca.
+- Light e Dark possuem tokens completos e independentes. Nenhum componente global deve depender de valores fixos de uma identidade antiga.
+- A tabela da Rota Financeira mantém zebra coerente em todas as células; estados «hoje» e «com movimentos» continuam sendo variações suaves da superfície.
+- Cores semânticas financeiras mantêm significado independente da identidade.
+- Overrides legados de Dark Mode devem consumir tokens semânticos. `!important` não pode ser ampliado como solução de arquitetura; ocorrências herdadas só permanecem justificadas enquanto estilos inline/legados impedirem a cascata normal, com plano explícito de remoção.
 
 ## Ajuda contextual — Rota Financeira (2026-11-30)
 - O componente partilhado `PageHeader` apresenta o ícone «i» junto ao título em todas as páginas que usam o cabeçalho comum, incluindo mobile/tablet.
