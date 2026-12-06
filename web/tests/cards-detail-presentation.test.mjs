@@ -191,6 +191,16 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 })
 
 
+test('invoice purchase amount stays beside installment metadata instead of leaving an empty right column', () => {
+  assert.match(movementRow, /!isPurchase \? <div className="movement-status-line">/)
+  const purchaseContextStart = movementRow.indexOf('className="movement-purchase-context" aria-label="Prestação e valor da compra"')
+  const purchaseContextEnd = movementRow.indexOf('</div>', purchaseContextStart)
+  const purchaseContext = movementRow.slice(purchaseContextStart, purchaseContextEnd)
+  assert.ok(purchaseContextStart >= 0 && purchaseContextEnd > purchaseContextStart)
+  assert.match(purchaseContext, /movement-installment/)
+  assert.match(purchaseContext, /movement-amount/)
+})
+
 test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
   assert.match(movementRow, /Compra original \{formatCurrency\(refundSource\.amount/)
   assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'KEEP'/)
