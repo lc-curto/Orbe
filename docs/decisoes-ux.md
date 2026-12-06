@@ -26,3 +26,16 @@
 - Antes da confirmação, apresentar o valor original, o desconto aplicado e o novo valor de cada prestação, além do total distribuído.
 - O total dos descontos deve corresponder exatamente ao valor da devolução; o backend valida novamente as prestações elegíveis e os valores antes de persistir o ajuste.
 - Se não existir distribuição válida, explicar o motivo em linguagem financeira simples e impedir a confirmação.
+
+## Descontos cumulativos e planos extensos
+
+- Cada nova devolução que reduz prestações deve considerar o saldo ajustável de cada prestação depois de todos os ajustes anteriores ainda ativos.
+- O saldo ajustável é o valor original da prestação menos a soma dos descontos associados a devoluções efetivadas.
+- Ajustes de devoluções anuladas deixam de contar para o saldo acumulado; prestações anteriormente canceladas ou sem saldo ajustável não podem receber novos descontos.
+- A soma dos descontos anteriores e do desconto atual nunca pode exceder o valor original da prestação.
+- O backend recalcula os saldos sob transação e bloqueio das alocações; não confia nos valores calculados pela interface.
+- A chave de idempotência inclui a distribuição por prestação, para impedir que o mesmo pedido seja reutilizado com uma distribuição diferente.
+- Para planos longos, o formulário apresenta um resumo com o número de prestações elegíveis, descontos anteriores e valor da devolução atual.
+- A distribuição detalhada é progressiva: apresenta uma pequena amostra e permite consultar o restante em páginas de 20 prestações.
+- A revisão final permanece compacta e mostra apenas uma amostra, o total distribuído e a validação financeira.
+- Os descontos são calculados em cêntimos inteiros, com distribuição determinística dos cêntimos residuais.
