@@ -159,3 +159,16 @@ test('invoice purchase rows offer cancellation and refresh the current invoice p
 test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
   assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 2)
 })
+
+
+test('cancelling an invoice refund immediately refreshes installment refund totals', () => {
+  const cancelStart = cardsPage.indexOf('async function cancelPurchaseRefundFromInvoice')
+  const cancelEnd = cardsPage.indexOf('async function refundPurchaseFromInvoice', cancelStart)
+  const cancelHandler = cardsPage.slice(cancelStart, cancelEnd)
+
+  assert.ok(cancelStart >= 0 && cancelEnd > cancelStart)
+  assert.match(cancelHandler, /await onCancelRefund\(refundId\)/)
+  assert.match(cancelHandler, /refreshInvoiceInstallmentsAfterPurchaseChange\(invoiceId\)/)
+  assert.match(cancelHandler, /refreshInvoiceRefunds\(invoiceId\)/)
+  assert.match(readController, /withSum\(\['purchaseRefunds as refunded_amount'.*where\('state', 'REALIZED'\)/s)
+})
