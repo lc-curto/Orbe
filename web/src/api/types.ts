@@ -58,7 +58,17 @@ export type Operation = {
   planned_account_id?: number | null
   planned_account?: Account | null
   entries?: FinancialEntry[]
-  purchase_allocations?: Array<{ id: number; invoice_id: number; amount: string; invoice?: CardInvoice | null }>
+  purchase_allocations?: Array<{
+    id: number
+    invoice_id: number
+    amount: string
+    invoice?: CardInvoice | null
+    plan_adjustment_items?: Array<{
+      difference_amount: string
+      cancelled: boolean
+      adjustment?: { refund?: { state: string } | null } | null
+    }>
+  }>
   transfer_legs?: TransferLeg[]
 }
 
