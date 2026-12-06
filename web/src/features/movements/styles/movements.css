@@ -791,3 +791,11 @@
   .purchase-refund-distribution-summary > div:last-child { grid-column: 1 / -1; }
   .purchase-refund-distribution-row { font-size: 11px; gap: 3px 8px; }
 }
+
+
+/* A cancelled installment is historical context, not a payable zero-value movement. */
+.movement-installment-cancelled {
+  color: var(--orbe-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
