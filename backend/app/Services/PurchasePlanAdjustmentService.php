@@ -121,7 +121,7 @@ final class PurchasePlanAdjustmentService
                 foreach ($installmentAdjustments as $item) {
                     if (! isset($item['allocation_id'], $item['new_amount'])
                         || ! is_numeric($item['allocation_id'])
-                        || ! preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', (string) $item['new_amount'])) {
+                        || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', (string) $item['new_amount'])) {
                         throw new FinancialInvariantViolation('A distribuição das prestações é inválida.');
                     }
                     $allocationId = (int) $item['allocation_id'];
