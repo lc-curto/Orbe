@@ -61,6 +61,7 @@ final class PurchaseRefundService
                 'installment_plan_action' => $installmentPlanAction,
                 'new_installment_amount' => $newInstallmentAmount,
                 'cancelled_installments_count' => $cancelledInstallmentsCount,
+                'installment_adjustments' => collect($installmentAdjustments ?? [])->sortBy('allocation_id')->values()->all(),
             ], JSON_THROW_ON_ERROR));
 
             if ($idempotencyKey !== null) {
