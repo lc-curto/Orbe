@@ -365,7 +365,7 @@ final class PurchaseRefundApiTest extends TestCase
                 ->where('purchase_operation_id', $purchase->id)
                 ->orderBy('id')
                 ->get();
-            $invoiceId = (int) $allocations->last()->invoice_id;
+            $invoiceId = (int) $allocations->first()->invoice_id;
 
             $response = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
                 'amount' => '30.00',
@@ -374,7 +374,6 @@ final class PurchaseRefundApiTest extends TestCase
                 'refunded_at' => '2026-11-18',
                 'idempotency_key' => 'refund-cancel-plan-001',
                 'installment_plan_action' => 'CANCELLED',
-                'cancelled_installments_count' => 1,
             ])->assertCreated();
 
             $this->assertDatabaseHas('purchase_plan_adjustments', [
@@ -674,6 +673,51 @@ final class PurchaseRefundApiTest extends TestCase
             self::assertSame('23.3300', $allocationPayload[$allocations[1]->id]['adjusted_amount']);
             self::assertSame('23.3400', $allocationPayload[$allocations[2]->id]['adjusted_amount']);
             self::assertSame('REDUCED', $allocationPayload[$allocations[0]->id]['plan_adjustment_action']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
+    public function cancelled_plan_matches_refund_automatically_and_partially_reduces_the_last_installment(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '300.00', 3);
+            $allocations = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+            $invoiceId = (int) $allocations->first()->invoice_id;
+
+            $response = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '250.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-auto-cancel-partial-250',
+                'installment_plan_action' => 'CANCELLED',
+            ])->assertCreated();
+
+            $adjustmentId = (int) DB::table('purchase_plan_adjustments')
+                ->where('refund_operation_id', $response->json('data.id'))
+                ->value('id');
+            $items = DB::table('purchase_plan_adjustment_items')
+                ->where('adjustment_id', $adjustmentId)
+                ->orderBy('purchase_allocation_id')
+                ->get();
+
+            self::assertCount(3, $items);
+            self::assertSame(['0.0000', '0.0000', '50.0000'], $items->pluck('adjusted_amount')->all());
+            self::assertSame([true, true, false], $items->pluck('cancelled')->map(fn ($value): bool => (bool) $value)->all());
+            self::assertSame('250.0000', $items->pluck('difference_amount')->reduce(
+                fn (string $total, string $amount): string => bcadd($total, $amount, 4),
+                '0.0000',
+            ));
         } finally {
             CarbonImmutable::setTestNow();
         }
