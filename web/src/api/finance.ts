@@ -194,6 +194,10 @@ export type PurchaseRefundInput = {
   cancelled_installments_count?: number
 }
 
+export async function cancelCardPurchaseRefund(refundId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/purchase-refunds/${refundId}/cancel`, { method: 'POST' })
+}
+
 export async function refundCardPurchase(purchaseId: number, input: PurchaseRefundInput): Promise<Operation> {
   return apiRequest<Operation>(`/purchases/${purchaseId}/refunds`, {
     method: 'POST',
