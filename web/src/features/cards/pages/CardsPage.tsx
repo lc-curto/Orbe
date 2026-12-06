@@ -40,6 +40,14 @@ function date(value: string): string {
   return Number.isNaN(parsed.getTime()) ? value : new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'short' }).format(parsed)
 }
 
+function invoiceActivityDayLabel(value: string): string {
+  if (!value || value === 'sem-data') return 'Data não disponível'
+  const parsed = new Date(`${value}T00:00:00`)
+  return Number.isNaN(parsed.getTime())
+    ? value
+    : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' }).format(parsed)
+}
+
 function invoiceMonth(value: string): string {
   if (!value) return 'Fatura'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
@@ -282,6 +290,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       refund,
     })),
   ].sort((left, right) => right.date.localeCompare(left.date) || right.key.localeCompare(left.key))
+  const invoiceActivityGroups = invoiceActivityItems.reduce<Array<{ date: string; items: typeof invoiceActivityItems }>>((groups, item) => {
+    const day = item.date.slice(0, 10) || 'sem-data'
+    const current = groups[groups.length - 1]
+    if (current?.date === day) current.items.push(item)
+    else groups.push({ date: day, items: [item] })
+    return groups
+  }, [])
   useEffect(() => {
     if (!selectedInvoiceId) {
       setInvoiceInstallments({ invoiceId: null, items: [], page: 0, lastPage: 1, loading: false, error: '' })
@@ -608,34 +623,43 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         {invoiceInstallments.loading && selectedInvoiceInstallments.length === 0 ? <div className="accounts-state" role="status">A carregar movimentos da fatura…</div> : null}
         {invoiceInstallments.error ? <div className="accounts-state" role="alert">{invoiceInstallments.error}</div> : null}
         {!invoiceInstallments.loading && !invoiceInstallments.error && selectedInvoiceInstallments.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
-        {invoiceActivityItems.map((item) => {
-          if (item.kind === 'refund') {
-            return <MovementRow key={item.key} operation={item.refund} showDate showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
-          }
-          const installment = item.installment
-          const operation = installment.operation
-          if (!operation) return null
-          const total = operation.installments_count ?? 1
-          const installmentLabel = total > 1 ? `${installment.installment_number}/${total}` : null
-          const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
-          return <MovementRow
-            key={item.key}
-            operation={operation}
-            amountOverride={installment.adjusted_amount ?? installment.amount}
-            installmentLabel={installmentLabel}
-            installmentAdjustment={installment.plan_adjustment_action ? {
-              originalAmount: installment.amount,
-              discountAmount: installment.plan_adjustment_discount ?? '0',
-              action: installment.plan_adjustment_action,
-            } : null}
-            showDate
-            dateOverride={installmentDate ?? installment.invoice?.due_date ?? null}
-            onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined}
-            onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined}
-            allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)}
-            refundCardId={selectedInvoice.card_id}
-          />
-        })}
+        <div className="movement-day-list cards-invoice-day-list">
+          {invoiceActivityGroups.map((group) => <section className="movement-day-group cards-invoice-day-group" key={group.date}>
+            <header className="movement-day-heading">
+              <time className="movement-day-title" dateTime={group.date === 'sem-data' ? undefined : group.date}>{invoiceActivityDayLabel(group.date)}</time>
+              <span className="movement-day-count">{group.items.length} {group.items.length === 1 ? 'movimento' : 'movimentos'}</span>
+            </header>
+            <div className="movement-day-items">
+              {group.items.map((item) => {
+                if (item.kind === 'refund') {
+                  return <MovementRow key={item.key} operation={item.refund} onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
+                }
+                const installment = item.installment
+                const operation = installment.operation
+                if (!operation) return null
+                const total = operation.installments_count ?? 1
+                const installmentLabel = total > 1 ? `${installment.installment_number}/${total}` : null
+                const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
+                return <MovementRow
+                  key={item.key}
+                  operation={operation}
+                  amountOverride={installment.adjusted_amount ?? installment.amount}
+                  installmentLabel={installmentLabel}
+                  installmentAdjustment={installment.plan_adjustment_action ? {
+                    originalAmount: installment.amount,
+                    discountAmount: installment.plan_adjustment_discount ?? '0',
+                    action: installment.plan_adjustment_action,
+                  } : null}
+                  dateOverride={installmentDate ?? installment.invoice?.due_date ?? null}
+                  onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined}
+                  onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined}
+                  allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)}
+                  refundCardId={selectedInvoice.card_id}
+                />
+              })}
+            </div>
+          </section>)}
+        </div>
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
