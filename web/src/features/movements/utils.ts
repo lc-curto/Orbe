@@ -145,7 +145,7 @@ function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number):
   const index = allocations.findIndex((entry) => entry.invoiceId === invoiceId) + 1
   const matchingAllocations = allocations.filter((entry) => entry.invoiceId === invoiceId)
   const amount = matchingAllocations.reduce((sum, entry) => sum + entry.amount, 0n)
-  const originalAmount = matchingAllocations.reduce((sum, entry) => sum + entry.originalAmount, 0n)
+  const originalAmount = matchingAllocations.reduce((sum, entry) => sum + (entry.originalAmount ?? 0n), 0n)
   const discountAmount = matchingAllocations.reduce((sum, entry) => sum + entry.discountAmount, 0n)
   const action = matchingAllocations.some((entry) => entry.action === 'CANCELLED')
     ? 'CANCELLED'
