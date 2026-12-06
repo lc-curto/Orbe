@@ -330,7 +330,7 @@ export function PurchaseRefundDialog({
                 const source = futureAllocations.find((item) => item.id === allocation.allocationId)
                 return <div className="purchase-refund-distribution-row" key={allocation.allocationId}>
                   <span>{source?.invoice ? invoiceLabel(source.invoice) : 'Prestação futura'}</span>
-                  <span>{euro(allocation.originalCents, symbol)} <span aria-hidden="true">→</span> <strong>{euro(allocation.newCents, symbol)}</strong></span>
+                  <span>{euro(allocation.purchaseOriginalCents, symbol)} <span aria-hidden="true">→</span> <strong>{euro(allocation.newCents, symbol)}</strong></span>
                   <small>{allocation.previousDiscountCents > 0 ? `Descontos anteriores: ${euro(allocation.previousDiscountCents, symbol)} · ` : ''}Esta devolução: {euro(allocation.discountCents, symbol)}</small>
                 </div>
               })}
@@ -387,7 +387,7 @@ export function PurchaseRefundDialog({
                 ? 'O valor devolvido será distribuído de forma equilibrada pelas prestações futuras apresentadas.'
                 : `${cancelledCount} prestação(ões) futura(s) elegível(is) serão canceladas.`}</p>
               <ul>{installmentPlanAction === 'REDUCED'
-                ? reducedAllocations.map((allocation) => <li key={allocation.allocationId}>{euro(allocation.originalCents, symbol)} → {euro(allocation.newCents, symbol)} (desconto {euro(allocation.discountCents, symbol)})</li>)
+                ? reducedAllocations.slice(0, 3).map((allocation) => <li key={allocation.allocationId}>{euro(allocation.purchaseOriginalCents, symbol)} → {euro(allocation.newCents, symbol)} (descontos acumulados {euro(allocation.previousDiscountCents + allocation.discountCents, symbol)})</li>)
                 : previewInstallments.map((allocation) => <li key={allocation.id}>{allocation.invoice ? invoiceLabel(allocation.invoice) : 'Fatura'}: {euro(toCents(allocation.amount), symbol)} → {euro(0, symbol)}</li>)}</ul>
               <div className="purchase-refund-review-adjustment"><span>Redução estimada das obrigações</span><strong>{euro(expectedPlanAdjustmentCents, symbol)}</strong></div>
               <small>Estimativa baseada nas prestações futuras. O servidor valida quais ainda não foram liquidadas antes de registar o ajuste.</small>
