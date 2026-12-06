@@ -569,3 +569,27 @@
   color: var(--orbe-muted);
   font-size: 11px;
 }
+
+
+/* Show the actual per-installment amount after a realized purchase refund. */
+.movement-details-purchase-adjustment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 9px 11px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-purchase-adjustment strong {
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.movement-details-purchase-adjustment strong span {
+  color: var(--orbe-muted);
+  padding-inline: 3px;
+}
