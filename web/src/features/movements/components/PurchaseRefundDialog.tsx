@@ -357,10 +357,6 @@ export function PurchaseRefundDialog({
             {destinationType === 'INVOICE' && installmentPlanAction === 'KEEP' && selectedInvoice
               ? <div className="purchase-refund-review-invoice-balance"><span>Valor em aberto da fatura</span><strong>{euro(invoiceOpenBeforeCents, symbol)} <span aria-hidden="true">→</span> {euro(invoiceOpenAfterCents, symbol)}</strong></div>
               : null}
-            {destinationType === 'INVOICE' && installmentPlanAction !== 'KEEP'
-              ? <small>A fatura selecionada serve de referência. O ajuste será lançado nas faturas das prestações afetadas.</small>
-              : null}
-            {destinationType === 'ACCOUNT' ? <small>O saldo da conta aumenta. A devolução não será classificada como rendimento.</small> : null}
           </div>
           <div className="purchase-refund-review-section">
             <h3>Impacto nas prestações</h3>
