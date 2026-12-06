@@ -297,7 +297,6 @@ export function PurchaseRefundDialog({
         </section> : null}
         {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}
         {installmentPlanAction !== 'KEEP' && futureAllocations.length === 0 ? <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras no plano para ajustar nesta data.</p> : null}
-        {installmentPlanAction === 'REDUCED' && newInstallmentCents > 0 && futureAllocations.some((allocation) => newInstallmentCents > toCents(allocation.amount)) ? <p className="purchase-cancellation-error" role="alert">O novo valor não pode ser superior ao valor de uma prestação existente.</p> : null}
         {installmentPlanAction === 'CANCELLED' && !adjustmentIsExact && refundCents > 0 && futureAllocations.length > 0 ? <p className="purchase-cancellation-error" role="alert">O total das prestações selecionadas para cancelamento ({euro(expectedPlanAdjustmentCents, symbol)}) tem de corresponder à devolução ({euro(refundCents, symbol)}). Ajusta a quantidade de prestações.</p> : null}
         {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
         <div className="orbe-form-actions purchase-cancellation-actions">
