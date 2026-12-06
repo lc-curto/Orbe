@@ -155,16 +155,11 @@ export function PurchaseRefundDialog({
   const futureAllocations = [...(purchase.purchase_allocations ?? [])]
     .filter((allocation) => allocation.invoice && allocation.invoice.period_end.slice(0, 10) >= refundedAt)
     .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))
+  const cancelledCount = Number(cancelledInstallmentsCount)
+  const cancelledAllocations = [...futureAllocations].reverse().slice(0, Number.isInteger(cancelledCount) && cancelledCount > 0 ? cancelledCount : 0)
   const reducedAllocations = distributeRefundAcrossInstallments(futureAllocations, refundCents)
   const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
     ? reducedAllocations.reduce((total, allocation) => total + allocation.discountCents, 0)
-    : installmentPlanAction === 'CANCELLED'
-      ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
-      : 0
-  const cancelledCount = Number(cancelledInstallmentsCount)
-  const cancelledAllocations = [...futureAllocations].reverse().slice(0, Number.isInteger(cancelledCount) && cancelledCount > 0 ? cancelledCount : 0)
-  const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
-    ? reducedAllocations.reduce((total, allocation) => total + allocation.reductionCents, 0)
     : installmentPlanAction === 'CANCELLED'
       ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
       : 0
@@ -243,9 +238,7 @@ export function PurchaseRefundDialog({
       ? 'Prestações reduzidas'
       : 'Prestações canceladas'
   const adjustmentIsExact = expectedPlanAdjustmentCents === refundCents
-  const previewInstallments = installmentPlanAction === 'REDUCED'
-    ? reducedAllocations.filter((allocation) => allocation.reductionCents > 0)
-    : cancelledAllocations
+  const previewInstallments = cancelledAllocations
 
   return <ResponsiveFormContainer
     open={open}
