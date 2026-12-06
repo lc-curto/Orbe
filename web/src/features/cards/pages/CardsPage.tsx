@@ -257,7 +257,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
 
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const selectedInvoiceInstallments = invoiceInstallments.invoiceId === selectedInvoiceId ? invoiceInstallments.items : []
-  const selectedInvoiceRefunds = invoiceRefunds.invoiceId === selectedInvoiceId ? invoiceRefunds.items.filter((refund) => selectedPurchaseId === null || refund.source_operation_id === selectedPurchaseId) : []
+  const selectedInvoiceRefunds = invoiceRefunds.invoiceId === selectedInvoiceId
+    ? invoiceRefunds.items.filter((refund) =>
+      (selectedPurchaseId === null || refund.source_operation_id === selectedPurchaseId)
+      && (!refund.plan_adjustment || refund.plan_adjustment.action === 'KEEP'))
+    : []
   const invoiceActivityItems = [
     ...selectedInvoiceInstallments.flatMap((installment) => {
       const operation = installment.operation
@@ -608,7 +612,23 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           const total = operation.installments_count ?? 1
           const installmentLabel = total > 1 ? `${installment.installment_number}/${total}` : null
           const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
-          return <MovementRow key={item.key} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined} allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)} refundCardId={selectedInvoice.card_id} />
+          return <MovementRow
+            key={item.key}
+            operation={operation}
+            amountOverride={installment.adjusted_amount ?? installment.amount}
+            installmentLabel={installmentLabel}
+            installmentAdjustment={installment.plan_adjustment_action ? {
+              originalAmount: installment.amount,
+              discountAmount: installment.plan_adjustment_discount ?? '0',
+              action: installment.plan_adjustment_action,
+            } : null}
+            showDate
+            dateOverride={installmentDate ?? installment.invoice?.due_date ?? null}
+            onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined}
+            onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined}
+            allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)}
+            refundCardId={selectedInvoice.card_id}
+          />
         })}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
