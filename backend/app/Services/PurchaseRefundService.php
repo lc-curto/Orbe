@@ -175,8 +175,8 @@ final class PurchaseRefundService
                     $normalizedAmount,
                     $refundedAt,
                     $newInstallmentAmount,
-                    $cancelledInstallmentsCount,
-                    $installmentAdjustments,
+                    null,
+                    null,
                 );
             }
 
