@@ -211,6 +211,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     await onCancelRefund(refundId)
     const [latestInvoices] = await Promise.all([
       fetchInvoices().catch(() => null),
+      refreshInvoiceInstallmentsAfterPurchaseChange(invoiceId),
       refreshInvoiceRefunds(invoiceId),
     ])
     const latestInvoice = latestInvoices?.find((invoice) => invoice.id === invoiceId)
