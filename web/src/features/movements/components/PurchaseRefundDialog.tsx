@@ -167,7 +167,9 @@ export function PurchaseRefundDialog({
     .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))
   const futureAllocations = allFutureAllocations.filter((allocation) => {
     const adjustment = activeAllocationAdjustment(allocation)
-    return !adjustment.cancelled && toCents(allocation.amount) > adjustment.previousDiscountCents
+    return allocation.refund_adjustable !== false
+      && !adjustment.cancelled
+      && toCents(allocation.amount) > adjustment.previousDiscountCents
   })
   const reducedAllocations = distributeRefundAcrossInstallments(futureAllocations, refundCents)
   let cancellationRemainder = refundCents
