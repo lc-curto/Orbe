@@ -143,7 +143,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       <section className="movement-details-panel">
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
@@ -172,29 +172,37 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </dl>}
 
         {isPurchase ? <>{refundedAmount > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução">
-          <div className="movement-details-refund-source">
-            <div className="movement-details-refund-line"><strong>Devolução</strong><strong className="movement-details-refund-amount">+ {formatCurrency(operation.refunded_amount ?? '0', symbol)}</strong></div>
-            <span>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
-              ? 'Prestações futuras reduzidas'
-              : selectedAllocation?.plan_adjustment_action === 'CANCELLED'
-                ? 'Prestações futuras canceladas'
-                : operation.plan_adjustment?.action === 'KEEP'
-                  ? 'Plano de pagamento mantido'
-                  : 'Devolução registada'}</span>
+          <div className="movement-details-refund-heading">
+            <strong>Devolução parcial</strong>
+            <span>{formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos</span>
           </div>
+          <p>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
+            ? 'As prestações futuras foram reduzidas.'
+            : selectedAllocation?.plan_adjustment_action === 'CANCELLED'
+              ? 'As prestações futuras foram canceladas.'
+              : operation.plan_adjustment?.action === 'KEEP'
+                ? 'O plano de pagamento foi mantido.'
+                : 'Devolução registada.'}</p>
         </section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
             <h3>Plano de pagamento</h3>
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
           <div className="movement-details-purchase-plan-values">
-            <div><span>Original</span><strong>{planLabel(originalInstallmentValues)}</strong></div>
-            <div><span>Atualizado</span><strong>{planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)}</strong></div>
+            <div><span>Plano original</span><strong>{planLabel(originalInstallmentValues)}</strong></div>
+            {refundedAmount > 0
+              ? <div><span>Novo plano</span><strong>{formatCurrency(updatedPurchaseTotal, symbol)} no total</strong></div>
+              : <div><span>Plano atual</span><strong>{planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)}</strong></div>}
           </div>
-          <div className="movement-details-purchase-extra">
-            <div><dt>Compra original</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
-            {refundedAmount > 0 ? <div><dt>Novo total da compra</dt><dd>{formatCurrency(updatedPurchaseTotal, symbol)}</dd></div> : null}
-            <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
+        </section>
+        <section className="movement-details-purchase-meta" aria-label="Resumo da compra">
+          <div className="movement-details-purchase-totals">
+            <div><span>Compra original</span><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
+            {refundedAmount > 0 ? <div><span>Compra atualizada</span><strong>{formatCurrency(updatedPurchaseTotal, symbol)}</strong></div> : null}
+          </div>
+          <div className="movement-details-purchase-context">
+            <div><span>Categoria</span><strong>{operation.category?.name ?? 'Sem categoria disponível'}</strong></div>
+            <div><span>Data efetiva</span><strong>{formatDate(operationDate(operation))}</strong></div>
           </div>
         </section></> : null}
 
