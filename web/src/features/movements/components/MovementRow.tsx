@@ -94,8 +94,6 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
-  const activePlanItems = (operation.purchase_allocations ?? []).flatMap((allocation) => allocation.plan_adjustment_items ?? [])
-    .filter((item) => item.adjustment?.refund?.state === 'REALIZED')
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const allocations = operation.purchase_allocations ?? []
@@ -226,7 +224,11 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </strong>
             </div>
           </div>}
-
+          {isPurchase && showInstallmentAdjustment && installmentAdjustment ? <div className="movement-purchase-context">
+            <span className="movement-meta">{installmentAdjustment.action === 'CANCELLED'
+              ? `Prestação original ${formatCurrency(installmentAdjustment.originalAmount, symbol)} · Cancelada`
+              : `Prestação: ${formatCurrency(installmentAdjustment.originalAmount, symbol)} → ${formatCurrency(amountOverride ?? operation.amount, symbol)}`}</span>
+          </div> : null}
 
         </div>
       </div>
