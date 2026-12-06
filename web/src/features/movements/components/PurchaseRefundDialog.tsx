@@ -169,10 +169,6 @@ export function PurchaseRefundDialog({
     const adjustment = activeAllocationAdjustment(allocation)
     return !adjustment.cancelled && toCents(allocation.amount) > adjustment.previousDiscountCents
   })
-  const previousDiscountTotalCents = allFutureAllocations.reduce(
-    (total, allocation) => total + activeAllocationAdjustment(allocation).previousDiscountCents,
-    0,
-  )
   const reducedAllocations = distributeRefundAcrossInstallments(futureAllocations, refundCents)
   let cancellationRemainder = refundCents
   const cancelledAllocations: Array<InstallmentReduction & { cancelled: boolean; invoiceLabel: string }> = []
