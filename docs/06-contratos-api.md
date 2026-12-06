@@ -648,15 +648,16 @@ O endpoint existente POST /api/purchases/{purchase}/refunds aceita os campos adi
 
 installment_plan_action:
 - KEEP (omissão mantém compatibilidade): mantém o plano original e lança o crédito no destino efetivo.
-- REDUCED: exige new_installment_amount; aplica o novo valor às prestações futuras elegíveis.
-- CANCELLED: exige cancelled_installments_count; cancela as prestações futuras elegíveis mais distantes.
+- REDUCED: o backend distribui automaticamente o valor de forma equilibrada pelas prestações futuras elegíveis.
+- CANCELLED: o backend percorre as prestações futuras por ordem cronológica, começando pela mais próxima; cancela prestações completas e reduz parcialmente a seguinte se necessário.
 
 Regras adicionais:
 - Só são elegíveis prestações com período de fatura igual ou posterior à data efetiva e sem pagamentos líquidos alocados. Pagamentos existentes nunca são alterados.
-- Para REDUCED, a soma de valor original - novo valor em todas as prestações elegíveis tem de ser exatamente igual a amount.
-- Para CANCELLED, a soma das prestações canceladas tem de ser exatamente igual a amount.
-- A operação é rejeitada integralmente (422) se não houver prestações elegíveis, se o novo valor aumentar qualquer prestação ou se o ajuste não corresponder ao reembolso.
+- O cliente não envia quantidades nem valores por prestação. O backend calcula e valida os ajustes dentro da transação.
+- A simulação do frontend segue as mesmas regras, mas não é fonte de verdade; o servidor recalcula no momento da confirmação.
+- Para REDUCED e CANCELLED, a soma das diferenças por prestação tem de ser exatamente igual a amount. O resto de cêntimos é distribuído deterministicamente.
+- A operação é rejeitada integralmente (422) se não houver prestações elegíveis suficientes para corresponder ao reembolso.
 - Em REDUCED/CANCELLED, o efeito de redução da obrigação é registado nas faturas das prestações afetadas. O destino ACCOUNT regista adicionalmente o recebimento em caixa; não é criado crédito duplicado na fatura de destino.
 - purchase_plan_adjustments liga a compra à operação PURCHASE_REFUND; purchase_plan_adjustment_items guarda os valores original/ajustado/diferença e o indicador de cancelamento. financial_entries.purchase_plan_adjustment_item_id liga o efeito financeiro ao item de ajuste.
-- O hash de idempotência inclui installment_plan_action, new_installment_amount e cancelled_installments_count.
+- O hash de idempotência inclui a escolha de ajuste e os dados efetivos da devolução.
 - A resposta inclui planAdjustment.items.allocation.invoice para consulta do ajuste efetuado.
