@@ -632,7 +632,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             <div className="movement-day-items">
               {group.items.map((item) => {
                 if (item.kind === 'refund') {
-                  return <MovementRow key={item.key} operation={item.refund} onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
+                  return <MovementRow key={item.key} operation={item.refund} showDate={false} showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
                 }
                 const installment = item.installment
                 const operation = installment.operation
@@ -645,6 +645,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                   operation={operation}
                   amountOverride={installment.adjusted_amount ?? installment.amount}
                   installmentLabel={installmentLabel}
+                  showDate={false}
                   installmentAdjustment={installment.plan_adjustment_action ? {
                     originalAmount: installment.amount,
                     discountAmount: installment.plan_adjustment_discount ?? '0',
