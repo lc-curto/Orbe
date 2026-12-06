@@ -417,6 +417,56 @@ final class PurchaseRefundApiTest extends TestCase
     }
 
     #[Test]
+    public function cancelling_one_of_multiple_refunds_restores_only_that_amount_in_purchase_refundable_total(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '240.00', 3);
+            $invoiceId = (int) PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->value('invoice_id');
+
+            $firstRefund = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '40.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-total-first-40',
+            ])->assertCreated();
+
+            $secondRefund = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '50.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-total-second-50',
+            ])->assertCreated();
+
+            $this->getJson('/api/installments?invoice_id='.$invoiceId)
+                ->assertOk()
+                ->assertJsonPath('data.items.0.operation.refunded_amount', '90.0000');
+
+            $this->postJson('/api/purchase-refunds/'.$secondRefund->json('data.id').'/cancel')
+                ->assertOk()
+                ->assertJsonPath('data.state', 'CANCELLED');
+
+            $this->getJson('/api/installments?invoice_id='.$invoiceId)
+                ->assertOk()
+                ->assertJsonPath('data.items.0.operation.refunded_amount', '40.0000');
+
+            self::assertSame('200.0000', bcsub((string) $purchase->amount, '40.0000', 4));
+            $this->assertDatabaseHas('operations', ['id' => $firstRefund->json('data.id'), 'state' => 'REALIZED']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    #[Test]
     public function refund_cannot_be_cancelled_after_its_invoice_credit_has_been_used(): void
     {
         CarbonImmutable::setTestNow('2026-11-18 12:00:00');
