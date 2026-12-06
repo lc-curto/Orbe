@@ -141,7 +141,6 @@ export function PurchaseRefundDialog({
   const [destinationId, setDestinationId] = useState('')
   const [refundedAt, setRefundedAt] = useState(localToday())
   const [installmentPlanAction, setInstallmentPlanAction] = useState<'KEEP' | 'REDUCED' | 'CANCELLED'>('KEEP')
-  const [cancelledInstallmentsCount, setCancelledInstallmentsCount] = useState('1')
   const [step, setStep] = useState<'FORM' | 'REVIEW'>('FORM')
   const [showDistributionDetails, setShowDistributionDetails] = useState(false)
   const [distributionPage, setDistributionPage] = useState(0)
@@ -175,30 +174,44 @@ export function PurchaseRefundDialog({
     (total, allocation) => total + activeAllocationAdjustment(allocation).previousDiscountCents,
     0,
   )
-  const cancelledCount = Number(cancelledInstallmentsCount)
-  const cancelledAllocations = [...futureAllocations].reverse().slice(0, Number.isInteger(cancelledCount) && cancelledCount > 0 ? cancelledCount : 0)
   const reducedAllocations = distributeRefundAcrossInstallments(futureAllocations, refundCents)
+  let cancellationRemainder = refundCents
+  const cancelledAllocations: Array<InstallmentReduction & { cancelled: boolean; invoiceLabel: string }> = []
+  for (const allocation of futureAllocations) {
+    if (cancellationRemainder <= 0) break
+    const availableCents = Math.max(0, toCents(allocation.amount) - activeAllocationAdjustment(allocation).previousDiscountCents)
+    const discountCents = Math.min(cancellationRemainder, availableCents)
+    if (discountCents <= 0) continue
+    const newCents = availableCents - discountCents
+    cancelledAllocations.push({
+      allocationId: allocation.id,
+      purchaseOriginalCents: toCents(allocation.amount),
+      originalCents: availableCents,
+      previousDiscountCents: activeAllocationAdjustment(allocation).previousDiscountCents,
+      discountCents,
+      newCents,
+      cancelled: newCents === 0,
+      invoiceLabel: allocation.invoice ? invoiceLabel(allocation.invoice) : 'Prestação futura',
+    })
+    cancellationRemainder -= discountCents
+  }
   const distributionPageSize = 20
-  const distributionPageCount = Math.ceil(reducedAllocations.length / distributionPageSize)
-  const visibleDistributionItems = reducedAllocations.slice(distributionPage * distributionPageSize, (distributionPage + 1) * distributionPageSize)
+  const distributionItems = installmentPlanAction === 'CANCELLED' ? cancelledAllocations : reducedAllocations
+  const distributionPageCount = Math.ceil(distributionItems.length / distributionPageSize)
+  const visibleDistributionItems = distributionItems.slice(distributionPage * distributionPageSize, (distributionPage + 1) * distributionPageSize)
   const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
     ? reducedAllocations.reduce((total, allocation) => total + allocation.discountCents, 0)
     : installmentPlanAction === 'CANCELLED'
-      ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
+      ? cancelledAllocations.reduce((total, allocation) => total + allocation.discountCents, 0)
       : 0
-  const validPlanAmount = installmentPlanAction !== 'REDUCED'
-    || (reducedAllocations.length > 0 && expectedPlanAdjustmentCents === refundCents)
-  const validCancelledCount = installmentPlanAction !== 'CANCELLED'
-    || (Number.isInteger(cancelledCount)
-      && cancelledCount > 0
-      && cancelledCount <= futureAllocations.length
-      && expectedPlanAdjustmentCents === refundCents)
+  const validPlanAmount = installmentPlanAction === 'KEEP'
+    || (distributionItems.length > 0 && expectedPlanAdjustmentCents === refundCents)
   const validAmount = /^\d+(?:\.\d{1,2})?$/.test(amount)
     && refundCents > 0
     && refundCents <= remainingCents
   const validDestination = Boolean(resolvedDestinationId)
   const validDate = Boolean(refundedAt) && refundedAt <= localToday()
-  const canContinue = validAmount && validDestination && validDate && validPlanAmount && validCancelledCount
+  const canContinue = validAmount && validDestination && validDate && validPlanAmount
     && !(destinationType === 'INVOICE' && loadingInvoices)
 
   useEffect(() => {
@@ -217,7 +230,7 @@ export function PurchaseRefundDialog({
 
   function continueToReview() {
     if (!canContinue) {
-      setErrorMessage('Verifique o valor, o destino, a data e o efeito escolhido para as prestações.')
+      setErrorMessage('Verifique o valor, o destino e a data. O Orbe calcula automaticamente o ajuste das prestações.')
       return
     }
     setErrorMessage(null)
@@ -237,8 +250,6 @@ export function PurchaseRefundDialog({
         refunded_at: refundedAt,
         idempotency_key: idempotencyKey.current,
         installment_plan_action: installmentPlanAction,
-        ...(installmentPlanAction === 'REDUCED' ? { installment_adjustments: reducedAllocations.map((allocation) => ({ allocation_id: allocation.allocationId, new_amount: (allocation.newCents / 100).toFixed(2) })) } : {}),
-        ...(installmentPlanAction === 'CANCELLED' ? { cancelled_installments_count: cancelledCount } : {}),
       }
       await onConfirm(purchase.id, input)
       idempotencyKey.current = null
@@ -260,8 +271,6 @@ export function PurchaseRefundDialog({
     : installmentPlanAction === 'REDUCED'
       ? 'Prestações reduzidas'
       : 'Prestações canceladas'
-  const adjustmentIsExact = expectedPlanAdjustmentCents === refundCents
-  const previewInstallments = cancelledAllocations
 
   return <ResponsiveFormContainer
     open={open}
@@ -345,9 +354,7 @@ export function PurchaseRefundDialog({
             <div className="purchase-refund-review-adjustment"><span>Total distribuído nesta devolução</span><strong>{euro(expectedPlanAdjustmentCents, symbol)}</strong></div>
           </> : <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras com saldo disponível suficiente para aplicar esta devolução. Revê o valor ou escolhe outra opção.</p>}
         </section> : null}
-        {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}
         {installmentPlanAction !== 'KEEP' && futureAllocations.length === 0 ? <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras no plano para ajustar nesta data.</p> : null}
-        {installmentPlanAction === 'CANCELLED' && !adjustmentIsExact && refundCents > 0 && futureAllocations.length > 0 ? <p className="purchase-cancellation-error" role="alert">O total das prestações selecionadas para cancelamento ({euro(expectedPlanAdjustmentCents, symbol)}) tem de corresponder à devolução ({euro(refundCents, symbol)}). Ajusta a quantidade de prestações.</p> : null}
         {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
         <div className="orbe-form-actions purchase-cancellation-actions">
           <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Cancelar</button>
