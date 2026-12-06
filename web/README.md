@@ -28,12 +28,14 @@ O `.env.example` define `VITE_API_BASE_URL=http://127.0.0.1:8000/api`. Ajusta o 
 ## Comandos
 
 ```powershell
+npm run test
 npm run lint
 npm run build
 npm run preview
 ```
 
 - `dev`: servidor Vite com hot reload.
+- `test`: testes automatizados Node.js, incluindo contratos de tema e contraste.
 - `lint`: ESLint.
 - `build`: verificação TypeScript e build de produção.
 - `preview`: serve localmente o build produzido.
@@ -54,6 +56,10 @@ Padrões Web obrigatórios:
 - UI: reutilizar primitives e tokens de `src/design-system/`; seguir container, gutters e escala de spacing partilhados; não criar escalas por página. `!important` é proibido como solução estrutural e só pode ser último recurso, com justificação explícita conforme `AGENTS.md`.
 - CSS: estilos junto da feature, classes específicas, sem duplicar overrides globais; exceções responsivas devem ser justificadas.
 - Não adicionar biblioteca, abstração genérica ou arquitetura nova sem necessidade demonstrada e aprovação quando alterar a stack/decisão.
+
+### Temas e identidades visuais
+
+O tema usa o `ThemeProvider` existente e quatro identidades (`obsidian`, `paper`, `pulse`, `blush`), cada uma com variantes Light e Dark. A identidade e o modo são preferências locais independentes (`orbe.color-palette` e `orbe.theme`). Os componentes devem consumir tokens semânticos CSS; não introduzir cores de identidade hardcoded nas features. O teste `tests/color-palettes.test.mjs` valida as oito combinações e o contraste dos principais tokens. A aprovação dos testes automatizados não substitui QA visual de todas as páginas, estados e componentes nos dois modos.
 
 Antes de concluir, reportar refatorações feitas, findings adiados (com motivo e item de trabalho), lint, build, testes e QA visual executados/não executados. Uma tarefa não pode ser declarada concluída com gates ignorados ou findings relevantes não registados.
 

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { COLOR_PALETTE_STORAGE_KEY, ThemeContext, THEME_STORAGE_KEY } from './themeContext'
-import type { ColorPalette, ThemeMode } from './types'
+import { isColorPalette, type ColorPalette, type ThemeMode } from './types'
 
 function readSavedTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'system'
@@ -12,12 +12,21 @@ function readSavedTheme(): ThemeMode {
   }
 }
 
+const legacyPaletteMap: Record<string, ColorPalette> = {
+  'navy-gold': 'obsidian',
+  'mint-coral': 'blush',
+  'cream-olive': 'paper',
+}
+
 function readSavedColorPalette(): ColorPalette {
-  if (typeof window === 'undefined') return 'navy-gold'
+  if (typeof window === 'undefined') return 'obsidian'
   try {
     const saved = window.localStorage.getItem(COLOR_PALETTE_STORAGE_KEY)
-    return saved === 'navy-gold' || saved === 'mint-coral' || saved === 'cream-olive' ? saved : 'navy-gold'
-  } catch { return 'navy-gold' }
+    if (isColorPalette(saved)) return saved
+    return saved ? legacyPaletteMap[saved] ?? 'obsidian' : 'obsidian'
+  } catch {
+    return 'obsidian'
+  }
 }
 
 function resolveTheme(theme: ThemeMode, prefersDark: boolean): 'light' | 'dark' {
