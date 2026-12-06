@@ -456,6 +456,53 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function distributed_reduction_accepts_cent_remainders_and_matches_the_refund_exactly(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '90.00', 3);
+            $allocations = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+
+            $response = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '10.01',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $allocations->first()->invoice_id,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-distributed-reduction-001',
+                'installment_plan_action' => 'REDUCED',
+                'installment_adjustments' => [
+                    ['allocation_id' => $allocations[0]->id, 'new_amount' => '26.66'],
+                    ['allocation_id' => $allocations[1]->id, 'new_amount' => '26.66'],
+                    ['allocation_id' => $allocations[2]->id, 'new_amount' => '26.67'],
+                ],
+            ])->assertCreated();
+
+            $refundId = (int) $response->json('data.id');
+            $this->assertDatabaseHas('purchase_plan_adjustments', [
+                'purchase_operation_id' => $purchase->id,
+                'refund_operation_id' => $refundId,
+                'action' => 'REDUCED',
+                'refund_amount' => '10.0100',
+            ]);
+            $items = DB::table('purchase_plan_adjustment_items')
+                ->where('adjustment_id', DB::table('purchase_plan_adjustments')->where('refund_operation_id', $refundId)->value('id'))
+                ->orderBy('purchase_allocation_id')
+                ->get();
+            self::assertSame(['3.3400', '3.3400', '3.3300'], $items->pluck('difference_amount')->all());
+            self::assertSame('10.0100', $items->sum('difference_amount'));
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
