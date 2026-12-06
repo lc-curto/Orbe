@@ -123,7 +123,8 @@ final class ReadController extends Controller
             ->select('purchase_allocations.*')
             ->selectRaw('(SELECT COUNT(*) FROM purchase_allocations pa2 INNER JOIN card_invoices ci2 ON ci2.id = pa2.invoice_id WHERE pa2.purchase_operation_id = purchase_allocations.purchase_operation_id AND (ci2.period_end < card_invoices.period_end OR (ci2.period_end = card_invoices.period_end AND pa2.id <= purchase_allocations.id))) as installment_number')
             ->with(['operation' => fn ($operationQuery) => $operationQuery->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
-                ->with(['category', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund']), 'invoice.card']);
+                ->with(['category', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund']), 'invoice.card'])
+            ->with(['planAdjustment']);
 
         if (isset($filters['card_id'])) {
             $query->where('card_invoices.card_id', (int) $filters['card_id']);
@@ -146,6 +147,22 @@ final class ReadController extends Controller
             ->orderByDesc('purchase_allocations.id')
             ->paginate((int) ($filters['per_page'] ?? 25))
             ->withQueryString();
+
+        $page->setCollection($page->getCollection()->map(function (PurchaseAllocation $allocation): PurchaseAllocation {
+            $activeItems = $allocation->planAdjustmentItems
+                ->filter(fn ($item): bool => $item->adjustment?->refund?->state === 'REALIZED');
+            $discount = $activeItems->reduce(
+                fn (string $total, $item): string => bcadd($total, (string) $item->difference_amount, 4),
+                '0.0000',
+            );
+            $cancelled = $activeItems->contains(fn ($item): bool => (bool) $item->cancelled);
+
+            $allocation->setAttribute('adjusted_amount', $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4));
+            $allocation->setAttribute('plan_adjustment_discount', $discount);
+            $allocation->setAttribute('plan_adjustment_action', $cancelled ? 'CANCELLED' : (bccomp($discount, '0.0000', 4) > 0 ? 'REDUCED' : null));
+
+            return $allocation;
+        }));
 
         return response()->json([
             'data' => [
@@ -170,7 +187,7 @@ final class ReadController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
