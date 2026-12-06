@@ -127,7 +127,6 @@ final class FinancialController extends Controller
             'refunded_at' => ['required', 'date_format:Y-m-d'],
             'idempotency_key' => ['required', 'string', 'max:191'],
             'installment_plan_action' => ['sometimes', 'in:KEEP,REDUCED,CANCELLED'],
-            'new_installment_amount' => ['nullable', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
         ]);
 
         if ($data['refunded_at'] > now()->toDateString()) {
@@ -144,7 +143,6 @@ final class FinancialController extends Controller
                 $data['refunded_at'],
                 $data['idempotency_key'],
                 $data['installment_plan_action'] ?? 'KEEP',
-                isset($data['new_installment_amount']) ? (string) $data['new_installment_amount'] : null,
             );
 
             return response()->json(['data' => $refund], 201);
