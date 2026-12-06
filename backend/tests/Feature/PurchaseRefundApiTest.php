@@ -723,6 +723,46 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function read_model_marks_partially_paid_installments_as_not_refund_adjustable(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $account = FinancialAccount::query()->create([
+                'user_id' => $user->id,
+                'name' => 'Conta pagamento prestação',
+                'account_type' => 'BANK',
+                'status' => 'ACTIVE',
+            ]);
+            $purchase = $this->purchase($user, $card, '90.00', 3);
+            $allocations = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+
+            $this->postJson('/api/invoices/'.$allocations->first()->invoice_id.'/payments', [
+                'account_id' => $account->id,
+                'amount' => '10.00',
+                'paid_at' => '2026-11-18',
+                'idempotency_key' => 'refund-eligibility-partial-payment',
+            ])->assertCreated();
+
+            $response = $this->getJson('/api/operations/page?per_page=100')->assertOk();
+            $purchasePayload = collect($response->json('data.items'))->firstWhere('id', $purchase->id);
+            $allocationPayload = collect($purchasePayload['purchase_allocations'])->keyBy('id');
+
+            self::assertFalse($allocationPayload[$allocations->first()->id]['refund_adjustable']);
+            self::assertTrue($allocationPayload[$allocations[1]->id]['refund_adjustable']);
+            self::assertTrue($allocationPayload[$allocations[2]->id]['refund_adjustable']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
