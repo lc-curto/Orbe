@@ -145,7 +145,7 @@ final class PurchasePlanAdjustmentService
                 throw new FinancialInvariantViolation('Indique um valor positivo para cada prestação futura.');
             }
 
-            if ($installmentAdjustments !== null) {
+            elseif ($installmentAdjustments !== null) {
                 $adjustmentsById = [];
                 foreach ($installmentAdjustments as $item) {
                     if (! isset($item['allocation_id'], $item['new_amount'])
