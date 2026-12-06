@@ -28,12 +28,14 @@ O `.env.example` define `VITE_API_BASE_URL=http://127.0.0.1:8000/api`. Ajusta o 
 ## Comandos
 
 ```powershell
+npm run test
 npm run lint
 npm run build
 npm run preview
 ```
 
 - `dev`: servidor Vite com hot reload.
+- `test`: testes automatizados Node.js, incluindo contratos de tema e contraste.
 - `lint`: ESLint.
 - `build`: verificação TypeScript e build de produção.
 - `preview`: serve localmente o build produzido.
