@@ -200,6 +200,7 @@ final class ReadController extends Controller
         $query = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
             // Cancellation/reversal records are internal compensation entries.
             // A reversed purchase is retained in the database, but omitted from
             // the customer-facing operational list.
