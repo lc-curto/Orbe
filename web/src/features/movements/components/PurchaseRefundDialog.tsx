@@ -51,6 +51,7 @@ function toSignedCents(value: string | number): number {
 
 type InstallmentReduction = {
   allocationId: number
+  purchaseOriginalCents: number
   originalCents: number
   previousDiscountCents: number
   discountCents: number
@@ -71,6 +72,7 @@ function distributeRefundAcrossInstallments(
 ): InstallmentReduction[] {
   const items = (allocations ?? []).map((allocation) => ({
     allocationId: allocation.id,
+    purchaseOriginalCents: toCents(allocation.amount),
     originalCents: Math.max(0, toCents(allocation.amount) - activeAllocationAdjustment(allocation).previousDiscountCents),
     previousDiscountCents: activeAllocationAdjustment(allocation).previousDiscountCents,
     discountCents: 0,
@@ -276,7 +278,7 @@ export function PurchaseRefundDialog({
           Compra original: {euro(purchaseCents, symbol)}. Valor já devolvido: {euro(alreadyRefundedCents, symbol)}. Ainda disponível: {euro(remainingCents, symbol)}.
         </div>
         <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor a devolver (€)</label>
-          <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={(remainingCents / 100).toFixed(2)} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
+          <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={(remainingCents / 100).toFixed(2)} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); setDistributionPage(0); resetIdempotency() }} required />
         </div>
         <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Onde recebeu a devolução?</label>
           <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
@@ -292,7 +294,7 @@ export function PurchaseRefundDialog({
         </div>
         {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
         <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
-          <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
+          <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); setDistributionPage(0); resetIdempotency() }} required />
         </div>
         {hasMultipleInstallments ? <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>
           <select id="purchase-refund-plan" className="orbe-input" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>
@@ -315,7 +317,7 @@ export function PurchaseRefundDialog({
                 const source = futureAllocations.find((item) => item.id === allocation.allocationId)
                 return <div className="purchase-refund-distribution-row" key={allocation.allocationId}>
                   <span>{source?.invoice ? invoiceLabel(source.invoice) : 'Prestação futura'}</span>
-                  <span>{euro(allocation.originalCents, symbol)} <span aria-hidden="true">→</span> <strong>{euro(allocation.newCents, symbol)}</strong></span>
+                  <span>{euro(allocation.purchaseOriginalCents, symbol)} <span aria-hidden="true">→</span> <strong>{euro(allocation.newCents, symbol)}</strong></span>
                   <small>{allocation.previousDiscountCents > 0 ? `Descontos anteriores: ${euro(allocation.previousDiscountCents, symbol)} · ` : ''}Esta devolução: {euro(allocation.discountCents, symbol)}</small>
                 </div>
               })}
