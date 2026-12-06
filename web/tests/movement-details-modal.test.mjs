@@ -56,7 +56,7 @@ test('purchase details show the installment and route all management actions to 
   assert.match(row, /isPurchase \? <em className="state-badge card-credit">Cartão de crédito/)
   assert.doesNotMatch(row, /operation\.operation_type === 'TRANSFER' \? \['PENDING', 'PARTIAL', 'REALIZED'\]/)
   assert.match(modal, /invoices\.find/)
-  assert.match(row, /movement-purchase-context/)
+  assert.match(row, /movement-purchase-total/)
   assert.match(row, /amountOverride \?\? operation\.amount/)
 })
 
