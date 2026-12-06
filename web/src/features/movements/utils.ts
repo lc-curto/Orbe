@@ -122,8 +122,8 @@ function purchaseInstallmentForInvoice(operation: Operation, invoiceId: number):
       invoiceId: allocation.invoice_id,
       periodEnd: allocation.invoice?.period_end ?? '',
       amount: amountToUnits(allocation.adjusted_amount ?? allocation.amount),
-      originalAmount: amountToUnits(allocation.amount),
-      discountAmount: amountToUnits(allocation.plan_adjustment_discount ?? '0'),
+      originalAmount: amountToUnits(allocation.amount) ?? 0n,
+      discountAmount: amountToUnits(allocation.plan_adjustment_discount ?? '0') ?? 0n,
       action: allocation.plan_adjustment_action ?? null,
     }))
     : (operation.entries ?? []).map((entry) => ({
