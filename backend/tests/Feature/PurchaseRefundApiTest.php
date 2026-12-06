@@ -383,12 +383,12 @@ final class PurchaseRefundApiTest extends TestCase
                 'refund_amount' => '30.0000',
             ]);
             $this->assertDatabaseHas('purchase_plan_adjustment_items', [
-                'purchase_allocation_id' => $allocations->last()->id,
+                'purchase_allocation_id' => $allocations->first()->id,
                 'adjusted_amount' => '0.0000',
                 'difference_amount' => '30.0000',
                 'cancelled' => true,
             ]);
-            self::assertSame('30.0000', PurchaseAllocation::query()->findOrFail($allocations->last()->id)->amount);
+            self::assertSame('30.0000', PurchaseAllocation::query()->findOrFail($allocations->first()->id)->amount);
             self::assertSame('0.0000', app(CardInvoiceSummaryService::class)->forInvoice($invoiceId)['open_amount']);
         } finally {
             CarbonImmutable::setTestNow();
