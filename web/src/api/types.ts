@@ -63,6 +63,9 @@ export type Operation = {
     id: number
     invoice_id: number
     amount: string
+    adjusted_amount?: string
+    plan_adjustment_discount?: string
+    plan_adjustment_action?: 'REDUCED' | 'CANCELLED' | null
     invoice?: CardInvoice | null
     plan_adjustment_items?: Array<{
       difference_amount: string
