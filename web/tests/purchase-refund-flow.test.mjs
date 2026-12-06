@@ -118,8 +118,9 @@ test('refunds are visible in invoice activity and linked to the original purchas
 })
 
 test('purchase details distinguish refund status from the still-active installment plan', () => {
-  assert.match(row, /Parcialmente devolvida/)
-  assert.match(row, /Plano mantido/)
+  assert.match(row, /state-badge/)
+  assert.match(row, /Compra original \{formatCurrency\(refundSource\.amount/)
+  assert.doesNotMatch(row, /Parcialmente devolvida|Prestações reduzidas/)
   assert.match(details, /Compra integralmente devolvida/)
   assert.match(details, /As prestações abrangidas pela devolução foram reduzidas/)
   assert.match(details, /selectedAllocation\?\.plan_adjustment_action/)
