@@ -117,7 +117,7 @@ test('purchase details distinguish refund status from the still-active installme
   assert.match(row, /Compra original \{formatCurrency\(refundSource\.amount/)
   assert.doesNotMatch(row, /Parcialmente devolvida|Prestações reduzidas/)
   assert.match(details, /Devolução/)
-  assert.match(details, /Prestações futuras reduzidas/)
+  assert.match(details, /As prestações futuras foram reduzidas\./
   assert.match(details, /planLabel\(originalInstallmentValues\)/)
   assert.match(details, /planLabel\(updatedInstallmentValues/)
   assert.match(details, /Compra original/)
