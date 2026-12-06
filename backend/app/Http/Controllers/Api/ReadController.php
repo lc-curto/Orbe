@@ -200,7 +200,7 @@ final class ReadController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
@@ -244,7 +244,7 @@ final class ReadController extends Controller
                     ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
                     ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
             })
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withExists(['purchaseReversals as has_purchase_reversal'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount');
 
