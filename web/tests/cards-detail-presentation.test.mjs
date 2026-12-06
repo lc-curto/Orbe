@@ -199,6 +199,7 @@ test('invoice purchase amount stays beside installment metadata instead of leavi
   assert.ok(purchaseContextStart >= 0 && purchaseContextEnd > purchaseContextStart)
   assert.match(purchaseContext, /movement-installment/)
   assert.match(purchaseContext, /movement-amount/)
+  assert.match(cardsStyles, /movement-purchase-context \.movement-amount \{ margin-left: auto;/)
 })
 
 test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
