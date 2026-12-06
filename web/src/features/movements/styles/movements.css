@@ -800,3 +800,10 @@
   font-size: 12px;
   font-weight: 600;
 }
+
+
+/* Card purchases use a distinct badge instead of a generic paid-state label. */
+.state-badge.card-credit {
+  background: color-mix(in srgb, var(--orbe-primary) 14%, transparent);
+  color: var(--orbe-primary);
+}
