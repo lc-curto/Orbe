@@ -77,8 +77,7 @@ final class PurchaseRefundCancellationService
 
             foreach ($invoiceIds as $invoiceId) {
                 $laterPaymentExists = DB::table('payment_allocations as allocations')
-                    ->join('financial_entries as settlement_entries', 'settlement_entries.id', '=', 'allocations.settlement_entry_id')
-                    ->join('operations as payment_operations', 'payment_operations.id', '=', 'settlement_entries.operation_id')
+                    ->join('operations as payment_operations', 'payment_operations.id', '=', 'allocations.payment_operation_id')
                     ->join('financial_entries as obligation_entries', 'obligation_entries.id', '=', 'allocations.obligation_entry_id')
                     ->where('obligation_entries.user_id', $userId)
                     ->where('obligation_entries.invoice_id', $invoiceId)
