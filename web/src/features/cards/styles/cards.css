@@ -387,6 +387,7 @@
 .cards-invoice-movements .movement-day-items > .movement-row .movement-status-line { min-height: 18px; }
 .cards-invoice-movements .movement-day-items > .movement-row .movement-meta { font-size: 10px; }
 .cards-invoice-movements .movement-day-items > .movement-row .movement-amount { font-size: 12px; }
+.cards-invoice-movements .movement-day-items > .movement-row .movement-purchase-context .movement-amount { margin-left: auto; flex: 0 0 auto; text-align: right; white-space: nowrap; }
 .cards-payment-history-content { gap: 0; }
 .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--orbe-border); border-radius: 0; background: transparent; }
 .cards-payment-history-main, .cards-payment-history-amount { display: grid; min-width: 0; gap: 3px; }
