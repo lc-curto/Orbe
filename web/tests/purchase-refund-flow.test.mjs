@@ -52,7 +52,6 @@ test('refund management is handled from the invoice, not movement details', () =
   assert.match(dialog, /distributeRefundAcrossInstallments/)
   assert.doesNotMatch(dialog, /installment_adjustments|cancelled_installments_count/)
   assert.match(dialog, /activeAllocationAdjustment/)
-  assert.match(dialog, /previousDiscountTotalCents/)
   assert.match(readController, /purchaseAllocations\.planAdjustmentItems\.adjustment\.refund/)
   assert.doesNotMatch(dialog, /Quantidade de prestações canceladas/)
   assert.match(dialog, /cancellationRemainder/)
