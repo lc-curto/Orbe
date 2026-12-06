@@ -14,6 +14,7 @@ use App\Services\PaymentAllocationService;
 use App\Services\PaymentReversalService;
 use App\Services\PurchaseCancellationService;
 use App\Services\PurchaseRefundService;
+use App\Services\PurchaseRefundCancellationService;
 use App\Services\PurchaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,6 +96,19 @@ final class FinancialController extends Controller
             );
 
             return response()->json(['data' => $reversal], 201);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function cancelPurchaseRefund(Request $request, Operation $refund, PurchaseRefundCancellationService $service): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+        Gate::authorize('update', $refund);
+
+        try {
+            return response()->json(['data' => $service->cancel((int) $user->id, $refund)]);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
