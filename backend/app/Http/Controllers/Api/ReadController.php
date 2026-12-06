@@ -123,7 +123,7 @@ final class ReadController extends Controller
             ->select('purchase_allocations.*')
             ->selectRaw('(SELECT COUNT(*) FROM purchase_allocations pa2 INNER JOIN card_invoices ci2 ON ci2.id = pa2.invoice_id WHERE pa2.purchase_operation_id = purchase_allocations.purchase_operation_id AND (ci2.period_end < card_invoices.period_end OR (ci2.period_end = card_invoices.period_end AND pa2.id <= purchase_allocations.id))) as installment_number')
             ->with(['operation' => fn ($operationQuery) => $operationQuery->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
-                ->with(['category', 'purchaseAllocations.invoice', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment']), 'invoice.card', 'planAdjustmentItems.adjustment.refund']);
+                ->with(['category', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment']), 'invoice.card', 'planAdjustmentItems.adjustment.refund']);
 
         if (isset($filters['card_id'])) {
             $query->where('card_invoices.card_id', (int) $filters['card_id']);
@@ -155,10 +155,24 @@ final class ReadController extends Controller
                 '0.0000',
             );
             $cancelled = $activeItems->contains(fn ($item): bool => (bool) $item->cancelled);
+            $obligation = $allocation->entries->first(
+                fn ($entry): bool => $entry->effect === 'DECREASE' && $entry->state === 'REALIZED',
+            );
+            $netPaid = '0.0000';
+            foreach ($obligation?->paymentAllocations ?? [] as $paymentAllocation) {
+                $reversed = $paymentAllocation->reversals->reduce(
+                    fn (string $total, $reversal): string => bcadd($total, (string) $reversal->amount, 4),
+                    '0.0000',
+                );
+                $netPaid = bcadd($netPaid, bcsub((string) $paymentAllocation->amount, $reversed, 4), 4);
+            }
+            $adjustable = ! $cancelled && bccomp($netPaid, '0.0000', 4) === 0
+                && bccomp(bcsub((string) $allocation->amount, $discount, 4), '0.0000', 4) > 0;
 
             $allocation->setAttribute('adjusted_amount', $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4));
             $allocation->setAttribute('plan_adjustment_discount', $discount);
             $allocation->setAttribute('plan_adjustment_action', $cancelled ? 'CANCELLED' : (bccomp($discount, '0.0000', 4) > 0 ? 'REDUCED' : null));
+            $allocation->setAttribute('refund_adjustable', $adjustable);
 
             return $allocation;
         }));
