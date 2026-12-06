@@ -28,6 +28,7 @@ final class PurchasePlanAdjustmentService
         string $effectiveAt,
         ?string $newInstallmentAmount = null,
         ?int $cancelledInstallmentsCount = null,
+        ?array $installmentAdjustments = null,
     ): ?PurchasePlanAdjustment {
         if ($action === 'KEEP') {
             return null;
@@ -86,14 +87,47 @@ final class PurchasePlanAdjustmentService
                 throw new FinancialInvariantViolation('Indique um valor positivo para cada prestação futura.');
             }
 
-            foreach ($eligible as $allocation) {
-                $newAmount = bcadd($newInstallmentAmount, '0.0000', 4);
-                if (bccomp($newAmount, (string) $allocation->amount, 4) > 0) {
-                    throw new FinancialInvariantViolation('O novo valor não pode aumentar uma prestação existente.');
+            if ($installmentAdjustments !== null) {
+                $adjustmentsById = [];
+                foreach ($installmentAdjustments as $item) {
+                    if (! isset($item['allocation_id'], $item['new_amount'])
+                        || ! is_numeric($item['allocation_id'])
+                        || ! preg_match('/^\\d{1,15}(?:\\.\\d{1,2})?$/', (string) $item['new_amount'])) {
+                        throw new FinancialInvariantViolation('A distribuição das prestações é inválida.');
+                    }
+                    $allocationId = (int) $item['allocation_id'];
+                    if (isset($adjustmentsById[$allocationId])) {
+                        throw new FinancialInvariantViolation('A distribuição contém prestações duplicadas.');
+                    }
+                    $adjustmentsById[$allocationId] = (string) $item['new_amount'];
                 }
-                $difference = bcsub((string) $allocation->amount, $newAmount, 4);
-                if (bccomp($difference, '0.0000', 4) > 0) {
-                    $changes[] = [$allocation, $newAmount, $difference, false];
+
+                if (count($adjustmentsById) !== $eligible->count()
+                    || $eligible->contains(fn (PurchaseAllocation $allocation): bool => ! array_key_exists((int) $allocation->id, $adjustmentsById))) {
+                    throw new FinancialInvariantViolation('As prestações elegíveis mudaram. Atualize a compra e reveja a distribuição.');
+                }
+
+                foreach ($eligible as $allocation) {
+                    $newAmount = bcadd($adjustmentsById[(int) $allocation->id], '0.0000', 4);
+                    if (bccomp($newAmount, '0.0000', 4) < 0
+                        || bccomp($newAmount, (string) $allocation->amount, 4) > 0) {
+                        throw new FinancialInvariantViolation('O novo valor deve estar entre zero e o valor original da prestação.');
+                    }
+                    $difference = bcsub((string) $allocation->amount, $newAmount, 4);
+                    if (bccomp($difference, '0.0000', 4) > 0) {
+                        $changes[] = [$allocation, $newAmount, $difference, false];
+                    }
+                }
+            } else {
+                foreach ($eligible as $allocation) {
+                    $newAmount = bcadd($newInstallmentAmount, '0.0000', 4);
+                    if (bccomp($newAmount, (string) $allocation->amount, 4) > 0) {
+                        throw new FinancialInvariantViolation('O novo valor não pode aumentar uma prestação existente.');
+                    }
+                    $difference = bcsub((string) $allocation->amount, $newAmount, 4);
+                    if (bccomp($difference, '0.0000', 4) > 0) {
+                        $changes[] = [$allocation, $newAmount, $difference, false];
+                    }
                 }
             }
         } else {
