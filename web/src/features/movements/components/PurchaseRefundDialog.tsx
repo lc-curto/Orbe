@@ -36,7 +36,7 @@ function suggestInvoice(invoices: CardInvoice[], date: string): CardInvoice | un
 
 function toCents(value: string | number): number {
   const normalized = String(value).trim().replace(',', '.')
-  if (!/^\\d+(?:\\.\\d{1,4})?$/.test(normalized)) return 0
+  if (!/^\d+(?:\.\d{1,4})?$/.test(normalized)) return 0
   const [whole, fraction = ''] = normalized.split('.')
   const tenThousandths = Number(whole) * 10000 + Number(fraction.padEnd(4, '0'))
   return Math.floor((tenThousandths + 50) / 100)
@@ -107,6 +107,7 @@ export function PurchaseRefundDialog({
   const refundCents = toCents(amount)
   const refundedAfterThisCents = alreadyRefundedCents + refundCents
   const netPurchaseCostCents = Math.max(0, purchaseCents - refundedAfterThisCents)
+  const hasMultipleInstallments = Number(purchase.installments_count ?? purchase.purchase_allocations?.length ?? 1) > 1
   const futureAllocations = [...(purchase.purchase_allocations ?? [])]
     .filter((allocation) => allocation.invoice && allocation.invoice.period_end.slice(0, 10) >= refundedAt)
     .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))
@@ -123,7 +124,7 @@ export function PurchaseRefundDialog({
       ? cancelledAllocations.reduce((total, allocation) => total + toCents(allocation.amount), 0)
       : 0
   const validPlanAmount = installmentPlanAction !== 'REDUCED'
-    || (/^\\d+(?:\\.\\d{1,2})?$/.test(newInstallmentAmount)
+    || (/^\d+(?:\.\d{1,2})?$/.test(newInstallmentAmount)
       && newInstallmentCents > 0
       && futureAllocations.length > 0
       && reducedAllocations.every((allocation) => newInstallmentCents <= toCents(allocation.amount))
@@ -133,7 +134,7 @@ export function PurchaseRefundDialog({
       && cancelledCount > 0
       && cancelledCount <= futureAllocations.length
       && expectedPlanAdjustmentCents === refundCents)
-  const validAmount = /^\\d+(?:\\.\\d{1,2})?$/.test(amount)
+  const validAmount = /^\d+(?:\.\d{1,2})?$/.test(amount)
     && refundCents > 0
     && refundCents <= remainingCents
   const validDestination = Boolean(resolvedDestinationId)
@@ -238,13 +239,13 @@ export function PurchaseRefundDialog({
         <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
           <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
         </div>
-        <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>
+        {hasMultipleInstallments ? <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>
           <select id="purchase-refund-plan" className="orbe-input" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>
             <option value="KEEP">Continuaram iguais</option>
             <option value="REDUCED">Foram reduzidas</option>
             <option value="CANCELLED">Foram canceladas</option>
           </select>
-        </div>
+        </div> : null}
         {installmentPlanAction === 'REDUCED' ? <div className="orbe-field"><label htmlFor="purchase-refund-new-installment">Novo valor de cada prestação (€)</label><input id="purchase-refund-new-installment" className="orbe-input" type="number" min="0.01" step="0.01" value={newInstallmentAmount} onChange={(event) => { setNewInstallmentAmount(event.target.value); resetIdempotency() }} required /></div> : null}
         {installmentPlanAction === 'CANCELLED' ? <div className="orbe-field"><label htmlFor="purchase-refund-cancel-count">Quantidade de prestações canceladas</label><input id="purchase-refund-cancel-count" className="orbe-input" type="number" min="1" step="1" value={cancelledInstallmentsCount} onChange={(event) => { setCancelledInstallmentsCount(event.target.value); resetIdempotency() }} required /></div> : null}
         {installmentPlanAction !== 'KEEP' && futureAllocations.length === 0 ? <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras no plano para ajustar nesta data.</p> : null}
