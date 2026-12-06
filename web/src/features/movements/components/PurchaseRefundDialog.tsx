@@ -52,8 +52,17 @@ function toSignedCents(value: string | number): number {
 type InstallmentReduction = {
   allocationId: number
   originalCents: number
+  previousDiscountCents: number
   discountCents: number
   newCents: number
+}
+
+function activeAllocationAdjustment(allocation: NonNullable<Operation['purchase_allocations']>[number]) {
+  const activeItems = (allocation.plan_adjustment_items ?? []).filter((item) => item.adjustment?.refund?.state === 'REALIZED')
+  return {
+    previousDiscountCents: activeItems.reduce((total, item) => total + toCents(item.difference_amount), 0),
+    cancelled: activeItems.some((item) => item.cancelled),
+  }
 }
 
 function distributeRefundAcrossInstallments(
@@ -62,7 +71,8 @@ function distributeRefundAcrossInstallments(
 ): InstallmentReduction[] {
   const items = (allocations ?? []).map((allocation) => ({
     allocationId: allocation.id,
-    originalCents: toCents(allocation.amount),
+    originalCents: Math.max(0, toCents(allocation.amount) - activeAllocationAdjustment(allocation).previousDiscountCents),
+    previousDiscountCents: activeAllocationAdjustment(allocation).previousDiscountCents,
     discountCents: 0,
   }))
   if (refundCents <= 0 || items.length === 0 || refundCents > items.reduce((sum, item) => sum + item.originalCents, 0)) return []
@@ -131,6 +141,8 @@ export function PurchaseRefundDialog({
   const [installmentPlanAction, setInstallmentPlanAction] = useState<'KEEP' | 'REDUCED' | 'CANCELLED'>('KEEP')
   const [cancelledInstallmentsCount, setCancelledInstallmentsCount] = useState('1')
   const [step, setStep] = useState<'FORM' | 'REVIEW'>('FORM')
+  const [showDistributionDetails, setShowDistributionDetails] = useState(false)
+  const [distributionPage, setDistributionPage] = useState(0)
   const [invoices, setInvoices] = useState<CardInvoice[]>([])
   const [loadingInvoices, setLoadingInvoices] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -150,12 +162,23 @@ export function PurchaseRefundDialog({
   const refundedAfterThisCents = alreadyRefundedCents + refundCents
   const netPurchaseCostCents = Math.max(0, purchaseCents - refundedAfterThisCents)
   const hasMultipleInstallments = Number(purchase.installments_count ?? purchase.purchase_allocations?.length ?? 1) > 1
-  const futureAllocations = [...(purchase.purchase_allocations ?? [])]
+  const allFutureAllocations = [...(purchase.purchase_allocations ?? [])]
     .filter((allocation) => allocation.invoice && allocation.invoice.period_end.slice(0, 10) >= refundedAt)
     .sort((left, right) => (left.invoice?.period_end ?? '').localeCompare(right.invoice?.period_end ?? ''))
+  const futureAllocations = allFutureAllocations.filter((allocation) => {
+    const adjustment = activeAllocationAdjustment(allocation)
+    return !adjustment.cancelled && toCents(allocation.amount) > adjustment.previousDiscountCents
+  })
+  const previousDiscountTotalCents = allFutureAllocations.reduce(
+    (total, allocation) => total + activeAllocationAdjustment(allocation).previousDiscountCents,
+    0,
+  )
   const cancelledCount = Number(cancelledInstallmentsCount)
   const cancelledAllocations = [...futureAllocations].reverse().slice(0, Number.isInteger(cancelledCount) && cancelledCount > 0 ? cancelledCount : 0)
   const reducedAllocations = distributeRefundAcrossInstallments(futureAllocations, refundCents)
+  const distributionPageSize = 20
+  const distributionPageCount = Math.ceil(reducedAllocations.length / distributionPageSize)
+  const visibleDistributionItems = reducedAllocations.slice(distributionPage * distributionPageSize, (distributionPage + 1) * distributionPageSize)
   const expectedPlanAdjustmentCents = installmentPlanAction === 'REDUCED'
     ? reducedAllocations.reduce((total, allocation) => total + allocation.discountCents, 0)
     : installmentPlanAction === 'CANCELLED'
