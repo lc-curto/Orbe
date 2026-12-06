@@ -505,6 +505,70 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function subsequent_refunds_reduce_only_the_remaining_balance_after_previous_discounts(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '90.00', 3);
+            $allocations = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+            $destinationId = (int) $allocations->first()->invoice_id;
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '10.01',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $destinationId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-cumulative-first',
+                'installment_plan_action' => 'REDUCED',
+                'installment_adjustments' => [
+                    ['allocation_id' => $allocations[0]->id, 'new_amount' => '26.66'],
+                    ['allocation_id' => $allocations[1]->id, 'new_amount' => '26.66'],
+                    ['allocation_id' => $allocations[2]->id, 'new_amount' => '26.67'],
+                ],
+            ])->assertCreated();
+
+            $second = $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '5.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $destinationId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-cumulative-second',
+                'installment_plan_action' => 'REDUCED',
+                'installment_adjustments' => [
+                    ['allocation_id' => $allocations[0]->id, 'new_amount' => '24.99'],
+                    ['allocation_id' => $allocations[1]->id, 'new_amount' => '24.99'],
+                    ['allocation_id' => $allocations[2]->id, 'new_amount' => '25.01'],
+                ],
+            ])->assertCreated();
+
+            $secondRefundId = (int) $second->json('data.id');
+            $secondAdjustmentId = (int) DB::table('purchase_plan_adjustments')
+                ->where('refund_operation_id', $secondRefundId)
+                ->value('id');
+            $items = DB::table('purchase_plan_adjustment_items')
+                ->where('adjustment_id', $secondAdjustmentId)
+                ->orderBy('purchase_allocation_id')
+                ->get();
+
+            self::assertSame(['26.6600', '26.6600', '26.6700'], $items->pluck('original_amount')->all());
+            self::assertSame(['1.6700', '1.6700', '1.6600'], $items->pluck('difference_amount')->all());
+            self::assertSame(['24.9900', '24.9900', '25.0100'], $items->pluck('adjusted_amount')->all());
+
+            $differenceTotal = $items->reduce(fn (string $total, object $item): string => bcadd($total, (string) $item->difference_amount, 4), '0.0000');
+            self::assertSame('5.0000', $differenceTotal);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
