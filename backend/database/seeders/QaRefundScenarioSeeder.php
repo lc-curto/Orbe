@@ -82,10 +82,12 @@ final class QaRefundScenarioSeeder extends Seeder
                 );
             }
 
-            // This purchase starts in a past cycle so its first two invoices
-            // are payable now. The remaining four allocations stay unpaid.
+            // Anchor the purchase to the previous month: installment 1 belongs
+            // to a closed cycle, installment 2 to the current cycle, and
+            // installments 3–6 to future cycles. This avoids overdue
+            // unpaid installments regardless of the day the seeder runs.
             $paidScenarioKey = 'qa:refund:paid-installments:'.$dateKey;
-            $paidScenarioDate = $today->subMonthsNoOverflow(3)->setDay(6)->toDateString();
+            $paidScenarioDate = $today->subMonthsNoOverflow(1)->setDay(6)->toDateString();
             $paidPurchase = $purchaseService->createForCard(
                 userId: $user->id,
                 cardId: $card->id,
