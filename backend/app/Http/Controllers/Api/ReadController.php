@@ -163,6 +163,10 @@ final class ReadController extends Controller
             return $allocation;
         }));
 
+        $page->setCollection($page->getCollection()->map(
+            fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation),
+        ));
+
         return response()->json([
             'data' => [
                 'items' => $page->items(),
@@ -192,6 +196,8 @@ final class ReadController extends Controller
             ->orderByDesc('planned_at')
             ->orderByDesc('id')
             ->get();
+
+        $operations->each(fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation));
 
         return response()->json(['data' => $operations]);
     }
@@ -314,6 +320,25 @@ final class ReadController extends Controller
                 ],
             ],
         ]);
+    }
+
+    private function appendPurchaseAllocationAdjustments(Operation $operation): Operation
+    {
+        foreach ($operation->purchaseAllocations as $allocation) {
+            $activeItems = $allocation->planAdjustmentItems
+                ->filter(fn ($item): bool => $item->adjustment?->refund?->state === 'REALIZED');
+            $discount = $activeItems->reduce(
+                fn (string $total, $item): string => bcadd($total, (string) $item->difference_amount, 4),
+                '0.0000',
+            );
+            $cancelled = $activeItems->contains(fn ($item): bool => (bool) $item->cancelled);
+
+            $allocation->setAttribute('adjusted_amount', $cancelled ? '0.0000' : bcsub((string) $allocation->amount, $discount, 4));
+            $allocation->setAttribute('plan_adjustment_discount', $discount);
+            $allocation->setAttribute('plan_adjustment_action', $cancelled ? 'CANCELLED' : (bccomp($discount, '0.0000', 4) > 0 ? 'REDUCED' : null));
+        }
+
+        return $operation;
     }
 
     /** @param array<int, array{obligation_amount:string,paid_amount:string,open_amount:string}> $summaries
