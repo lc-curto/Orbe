@@ -46,3 +46,28 @@ Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
 - Confirmar que uma devolução aplicada à fatura não pode ser anulada depois de o crédito ter sido utilizado num pagamento posterior.
 - Para REDUCED/CANCELLED, confirmar que as prestações ajustadas continuam por liquidar; se alguma já tiver sido paga, a anulação deve ser recusada.
 - A anulação mantém o registo técnico e não apaga fisicamente a operação original.
+
+
+## Devolução com ajuste automático de prestações — PR #28
+
+### Cancelamento automático com redução parcial
+- Criar uma compra de 300,00 € em 3 prestações de 100,00 €.
+- Registar uma devolução efetiva de 250,00 € e selecionar «Foram canceladas».
+- Confirmar que o Orbe não pede a quantidade de prestações.
+- Confirmar na simulação: primeira prestação cancelada (100,00 €), segunda cancelada (100,00 €) e terceira reduzida de 100,00 € para 50,00 €.
+- Confirmar a operação e verificar que a soma dos ajustes é exatamente 250,00 €.
+- Confirmar que as prestações originais e o histórico permanecem preservados.
+
+### Redução equilibrada
+- Criar uma compra de 90,00 € em 3 prestações de 30,00 €.
+- Registar uma devolução de 10,01 € e selecionar «Foram reduzidas».
+- Confirmar distribuição automática de 3,34 €, 3,34 € e 3,33 €.
+- Confirmar que os novos valores são 26,66 €, 26,66 € e 26,67 €.
+- Confirmar que a soma das reduções é exatamente 10,01 €.
+
+### Elegibilidade e proteção de histórico
+- Repetir com uma prestação futura parcialmente paga: essa prestação não pode ser alterada.
+- Repetir com devoluções anteriores: o novo ajuste considera apenas o saldo ainda ajustável.
+- Tentar devolver valor superior ao total das prestações elegíveis: a operação deve ser bloqueada sem criar devolução ou lançamentos.
+- Repetir o mesmo pedido idempotente: não pode duplicar operação nem ajuste.
+- Confirmar valores atualizados em Faturas, Movimentos e detalhes da compra.
