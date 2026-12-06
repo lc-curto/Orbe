@@ -184,7 +184,7 @@ test('invoice rows display adjusted installment values and do not duplicate dist
   assert.match(readController, /'planAdjustment'/)
   assert.match(movementRow, /Prestações reduzidas/)
   assert.match(movementRow, /Prestações canceladas/)
-  assert.match(movementRow, /Prestação reduzida/)
+  assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.doesNotMatch(movementRow, /Redução \$\{formatCurrency\(installmentAdjustment\.discountAmount/)
 })
 
@@ -192,7 +192,7 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
   assert.match(movementRow, /Compra original \{formatCurrency\(refundSource\.amount/)
   assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'KEEP'/)
-  assert.match(movementRow, /Prestação: \{formatCurrency\(installmentAdjustment\.originalAmount/)
+  assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.match(movementRow, /installmentAdjustment\.action === 'CANCELLED'/)
   assert.match(movementRow, /movement-installment-cancelled/)
   assert.match(movementRow, /dateOverride \? null : <span className="movement-meta movement-purchase-card"/)
