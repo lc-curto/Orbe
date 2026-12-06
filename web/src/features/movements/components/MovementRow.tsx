@@ -23,6 +23,7 @@ type MovementRowProps = {
   onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
   onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCancelRefund?: (refundId: number) => Promise<void>
   refundCardId?: number | null
   /** Contextual label used by views such as the Financial Route (e.g. overdue). */
   statusLabel?: string
@@ -49,7 +50,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -104,6 +105,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const canCancelPurchase = allowPurchaseActions && Boolean(onCancelPurchase) && purchaseCanBeReversed && !alreadyRefunded && cancellationWindowOpen
   const refundableAmount = Number(operation.amount) - Number(operation.refunded_amount ?? 0)
   const canRefundPurchase = allowPurchaseActions && Boolean(onRefundPurchase) && purchaseCanBeReversed && refundableAmount > 0
+  const canCancelRefund = isPurchaseRefund && operation.state === 'REALIZED' && Boolean(onCancelRefund)
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
@@ -166,6 +168,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
+                {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); if (window.confirm('Anular esta devolução? O crédito será desfeito e a compra original será mantida.')) { setSubmitting(true); void onCancelRefund?.(operation.id).finally(() => setSubmitting(false)) } }}>Anular devolução</button> : null}
                 {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Anular compra</button> : null}
               </div> : null}
             </div> : null}
