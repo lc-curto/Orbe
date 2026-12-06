@@ -163,10 +163,6 @@ final class ReadController extends Controller
             return $allocation;
         }));
 
-        $page->setCollection($page->getCollection()->map(
-            fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation),
-        ));
-
         return response()->json([
             'data' => [
                 'items' => $page->items(),
@@ -306,6 +302,10 @@ final class ReadController extends Controller
             ->orderByDesc('id')
             ->paginate((int) ($filters['per_page'] ?? 25))
             ->withQueryString();
+
+        $page->setCollection($page->getCollection()->map(
+            fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation),
+        ));
 
         return response()->json([
             'data' => [
