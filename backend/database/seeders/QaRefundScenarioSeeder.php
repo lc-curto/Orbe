@@ -37,6 +37,16 @@ final class QaRefundScenarioSeeder extends Seeder
                 ],
             );
 
+            $paidScenarioCard = Card::query()->firstOrCreate(
+                ['user_id' => $user->id, 'name' => 'Cartão QA — Prestações pagas'],
+                [
+                    'credit_limit' => '5000.0000',
+                    'closing_day' => 20,
+                    'due_day' => 5,
+                    'status' => 'ACTIVE',
+                ],
+            );
+
             $account = FinancialAccount::query()->firstOrCreate(
                 ['user_id' => $user->id, 'name' => 'Conta QA — Pagamento de faturas'],
                 ['account_type' => 'BANK', 'status' => 'ACTIVE'],
@@ -90,7 +100,7 @@ final class QaRefundScenarioSeeder extends Seeder
             $paidScenarioDate = $today->subMonthsNoOverflow(1)->setDay(6)->toDateString();
             $paidPurchase = $purchaseService->createForCard(
                 userId: $user->id,
-                cardId: $card->id,
+                cardId: $paidScenarioCard->id,
                 amount: self::PURCHASE_AMOUNT,
                 purchasedAt: $paidScenarioDate,
                 installmentsCount: self::INSTALLMENTS,
