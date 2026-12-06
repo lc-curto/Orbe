@@ -128,9 +128,6 @@ final class FinancialController extends Controller
             'idempotency_key' => ['required', 'string', 'max:191'],
             'installment_plan_action' => ['sometimes', 'in:KEEP,REDUCED,CANCELLED'],
             'new_installment_amount' => ['nullable', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
-            'installment_adjustments' => ['nullable', 'array', 'min:1'],
-            'installment_adjustments.*.allocation_id' => ['required', 'integer', 'min:1', 'distinct'],
-            'installment_adjustments.*.new_amount' => ['required', 'numeric', 'min:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
         ]);
 
         if ($data['refunded_at'] > now()->toDateString()) {
