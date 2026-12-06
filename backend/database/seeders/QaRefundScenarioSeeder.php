@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Database\\Seeders;
+namespace Database\Seeders;
 
-use App\\Models\\Card;
-use App\\Models\\Category;
-use App\\Models\\FinancialAccount;
-use App\\Models\\User;
-use App\\Services\\CardInvoicePaymentService;
-use App\\Services\\PurchaseService;
-use Carbon\\CarbonImmutable;
-use Illuminate\\Database\\Seeder;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\Card;
+use App\Models\Category;
+use App\Models\FinancialAccount;
+use App\Models\User;
+use App\Services\CardInvoicePaymentService;
+use App\Services\PurchaseService;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 final class QaRefundScenarioSeeder extends Seeder
 {
@@ -103,7 +103,7 @@ final class QaRefundScenarioSeeder extends Seeder
                 ->get();
 
             if ($allocations->count() !== self::INSTALLMENTS) {
-                throw new \\RuntimeException('O cenário com prestações pagas não criou exatamente seis alocações.');
+                throw new \RuntimeException('O cenário com prestações pagas não criou exatamente seis alocações.');
             }
 
             $paymentService = app(CardInvoicePaymentService::class);
