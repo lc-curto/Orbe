@@ -641,15 +641,20 @@
   align-items: center;
   flex: 1 1 auto;
   min-width: 0;
-  gap: 6px;
-  overflow: hidden;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+  overflow: visible;
 }
 .movement-row-wrap .movement-status-left .movement-meta {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.movement-row-wrap .movement-status-left .movement-purchase-total,
+.movement-row-wrap .movement-status-left .movement-installment {
+  flex: 0 0 auto;
 }
 .movement-row-wrap .movement-status-left .movement-purchase-card,
 .movement-row-wrap .movement-status-left .movement-purchase-invoice {
@@ -707,7 +712,6 @@
 .movement-purchase-context-item { min-width: 0; }
 .movement-purchase-total { font-weight: 500; }
 .movement-purchase-context span { min-width: 0; }
-.movement-purchase-context .movement-amount { margin-left: auto; flex: 0 0 auto; text-align: right; white-space: nowrap; }
 
 
 /* Refund installment distribution: compact summary with progressive disclosure. */
