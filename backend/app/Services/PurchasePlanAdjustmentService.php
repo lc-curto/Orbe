@@ -50,7 +50,19 @@ final class PurchasePlanAdjustmentService
             ->lockForUpdate()
             ->get();
 
-        $eligible = $allocations->filter(function (PurchaseAllocation $allocation): bool {
+        $allocationIds = $allocations->pluck('id')->all();
+        $activeAdjustments = DB::table('purchase_plan_adjustment_items as items')
+            ->join('purchase_plan_adjustments as adjustments', 'adjustments.id', '=', 'items.adjustment_id')
+            ->join('operations as refunds', 'refunds.id', '=', 'adjustments.refund_operation_id')
+            ->whereIn('items.purchase_allocation_id', $allocationIds)
+            ->where('refunds.user_id', $userId)
+            ->where('refunds.state', 'REALIZED')
+            ->groupBy('items.purchase_allocation_id')
+            ->selectRaw('items.purchase_allocation_id, SUM(items.difference_amount) as discounted_amount, MAX(CASE WHEN items.cancelled = 1 THEN 1 ELSE 0 END) as cancelled')
+            ->get()
+            ->keyBy('purchase_allocation_id');
+
+        $eligible = $allocations->filter(function (PurchaseAllocation $allocation) use ($activeAdjustments): bool {
             $entry = FinancialEntry::query()
                 ->where('purchase_allocation_id', $allocation->id)
                 ->where('effect', 'DECREASE')
@@ -72,6 +84,20 @@ final class PurchasePlanAdjustmentService
             if (bccomp(bcsub($paid, $reversed, 4), '0.0000', 4) > 0) {
                 return false;
             }
+
+            $adjustment = $activeAdjustments->get($allocation->id);
+            if ((bool) ($adjustment->cancelled ?? false)) {
+                return false;
+            }
+
+            $discounted = bcadd((string) ($adjustment->discounted_amount ?? '0.0000'), '0.0000', 4);
+            $remaining = bcsub((string) $allocation->amount, $discounted, 4);
+            if (bccomp($remaining, '0.0000', 4) <= 0) {
+                return false;
+            }
+
+            $allocation->setAttribute('remaining_adjustable_amount', $remaining);
+            $allocation->setAttribute('previous_discount_amount', $discounted);
 
             return true;
         })->values();
@@ -111,23 +137,25 @@ final class PurchasePlanAdjustmentService
                 }
 
                 foreach ($eligible as $allocation) {
+                    $remainingAmount = (string) $allocation->remaining_adjustable_amount;
                     $newAmount = bcadd($adjustmentsById[(int) $allocation->id], '0.0000', 4);
                     if (bccomp($newAmount, '0.0000', 4) < 0
-                        || bccomp($newAmount, (string) $allocation->amount, 4) > 0) {
+                        || bccomp($newAmount, $remainingAmount, 4) > 0) {
                         throw new FinancialInvariantViolation('O novo valor deve estar entre zero e o valor original da prestação.');
                     }
-                    $difference = bcsub((string) $allocation->amount, $newAmount, 4);
+                    $difference = bcsub($remainingAmount, $newAmount, 4);
                     if (bccomp($difference, '0.0000', 4) > 0) {
                         $changes[] = [$allocation, $newAmount, $difference, false];
                     }
                 }
             } else {
                 foreach ($eligible as $allocation) {
+                    $remainingAmount = (string) $allocation->remaining_adjustable_amount;
                     $newAmount = bcadd($newInstallmentAmount, '0.0000', 4);
-                    if (bccomp($newAmount, (string) $allocation->amount, 4) > 0) {
+                    if (bccomp($newAmount, $remainingAmount, 4) > 0) {
                         throw new FinancialInvariantViolation('O novo valor não pode aumentar uma prestação existente.');
                     }
-                    $difference = bcsub((string) $allocation->amount, $newAmount, 4);
+                    $difference = bcsub($remainingAmount, $newAmount, 4);
                     if (bccomp($difference, '0.0000', 4) > 0) {
                         $changes[] = [$allocation, $newAmount, $difference, false];
                     }
@@ -142,7 +170,8 @@ final class PurchasePlanAdjustmentService
             $toCancel = $eligible->sortByDesc(fn (PurchaseAllocation $allocation): string => $allocation->invoice->period_end->toDateString())
                 ->take($cancelledInstallmentsCount);
             foreach ($toCancel as $allocation) {
-                $changes[] = [$allocation, '0.0000', bcadd((string) $allocation->amount, '0.0000', 4), true];
+                $remainingAmount = (string) $allocation->remaining_adjustable_amount;
+                $changes[] = [$allocation, '0.0000', bcadd($remainingAmount, '0.0000', 4), true];
             }
         }
 
@@ -167,7 +196,7 @@ final class PurchasePlanAdjustmentService
             $item = PurchasePlanAdjustmentItem::query()->create([
                 'adjustment_id' => $adjustment->id,
                 'purchase_allocation_id' => $allocation->id,
-                'original_amount' => $allocation->amount,
+                'original_amount' => $allocation->remaining_adjustable_amount ?? $allocation->amount,
                 'adjusted_amount' => $newAmount,
                 'difference_amount' => $difference,
                 'cancelled' => $cancelled,
