@@ -203,6 +203,16 @@ test('invoice purchase amount stays beside installment metadata instead of leavi
   assert.match(movementStyles, /movement-purchase-context \.movement-amount \{ margin-left: auto;/)
 })
 
+test('movements list and purchase details use the backend-adjusted installment amount', () => {
+  assert.match(movementsPage, /installmentAdjustment=\{purchaseAllocationAdjustmentForMonth\(operation, month\)\}/)
+  assert.match(movementsUtils, /allocation\.adjusted_amount \?\? allocation\.amount/)
+  assert.match(movementsUtils, /plan_adjustment_action/)
+  assert.match(readController, /appendPurchaseAllocationAdjustments\(\$operation\)/)
+  assert.match(readController, /setAttribute\('adjusted_amount'/)
+  assert.match(readController, /setAttribute\('plan_adjustment_action'/)
+  assert.match(movementRow, /Aplicada às prestações/)
+})
+
 test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
   assert.match(movementRow, /Compra original \{formatCurrency\(refundSource\.amount/)
   assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'KEEP'/)
