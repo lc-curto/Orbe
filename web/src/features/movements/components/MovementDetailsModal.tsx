@@ -161,7 +161,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </div>
           {selectedAllocation?.plan_adjustment_action ? <div className="movement-details-purchase-adjustment" aria-label="Ajuste do plano de prestações">
             <span>{selectedAllocation.plan_adjustment_action === 'CANCELLED' ? 'Prestação original cancelada' : 'Prestação ajustada'}</span>
-            <strong>{formatCurrency(selectedAllocation.amount, symbol)} <span aria-hidden="true">→</span> {formatCurrency(selectedAllocation.adjusted_amount ?? selectedAllocation.amount, symbol)}</strong>
+            <strong>{selectedAllocation.plan_adjustment_action === 'CANCELLED'
+              ? 'Cancelada'
+              : <>{formatCurrency(selectedAllocation.amount, symbol)} <span aria-hidden="true">→</span> {formatCurrency(selectedAllocation.adjusted_amount ?? selectedAllocation.amount, symbol)}</>}</strong>
           </div> : null}
           <div className="movement-details-purchase-extra">
             <div><dt>Valor total da compra</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
