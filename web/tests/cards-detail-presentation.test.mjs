@@ -172,3 +172,18 @@ test('cancelling an invoice refund immediately refreshes installment refund tota
   assert.match(cancelHandler, /refreshInvoiceRefunds\(invoiceId\)/)
   assert.match(readController, /withSum\(\['purchaseRefunds as refunded_amount'.*where\('state', 'REALIZED'\)/s)
 })
+
+
+test('invoice rows display adjusted installment values and do not duplicate distributed refunds', () => {
+  assert.match(cardsPage, /amountOverride=\{installment\.adjusted_amount \?\? installment\.amount\}/)
+  assert.match(cardsPage, /installmentAdjustment=\{installment\.plan_adjustment_action \?/)
+  assert.match(cardsPage, /refund\.plan_adjustment\.action === 'KEEP'/)
+  assert.match(readController, /setAttribute\('adjusted_amount'/)
+  assert.match(readController, /setAttribute\('plan_adjustment_discount'/)
+  assert.match(readController, /setAttribute\('plan_adjustment_action'/)
+  assert.match(readController, /'planAdjustment'/)
+  assert.match(movementRow, /Prestações reduzidas/)
+  assert.match(movementRow, /Prestações canceladas/)
+  assert.match(movementRow, /Prestação reduzida/)
+  assert.match(movementRow, /installmentAdjustment\.discountAmount/)
+})
