@@ -51,6 +51,7 @@ export type Operation = {
   source_operation_id?: number | null
   has_purchase_reversal?: boolean
   refunded_amount?: string | null
+  plan_adjustment?: { action: 'KEEP' | 'REDUCED' | 'CANCELLED'; refund_amount: string } | null
   source?: Operation | null
   category?: Category | null
   account?: Account | null
@@ -66,7 +67,7 @@ export type Operation = {
     plan_adjustment_items?: Array<{
       difference_amount: string
       cancelled: boolean
-      adjustment?: { refund?: { state: string } | null } | null
+      adjustment?: { action: 'REDUCED' | 'CANCELLED'; refund?: { state: string } | null } | null
     }>
   }>
   transfer_legs?: TransferLeg[]
@@ -179,6 +180,9 @@ export type PurchaseInstallment = {
   invoice_id: number
   installment_number: number
   amount: string
+  adjusted_amount?: string
+  plan_adjustment_discount?: string
+  plan_adjustment_action?: 'REDUCED' | 'CANCELLED' | null
   operation?: Operation | null
   invoice?: CardInvoice | null
 }
