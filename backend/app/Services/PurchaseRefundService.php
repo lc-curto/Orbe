@@ -28,8 +28,9 @@ final class PurchaseRefundService
         ?string $newInstallmentAmount = null,
         ?int $cancelledInstallmentsCount = null,
         ?PurchasePlanAdjustmentService $planAdjustmentService = null,
+        ?array $installmentAdjustments = null,
     ): Operation {
-        return DB::transaction(function () use ($userId, $purchase, $amount, $destinationType, $destinationId, $refundedAt, $idempotencyKey, $installmentPlanAction, $newInstallmentAmount, $cancelledInstallmentsCount, $planAdjustmentService): Operation {
+        return DB::transaction(function () use ($userId, $purchase, $amount, $destinationType, $destinationId, $refundedAt, $idempotencyKey, $installmentPlanAction, $newInstallmentAmount, $cancelledInstallmentsCount, $planAdjustmentService, $installmentAdjustments): Operation {
             User::query()->lockForUpdate()->findOrFail($userId);
 
             $purchase = Operation::query()
@@ -174,6 +175,7 @@ final class PurchaseRefundService
                     $refundedAt,
                     $newInstallmentAmount,
                     $cancelledInstallmentsCount,
+                    $installmentAdjustments,
                 );
             }
 
