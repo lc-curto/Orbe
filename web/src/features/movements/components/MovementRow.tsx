@@ -187,12 +187,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                     {installmentLabel ? <span className="movement-meta movement-installment">Prestação {installmentLabel}</span> : null}
                   </>
                 : isPurchaseRefund
-                  ? <>
-                      {isAccountRefund
-                        ? <span className="movement-meta">Recebido na conta</span>
-                        : <span className="movement-meta">{operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura'}</span>}
-                      {refundSource ? <span className="movement-meta">Compra original {formatCurrency(refundSource.amount, symbol)}</span> : null}
-                    </>
+                  ? refundSource ? <span className="movement-meta">Compra original {formatCurrency(refundSource.amount, symbol)}</span> : null
                   : isTransfer
                     ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
                     : isPurchaseCredit
