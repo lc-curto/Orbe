@@ -101,3 +101,15 @@ test('card purchase details do not repeat the operation type or description', ()
   assert.match(modal, /\{isPurchase \? null : isPurchaseRefund \?/)
   assert.match(modal, /movement-details-purchase-plan/)
 })
+
+
+test('refunded purchase details show original and updated installment plans and net purchase total', () => {
+  assert.match(modal, /Devolução/)
+  assert.match(modal, /movement-details-purchase-plan-values/)
+  assert.match(modal, /planLabel\(originalInstallmentValues\)/)
+  assert.match(modal, /planLabel\(updatedInstallmentValues/)
+  assert.match(modal, /Compra original/)
+  assert.match(modal, /Novo total da compra/)
+  assert.match(modal, /subtractCurrencyAmounts\(operation\.amount, operation\.refunded_amount/)
+  assert.doesNotMatch(modal, /Valor total da compra/)
+})
