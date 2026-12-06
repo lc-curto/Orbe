@@ -140,11 +140,6 @@ final class PurchasePlanAdjustmentService
                     $changes[] = [$item['allocation'], bcdiv((string) $newCents, '100', 2), bcdiv((string) $item['discount'], '100', 2), false];
                 }
             }
-            if ($installmentAdjustments === null && ($newInstallmentAmount === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $newInstallmentAmount)
-                || bccomp($newInstallmentAmount, '0.0000', 4) <= 0)) {
-                throw new FinancialInvariantViolation('Indique um valor positivo para cada prestação futura.');
-            }
-
             elseif ($installmentAdjustments !== null) {
                 $adjustmentsById = [];
                 foreach ($installmentAdjustments as $item) {
