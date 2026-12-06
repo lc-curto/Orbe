@@ -257,9 +257,15 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
 
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const selectedInvoiceInstallments = invoiceInstallments.invoiceId === selectedInvoiceId ? invoiceInstallments.items : []
+  const adjustedPurchaseIds = new Set(
+    selectedInvoiceInstallments
+      .filter((installment) => installment.plan_adjustment_action === 'REDUCED' || installment.plan_adjustment_action === 'CANCELLED')
+      .map((installment) => installment.purchase_operation_id),
+  )
   const selectedInvoiceRefunds = invoiceRefunds.invoiceId === selectedInvoiceId
     ? invoiceRefunds.items.filter((refund) =>
       (selectedPurchaseId === null || refund.source_operation_id === selectedPurchaseId)
+      && !adjustedPurchaseIds.has(refund.source_operation_id ?? -1)
       && (!refund.plan_adjustment || refund.plan_adjustment.action === 'KEEP'))
     : []
   const invoiceActivityItems = [
