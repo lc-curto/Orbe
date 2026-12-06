@@ -168,7 +168,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
-                {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); if (window.confirm('Anular esta devolução? O crédito será desfeito e a compra original será mantida.')) { setSubmitting(true); void onCancelRefund?.(operation.id).finally(() => setSubmitting(false)) } }}>Anular devolução</button> : null}
+                {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); if (window.confirm('Anular esta devolução? O crédito será desfeito e a compra original será mantida.')) { setSubmitting(true); void onCancelRefund?.(operation.id).catch(() => undefined).finally(() => setSubmitting(false)) } }}>Anular devolução</button> : null}
                 {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Anular compra</button> : null}
               </div> : null}
             </div> : null}
