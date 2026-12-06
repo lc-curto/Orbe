@@ -257,6 +257,20 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const orderedInvoices = selectedCard ? [...(selectedCard.invoices ?? [])].sort((left, right) => left.period_end.localeCompare(right.period_end)) : []
   const selectedInvoiceInstallments = invoiceInstallments.invoiceId === selectedInvoiceId ? invoiceInstallments.items : []
   const selectedInvoiceRefunds = invoiceRefunds.invoiceId === selectedInvoiceId ? invoiceRefunds.items.filter((refund) => selectedPurchaseId === null || refund.source_operation_id === selectedPurchaseId) : []
+  const invoiceActivityItems = [
+    ...selectedInvoiceInstallments.flatMap((installment) => {
+      const operation = installment.operation
+      if (!operation) return []
+      const date = purchaseInstallmentDateFromIndex(operation, installment.installment_number) ?? installment.invoice?.due_date ?? operation.effective_at ?? ''
+      return [{ kind: 'installment' as const, date, key: `installment-${installment.id}`, installment }]
+    }),
+    ...selectedInvoiceRefunds.map((refund) => ({
+      kind: 'refund' as const,
+      date: refund.effective_at ?? refund.transaction_at ?? refund.planned_at ?? '',
+      key: `refund-${refund.id}`,
+      refund,
+    })),
+  ].sort((left, right) => right.date.localeCompare(left.date) || right.key.localeCompare(left.key))
   useEffect(() => {
     if (!selectedInvoiceId) {
       setInvoiceInstallments({ invoiceId: null, items: [], page: 0, lastPage: 1, loading: false, error: '' })
@@ -583,17 +597,20 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         {invoiceInstallments.loading && selectedInvoiceInstallments.length === 0 ? <div className="accounts-state" role="status">A carregar movimentos da fatura…</div> : null}
         {invoiceInstallments.error ? <div className="accounts-state" role="alert">{invoiceInstallments.error}</div> : null}
         {!invoiceInstallments.loading && !invoiceInstallments.error && selectedInvoiceInstallments.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
-        {selectedInvoiceInstallments.map((installment) => {
+        {invoiceActivityItems.map((item) => {
+          if (item.kind === 'refund') {
+            return <MovementRow key={item.key} operation={item.refund} showDate showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
+          }
+          const installment = item.installment
           const operation = installment.operation
           if (!operation) return null
           const total = operation.installments_count ?? 1
           const installmentLabel = total > 1 ? `${installment.installment_number}/${total}` : null
           const installmentDate = purchaseInstallmentDateFromIndex(operation, installment.installment_number)
-          return <MovementRow key={installment.id} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined} allowPurchaseActions refundCardId={selectedInvoice.card_id} />
+          return <MovementRow key={item.key} operation={operation} amountOverride={installment.amount} installmentLabel={installmentLabel} showDate dateOverride={installmentDate ?? installment.invoice?.due_date ?? null} onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined} onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined} allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)} refundCardId={selectedInvoice.card_id} />
         })}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
-        {selectedInvoiceRefunds.map((refund) => <MovementRow key={`refund-${refund.id}`} operation={refund} showDate showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />)}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
           <button type="button" onClick={() => void loadInvoiceInstallmentPage(invoiceInstallments.page - 1)} disabled={invoiceInstallments.loading || invoiceInstallments.page <= 1}>Anterior</button>
           <span aria-live="polite">Página {invoiceInstallments.page} de {invoiceInstallments.lastPage}</span>
