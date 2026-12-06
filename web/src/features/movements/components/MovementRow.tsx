@@ -38,6 +38,7 @@ type MovementRowProps = {
   showDate?: boolean
   amountOverride?: string | null
   installmentLabel?: string | null
+  installmentAdjustment?: { originalAmount: string; discountAmount: string; action: 'REDUCED' | 'CANCELLED' } | null
   /** Invoice-cycle date used for installment rows in invoice detail. */
   dateOverride?: string | null
 }
@@ -51,7 +52,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -92,6 +93,14 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state)
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
+  const activePlanItems = (operation.purchase_allocations ?? []).flatMap((allocation) => allocation.plan_adjustment_items ?? [])
+    .filter((item) => item.adjustment?.refund?.state === 'REALIZED')
+  const purchasePlanAction = activePlanItems.some((item) => item.cancelled)
+    ? 'CANCELLED'
+    : activePlanItems.some((item) => Number(item.difference_amount) > 0) ? 'REDUCED' : 'KEEP'
+  const purchasePlanLabel = purchasePlanAction === 'REDUCED'
+    ? 'Prestações reduzidas'
+    : purchasePlanAction === 'CANCELLED' ? 'Prestações canceladas' : 'Plano mantido'
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
   const allocations = operation.purchase_allocations ?? []
@@ -211,7 +220,19 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </strong>
             </div>
           </div>
-          {isPurchase ? <><div className="movement-purchase-context" aria-label="Prestação e valor da compra"><span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span><span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span></div>{alreadyRefunded ? <div className="movement-purchase-context"><span className="state-badge cancelled">{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Devolvida' : 'Parcialmente devolvida'}</span><span className="movement-meta">Plano mantido</span></div> : null}</> : null}
+          {isPurchase ? <>
+            <div className="movement-purchase-context" aria-label="Prestação e valor da compra">
+              <span className="movement-purchase-context-item movement-installment">{installmentLabel ? `Prestação ${installmentLabel}` : 'Compra no cartão'}</span>
+              <span className="movement-purchase-context-item movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
+            </div>
+            {installmentAdjustment ? <div className="movement-purchase-context">
+              <span className="movement-meta">{installmentAdjustment.action === 'CANCELLED' ? 'Prestação cancelada' : 'Prestação reduzida'}</span>
+              <span className="movement-meta">Original {formatCurrency(installmentAdjustment.originalAmount, symbol)} · Redução {formatCurrency(installmentAdjustment.discountAmount, symbol)}</span>
+            </div> : alreadyRefunded ? <div className="movement-purchase-context">
+              <span className="state-badge cancelled">{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Devolvida' : 'Parcialmente devolvida'}</span>
+              <span className="movement-meta">{purchasePlanLabel}</span>
+            </div> : null}
+          </> : null}
 
         </div>
       </div>
