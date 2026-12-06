@@ -1,0 +1,15 @@
+# Decisões de UX do Orbe
+
+## Diálogos e confirmações
+
+- Não utilizar diálogos nativos do navegador (`window.alert`, `window.confirm` ou `window.prompt`) na interface do Orbe.
+- Confirmações, avisos e erros devem usar componentes visuais próprios do Orbe, consistentes com o Design System e responsivos a desktop e mobile.
+- A confirmação deve apresentar o contexto e a consequência financeira da ação, com ações explícitas para confirmar ou cancelar.
+- Não bloquear a interface com alertas genéricos do navegador.
+
+## Atualização após operações
+
+- Depois de uma mutação confirmada pelo backend, a interface deve refletir o novo estado imediatamente, sem exigir recarregamento manual da página.
+- Atualizar os dados locais afetados (listagens, totais, saldos e resumos) após sucesso.
+- Não remover nem alterar dados visualmente antes de o backend confirmar a operação, salvo quando existir rollback otimista explícito e seguro.
+- Em caso de falha, manter os dados apresentados e comunicar o erro através dos componentes de feedback do Orbe.
