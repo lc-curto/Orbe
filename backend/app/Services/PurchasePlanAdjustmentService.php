@@ -109,7 +109,36 @@ final class PurchasePlanAdjustmentService
         $changes = [];
         if ($action === 'REDUCED') {
             if ($installmentAdjustments === null && $newInstallmentAmount === null) {
-                throw new FinancialInvariantViolation('A distribuição das prestações é obrigatória.');
+                $remainingCents = (int) bcmul($refundAmount, '100', 0);
+                $active = $eligible->map(fn (PurchaseAllocation $allocation): array => [
+                    'allocation' => $allocation,
+                    'available' => (int) bcmul((string) $allocation->remaining_adjustable_amount, '100', 0),
+                    'discount' => 0,
+                ])->values();
+                while ($remainingCents > 0) {
+                    $indexes = $active->keys()->filter(fn (int $index): bool => $active[$index]['discount'] < $active[$index]['available'])->values();
+                    if ($indexes->isEmpty()) {
+                        throw new FinancialInvariantViolation('Não existem prestações futuras elegíveis suficientes para corresponder à devolução.');
+                    }
+                    $base = intdiv($remainingCents, $indexes->count());
+                    $extra = $remainingCents % $indexes->count();
+                    $distributed = 0;
+                    foreach ($indexes as $position => $index) {
+                        $capacity = $active[$index]['available'] - $active[$index]['discount'];
+                        $applied = min($base + ($position < $extra ? 1 : 0), $capacity);
+                        $active[$index]['discount'] += $applied;
+                        $distributed += $applied;
+                    }
+                    if ($distributed === 0) {
+                        throw new FinancialInvariantViolation('Não foi possível distribuir integralmente o valor devolvido.');
+                    }
+                    $remainingCents -= $distributed;
+                }
+                foreach ($active as $item) {
+                    if ($item['discount'] === 0) continue;
+                    $newCents = $item['available'] - $item['discount'];
+                    $changes[] = [$item['allocation'], bcdiv((string) $newCents, '100', 2), bcdiv((string) $item['discount'], '100', 2), false];
+                }
             }
             if ($installmentAdjustments === null && ($newInstallmentAmount === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $newInstallmentAmount)
                 || bccomp($newInstallmentAmount, '0.0000', 4) <= 0)) {
@@ -162,16 +191,24 @@ final class PurchasePlanAdjustmentService
                 }
             }
         } else {
-            if ($cancelledInstallmentsCount === null || $cancelledInstallmentsCount < 1
-                || $cancelledInstallmentsCount > $eligible->count()) {
-                throw new FinancialInvariantViolation('A quantidade de prestações canceladas é inválida.');
-            }
-
-            $toCancel = $eligible->sortByDesc(fn (PurchaseAllocation $allocation): string => $allocation->invoice->period_end->toDateString())
-                ->take($cancelledInstallmentsCount);
-            foreach ($toCancel as $allocation) {
+            $remainingCents = (int) bcmul($refundAmount, '100', 0);
+            foreach ($eligible as $allocation) {
+                if ($remainingCents <= 0) break;
                 $remainingAmount = (string) $allocation->remaining_adjustable_amount;
-                $changes[] = [$allocation, '0.0000', bcadd($remainingAmount, '0.0000', 4), true];
+                $availableCents = (int) bcmul($remainingAmount, '100', 0);
+                $appliedCents = min($remainingCents, $availableCents);
+                if ($appliedCents <= 0) continue;
+                $newCents = $availableCents - $appliedCents;
+                $changes[] = [
+                    $allocation,
+                    bcdiv((string) $newCents, '100', 2),
+                    bcdiv((string) $appliedCents, '100', 2),
+                    $newCents === 0,
+                ];
+                $remainingCents -= $appliedCents;
+            }
+            if ($remainingCents > 0) {
+                throw new FinancialInvariantViolation('Não existem prestações futuras elegíveis suficientes para corresponder à devolução.');
             }
         }
 
