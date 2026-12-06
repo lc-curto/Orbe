@@ -635,6 +635,50 @@ final class PurchaseRefundApiTest extends TestCase
         }
     }
 
+    #[Test]
+    public function movements_read_model_exposes_realized_adjusted_installment_amounts(): void
+    {
+        CarbonImmutable::setTestNow('2026-11-18 12:00:00');
+
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+            $card = $this->card($user->id);
+            $purchase = $this->purchase($user, $card, '100.00', 3);
+            $allocations = PurchaseAllocation::query()
+                ->where('purchase_operation_id', $purchase->id)
+                ->orderBy('id')
+                ->get();
+            $invoiceId = (int) $allocations[0]->invoice_id;
+
+            $this->postJson('/api/purchases/'.$purchase->id.'/refunds', [
+                'amount' => '30.00',
+                'destination_type' => 'INVOICE',
+                'destination_id' => $invoiceId,
+                'refunded_at' => '2026-11-18',
+                'idempotency_key' => 'refund-movements-read-model',
+                'installment_plan_action' => 'REDUCED',
+                'installment_adjustments' => [
+                    ['allocation_id' => $allocations[0]->id, 'new_amount' => '23.33'],
+                    ['allocation_id' => $allocations[1]->id, 'new_amount' => '23.33'],
+                    ['allocation_id' => $allocations[2]->id, 'new_amount' => '23.34'],
+                ],
+            ])->assertCreated();
+
+            $response = $this->getJson('/api/operations/page?month=2026-11')->assertOk();
+            $purchasePayload = collect($response->json('data.items'))->firstWhere('id', $purchase->id);
+            self::assertNotNull($purchasePayload);
+            $allocationPayload = collect($purchasePayload['purchase_allocations'])->keyBy('id');
+
+            self::assertSame('23.3300', $allocationPayload[$allocations[0]->id]['adjusted_amount']);
+            self::assertSame('23.3300', $allocationPayload[$allocations[1]->id]['adjusted_amount']);
+            self::assertSame('23.3400', $allocationPayload[$allocations[2]->id]['adjusted_amount']);
+            self::assertSame('REDUCED', $allocationPayload[$allocations[0]->id]['plan_adjustment_action']);
+        } finally {
+            CarbonImmutable::setTestNow();
+        }
+    }
+
     private function purchase(User $user, Card $card, string $amount, int $installments): Operation
     {
         $category = Category::query()->create([
