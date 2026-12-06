@@ -117,7 +117,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         <div className="movement-details-overview">
           <div className="movement-details-amount">
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
-            <strong>{formatCurrency(isPurchase ? (selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
+            <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           <div className="movement-details-overview-meta">
             {!isTransfer ? <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span> : null}
@@ -144,15 +144,25 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </>}
         </dl>}
 
-        {isPurchase ? <>{Number(operation.refunded_amount ?? 0) > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução"><div className="movement-details-refund-source"><span>{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Compra integralmente devolvida' : 'Compra parcialmente devolvida'}</span><strong>Devolvido: {formatCurrency(operation.refunded_amount ?? '0', symbol)}</strong><span>O Orbe mantém as prestações futuras. Confirme com o emissor se também permanecem ativas.</span></div></section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
+        {isPurchase ? <>{Number(operation.refunded_amount ?? 0) > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução"><div className="movement-details-refund-source"><span>{Number(operation.refunded_amount) >= Number(operation.amount) ? 'Compra integralmente devolvida' : 'Compra parcialmente devolvida'}</span><strong>Devolvido: {formatCurrency(operation.refunded_amount ?? '0', symbol)}</strong><span>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
+              ? 'As prestações abrangidas pela devolução foram reduzidas.'
+              : selectedAllocation?.plan_adjustment_action === 'CANCELLED'
+                ? 'As prestações selecionadas foram canceladas.'
+                : operation.plan_adjustment?.action === 'KEEP'
+                  ? 'O plano de prestações foi mantido.'
+                  : 'A devolução foi registada. Consulte o plano de pagamento para ver os valores aplicáveis.'}</span></div></section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
             <div><h3>Plano de pagamento</h3></div>
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
           <div className="movement-details-installment-summary">
             <span>{allocations.length} {allocations.length === 1 ? 'prestação' : 'prestações'}</span>
-            <strong>{formatCurrency(selectedAllocation?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
+            <strong>{formatCurrency(selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount, symbol)}{allocations.length > 1 ? ' / prestação' : ''}</strong>
           </div>
+          {selectedAllocation?.plan_adjustment_action ? <div className="movement-details-purchase-adjustment" aria-label="Ajuste do plano de prestações">
+            <span>{selectedAllocation.plan_adjustment_action === 'CANCELLED' ? 'Prestação original cancelada' : 'Prestação ajustada'}</span>
+            <strong>{formatCurrency(selectedAllocation.amount, symbol)} <span aria-hidden="true">→</span> {formatCurrency(selectedAllocation.adjusted_amount ?? selectedAllocation.amount, symbol)}</strong>
+          </div> : null}
           <div className="movement-details-purchase-extra">
             <div><dt>Valor total da compra</dt><dd>{formatCurrency(operation.amount, symbol)}</dd></div>
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
