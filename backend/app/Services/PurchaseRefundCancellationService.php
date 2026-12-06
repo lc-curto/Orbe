@@ -76,14 +76,16 @@ final class PurchaseRefundCancellationService
                 ->unique();
 
             foreach ($invoiceIds as $invoiceId) {
-                $laterPaymentExists = FinancialEntry::query()
-                    ->where('user_id', $userId)
-                    ->where('invoice_id', $invoiceId)
-                    ->where('state', 'REALIZED')
-                    ->where('effective_at', '>=', $refund->effective_at)
-                    ->whereHas('operation', fn ($query) => $query
-                        ->where('operation_type', 'INVOICE_PAYMENT')
-                        ->where('state', 'REALIZED'))
+                $laterPaymentExists = DB::table('payment_allocations as allocations')
+                    ->join('financial_entries as settlement_entries', 'settlement_entries.id', '=', 'allocations.settlement_entry_id')
+                    ->join('operations as payment_operations', 'payment_operations.id', '=', 'settlement_entries.operation_id')
+                    ->join('financial_entries as obligation_entries', 'obligation_entries.id', '=', 'allocations.obligation_entry_id')
+                    ->where('obligation_entries.user_id', $userId)
+                    ->where('obligation_entries.invoice_id', $invoiceId)
+                    ->where('payment_operations.user_id', $userId)
+                    ->where('payment_operations.operation_type', 'INVOICE_PAYMENT')
+                    ->where('payment_operations.state', 'REALIZED')
+                    ->whereDate('payment_operations.effective_at', '>=', $refund->effective_at)
                     ->exists();
 
                 if ($laterPaymentExists) {
