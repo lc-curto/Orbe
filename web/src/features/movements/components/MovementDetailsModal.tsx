@@ -339,7 +339,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <p><span>Destino</span><strong>{incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}</strong></p>
         </div> : null}
 
-        {installment && !installment.plan ? <p className="movement-details-info">A gestão desta prestação está disponível em Movimentos. A Rota Financeira apresenta apenas a projeção.</p> : null}
+        {installment && !installment.plan ? <p className="movement-details-info">Para pagar, reverter ou alterar esta prestação, abre o movimento correspondente em Movimentos.</p> : null}
         {installment && installment.plan ? <section className="movement-details-installment-plan" aria-label="Plano de prestações">
           <header><h3>Plano de prestações</h3><span>Prestação {installment.sequence} de {installment.plan?.installments_count ?? '—'}</span></header>
           <div className="movement-details-installment-values">
