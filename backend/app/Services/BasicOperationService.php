@@ -121,6 +121,9 @@ final class BasicOperationService
             if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
                 throw new FinancialInvariantViolation('Este movimento não pode ser editado.');
             }
+            if ($operation->installment()->exists()) {
+                throw new FinancialInvariantViolation('Uma prestação deve ser alterada através do plano associado.');
+            }
             if (! in_array($operation->state, ['PENDING', 'REALIZED'], true)) {
                 throw new FinancialInvariantViolation('Só movimentos pendentes ou realizados podem ser editados.');
             }
@@ -213,6 +216,9 @@ final class BasicOperationService
             $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
             if ($operation->user_id !== $userId) {
                 throw new FinancialInvariantViolation('A operação não pertence ao utilizador.');
+            }
+            if ($operation->installment()->exists()) {
+                throw new FinancialInvariantViolation('Uma prestação deve ser paga através do endpoint próprio.');
             }
             if ($operation->state !== 'PENDING' || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
                 throw new FinancialInvariantViolation('Apenas despesas e receitas pendentes podem ser confirmadas.');

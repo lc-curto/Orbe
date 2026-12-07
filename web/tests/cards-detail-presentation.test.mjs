@@ -135,7 +135,8 @@ test('dashboard recent list is realized-only, read-only, and card purchases use 
   assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
   assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
   assert.match(dashboardSections, /showMoreActions=\{false\}/)
-  assert.match(movementRow, /isPurchase \? <em className="state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /stateClass.*stateText/)
   assert.doesNotMatch(movementRow, /Compra imediata/)
 })
 test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
@@ -221,5 +222,6 @@ test('invoice activity distinguishes kept refunds from distributed installment a
   assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.match(movementRow, /installmentAdjustment\.action === 'CANCELLED'/)
   assert.match(movementRow, /movement-installment-cancelled/)
-  assert.match(movementRow, /isPurchase \? <em className="state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /stateClass.*stateText/)
 })

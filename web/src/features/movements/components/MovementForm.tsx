@@ -8,7 +8,7 @@ import { useCurrency } from '../../currency/useCurrency'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { ApiError } from '../../../api/client'
 import type { Account, Card, Category, Operation } from '../../../api/types'
-import { createCardPurchase, createExpense, createIncome, createRecurrence, createTransfer, fetchAccounts, updateOperation, updateTransfer } from '../../../api/finance'
+import { createCardPurchase, createExpense, createIncome, createInstallmentPlan, createRecurrence, createTransfer, fetchAccounts, updateOperation, updateTransfer } from '../../../api/finance'
 import './formStyles.css'
 
 type FormKind = 'expense' | 'income' | 'transfer'
@@ -174,9 +174,9 @@ function dateFromOffset(offset: number) {
   return date.toISOString().slice(0, 10)
 }
 
-export function DateInput({ id, value, onChange, disabled, max }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; max?: string }) {
+export function DateInput({ id, value, onChange, disabled, max, min }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; max?: string; min?: string }) {
   const shortcuts = [{ label: 'Hoje', value: dateFromOffset(0) }, { label: 'Ontem', value: dateFromOffset(-1) }]
-  return <div className="orbe-date-control"><input id={id} name={id} className="orbe-input" type="date" value={value} max={max} onChange={(event) => onChange(event.target.value)} disabled={disabled} /><div className="orbe-date-shortcuts" aria-label="Atalhos de data">{shortcuts.map((shortcut) => <button key={shortcut.label} type="button" className={`orbe-shortcut ${value === shortcut.value ? 'is-selected' : ''}`} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</button>)}</div></div>
+  return <div className="orbe-date-control"><input id={id} name={id} className="orbe-input" type="date" value={value} min={min} max={max} onChange={(event) => onChange(event.target.value)} disabled={disabled} /><div className="orbe-date-shortcuts" aria-label="Atalhos de data">{shortcuts.filter((shortcut) => (!min || shortcut.value >= min) && (!max || shortcut.value <= max)).map((shortcut) => <button key={shortcut.label} type="button" className={`orbe-shortcut ${value === shortcut.value ? 'is-selected' : ''}`} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</button>)}</div></div>
 }
 
 function OptionList({ id, value, onChange, options, emptyMessage }: { id: string; value: string; onChange: (value: string) => void; options: SelectOption[]; emptyMessage: string }) {
@@ -362,9 +362,8 @@ export function MovementForm({
     })),
     [categoryRecords, nature],
   )
-  const unsupportedExpenseFlow = kind === 'expense' && !isRecurring && paymentMethod === 'account' && accountMode === 'installments'
   const unsupportedNotes = !isTransfer && Boolean(notes.trim()) && !(kind === 'expense' && !isRecurring && paymentMethod === 'card')
-  const blockedUntilBackend = unsupportedExpenseFlow || unsupportedNotes
+  const blockedUntilBackend = unsupportedNotes
   const dirty = Boolean(description || notes || amount || category || account || plannedAccount || selectedCard || destination || endAt
     || entryMode !== 'single' || frequency !== 'MONTHLY' || paymentMethod !== 'account' || accountMode !== 'immediate'
     || purchaseType !== 'single' || installmentCount !== '2' || firstInstallmentPaid || firstPaidAccount || firstPaidDate !== today()
@@ -407,10 +406,11 @@ export function MovementForm({
           if (paymentMethod === 'account' && accountMode === 'immediate' && !account) next.account = 'Seleciona a conta usada para pagar.'
           if (paymentMethod === 'account' && accountMode === 'future' && !plannedAccount) next.plannedAccount = 'Seleciona a conta prevista para o pagamento.'
           if (paymentMethod === 'account' && accountMode === 'installments') {
-            if (!plannedAccount) next.plannedAccount = 'Seleciona a conta prevista para as prestações.'
+            if (date && expenseDate && date < expenseDate) next.date = 'O primeiro vencimento não pode ser anterior à data do gasto.'
             if (!/^\d+$/.test(installmentCount) || !Number.isSafeInteger(Number(installmentCount)) || Number(installmentCount) < 2) next.installmentCount = 'Introduz um número inteiro de prestações igual ou superior a 2.'
             if (firstInstallmentPaid && !firstPaidAccount) next.firstPaidAccount = 'Seleciona a conta usada para pagar a primeira prestação.'
             if (firstInstallmentPaid && !firstPaidDate) next.firstPaidDate = 'Introduz a data efetiva do pagamento.'
+            if (firstInstallmentPaid && firstPaidDate < expenseDate) next.firstPaidDate = 'A data do pagamento não pode ser anterior à data do gasto.'
           }
           if (paymentMethod === 'card' && !selectedCard) next.selectedCard = 'Seleciona um cartão ativo.'
           if (paymentMethod === 'card' && purchaseType === 'installments' && (!/^\d+$/.test(installmentCount) || !Number.isSafeInteger(Number(installmentCount)) || Number(installmentCount) < 2)) next.installmentCount = 'Introduz um número inteiro de prestações igual ou superior a 2.'
@@ -471,6 +471,19 @@ export function MovementForm({
           idempotency_key: idempotencyKey.current,
         })
         onSuccess('Compra no cartão registada com sucesso.')
+      } else if (kind === 'expense' && paymentMethod === 'account' && accountMode === 'installments') {
+        await createInstallmentPlan({
+          total_amount: normalizedAmount,
+          installments_count: Number(installmentCount),
+          first_due_at: date,
+          incurred_at: expenseDate,
+          category_id: Number(category),
+          description: description.trim(),
+          first_installment_paid: firstInstallmentPaid,
+          ...(firstInstallmentPaid ? { account_id: Number(firstPaidAccount), paid_at: firstPaidDate } : {}),
+          idempotency_key: idempotencyKey.current,
+        })
+        onSuccess('Despesa parcelada criada com sucesso.')
       } else {
         const input = {
           amount: normalizedAmount,
@@ -575,14 +588,13 @@ export function MovementForm({
               <FormField label="Conta prevista para pagar" name="plannedAccount" required error={errors.plannedAccount}><SelectInput id="plannedAccount" value={plannedAccount} onChange={setPlannedAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta prevista' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
               <FormField label="Data prevista de pagamento" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
             </> : <>
-              <FormField label="Conta prevista para as prestações" name="plannedAccount" required error={errors.plannedAccount}><SelectInput id="plannedAccount" value={plannedAccount} onChange={setPlannedAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta prevista' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
               <FormField label="Quantidade de prestações" name="installmentCount" required error={errors.installmentCount}><input id="installmentCount" name="installmentCount" className="orbe-input" type="number" inputMode="numeric" min={2} step={1} value={installmentCount} onChange={(event) => setInstallmentCount(event.target.value)} placeholder="Ex.: 12" disabled={submitting} /></FormField>
               <p className="orbe-form-helper" aria-live="polite">{installmentSummary(amount, installmentCount, symbol) ?? 'Introduz a quantidade de prestações para ver o resumo.'}.</p>
-              <FormField label="Vencimento da primeira prestação" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} disabled={submitting} /></FormField>
+              <FormField label="Vencimento da primeira prestação" name="date" required error={errors.date}><DateInput id="date" value={date} onChange={setDate} min={expenseDate} disabled={submitting} /></FormField>
               <OrbeFormToggle id="firstInstallmentPaid" label="Já paguei a primeira prestação" description="Regista também o pagamento efetivo da primeira prestação." checked={firstInstallmentPaid} onChange={(checked) => { setFirstInstallmentPaid(checked); setFirstPaidAccount('') }} disabled={submitting} />
               {firstInstallmentPaid ? <>
                 <FormField label="Conta usada no pagamento" name="firstPaidAccount" required error={errors.firstPaidAccount}><SelectInput id="firstPaidAccount" value={firstPaidAccount} onChange={setFirstPaidAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta usada' : 'Não existem contas ativas.'} disabled={submitting} /></FormField>
-                <FormField label="Data efetiva do pagamento" name="firstPaidDate" required error={errors.firstPaidDate}><DateInput id="firstPaidDate" value={firstPaidDate} onChange={setFirstPaidDate} max={today()} disabled={submitting} /></FormField>
+                <FormField label="Data efetiva do pagamento" name="firstPaidDate" required error={errors.firstPaidDate}><DateInput id="firstPaidDate" value={firstPaidDate} onChange={setFirstPaidDate} min={expenseDate} max={today()} disabled={submitting} /></FormField>
               </> : null}
             </>}
           </> : <>
@@ -613,7 +625,7 @@ export function MovementForm({
           </FormField>
         </OrbeDisclosure>
       </>}
-      {blockedUntilBackend ? <p className="orbe-form-blocked-note" role="status">{unsupportedNotes ? 'As notas ainda não são guardadas pela API.' : 'Interface preparada. Esta modalidade só poderá ser guardada quando a API e o modelo financeiro forem implementados.'}</p> : null}
+      {blockedUntilBackend ? <p className="orbe-form-blocked-note" role="status">As notas ainda não são guardadas pela API.</p> : null}
       <FormActions onCancel={onClose} loading={submitting} disabled={blockedUntilBackend} submitLabel={isRecurring ? 'Criar programação' : isTransfer ? 'Guardar transferência' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'} />
     </form>
   </ResponsiveFormContainer>

@@ -1,11 +1,37 @@
-import { useState } from 'react'
-import type { Account, CardInvoice, Operation } from '../../../api/types'
+import { useEffect, useState, type FormEvent } from 'react'
+import type { Account, CardInvoice, Installment, Operation } from '../../../api/types'
+import { fetchInstallments } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
-import { ConfirmDialog, ResponsiveFormContainer } from './MovementForm'
+import { ConfirmDialog, DateInput, FormField, MoneyInput, ResponsiveFormContainer, SelectInput } from './MovementForm'
 import '../styles/movement-details.css'
+
+function currentDateKey() {
+  const date = new Date()
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
+}
+
+function amountToCents(value: string | number): bigint | null {
+  const match = /^(\d+)(?:[.,](\d{1,4}))?$/.exec(String(value).trim())
+  if (!match || /[1-9]/.test((match[2] ?? '').slice(2))) return null
+  return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0').slice(0, 2))
+}
+
+function centsToAmount(value: bigint): string {
+  return String(value / 100n) + '.' + String(value % 100n).padStart(2, '0')
+}
+
+function monthlyDates(firstDate: string, count: number, anchorDay?: number): string[] {
+  const [year, month, day] = firstDate.slice(0, 10).split('-').map(Number)
+  const referenceDay = anchorDay ?? day
+  return Array.from({ length: count }, (_, index) => {
+    const target = new Date(year, month - 1 + index, 1)
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+    return target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(referenceDay, lastDay)).padStart(2, '0')
+  })
+}
 
 function operationTypeName(operation: Operation) {
   if (operation.operation_type === 'PURCHASE') return 'Compra no cartão'
@@ -51,7 +77,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onViewPurchase }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -60,6 +86,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onEditOperation: (operation: Operation) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
+  onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
+  onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
+  onUpdateInstallmentPlan?: (planId: number, remainingAmount: string, nextDueAt: string) => Promise<void>
   onViewPurchase?: (cardId: number, invoiceId: number, purchaseId: number) => void
 }) {
   const { symbol } = useCurrency()
@@ -69,16 +98,28 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [transferCancelling, setTransferCancelling] = useState(false)
   const [transferCancelConfirmOpen, setTransferCancelConfirmOpen] = useState(false)
   const [transferError, setTransferError] = useState('')
+  const [installmentAccount, setInstallmentAccount] = useState('')
+  const [installmentPaidAt, setInstallmentPaidAt] = useState(() => { const date = new Date(); return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0') })
+  const [installmentError, setInstallmentError] = useState('')
+  const [installmentSubmitting, setInstallmentSubmitting] = useState(false)
+  const [reverseInstallmentOpen, setReverseInstallmentOpen] = useState(false)
+  const [editPlanOpen, setEditPlanOpen] = useState(false)
+  const [planInstallments, setPlanInstallments] = useState<Installment[]>([])
+  const [planLoading, setPlanLoading] = useState(false)
+  const [editRemainingAmount, setEditRemainingAmount] = useState('')
+  const [editNextDueAt, setEditNextDueAt] = useState('')
+  const [editPlanError, setEditPlanError] = useState('')
+  const [editPlanSubmitting, setEditPlanSubmitting] = useState(false)
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
-  const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state)
-  const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING'
+  const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
+  const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const allocations = operation.purchase_allocations ?? []
-  const typeName = operationTypeName(operation)
+  const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
   const outgoing = transferLegs.find((leg) => leg.direction === 'OUT')
@@ -107,6 +148,38 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     return cancelledCount > 0 ? `${label} + ${cancelledCount} canceladas` : label
   }
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
+  const installment = operation.installment
+  const installmentPlanId = installment?.installment_plan_id
+  const installmentDueAt = installment?.due_at
+  const installmentPlan = installment?.plan
+  const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE').map((account) => ({ value: String(account.id), label: account.name }))
+  const futurePlanInstallments = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= currentDateKey())
+  const futurePlanInstallmentCount = futurePlanInstallments.length
+  const currentFutureAmountCents = futurePlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
+  const currentFirstFutureDueAt = futurePlanInstallments[0]?.due_at ?? ''
+  const remainingPreviewCents = amountToCents(editRemainingAmount)
+  const canPreviewPlanUpdate = futurePlanInstallmentCount > 0 && Boolean(editNextDueAt) && remainingPreviewCents !== null && remainingPreviewCents >= BigInt(futurePlanInstallmentCount)
+    && (remainingPreviewCents !== currentFutureAmountCents || editNextDueAt !== currentFirstFutureDueAt)
+
+  useEffect(() => {
+    if (!editPlanOpen || !installmentPlanId || !installmentPlan) return
+    let active = true
+    fetchInstallments(installmentPlanId, { page: 1, perPage: 120 })
+      .then((result) => {
+        if (!active) return
+        setPlanInstallments(result.items)
+        const todayKey = currentDateKey()
+        const future = result.items.filter((item) => item.state === 'PENDING' && item.due_at >= todayKey)
+        const amount = future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
+        setEditRemainingAmount(centsToAmount(amount))
+        setEditNextDueAt(future[0]?.due_at ?? installmentDueAt ?? '')
+      })
+      .catch((error) => {
+        if (active) setEditPlanError(error instanceof Error ? error.message : 'Não foi possível carregar as prestações.')
+      })
+      .finally(() => { if (active) setPlanLoading(false) })
+    return () => { active = false }
+  }, [editPlanOpen, installmentDueAt, installmentPlan, installmentPlanId])
   async function handleCancelTransfer() {
     if (!onCancelTransfer || transferCancelling) return
     setTransferCancelling(true)
@@ -118,6 +191,57 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       setTransferError(error instanceof Error ? error.message : 'Não foi possível cancelar a transferência.')
     } finally {
       setTransferCancelling(false)
+    }
+  }
+
+  async function handleInstallmentPayment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!installment || !installment.plan || !onPayInstallment || installmentSubmitting) return
+    if (!installmentAccount || !installmentPaidAt) {
+      setInstallmentError('Seleciona a conta e a data efetiva do pagamento.')
+      return
+    }
+    setInstallmentSubmitting(true)
+    setInstallmentError('')
+    try {
+      await onPayInstallment(installment.id, Number(installmentAccount), installmentPaidAt)
+    } catch (error) {
+      setInstallmentError(error instanceof Error ? error.message : 'Não foi possível registar o pagamento.')
+    } finally {
+      setInstallmentSubmitting(false)
+    }
+  }
+
+  async function handleInstallmentReversal() {
+    if (!installment || !installment.plan || !onReverseInstallmentPayment || installmentSubmitting) return
+    setInstallmentSubmitting(true)
+    setInstallmentError('')
+    try {
+      await onReverseInstallmentPayment(installment.id)
+      setReverseInstallmentOpen(false)
+    } catch (error) {
+      setInstallmentError(error instanceof Error ? error.message : 'Não foi possível reverter o pagamento.')
+    } finally {
+      setInstallmentSubmitting(false)
+    }
+  }
+
+  async function handlePlanUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!installment || !installment.plan || !onUpdateInstallmentPlan || editPlanSubmitting) return
+    const amount = amountToCents(editRemainingAmount)
+    if (amount === null || amount <= 0n || !editNextDueAt) {
+      setEditPlanError('Introduz um valor restante válido e a data da próxima prestação.')
+      return
+    }
+    setEditPlanSubmitting(true)
+    setEditPlanError('')
+    try {
+      await onUpdateInstallmentPlan(installment.installment_plan_id, centsToAmount(amount), editNextDueAt)
+    } catch (error) {
+      setEditPlanError(error instanceof Error ? error.message : 'Não foi possível alterar o plano.')
+    } finally {
+      setEditPlanSubmitting(false)
     }
   }
 
@@ -143,7 +267,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito'  : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : operation.installment ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           {!(isPurchase && refundedAmount > 0) ? <div className="movement-details-overview-meta">
@@ -211,6 +335,70 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <p><span>Origem</span><strong>{outgoing?.account?.name ?? (outgoing ? `Conta #${outgoing.account_id}` : 'Não disponível')}</strong></p>
           <p><span>Destino</span><strong>{incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}</strong></p>
         </div> : null}
+
+        {installment && !installment.plan ? <p className="movement-details-info">A gestão desta prestação está disponível em Movimentos. A Rota Financeira apresenta apenas a projeção.</p> : null}
+        {installment && installment.plan ? <section className="movement-details-installment-plan" aria-label="Plano de prestações">
+          <header><h3>Plano de prestações</h3><span>Prestação {installment.sequence} de {installment.plan?.installments_count ?? '—'}</span></header>
+          <div className="movement-details-installment-values">
+            <div><span>Valor total</span><strong>{formatCurrency(installment.plan?.total_amount ?? installment.amount, symbol)}</strong></div>
+            <div><span>Esta prestação</span><strong>{formatCurrency(installment.amount, symbol)}</strong></div>
+            <div><span>Vencimento</span><strong>{formatDate(installment.due_at)}</strong></div>
+            <div><span>Data da despesa</span><strong>{formatDate(installment.plan?.incurred_at)}</strong></div>
+          </div>
+          {installmentError ? <p className="movement-details-info" role="alert">{installmentError}</p> : null}
+          {installment.state === 'PENDING' && onPayInstallment && !editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handleInstallmentPayment(event)}>
+            <FormField label="Conta utilizada no pagamento" name="installment-account" required>
+              <SelectInput id="installment-account" value={installmentAccount} onChange={setInstallmentAccount} options={activeAccounts} placeholder={activeAccounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={installmentSubmitting} />
+            </FormField>
+            <FormField label="Data efetiva do pagamento" name="installment-paid-at" required>
+              <DateInput id="installment-paid-at" value={installmentPaidAt} onChange={setInstallmentPaidAt} min={installment.plan?.incurred_at ?? undefined} max={currentDateKey()} disabled={installmentSubmitting} />
+            </FormField>
+            <button type="submit" className="orbe-button orbe-button-primary" disabled={installmentSubmitting || !installmentAccount}>{installmentSubmitting ? 'A registar…' : 'Pagar prestação'}</button>
+          </form> : null}
+          {installment.state === 'PAID' && onReverseInstallmentPayment && !editPlanOpen ? <button type="button" className="orbe-button orbe-button-danger" onClick={() => setReverseInstallmentOpen(true)} disabled={installmentSubmitting}>Reverter pagamento</button> : null}
+          {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setPlanLoading(true); setEditPlanError(''); setEditPlanOpen(true) }}>Alterar prestações futuras</button> : null}
+          {editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handlePlanUpdate(event)}>
+            <strong>Reorganizar prestações futuras</strong>
+            <p className="movement-details-info">A quantidade de prestações mantém-se. Prestações pagas e vencidas não são alteradas.</p>
+            {planLoading ? <p className="movement-details-info">A carregar prestações…</p> : <>
+              <FormField label="Novo total das prestações futuras (€)" name="installment-remaining-amount" required>
+                <MoneyInput id="installment-remaining-amount" value={editRemainingAmount} onChange={setEditRemainingAmount} disabled={editPlanSubmitting} />
+              </FormField>
+              <FormField label="Novo vencimento da próxima prestação" name="installment-next-due" required>
+                <DateInput id="installment-next-due" value={editNextDueAt} onChange={setEditNextDueAt} min={currentDateKey()} disabled={editPlanSubmitting} />
+              </FormField>
+              {(() => {
+                const todayKey = currentDateKey()
+                const future = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= todayKey)
+                const fixed = planInstallments.filter((item) => !future.some((futureItem) => futureItem.id === item.id))
+                const fixedCents = fixed.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
+                const remainingCents = amountToCents(editRemainingAmount)
+                const preview = remainingCents !== null && future.length > 0 && remainingCents >= BigInt(future.length)
+                  ? Array.from({ length: future.length }, (_, index) => {
+                    const base = remainingCents / BigInt(future.length)
+                    const remainder = remainingCents % BigInt(future.length)
+                    return base + (BigInt(index) < remainder ? 1n : 0n)
+                  })
+                  : []
+                const previewAnchorDay = editNextDueAt === currentFirstFutureDueAt ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10)) : Number(editNextDueAt.slice(8, 10))
+                const dates = editNextDueAt ? monthlyDates(editNextDueAt, future.length, previewAnchorDay) : []
+                return <div className="movement-details-installment-preview">
+                  <div><span>Prestações futuras</span><strong>{future.length}</strong></div>
+                  <div><span>Total atual futuro</span><strong>{formatCurrency(centsToAmount(future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)), symbol)}</strong></div>
+                  <div><span>Novo total futuro</span><strong>{formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)}</strong></div>
+                  <div><span>Novo total do plano</span><strong>{formatCurrency(centsToAmount(fixedCents + (remainingCents ?? 0n)), symbol)}</strong></div>
+                  {preview.length ? preview.map((value, index) => <p key={future[index].id}>Prestação {future[index].sequence}: {formatCurrency(future[index].amount, symbol)} → {formatCurrency(centsToAmount(value), symbol)} · {formatDate(future[index].due_at)} → {formatDate(dates[index])}</p>) : <p>O valor restante deve cobrir pelo menos 0,01 € por prestação futura.</p>}
+                </div>
+              })()}
+            </>}
+            {editPlanError ? <p className="movement-details-info" role="alert">{editPlanError}</p> : null}
+            <div className="movement-details-installment-actions">
+              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setEditPlanOpen(false)} disabled={editPlanSubmitting}>Cancelar</button>
+              <button type="submit" className="orbe-button orbe-button-primary" disabled={planLoading || editPlanSubmitting || !canPreviewPlanUpdate}>{editPlanSubmitting ? 'A guardar…' : 'Confirmar alteração'}</button>
+            </div>
+          </form> : null}
+        </section> : null}
+        {reverseInstallmentOpen ? <ConfirmDialog open title="Reverter pagamento?" description="O pagamento será invalidado, a prestação voltará a ficar pendente e o movimento original será preservado no histórico de auditoria." confirmLabel={installmentSubmitting ? 'A reverter…' : 'Reverter pagamento'} danger onCancel={() => setReverseInstallmentOpen(false)} onConfirm={() => void handleInstallmentReversal()} /> : null}
 
         {isPurchaseCredit ? creditEntries.length ? <section className="movement-details-refund-destination" aria-label="Destino do crédito">
           <h3>Destino do crédito</h3>

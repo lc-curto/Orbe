@@ -83,6 +83,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
   const isPurchase = operation.operation_type === 'PURCHASE'
+  const isAccountInstallment = Boolean(operation.installment)
   const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isInvoicePayment = operation.operation_type === 'INVOICE_PAYMENT'
@@ -91,8 +92,8 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
   const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isAccountRefund)
   const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPurchaseRefund) || isInvoicePayment
-  const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state)
-  const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome)
+  const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state) && !isAccountInstallment
+  const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome) && !isAccountInstallment
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
   const today = new Date()
   const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
@@ -180,7 +181,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           {<div className="movement-status-line">
             <div className="movement-status-left">
-              {isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
+              {isPurchase ? <><em className={`state-badge ${stateClass}`}>{stateText}</em><em className="state-badge card-credit">Cartão de crédito</em></> : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
               {isPurchase
                 ? <>
                     <span className="movement-meta movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
@@ -190,13 +191,15 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                   ? refundSource ? <span className="movement-meta">Compra original {formatCurrency(refundSource.amount, symbol)}</span> : null
                   : isTransfer
                     ? <span className="movement-meta movement-transfer-meta">{transferLabel}</span>
-                    : isPurchaseCredit
-                      ? <span className="movement-meta">Crédito cartão</span>
-                      : accountLabel
-                        ? <span className="movement-meta">{accountLabel}</span>
-                        : plannedAccountLabel
-                          ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
-                          : null}
+                    : isAccountInstallment
+                      ? <><span className="movement-meta movement-installment">Prestação {operation.installment!.sequence}{operation.installment!.plan?.installments_count ? '/' + operation.installment!.plan.installments_count : ''}</span>{accountLabel ? <span className="movement-meta">{accountLabel}</span> : null}</>
+                      : isPurchaseCredit
+                        ? <span className="movement-meta">Crédito cartão</span>
+                        : accountLabel
+                          ? <span className="movement-meta">{accountLabel}</span>
+                          : plannedAccountLabel
+                            ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
+                            : null}
             </div>
             <div className="movement-status-actions">
               {canConfirm && !onViewDetails ? <button

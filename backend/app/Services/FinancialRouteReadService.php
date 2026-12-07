@@ -105,6 +105,7 @@ final class FinancialRouteReadService
             }
 
             $pendingOperations = Operation::query()
+                ->with('installment')
                 ->where('user_id', $userId)
                 ->where(function ($query) use ($windowEnd): void {
                     $query->whereNull('planned_at')->orWhere('planned_at', '<=', $windowEnd.' 23:59:59');

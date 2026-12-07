@@ -188,3 +188,15 @@ A especificação detalhada será feita depois das páginas principais.
 12. Um pagamento que abrange várias faturas gera uma saída total e reduções por fatura, numa única transação.
 13. Reversões parciais e totais de pagamentos identificam as alocações originais e respeitam o limite ainda não revertido.
 14. Criação do saldo inicial, redistribuições e reversões são idempotentes; repetição não duplica efeitos.
+
+
+## Despesas parceladas por conta — Fase 2
+
+- O utilizador pode registar uma despesa parcelada diretamente numa conta/dinheiro, sem cartão de crédito.
+- O plano gera uma operação individual por prestação. A listagem de Movimentos mostra o valor e o estado de cada prestação, nunca o valor total do plano em cada linha.
+- O primeiro pagamento pode ser registado no ato da criação, com conta efetiva e data efetiva. As restantes prestações ficam pendentes.
+- Cada pagamento futuro é integral e permite escolher a conta no momento do pagamento; não existe uma conta prevista obrigatória no plano.
+- O detalhe de qualquer prestação apresenta o contexto do plano, permite pagar, reverter um pagamento e reorganizar apenas prestações futuras.
+- A quantidade de prestações não pode ser alterada numa reorganização. Prestações pagas e prestações pendentes vencidas permanecem intactas.
+- Não existe página, menu ou separador dedicado à gestão de prestações. A gestão fica integrada em Movimentos; a Rota Financeira apresenta apenas o impacto projetado.
+- Compras no cartão de crédito continuam no domínio Cartões/Faturas e não são tratadas como prestações por conta.

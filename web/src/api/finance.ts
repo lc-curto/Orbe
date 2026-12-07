@@ -1,5 +1,5 @@
 import { apiRequest } from './client'
-import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Operation, OperationPage, PurchaseInstallmentsPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
+import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Installment, InstallmentPage, InstallmentPlan, InstallmentPlanPage, Operation, OperationPage, PurchaseInstallmentsPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
@@ -281,6 +281,61 @@ export async function fetchCardInvoicePayments(invoiceId: number, signal?: Abort
 
 export async function reverseCardInvoicePayment(invoiceId: number, paymentId: number, idempotencyKey: string): Promise<unknown> {
   return apiRequest(`/invoices/${invoiceId}/payments/${paymentId}/reversal`, {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  })
+}
+
+
+export type InstallmentPlanWriteInput = {
+  total_amount: string
+  installments_count: number
+  first_due_at: string
+  incurred_at: string
+  category_id: number
+  description?: string
+  first_installment_paid: boolean
+  account_id?: number
+  paid_at?: string
+  idempotency_key: string
+}
+
+export async function createInstallmentPlan(input: InstallmentPlanWriteInput): Promise<InstallmentPlan> {
+  return apiRequest<InstallmentPlan>('/installment-plans', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function fetchInstallmentPlans(query: { page?: number; perPage?: number; state?: string } = {}, signal?: AbortSignal): Promise<InstallmentPlanPage> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    per_page: String(query.perPage ?? 25),
+  })
+  if (query.state) params.set('state', query.state)
+  return apiRequest<InstallmentPlanPage>(`/installment-plans?${params.toString()}`, { signal })
+}
+
+export async function updateInstallmentPlan(planId: number, input: { remaining_amount: string; next_due_at: string; idempotency_key: string }): Promise<InstallmentPlan> {
+  return apiRequest<InstallmentPlan>(`/installment-plans/${planId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export async function fetchInstallmentPlan(planId: number, signal?: AbortSignal): Promise<InstallmentPlan> {
+  return apiRequest<InstallmentPlan>(`/installment-plans/${planId}`, { signal })
+}
+
+export async function fetchInstallments(planId: number, query: { page?: number; perPage?: number; state?: string } = {}, signal?: AbortSignal): Promise<InstallmentPage> {
+  const params = new URLSearchParams({
+    page: String(query.page ?? 1),
+    per_page: String(query.perPage ?? 25),
+  })
+  if (query.state) params.set('state', query.state)
+  return apiRequest<InstallmentPage>(`/installment-plans/${planId}/installments?${params.toString()}`, { signal })
+}
+
+export async function payInstallment(installmentId: number, input: { account_id: number; paid_at: string; idempotency_key: string }): Promise<Installment> {
+  return apiRequest<Installment>(`/installments/${installmentId}/pay`, { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function reverseInstallmentPayment(installmentId: number, idempotencyKey: string): Promise<Installment> {
+  return apiRequest<Installment>(`/installments/${installmentId}/reverse-payment`, {
     method: 'POST',
     body: JSON.stringify({ idempotency_key: idempotencyKey }),
   })

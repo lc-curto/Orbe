@@ -777,3 +777,66 @@
     gap: 13px;
   }
 }
+
+
+/* Account-based installment plan details stay inside the existing movement modal. */
+.movement-details-installment-plan {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-surface) 94%, var(--orbe-bg));
+}
+.movement-details-installment-plan > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.movement-details-installment-plan h3 { margin: 0; font-size: 15px; }
+.movement-details-installment-plan > header > span { color: var(--orbe-muted); font-size: 12px; }
+.movement-details-installment-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+.movement-details-installment-values > div { display: grid; gap: 4px; min-width: 0; }
+.movement-details-installment-values span { color: var(--orbe-muted); font-size: 11px; }
+.movement-details-installment-values strong { font-size: 13px; overflow-wrap: anywhere; }
+.movement-details-installment-form { display: grid; gap: 12px; }
+@media (max-width: 520px) {
+  .movement-details-installment-plan { padding: 11px; }
+  .movement-details-installment-values { grid-template-columns: 1fr 1fr; }
+  .movement-details-installment-values > div:last-child { grid-column: 1 / -1; }
+}
+
+
+.movement-details-installment-preview {
+  display: grid;
+  gap: 7px;
+  padding: 11px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+}
+.movement-details-installment-preview > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.movement-details-installment-preview span,
+.movement-details-installment-preview p {
+  margin: 0;
+  color: var(--orbe-muted);
+  font-size: 12px;
+}
+.movement-details-installment-preview strong { font-size: 13px; }
+.movement-details-installment-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -384,3 +384,45 @@
 }
 
 
+
+
+/* Movement type filters are distinct from state filters and stay on one row. */
+.movements-page .movement-type-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 8px;
+}
+.movements-page .movement-type-filter-label {
+  flex: 0 0 auto;
+  color: var(--orbe-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+.movements-page .movement-type-filter-row .filter-chips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.movements-page .movement-type-filter-row .filter-chips::-webkit-scrollbar { display: none; }
+.movements-page .movement-type-filter-row .filter-chips button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+@media (max-width: 1024px) {
+  .movements-page .movement-type-filter-row { gap: 7px; margin-bottom: 7px; }
+  .movements-page .movement-type-filter-row .filter-chips { gap: 5px; }
+  .movements-page .movement-type-filter-row .filter-chips button {
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 11px;
+  }
+}

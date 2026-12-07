@@ -75,6 +75,7 @@ export type Operation = {
     }>
   }>
   transfer_legs?: TransferLeg[]
+  installment?: Installment
 }
 
 export type OperationPage = {
@@ -241,4 +242,72 @@ export type FinancialRouteReadModel = {
   invoices: CardInvoice[]
   overdue_items: FinancialRouteOverdueItem[]
   overdue_total: string
+}
+
+
+export type InstallmentPlan = {
+  id: number
+  category_id: number
+  description?: string | null
+  total_amount: string
+  installments_count: number
+  first_due_at: string
+  incurred_at: string | null
+  due_day: number | null
+  frequency: 'MONTHLY'
+  state: 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | string
+  paid_installments_count?: number
+  generated_installments_count?: number
+  category?: Category | null
+  changes?: InstallmentPlanChange[]
+}
+
+export type InstallmentPlanChange = {
+  id: number
+  old_total_amount: string
+  new_total_amount: string
+  remaining_amount: string
+  next_due_at: string
+  items?: InstallmentPlanChangeItem[]
+}
+
+export type InstallmentPlanChangeItem = {
+  id: number
+  installment_id: number
+  old_amount: string
+  new_amount: string
+  old_due_at: string
+  new_due_at: string
+}
+
+export type Installment = {
+  id: number
+  installment_plan_id: number
+  operation_id: number
+  sequence: number
+  amount: string
+  due_at: string
+  state: 'PENDING' | 'PAID' | 'CANCELLED' | string
+  plan?: InstallmentPlan
+  operation?: Operation
+}
+
+export type InstallmentPlanPage = {
+  items: InstallmentPlan[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
+}
+
+export type InstallmentPage = {
+  items: Installment[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
 }
