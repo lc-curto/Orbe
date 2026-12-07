@@ -692,6 +692,7 @@ Quando first_installment_paid=true, account_id e paid_at são obrigatórios. A c
 Regras:
 - total_amount aceita precisão monetária de duas casas decimais.
 - installments_count é inteiro entre 2 e 120.
+- total_amount tem de ser pelo menos 0,01 € multiplicado pela quantidade, para impedir prestações com valor zero.
 - O backend distribui o total em cêntimos e gera uma operação individual por prestação.
 - O plano guarda due_day como âncora mensal; a data limita-se ao último dia do mês quando necessário e regressa ao dia de referência no mês seguinte. Alterar apenas o valor preserva due_day.
 - A operação inicial paga cria um único lançamento efetivo; as restantes operações ficam pendentes.
