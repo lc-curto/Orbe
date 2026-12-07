@@ -337,6 +337,7 @@ export function MovementForm({
    const [errors, setErrors] = useState<FieldErrors>({})
   const [submitting, setSubmitting] = useState(false)
   const idempotencyKey = useRef(`orbe-movement-${window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`)
+  const installmentPlanIdempotency = useRef({ fingerprint: '', key: '' })
   const isTransfer = kind === 'transfer'
   const isRecurring = !isTransfer && entryMode === 'recurrence'
   const title = kind === 'expense' ? 'Novo gasto' : kind === 'income' ? 'Novo rendimento' : 'Nova transferência'
@@ -472,7 +473,7 @@ export function MovementForm({
         })
         onSuccess('Compra no cartão registada com sucesso.')
       } else if (kind === 'expense' && paymentMethod === 'account' && accountMode === 'installments') {
-        await createInstallmentPlan({
+        const planInput = {
           total_amount: normalizedAmount,
           installments_count: Number(installmentCount),
           first_due_at: date,
@@ -481,8 +482,15 @@ export function MovementForm({
           description: description.trim(),
           first_installment_paid: firstInstallmentPaid,
           ...(firstInstallmentPaid ? { account_id: Number(firstPaidAccount), paid_at: firstPaidDate } : {}),
-          idempotency_key: idempotencyKey.current,
-        })
+        }
+        const fingerprint = JSON.stringify(planInput)
+        if (installmentPlanIdempotency.current.fingerprint !== fingerprint || !installmentPlanIdempotency.current.key) {
+          installmentPlanIdempotency.current = {
+            fingerprint,
+            key: `orbe-installment-plan-${window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`,
+          }
+        }
+        await createInstallmentPlan({ ...planInput, idempotency_key: installmentPlanIdempotency.current.key })
         onSuccess('Despesa parcelada criada com sucesso.')
       } else {
         const input = {
