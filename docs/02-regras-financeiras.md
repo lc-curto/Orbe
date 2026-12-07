@@ -285,6 +285,7 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 
 - Um plano por conta gera uma operação EXPENSE e um registo de prestação por cada vencimento. O valor da operação é sempre o valor individual da prestação.
 - A soma inicial das prestações tem de ser exatamente igual ao total do plano. A distribuição é feita em cêntimos com BCMath/aritmética inteira; por exemplo, 100,00 € em 3 prestações resulta em 33,34 € + 33,33 € + 33,33 €.
+- Para prestações por Conta, o total tem de permitir pelo menos 0,01 € por prestação; quantidade admitida: 2 a 120.
 - As datas são mensais e preservam o dia de referência. Se o mês não tiver esse dia, usa-se o último dia do mês sem deslocar a âncora: 31 jan → 28 fev → 31 mar.
 - O plano persiste o dia de referência (due_day). Reorganizar apenas o valor, sem alterar a próxima data, preserva esse dia mesmo quando o vencimento atual cai no último dia de um mês curto (por exemplo, 28 fev continua para 31 mar).
 - A data original da despesa (incurred_at) é guardada no plano separadamente dos vencimentos das prestações e das datas efetivas de pagamento. Não a usar como data de saída de caixa na Rota.
