@@ -23,6 +23,7 @@ test('movement type filters remain separate from status filters and use one shar
 
 test('account installment creation uses the dedicated API without assigning a future account', () => {
   assert.match(form, /createInstallmentPlan\(/)
+  assert.match(form, /installmentPlanIdempotency\.current\.fingerprint !== fingerprint/)
   assert.match(form, /total_amount: normalizedAmount/)
   assert.match(form, /installments_count: Number\(installmentCount\)/)
   assert.match(form, /first_due_at: date/)
