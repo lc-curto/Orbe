@@ -252,6 +252,7 @@ export type InstallmentPlan = {
   total_amount: string
   installments_count: number
   first_due_at: string
+  due_day?: number | null
   incurred_at: string | null
   due_day: number | null
   frequency: 'MONTHLY'
