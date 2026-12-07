@@ -491,6 +491,7 @@ export function MovementForm({
           }
         }
         await createInstallmentPlan({ ...planInput, idempotency_key: installmentPlanIdempotency.current.key })
+        installmentPlanIdempotency.current = { fingerprint: '', key: '' }
         onSuccess('Despesa parcelada criada com sucesso.')
       } else {
         const input = {
