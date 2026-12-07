@@ -309,8 +309,8 @@ export default function App() {
     window.setTimeout(() => setFeedback(''), duration)
   }
 
-  function getInstallmentRequestKey(action: string, entityId: number) {
-    const mapKey = action + ':' + entityId
+  function getInstallmentRequestKey(action: string, entityId: number, payloadFingerprint = '') {
+    const mapKey = action + ':' + entityId + ':' + payloadFingerprint
     const existing = installmentRequestKeys.current.get(mapKey)
     if (existing) return existing
     const generated = action + '-' + (window.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2))
@@ -318,8 +318,8 @@ export default function App() {
     return generated
   }
 
-  function clearInstallmentRequestKey(action: string, entityId: number) {
-    installmentRequestKeys.current.delete(action + ':' + entityId)
+  function clearInstallmentRequestKey(action: string, entityId: number, payloadFingerprint = '') {
+    installmentRequestKeys.current.delete(action + ':' + entityId + ':' + payloadFingerprint)
   }
 
   async function confirmPendingOperation(operationId: number, accountId: number, effectiveAt: string) {
@@ -332,9 +332,9 @@ export default function App() {
   }
 
   async function payAccountInstallment(installmentId: number, accountId: number, paidAt: string) {
-    const key = getInstallmentRequestKey('installment-pay', installmentId)
+    const key = getInstallmentRequestKey('installment-pay', installmentId, accountId + ':' + paidAt)
     await payInstallment(installmentId, { account_id: accountId, paid_at: paidAt, idempotency_key: key })
-    clearInstallmentRequestKey('installment-pay', installmentId)
+    clearInstallmentRequestKey('installment-pay', installmentId, accountId + ':' + paidAt)
     setSelectedMovement(null)
     setMovementRefreshVersion((version) => version + 1)
     finance.refresh()
@@ -356,9 +356,9 @@ export default function App() {
   }
 
   async function updateAccountInstallmentPlan(planId: number, remainingAmount: string, nextDueAt: string) {
-    const key = getInstallmentRequestKey('installment-plan-update', planId)
+    const key = getInstallmentRequestKey('installment-plan-update', planId, remainingAmount + ':' + nextDueAt)
     await updateInstallmentPlan(planId, { remaining_amount: remainingAmount, next_due_at: nextDueAt, idempotency_key: key })
-    clearInstallmentRequestKey('installment-plan-update', planId)
+    clearInstallmentRequestKey('installment-plan-update', planId, remainingAmount + ':' + nextDueAt)
     setSelectedMovement(null)
     setMovementRefreshVersion((version) => version + 1)
     finance.refresh()
