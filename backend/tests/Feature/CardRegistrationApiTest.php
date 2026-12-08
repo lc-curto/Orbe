@@ -30,8 +30,8 @@ final class CardRegistrationApiTest extends TestCase
             'due_day' => 5,
             'opening_balance' => '500.00',
             'distributions' => [
-                ['invoice_month' => '2026-10-01', 'amount' => '300.00'],
-                ['invoice_month' => '2026-11-01', 'amount' => '200.00'],
+                ['invoice_month' => '2026-10', 'amount' => '300.00'],
+                ['invoice_month' => '2026-11', 'amount' => '200.00'],
             ],
         ])->assertCreated();
 
@@ -67,8 +67,8 @@ final class CardRegistrationApiTest extends TestCase
             'due_day' => 5,
             'opening_balance' => '500.00',
             'distributions' => [
-                ['invoice_month' => '2026-10-01', 'amount' => '300.00'],
-                ['invoice_month' => '2026-11-01', 'amount' => '199.99'],
+                ['invoice_month' => '2026-10', 'amount' => '300.00'],
+                ['invoice_month' => '2026-11', 'amount' => '199.99'],
             ],
         ])->assertUnprocessable()->assertJsonValidationErrors('financial');
 
