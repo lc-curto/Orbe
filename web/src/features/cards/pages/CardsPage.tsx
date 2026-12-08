@@ -24,6 +24,7 @@ type Props = {
   onPurchaseNavigationHandled?: () => void
   registrationOpen?: boolean
   onRegistrationClose?: () => void
+  onListViewChange?: (isListView: boolean) => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -111,10 +112,14 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled, registrationOpen = false, onRegistrationClose }: Props) {
+export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled, registrationOpen = false, onRegistrationClose, onListViewChange }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
+  useEffect(() => {
+    const page = pageRef.current
+    if (page && page.getClientRects().length > 0) onListViewChange?.(selectedCardId === null)
+  }, [selectedCardId, onListViewChange])
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
