@@ -114,12 +114,6 @@ function previousInvoiceMonth(periods: Distribution[]): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
-function installmentMonthLabel(invoiceMonth: string, currentNumber: number, installmentNumber: number): string {
-  const [year, month] = invoiceMonth.split('-').map(Number)
-  const date = new Date(Date.UTC(year, month - 1 + installmentNumber - currentNumber, 1))
-  return new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
-}
-
 function buildSchedule(total: string, count: number): ScheduleItem[] {
   const totalCents = cents(total)
   if (count < 1 || totalCents < count) return []
@@ -141,13 +135,11 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>([])
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
   const [closedInvoiceConfirmation, setClosedInvoiceConfirmation] = useState<{ index: number; period: string; amount: string } | null>(null)
-  const [purchaseFormOpen, setPurchaseFormOpen] = useState(false)
   const [description, setDescription] = useState('')
   const [purchaseAmount, setPurchaseAmount] = useState('200.00')
   const [purchaseKind, setPurchaseKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
   const [installmentsCount, setInstallmentsCount] = useState('4')
   const [currentInstallment, setCurrentInstallment] = useState('2')
-  const [currentAmount, setCurrentAmount] = useState('50.00')
   const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 4))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -183,9 +175,9 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     const current = distributions[index]
-    const next = { ...current, ...patch, ...(patch.period !== undefined && patch.period !== current?.period ? { closedPaidConfirmed: false } : {}) }
+    const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
-    if (patch.period !== undefined && patch.period !== current?.period) {
+    if ((patch.period !== undefined && patch.period !== current?.period) || patch.amount !== undefined) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
     }
     if (next?.period && invoiceStatus(next.period, closingDay) === 'CLOSED' && cents(next.amount) > 0 && !next.closedPaidConfirmed) {
@@ -215,14 +207,9 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setPurchaseKind('INSTALLMENT')
     setInstallmentsCount('4')
     setCurrentInstallment('2')
-    setCurrentAmount('50.00')
     setSchedule(buildSchedule('200.00', 4))
     setPurchaseFormOpen(false)
     setError('')
-  }
-
-  function updateSchedule(number: number, amount: string) {
-    setSchedule((items) => items.map((item) => item.number === number ? { ...item, amount } : item))
   }
 
   function addReconstruction() {
