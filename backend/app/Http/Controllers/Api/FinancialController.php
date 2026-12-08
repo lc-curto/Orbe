@@ -46,6 +46,7 @@ final class FinancialController extends Controller
                 (int) $data['due_day'],
                 (string) $data['opening_balance'],
                 $data['distributions'] ?? [],
+                $data['reconstructions'] ?? [],
             );
 
             return response()->json(['data' => $card], 201);
