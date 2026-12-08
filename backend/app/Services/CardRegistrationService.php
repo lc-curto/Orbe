@@ -43,15 +43,10 @@ final class CardRegistrationService
             ]);
 
             $amountCents = $this->toCents($openingAmount);
-            if ($amountCents === '0') {
-                if ($distributions !== []) {
-                    throw new FinancialInvariantViolation('Um saldo inicial zero não aceita distribuições.');
-                }
-
-                return $card;
+            if ($amountCents === '0' && $distributions !== []) {
+                throw new FinancialInvariantViolation('Um saldo inicial zero não aceita distribuições.');
             }
-
-            if ($distributions === []) {
+            if ($amountCents !== '0' && $distributions === []) {
                 throw new FinancialInvariantViolation('Distribua o saldo inicial pelas faturas correspondentes.');
             }
 
@@ -70,7 +65,7 @@ final class CardRegistrationService
                 $totalCents = bcadd($totalCents, $this->toCents($distribution['amount']), 0);
             }
 
-            if (bccomp($totalCents, $amountCents, 0) !== 0) {
+            if ($amountCents !== '0' && bccomp($totalCents, $amountCents, 0) !== 0) {
                 throw new FinancialInvariantViolation('A soma distribuída deve ser exatamente igual ao saldo inicial declarado.');
             }
 
@@ -127,7 +122,9 @@ final class CardRegistrationService
                 ];
             }
 
-            $this->openingBalances->create($userId, $card, $openingAmount, $invoiceIds);
+            if ($amountCents !== '0') {
+                $this->openingBalances->create($userId, $card, $openingAmount, $invoiceIds);
+            }
 
             return $card->fresh(['invoices']);
         });
