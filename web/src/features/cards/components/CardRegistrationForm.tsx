@@ -72,7 +72,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const currentIndex = Number(currentInstallment)
   const count = purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)
   const isDraftValid = description.trim().length > 0 && cents(purchaseAmount) > 0 &&
-    (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentAmount) > 0 && cents(currentAmount) <= cents(schedule.find((item) => item.number === currentIndex)?.amount ?? '0'))
+    (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentAmount) > 0 && cents(currentAmount) <= cents(schedule.find((item) => item.number === currentIndex)?.amount ?? '0')))
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
