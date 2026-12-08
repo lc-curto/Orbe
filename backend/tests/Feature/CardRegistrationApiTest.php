@@ -8,6 +8,7 @@ use App\Models\Card;
 use App\Models\CardOpeningBalance;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -16,6 +17,18 @@ use Tests\TestCase;
 final class CardRegistrationApiTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Carbon::setTestNow('2026-12-08 12:00:00');
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        parent::tearDown();
+    }
 
     #[Test]
     public function user_can_register_a_card_with_opening_balance_distributed_across_monthly_invoices(): void
@@ -48,6 +61,7 @@ final class CardRegistrationApiTest extends TestCase
             $response->json('data.invoices.*.id'),
         );
         self::assertEqualsCanonicalizing(['0.0000', '300.0000', '200.0000'], array_column($summaries, 'obligation_amount'));
+        $this->getJson('/api/cards')->assertOk()->assertJsonFragment(['obligation_amount' => '300.0000'])->assertJsonFragment(['obligation_amount' => '200.0000']);
     }
 
     #[Test]
