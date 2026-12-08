@@ -81,6 +81,11 @@ export default function App() {
   })
   const [activeKey, setActiveKey] = useState('Início')
   const [cardRegistrationOpen, setCardRegistrationOpen] = useState(false)
+  const [cardsListView, setCardsListView] = useState(true)
+  const handleCardsListViewChange = useCallback((isListView: boolean) => {
+    setCardsListView(isListView)
+    if (!isListView) setAddMenuOpen(false)
+  }, [])
   const [financialReadModelVersion, setFinancialReadModelVersion] = useState(0)
   const [movementTab, setMovementTab] = useState<'movements' | 'schedules'>('movements')
   const [movementRefreshVersion, setMovementRefreshVersion] = useState(0)
@@ -580,7 +585,7 @@ export default function App() {
           <Stack className={`main-content ${activeKey === 'Movimentos' ? 'movements-mode' : ''} ${activeKey === 'Rota' ? 'route-mode' : ''} ${activeKey === 'Contas' ? 'accounts-mode' : ''} ${activeKey === 'Cartões' ? 'cards-mode' : ''} ${activeKey === 'Relatórios' ? 'reports-mode' : ''} ${activeKey === 'Configurações' ? 'settings-mode' : ''}`} flex={1}>
             <DesktopPageFrame>
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
-            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} registrationOpen={cardRegistrationOpen} onRegistrationClose={() => setCardRegistrationOpen(false)} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelRefund={cancelPurchaseRefund} onViewOperation={openMovementDetails} /> : null}
+            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} registrationOpen={cardRegistrationOpen} onRegistrationClose={() => setCardRegistrationOpen(false)} onListViewChange={handleCardsListViewChange} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelRefund={cancelPurchaseRefund} onViewOperation={openMovementDetails} /> : null}
             {activeKey === 'Rota' ? <FinancialRoutePage accounts={finance.data.accounts} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} refreshKey={financialReadModelVersion} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage month={reportsMonth} onMonthChange={changeReportsMonth} onHelpClick={() => setHelpPage('reports')} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} /> : null}
@@ -619,7 +624,7 @@ export default function App() {
         {addMenuOpen ? <><button className="add-fab-dismiss" type="button" aria-label="Fechar opções de criação" onClick={() => setAddMenuOpen(false)} /><div className="add-fab-menu" role="menu" aria-label={`Criar na página ${activeKey}`}>
           {fabActions.map((action) => <button key={action.label} className="add-fab-menu-item" type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); if (action.kind === 'unavailable') notify(action.message); else if (action.kind === 'card') setCardRegistrationOpen(true); else openForm(action.kind) }}><AppIcon name={action.icon} size={18} color={action.kind === 'expense' ? '#c2415d' : action.kind === 'income' ? '#16805b' : action.kind === 'transfer' ? '#175cd3' : '#667085'} /><span>{action.label}</span></button>)}
         </div></> : null}
-        {!['Início', 'Relatórios', 'Configurações'].includes(activeKey) ? <button className="app-add-fab" type="button" onClick={handleAddFabClick} aria-label={`Adicionar na página ${activeKey}`} aria-expanded={addMenuOpen} title={`Adicionar — ${activeKey}`}>
+        {(!['Início', 'Relatórios', 'Configurações'].includes(activeKey) && (activeKey !== 'Cartões' || cardsListView)) ? <button className="app-add-fab" type="button" onClick={handleAddFabClick} aria-label={`Adicionar na página ${activeKey}`} aria-expanded={addMenuOpen} title={`Adicionar — ${activeKey}`}>
           <AppIcon name="plus" size={26} color="#ffffff" strokeWidth={2.2} />
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
