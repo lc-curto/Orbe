@@ -237,7 +237,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               <label>Prestação nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => setCurrentInstallment(event.target.value)} /></label>
             </div>
             <label>Valor ainda em dívida nesta fatura (€)<input type="number" min="0.01" step="0.01" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} /></label>
-            <p className="cards-reconstruction-hint">O calendário é sugerido automaticamente. As prestações anteriores ficam apenas como histórico; a prestação atual é reconciliada com esta fatura e as seguintes ficam identificadas como compromissos futuros.</p>
+            <p className="cards-reconstruction-hint">O calendário é sugerido automaticamente. As prestações anteriores ficam apenas como histórico; a prestação atual é reconciliada com esta fatura e as seguintes ficam guardadas no calendário da compra; não criam novos lançamentos neste cadastro.</p>
             <div className="cards-reconstruction-schedule">
               <strong>Calendário da compra</strong>
               {schedule.map((item) => <div key={item.number} className={item.number < currentIndex ? 'is-historical' : item.number === currentIndex ? 'is-current' : 'is-future'}>
