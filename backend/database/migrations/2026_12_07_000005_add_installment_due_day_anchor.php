@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasColumn('installment_plans', 'due_day')) {
+        if (! Schema::hasColumn('installment_plans', 'due_day')) {
             Schema::table('installment_plans', function (Blueprint $table): void {
                 $table->unsignedTinyInteger('due_day')->nullable();
             });
