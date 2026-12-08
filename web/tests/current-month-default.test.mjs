@@ -11,6 +11,12 @@ test('Movements, Route and Reports initialize from the current month', () => {
   assert.doesNotMatch(appSource, /localStorage\.(?:getItem|setItem)\([^)]*(?:movement|route|report).*month/i)
 })
 
+test('Movements, Route and Reports reset to the current month whenever navigation re-enters the page', () => {
+  assert.match(appSource, /function resetPageMonthOnEntry\(page: string\)[\s\S]*if \(page === 'Movimentos'\)[\s\S]*periodMonthFollowsCurrent\.current = true[\s\S]*setPeriodMonth\(month\)[\s\S]*else if \(page === 'Rota'\)[\s\S]*routeMonthFollowsCurrent\.current = true[\s\S]*setRouteMonth\(month\)[\s\S]*else if \(page === 'Relatórios'\)[\s\S]*reportsMonthFollowsCurrent\.current = true[\s\S]*setReportsMonth\(month\)/)
+  assert.match(appSource, /function applyNavigation\(page: string\)[\s\S]*resetPageMonthOnEntry\(page\)[\s\S]*setActiveKey\(page\)/)
+  assert.match(appSource, /if \(page === activeKey\) return[\s\S]*confirmDiscardOpenOverlay\(\(\) => applyNavigation\(page\)\)/)
+})
+
 test('month-following pages resync on focus and visibility return', () => {
   assert.match(appSource, /periodMonthFollowsCurrent\.current\) setPeriodMonth\(month\)/)
   assert.match(appSource, /routeMonthFollowsCurrent\.current\) setRouteMonth\(month\)/)
