@@ -17,7 +17,7 @@ test('closed invoice confirmation is a blocking portal dialog and cannot be dism
 
 test('closed invoice is confirmed only after a value is entered or a populated closed month is selected', () => {
   assert.match(form, /onBlur=\{\(\) => requestClosedInvoiceConfirmation\(index\)\}/)
-  assert.match(form, /invoiceStatus\(next\.period, closingDay\) === 'CLOSED' && cents\(next\.amount\) > 0/)
+  assert.match(form, /invoiceStatus\(next\?\.period, closingDay\) === 'CLOSED' && cents\(next\.amount\) > 0/)
   assert.match(form, /function confirmClosedInvoiceUnpaid\(/)
   assert.match(form, /function excludeClosedInvoiceAsPaid\(/)
   assert.match(form, /setDistributions\(\(items\) => items\.filter\(\(_, itemIndex\) => itemIndex !== index\)\)/)
