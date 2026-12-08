@@ -162,15 +162,6 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentScheduleAmount) > 0))
 
   useEffect(() => {
-    if (closedInvoiceConfirmation) return
-    const closedIndex = distributions.findIndex((item) => item.period && cents(item.amount) > 0 && invoiceStatus(item.period, closingDay) === 'CLOSED' && !item.closedPaidConfirmed)
-    if (closedIndex >= 0) {
-      const item = distributions[closedIndex]
-      setClosedInvoiceConfirmation({ index: closedIndex, period: item.period, amount: item.amount })
-    }
-  }, [closingDay, distributions, closedInvoiceConfirmation])
-
-  useEffect(() => {
     if (!closedInvoiceConfirmation) return
     const dialog = document.querySelector<HTMLElement>('.cards-closed-invoice-dialog')
     const buttons = Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button') ?? [])
@@ -202,6 +193,15 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     document.addEventListener('keydown', closeOnEscape)
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [activeMonth, closedInvoiceConfirmation, onClose, saving])
+
+  function updateClosingDay(value: string) {
+    setClosingDay(value)
+    const closedIndex = distributions.findIndex((item) => item.period && cents(item.amount) > 0 && invoiceStatus(item.period, value) === 'CLOSED' && !item.closedPaidConfirmed)
+    if (closedIndex >= 0) {
+      const item = distributions[closedIndex]
+      setClosedInvoiceConfirmation({ index: closedIndex, period: item.period, amount: item.amount })
+    }
+  }
 
   function requestClosedInvoiceConfirmation(index: number) {
     const item = distributions[index]
@@ -313,7 +313,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           <label>Nome do cartão<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
           <label>Limite de crédito (€)<input type="number" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
           <div className="cards-registration-days">
-            <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => setClosingDay(event.target.value)} required /></label>
+            <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
             <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
           <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
