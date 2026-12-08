@@ -21,6 +21,18 @@ test('movement list keeps only the compact status row and exposes other filters 
   assert.match(filters, /movement-filter-row[\s\S]*overflow-x: auto/)
 })
 
+test('modal body scroll locking is reference-counted and restored after the last overlay closes', () => {
+  assert.match(form, /let bodyScrollLockCount = 0/)
+  assert.match(form, /if \(bodyScrollLockCount === 0\) bodyOverflowBeforeLock = document\.body\.style\.overflow/)
+  assert.match(form, /bodyScrollLockCount \+= 1/)
+  assert.match(form, /bodyScrollLockCount = Math\.max\(0, bodyScrollLockCount - 1\)/)
+  assert.match(form, /if \(bodyScrollLockCount === 0\) \{\s*document\.body\.style\.overflow = bodyOverflowBeforeLock/)
+})
+
+test('global navigation closes transient account overlays before switching pages', () => {
+  assert.match(app, /function navigateTo\(page: string\)[\s\S]*setMorePagesOpen\(false\)[\s\S]*setAddMenuOpen\(false\)[\s\S]*setAccountMenuOpen\(false\)/)
+})
+
 test('account installment creation uses the dedicated API without assigning a future account', () => {
   assert.match(form, /createInstallmentPlan\(/)
   assert.match(form, /installmentPlanIdempotency\.current\.fingerprint !== fingerprint/)
