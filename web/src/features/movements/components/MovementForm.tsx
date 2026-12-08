@@ -91,12 +91,23 @@ function useIsMobile() {
   return mobile
 }
 
+let bodyScrollLockCount = 0
+let bodyOverflowBeforeLock = ''
+
 function useBodyScrollLock(locked: boolean) {
   useEffect(() => {
     if (!locked) return
-    const previousOverflow = document.body.style.overflow
+    if (bodyScrollLockCount === 0) bodyOverflowBeforeLock = document.body.style.overflow
+    bodyScrollLockCount += 1
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = previousOverflow }
+
+    return () => {
+      bodyScrollLockCount = Math.max(0, bodyScrollLockCount - 1)
+      if (bodyScrollLockCount === 0) {
+        document.body.style.overflow = bodyOverflowBeforeLock
+        bodyOverflowBeforeLock = ''
+      }
+    }
   }, [locked])
 }
 
