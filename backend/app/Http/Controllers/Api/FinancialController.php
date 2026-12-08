@@ -33,7 +33,7 @@ final class FinancialController extends Controller
             'due_day' => ['required', 'integer', 'between:1,31'],
             'opening_balance' => ['required', 'numeric', 'gte:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
             'distributions' => ['sometimes', 'array'],
-            'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'], 
+            'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
             'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
         ]);
 
