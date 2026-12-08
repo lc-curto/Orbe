@@ -173,15 +173,22 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [activeMonth, closedInvoiceConfirmation, onClose, saving])
 
+  function requestClosedInvoiceConfirmation(index: number) {
+    const item = distributions[index]
+    if (item?.period && invoiceStatus(item.period, closingDay) === 'CLOSED' && cents(item.amount) > 0 && !item.closedPaidConfirmed) {
+      setClosedInvoiceConfirmation({ index, period: item.period, amount: item.amount })
+    }
+  }
+
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     const current = distributions[index]
     const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
     if (patch.period !== undefined && patch.period !== current?.period) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
-    }
-    if (next?.period && invoiceStatus(next.period, closingDay) === 'CLOSED' && cents(next.amount) > 0 && !next.closedPaidConfirmed) {
-      setClosedInvoiceConfirmation({ index, period: next.period, amount: next.amount })
+      if (next?.period && invoiceStatus(next.period, closingDay) === 'CLOSED' && cents(next.amount) > 0) {
+        setClosedInvoiceConfirmation({ index, period: next.period, amount: next.amount })
+      }
     }
   }
 
@@ -289,7 +296,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               return <section className="cards-registration-invoice" key={index}>
                 <div className="cards-registration-distribution">
                   <label>Mês da fatura<InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} /></label>
-                  <label>Valor ainda em dívida (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} required /></label>
+                  <label>Valor ainda em dívida (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} required /></label>
                   <button type="button" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
                 </div>
                 {closed && cents(item.amount) > 0 && item.closedPaidConfirmed ? <p className="cards-registration-optional-note">Fatura fechada · Valor confirmado como não pago</p> : null}
@@ -350,8 +357,8 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             {activeItems.length === 0 ? <p>Nenhuma compra reconstruída ainda.</p> : null}
           </div>
           <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
-            <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => setPurchaseKind('SINGLE')}>Compra única</button>
-            <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => setPurchaseKind('INSTALLMENT')}>Parcelada</button>
+            <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('SINGLE');setSchedule(buildSchedule(purchaseAmount, 1))}}>Compra única</button>
+            <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('INSTALLMENT');setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount)))}}>Parcelada</button>
           </div>
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" /></label>
           <label>Valor total da compra (€)<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {setPurchaseAmount(event.target.value);setSchedule(buildSchedule(event.target.value, purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)))}} /></label>
