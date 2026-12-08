@@ -1,16 +1,42 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
-type Props = {
-  onClose: () => void
-  onCreated: () => void
-}
-
+type Props = { onClose: () => void; onCreated: () => void }
 type Distribution = { period: string; amount: string }
+type ScheduleItem = { number: number; amount: string }
+type ReconstructionItem = {
+  description: string
+  purchase_amount: string
+  installments_count: number
+  current_installment_number: number
+  current_amount: string
+  schedule: ScheduleItem[]
+}
+type Reconstruction = { invoice_month: string; items: ReconstructionItem[] }
 
 function currentMonth(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+}
+
+function money(cents: number): string {
+  return (cents / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
+}
+
+function cents(value: string): number {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0
+}
+
+function buildSchedule(total: string, count: number): ScheduleItem[] {
+  const totalCents = cents(total)
+  if (count < 1 || totalCents < count) return []
+  const base = Math.floor(totalCents / count)
+  const remainder = totalCents % count
+  return Array.from({ length: count }, (_, index) => ({
+    number: index + 1,
+    amount: ((base + (index < remainder ? 1 : 0)) / 100).toFixed(2),
+  }))
 }
 
 export function CardRegistrationForm({ onClose, onCreated }: Props) {
@@ -20,25 +46,93 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [dueDay, setDueDay] = useState('5')
   const [openingBalance, setOpeningBalance] = useState('0.00')
   const [distributions, setDistributions] = useState<Distribution[]>([{ period: currentMonth(), amount: '' }])
+  const [reconstructions, setReconstructions] = useState<Reconstruction[]>([])
+  const [activeMonth, setActiveMonth] = useState<string | null>(null)
+  const [description, setDescription] = useState('')
+  const [purchaseAmount, setPurchaseAmount] = useState('200.00')
+  const [purchaseKind, setPurchaseKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
+  const [installmentsCount, setInstallmentsCount] = useState('4')
+  const [currentInstallment, setCurrentInstallment] = useState('2')
+  const [currentAmount, setCurrentAmount] = useState('50.00')
+  const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 4))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  const distributed = useMemo(() => distributions.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0), [distributions])
-  const declared = Math.round(Number(openingBalance || 0) * 100)
+  const distributed = useMemo(() => distributions.reduce((sum, item) => sum + cents(item.amount), 0), [distributions])
+  const declared = cents(openingBalance)
   const hasOpeningBalance = declared > 0
   const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
-  const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && Number(item.amount) > 0)
+  const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && cents(item.amount) > 0)
+  const activeDistribution = distributions.find((item) => item.period === activeMonth)
+  const activeItems = reconstructions.find((item) => item.invoice_month === activeMonth)?.items ?? []
+  const alreadyIdentified = activeItems.reduce((sum, item) => sum + cents(item.current_amount), 0)
+  const availableToIdentify = Math.max(0, cents(activeDistribution?.amount ?? '0') - alreadyIdentified)
+  const scheduleTotal = schedule.reduce((sum, item) => sum + cents(item.amount), 0)
+  const scheduleValid = schedule.length === Number(installmentsCount) && schedule.every((item) => cents(item.amount) > 0) && scheduleTotal === cents(purchaseAmount)
+  const currentIndex = Number(currentInstallment)
+  const count = purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)
+  const isDraftValid = description.trim().length > 0 && cents(purchaseAmount) > 0 &&
+    (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentAmount) > 0 && cents(currentAmount) <= cents(schedule.find((item) => item.number === currentIndex)?.amount ?? '0'))
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !saving) onClose()
+      if (event.key === 'Escape' && !saving) {
+        if (activeMonth) setActiveMonth(null)
+        else onClose()
+      }
     }
     document.addEventListener('keydown', closeOnEscape)
     return () => document.removeEventListener('keydown', closeOnEscape)
-  }, [onClose, saving])
+  }, [activeMonth, onClose, saving])
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item))
+  }
+
+  function openReconstruction(period: string) {
+    setActiveMonth(period)
+    setDescription('')
+    setPurchaseAmount('200.00')
+    setPurchaseKind('INSTALLMENT')
+    setInstallmentsCount('4')
+    setCurrentInstallment('2')
+    setCurrentAmount('50.00')
+    setSchedule(buildSchedule('200.00', 4))
+    setError('')
+  }
+
+  function updateSchedule(number: number, amount: string) {
+    setSchedule((items) => items.map((item) => item.number === number ? { ...item, amount } : item))
+  }
+
+  function addReconstruction() {
+    if (!activeMonth || !isDraftValid) return
+    const amount = purchaseKind === 'SINGLE' ? purchaseAmount : currentAmount
+    if (cents(amount) > availableToIdentify) {
+      setError('O valor em dívida nesta fatura ultrapassa o saldo ainda não identificado.')
+      return
+    }
+    const item: ReconstructionItem = {
+      description: description.trim(),
+      purchase_amount: purchaseAmount,
+      installments_count: count,
+      current_installment_number: purchaseKind === 'SINGLE' ? 1 : currentIndex,
+      current_amount: amount,
+      schedule: purchaseKind === 'SINGLE' ? [{ number: 1, amount: purchaseAmount }] : schedule,
+    }
+    setReconstructions((items) => {
+      const existing = items.find((entry) => entry.invoice_month === activeMonth)
+      if (!existing) return [...items, { invoice_month: activeMonth, items: [item] }]
+      return items.map((entry) => entry.invoice_month === activeMonth ? { ...entry, items: [...entry.items, item] } : entry)
+    })
+    setActiveMonth(null)
+    setError('')
+  }
+
+  function removeReconstruction(period: string, index: number) {
+    setReconstructions((items) => items
+      .map((entry) => entry.invoice_month === period ? { ...entry, items: entry.items.filter((_, itemIndex) => itemIndex !== index) } : entry)
+      .filter((entry) => entry.items.length > 0))
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -54,6 +148,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
         due_day: Number(dueDay),
         opening_balance: openingBalance || '0.00',
         distributions: hasOpeningBalance ? distributions.map((item) => ({ invoice_month: item.period, amount: item.amount })) : [],
+        reconstructions: hasOpeningBalance ? reconstructions : [],
       }
       await createCard(payload)
       onCreated()
@@ -64,37 +159,99 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     }
   }
 
-  return <div className="cards-payment-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose() }}>
-    <form className="cards-payment-modal" role="dialog" aria-modal="true" onSubmit={(event) => void submit(event)} aria-labelledby="card-registration-title">
-      <header>
-        <h2 id="card-registration-title">Novo cartão</h2>
-        <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
-      </header>
-      <div className="cards-payment-modal-scroll">
-        <label>Nome do cartão<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
-        <label>Limite de crédito (€)<input type="number" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
-        <div className="cards-registration-days">
-          <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => setClosingDay(event.target.value)} required /></label>
-          <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
+  return <>
+    <div className="cards-payment-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving && !activeMonth) onClose() }}>
+      <form className="cards-payment-modal" role="dialog" aria-modal="true" onSubmit={(event) => void submit(event)} aria-labelledby="card-registration-title">
+        <header>
+          <h2 id="card-registration-title">Novo cartão</h2>
+          <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
+        </header>
+        <div className="cards-payment-modal-scroll">
+          <label>Nome do cartão<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
+          <label>Limite de crédito (€)<input type="number" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
+          <div className="cards-registration-days">
+            <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => setClosingDay(event.target.value)} required /></label>
+            <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
+          </div>
+          <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
+          {hasOpeningBalance ? <>
+            <p>Distribui o saldo ainda em dívida pelas faturas. Inclui faturas fechadas que não estejam totalmente pagas e a fatura atualmente aberta. A soma deve corresponder exatamente ao saldo declarado.</p>
+            {distributions.map((item, index) => {
+              const details = reconstructions.find((entry) => entry.invoice_month === item.period)?.items ?? []
+              const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
+              return <section className="cards-registration-invoice" key={index}>
+                <div className="cards-registration-distribution">
+                  <label>Mês da fatura<input type="month" value={item.period} onChange={(event) => updateDistribution(index, { period: event.target.value })} required /></label>
+                  <label>Valor ainda em dívida (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} required /></label>
+                  <button type="button" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
+                </div>
+                <div className="cards-registration-reconstruction-row">
+                  <span>{details.length ? `${details.length} compra(s) · ${money(detailsTotal)} identificados` : 'Reconstrução opcional'}</span>
+                  <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0}>Reconstruir fatura</button>
+                </div>
+                {details.map((entry, itemIndex) => <div className="cards-registration-saved-item" key={`${item.period}-${itemIndex}`}>
+                  <span>{entry.description} · {entry.installments_count > 1 ? `${entry.current_installment_number}/${entry.installments_count}` : 'Compra única'}</span>
+                  <strong>{money(cents(entry.current_amount))}</strong>
+                  <button type="button" aria-label={`Remover ${entry.description}`} onClick={() => removeReconstruction(item.period, itemIndex)}>×</button>
+                </div>)}
+                {detailsTotal > cents(item.amount) ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
+              </section>
+            })}
+            <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: '', amount: '' }])}>Adicionar fatura</button>
+            {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
+            <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
+            <p className="cards-registration-optional-note">Podes reconstruir nenhuma, uma ou várias faturas. A reconstrução não é necessária para concluir o cadastro.</p>
+          </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
+          {error && !activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+          <footer>
+            <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
+            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || Number(creditLimit) <= 0 || (hasOpeningBalance && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : 'Registar cartão'}</button>
+          </footer>
         </div>
-        <label>Saldo em dívida na data de cadastro (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
-        {hasOpeningBalance ? <>
-          <p>Distribua o saldo pelas faturas em que a dívida já existe. A soma deve corresponder exatamente ao saldo declarado.</p>
-          {distributions.map((item, index) => <div className="cards-registration-distribution" key={index}>
-            <label>Mês da fatura<input type="month" value={item.period} onChange={(event) => updateDistribution(index, { period: event.target.value })} required /></label>
-            <label>Valor (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} required /></label>
-            <button type="button" aria-label="Remover fatura" onClick={() => setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index))} disabled={distributions.length === 1}>×</button>
-          </div>)}
-          <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: '', amount: '' }])}>Adicionar fatura</button>
-          {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
-          <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {(distributed / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} · Saldo: {(declared / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</p>
-        </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
-        {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+      </form>
+    </div>
+
+    {activeMonth ? <div className="cards-reconstruction-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveMonth(null) }}>
+      <section className="cards-reconstruction-modal" role="dialog" aria-modal="true" aria-labelledby="cards-reconstruction-title">
+        <header>
+          <div><h2 id="cards-reconstruction-title">Reconstruir fatura</h2><p>{activeMonth}</p></div>
+          <button type="button" aria-label="Fechar reconstrução" onClick={() => setActiveMonth(null)}>×</button>
+        </header>
+        <div className="cards-reconstruction-body">
+          <div className="cards-reconstruction-balance">
+            <span>Saldo ainda não identificado nesta fatura</span>
+            <strong>{money(availableToIdentify)}</strong>
+          </div>
+          <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
+            <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => setPurchaseKind('SINGLE')}>Compra única</button>
+            <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => setPurchaseKind('INSTALLMENT')}>Parcelada</button>
+          </div>
+          <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" /></label>
+          <label>Valor original da compra (€)<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {setPurchaseAmount(event.target.value);if (purchaseKind === 'INSTALLMENT') setSchedule(buildSchedule(event.target.value, Number(installmentsCount)))}} /></label>
+          {purchaseKind === 'INSTALLMENT' ? <>
+            <div className="cards-registration-days">
+              <label>Total de prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {setInstallmentsCount(event.target.value);setSchedule(buildSchedule(purchaseAmount, Number(event.target.value)))}} /></label>
+              <label>Prestação nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => setCurrentInstallment(event.target.value)} /></label>
+            </div>
+            <label>Valor ainda em dívida nesta fatura (€)<input type="number" min="0.01" step="0.01" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} /></label>
+            <p className="cards-reconstruction-hint">O calendário é sugerido automaticamente. As prestações anteriores ficam apenas como histórico; a prestação atual é reconciliada com esta fatura e as seguintes ficam identificadas como compromissos futuros.</p>
+            <div className="cards-reconstruction-schedule">
+              <strong>Calendário da compra</strong>
+              {schedule.map((item) => <div key={item.number} className={item.number < currentIndex ? 'is-historical' : item.number === currentIndex ? 'is-current' : 'is-future'}>
+                <span>Prestação {item.number}/{count}{item.number < currentIndex ? ' · Histórico' : item.number === currentIndex ? ' · Atual' : ' · Futura'}</span>
+                <label className="sr-only" htmlFor={`schedule-${item.number}`}>Valor da prestação {item.number}</label>
+                <input id={`schedule-${item.number}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateSchedule(item.number, event.target.value)} />
+              </div>)}
+              <span className={scheduleValid ? 'is-valid' : 'is-invalid'}>Total do calendário: {money(scheduleTotal)} · Compra: {money(cents(purchaseAmount))}</span>
+            </div>
+          </> : <p className="cards-reconstruction-hint">O valor integral da compra será identificado nesta fatura. Não serão criadas prestações futuras.</p>}
+          {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+        </div>
         <footer>
-          <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-          <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || Number(creditLimit) <= 0 || (hasOpeningBalance && !exactDistribution)}>{saving ? 'A guardar…' : 'Registar cartão'}</button>
+          <button type="button" onClick={() => setActiveMonth(null)}>Cancelar</button>
+          <button type="button" className="cards-advance-payment" disabled={!isDraftValid || cents(purchaseKind === 'SINGLE' ? purchaseAmount : currentAmount) > availableToIdentify} onClick={addReconstruction}>Adicionar compra</button>
         </footer>
-      </div>
-    </form>
-  </div>
+      </section>
+    </div> : null}
+  </>
 }
