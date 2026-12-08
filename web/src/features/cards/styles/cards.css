@@ -839,3 +839,19 @@
   .cards-closed-invoice-backdrop { padding: 16px; }
   .cards-closed-invoice-dialog { padding: 17px; }
 }
+
+.cards-reconstruction-items > article > button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--orbe-muted);
+  font: inherit;
+  font-size: 19px;
+  cursor: pointer;
+}
+.cards-reconstruction-items > article > button:hover { background: var(--orbe-surface); color: var(--orbe-danger, #b42318); }
