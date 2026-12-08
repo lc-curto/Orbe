@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Models\Card;
 use App\Models\CardInvoice;
-use App\Models\CardOpeningBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -83,7 +82,6 @@ final class CardRegistrationService
                 $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
             }
             $currentEnd = $this->dateForDay($currentCycleMonth, $closingDay);
-            $currentStart = $this->dateForDay($currentCycleMonth->subMonthNoOverflow(), $closingDay)->addDay();
 
             for ($month = $first; $month->lessThanOrEqualTo($last); $month = $month->addMonthNoOverflow()) {
                 $periodEnd = $this->dateForDay($month, $closingDay);
@@ -112,7 +110,7 @@ final class CardRegistrationService
             }
 
             $invoiceIds = [];
-            foreach ($months as $month => $distribution) {
+            foreach ($months as $distribution) {
                 $periodEnd = $this->dateForDay($distribution['period'], $closingDay);
                 $periodStart = $this->dateForDay($distribution['period']->subMonthNoOverflow(), $closingDay)->addDay();
                 $invoice = CardInvoice::query()
