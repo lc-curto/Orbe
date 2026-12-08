@@ -219,7 +219,10 @@ final class InstallmentPlanApiTest extends TestCase
 
         $this->getJson('/api/operations/page?month=2026-12&page=1&per_page=25')
             ->assertOk()
-            ->assertJsonCount(3, 'data.items');
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.items.0.id', $installment->operation_id)
+            ->assertJsonPath('data.items.0.state', 'PENDING')
+            ->assertJsonPath('data.items.0.installment.sequence', 1);
     }
 
     #[Test]
