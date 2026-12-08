@@ -51,6 +51,12 @@ function invoiceActivityDayLabel(value: string): string {
     : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' }).format(parsed)
 }
 
+function reconstructedInstallmentMonth(firstMonth: string, installmentNumber: number): string {
+  const [year, month] = firstMonth.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1 + installmentNumber - 1, 1))
+  return new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+}
+
 function invoiceMonth(value: string): string {
   if (!value) return 'Fatura'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
@@ -625,10 +631,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         {selectedInvoice?.opening_balance_reconstructions?.length ? <section className="cards-opening-reconstruction-list" aria-label="Compras reconstruídas do saldo inicial">
           <h3>Compras identificadas no saldo inicial</h3>
           {selectedInvoice.opening_balance_reconstructions.map((item) => <article key={item.id}>
-            <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `Prestação ${item.current_installment_number}/${item.installments_count}` : 'Compra única'}</span></div>
+            <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `Prestação ${item.current_installment_number}/${item.installments_count}` : 'Compra única'}</span>
+              {item.installment_schedule.map((installment) => <span key={installment.number}> {installment.number}/{item.installments_count} · {reconstructedInstallmentMonth(item.first_installment_month, installment.number)} · {installment.number < item.current_installment_number ? 'Histórico' : installment.number === item.current_installment_number ? 'Atual' : 'Futura'} · {Number(installment.amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</span>)}
+            </div>
             <strong>{Number(item.current_amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</strong>
           </article>)}
-          <p>Detalhes informativos da dívida preexistente. Não representam movimentos ou despesas adicionais.</p>
+          <p>Calendário informativo da dívida preexistente. As prestações históricas não geram lançamentos e o calendário não duplica obrigações.</p>
         </section> : null}
         <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
         {invoiceInstallments.loading && selectedInvoiceInstallments.length === 0 ? <div className="accounts-state" role="status">A carregar movimentos da fatura…</div> : null}
