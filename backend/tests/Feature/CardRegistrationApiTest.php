@@ -162,6 +162,26 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
+    public function opening_balance_cannot_be_distributed_to_a_future_invoice(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/cards', [
+            'name' => 'Cartão com fatura futura',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '50.00',
+            'distributions' => [
+                ['invoice_month' => '2027-01', 'amount' => '50.00'],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('cards', 0);
+    }
+
+    #[Test]
     public function card_registration_rejects_distribution_that_does_not_equal_declared_balance(): void
     {
         $user = User::factory()->create();
