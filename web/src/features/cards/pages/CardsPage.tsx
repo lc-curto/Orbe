@@ -622,6 +622,14 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         </div> : null}
         {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
         {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
+        {selectedInvoice?.opening_balance_reconstructions?.length ? <section className="cards-opening-reconstruction-list" aria-label="Compras reconstruídas do saldo inicial">
+          <h3>Compras identificadas no saldo inicial</h3>
+          {selectedInvoice.opening_balance_reconstructions.map((item) => <article key={item.id}>
+            <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `Prestação ${item.current_installment_number}/${item.installments_count}` : 'Compra única'}</span></div>
+            <strong>{Number(item.current_amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</strong>
+          </article>)}
+          <p>Detalhes informativos da dívida preexistente. Não representam movimentos ou despesas adicionais.</p>
+        </section> : null}
         <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
         {invoiceInstallments.loading && selectedInvoiceInstallments.length === 0 ? <div className="accounts-state" role="status">A carregar movimentos da fatura…</div> : null}
         {invoiceInstallments.error ? <div className="accounts-state" role="alert">{invoiceInstallments.error}</div> : null}
