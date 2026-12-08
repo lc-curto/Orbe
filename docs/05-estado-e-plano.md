@@ -15,7 +15,7 @@
 PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados; PR #30 — prestações por conta.
 
 ### Pendências para fechar a Fase 2
-1. PR #29 — concluir prestações por conta, incluindo criação, pagamento, reversão, alteração futura e auditoria.
+1. Registo de cartões com saldo inicial distribuído por faturas.
 2. Recorrências e respetivos fluxos de escrita/projeção.
 3. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
 
