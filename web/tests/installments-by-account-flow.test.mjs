@@ -10,15 +10,15 @@ const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8
 const api = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
 const filters = await readFile(new URL('../src/features/movements/styles/movement-filters.css', import.meta.url), 'utf8')
 
-test('movement type filters remain separate from status filters and use one shared row', () => {
-  for (const label of ['Todos', 'Despesa', 'Receita', 'Cartão de crédito', 'Transferência', 'Parcelamento']) {
-    assert.ok(movements.includes(label), `Missing movement type filter: ${label}`)
-  }
-  assert.match(movements, /aria-label="Filtrar por tipo de movimento"/)
-  assert.match(movements, /typeFilter === value/)
+test('movement list keeps only the compact status row and exposes other filters in the filter panel', () => {
+  assert.doesNotMatch(movements, /movement-type-filter-row/)
+  assert.match(movements, /className="movement-filter-row"/)
   assert.match(movements, /\['ALL', 'Todos'\], \['PENDING', 'Pendentes'\]/)
+  assert.match(movements, /<label>Tipo<select value=\{typeFilter\}/)
+  assert.match(movements, /<label>Conta<select/)
+  assert.match(movements, /<label>Categoria<select/)
   assert.match(movements, /group\.operations\.map\(\(operation\) => <MovementRow/)
-  assert.match(filters, /movement-type-filter-row[\s\S]*overflow-x: auto/)
+  assert.match(filters, /movement-filter-row[\s\S]*overflow-x: auto/)
 })
 
 test('account installment creation uses the dedicated API without assigning a future account', () => {
