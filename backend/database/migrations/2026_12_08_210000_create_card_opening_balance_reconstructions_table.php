@@ -22,7 +22,7 @@ return new class extends Migration
             $table->date('first_installment_month');
             $table->json('installment_schedule');
             $table->timestamps();
-            $table->index(['opening_balance_id', 'invoice_id']);
+            $table->index(['opening_balance_id', 'invoice_id'], 'cobr_opening_invoice_idx');
         });
     }
 
