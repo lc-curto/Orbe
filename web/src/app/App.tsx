@@ -481,15 +481,13 @@ export default function App() {
 
   const fabActions = activeKey === 'Contas'
     ? [{ label: 'Nova conta', icon: 'wallet' as AppIconName, kind: 'unavailable' as const, message: 'A criação de contas será disponibilizada na fase de formulários.' }]
-    : activeKey === 'Cartões'
-      ? [{ label: 'Novo cartão', icon: 'wallet' as AppIconName, kind: 'unavailable' as const, message: 'A criação de cartões será disponibilizada na fase de formulários.' }]
-      : ['Relatórios', 'Configurações'].includes(activeKey)
-            ? [{ label: 'Sem ações de criação nesta página', icon: 'wallet' as AppIconName, kind: 'unavailable' as const, message: activeKey === 'Relatórios' ? 'A criação de relatórios ainda não está disponível.' : 'As Configurações não têm ações de criação.' }]
-            : [
-                { label: 'Novo gasto', icon: 'expense' as AppIconName, kind: 'expense' as const },
-                { label: 'Novo rendimento', icon: 'income' as AppIconName, kind: 'income' as const },
-                { label: 'Nova transferência', icon: 'transfer' as AppIconName, kind: 'transfer' as const },
-              ]
+    : ['Relatórios', 'Configurações'].includes(activeKey)
+      ? [{ label: 'Sem ações de criação nesta página', icon: 'wallet' as AppIconName, kind: 'unavailable' as const, message: activeKey === 'Relatórios' ? 'A criação de relatórios ainda não está disponível.' : 'As Configurações não têm ações de criação.' }]
+      : [
+          { label: 'Novo gasto', icon: 'expense' as AppIconName, kind: 'expense' as const },
+          { label: 'Novo rendimento', icon: 'income' as AppIconName, kind: 'income' as const },
+          { label: 'Nova transferência', icon: 'transfer' as AppIconName, kind: 'transfer' as const },
+        ]
 
   function changeMovementMonth(value: string) {
     periodMonthFollowsCurrent.current = value === currentMonthKey()
@@ -618,7 +616,7 @@ export default function App() {
         {addMenuOpen ? <><button className="add-fab-dismiss" type="button" aria-label="Fechar opções de criação" onClick={() => setAddMenuOpen(false)} /><div className="add-fab-menu" role="menu" aria-label={`Criar na página ${activeKey}`}>
           {fabActions.map((action) => <button key={action.label} className="add-fab-menu-item" type="button" role="menuitem" onClick={() => { setAddMenuOpen(false); if (action.kind === 'unavailable') notify(action.message); else openForm(action.kind) }}><AppIcon name={action.icon} size={18} color={action.kind === 'expense' ? '#c2415d' : action.kind === 'income' ? '#16805b' : action.kind === 'transfer' ? '#175cd3' : '#667085'} /><span>{action.label}</span></button>)}
         </div></> : null}
-        {!['Início', 'Relatórios', 'Configurações'].includes(activeKey) ? <button className="app-add-fab" type="button" onClick={handleAddFabClick} aria-label={`Adicionar na página ${activeKey}`} aria-expanded={addMenuOpen} title={`Adicionar — ${activeKey}`}>
+        {!['Início', 'Relatórios', 'Configurações', 'Cartões'].includes(activeKey) ? <button className="app-add-fab" type="button" onClick={handleAddFabClick} aria-label={`Adicionar na página ${activeKey}`} aria-expanded={addMenuOpen} title={`Adicionar — ${activeKey}`}>
           <AppIcon name="plus" size={26} color="#ffffff" strokeWidth={2.2} />
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
