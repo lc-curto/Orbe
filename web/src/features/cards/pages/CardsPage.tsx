@@ -22,6 +22,8 @@ type Props = {
   onViewOperation?: (operation: Operation) => void
   initialPurchaseNavigation?: { cardId: number; invoiceId: number; purchaseId: number } | null
   onPurchaseNavigationHandled?: () => void
+  registrationOpen?: boolean
+  onRegistrationClose?: () => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -103,14 +105,13 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled }: Props) {
+export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled, registrationOpen = false, onRegistrationClose }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [registrationOpen, setRegistrationOpen] = useState(false)
   useEffect(() => {
     if (!initialPurchaseNavigation) return
     const targetCard = cards.find((card) => card.id === initialPurchaseNavigation.cardId)
@@ -752,9 +753,8 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       </div>
       <div className="cards-registration-heading">
         <h2 className="accounts-section-title">Os meus cartões</h2>
-        <button type="button" className="cards-registration-trigger" onClick={() => setRegistrationOpen(true)}>+ Novo cartão</button>
       </div>
-      {registrationOpen ? <CardRegistrationForm onClose={() => setRegistrationOpen(false)} onCreated={() => { setRegistrationOpen(false); onPaymentComplete?.() }} /> : null}
+      {registrationOpen ? <CardRegistrationForm onClose={() => onRegistrationClose?.()} onCreated={() => { onRegistrationClose?.(); onPaymentComplete?.() }} /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os cartões. {error}</div> : null}
