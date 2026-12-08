@@ -18,7 +18,7 @@ final class CardRegistrationService
     }
 
     /**
-     * @param array<int, array{period_end:string, amount:string}> $distributions
+     * @param array<int, array{invoice_month:string, amount:string}> $distributions
      */
     public function create(
         int $userId,
@@ -59,7 +59,7 @@ final class CardRegistrationService
             $totalCents = '0';
             $months = [];
             foreach ($distributions as $distribution) {
-                $period = CarbonImmutable::createFromFormat('!Y-m-d', $distribution['period_end']);
+                $period = CarbonImmutable::createFromFormat('!Y-m-d', $distribution['invoice_month']);
                 if ($period === false || $period->day !== 1) {
                     throw new FinancialInvariantViolation('Cada período deve identificar o primeiro dia de um mês.');
                 }
