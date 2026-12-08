@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
 type Props = { onClose: () => void; onCreated: () => void }
@@ -13,6 +14,47 @@ type ReconstructionItem = {
   schedule: ScheduleItem[]
 }
 type Reconstruction = { invoice_month: string; items: ReconstructionItem[] }
+
+function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxMonth: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const [year, setYear] = useState(() => Number(value.slice(0, 4)) || Number(maxMonth.slice(0, 4)))
+  const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  const [selectedYear, selectedMonth] = value.split('-').map(Number)
+  const [maxYear, maxNumber] = maxMonth.split('-').map(Number)
+  const label = value ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, 1)) : 'Selecionar mês'
+
+  useEffect(() => {
+    if (!open) return
+    const close = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.cards-month-picker')) setOpen(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [open])
+
+  return <div className="cards-month-picker">
+    <button type="button" className="cards-month-picker-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setYear(selectedYear || maxYear); setOpen((current) => !current) }}>
+      <span>{label}</span><span aria-hidden="true">▦</span>
+    </button>
+    {open ? <div className="cards-month-picker-popover" role="dialog" aria-label="Escolher mês da fatura">
+      <header>
+        <button type="button" aria-label="Ano anterior" onClick={() => setYear((current) => current - 1)}>‹</button>
+        <strong>{year}</strong>
+        <button type="button" aria-label="Ano seguinte" disabled={year >= maxYear} onClick={() => setYear((current) => Math.min(maxYear, current + 1))}>›</button>
+      </header>
+      <div className="cards-month-picker-grid">
+        {monthNames.map((month, index) => {
+          const number = index + 1
+          const key = `${year}-${String(number).padStart(2, '0')}`
+          const disabled = key > maxMonth
+          const selected = year === selectedYear && number === selectedMonth
+          return <button key={key} type="button" disabled={disabled} aria-pressed={selected} className={selected ? 'is-selected' : ''} onClick={() => { onChange(key); setOpen(false) }}>{month}</button>
+        })}
+      </div>
+      <footer><button type="button" onClick={() => { onChange(''); setOpen(false) }}>Limpar</button><button type="button" onClick={() => { onChange(maxMonth); setOpen(false) }}>Este mês</button></footer>
+    </div> : null}
+  </div>
+}
 
 function currentInvoiceMonth(closingDay = '20'): string {
   const now = new Date()
@@ -200,7 +242,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
               return <section className="cards-registration-invoice" key={index}>
                 <div className="cards-registration-distribution">
-                  <label>Mês da fatura<input type="month" max={currentInvoiceMonth(closingDay)} value={item.period} onChange={(event) => updateDistribution(index, { period: event.target.value })} required /></label>
+                  <label>Mês da fatura<InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} /></label>
                   <label>Valor ainda em dívida (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} required /></label>
                   <button type="button" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
                 </div>
@@ -230,7 +272,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
       </form>
     </div>
 
-    {activeMonth ? <div className="cards-reconstruction-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveMonth(null) }}>
+    {activeMonth ? createPortal(<div className="cards-reconstruction-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveMonth(null) }}>
       <section className="cards-reconstruction-modal" role="dialog" aria-modal="true" aria-labelledby="cards-reconstruction-title">
         <header>
           <div><h2 id="cards-reconstruction-title">Reconstruir fatura</h2><p>{activeMonth}</p></div>
@@ -271,6 +313,6 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           <button type="button" className="cards-advance-payment" disabled={!isDraftValid || cents(purchaseKind === 'SINGLE' ? purchaseAmount : currentAmount) > availableToIdentify} onClick={addReconstruction}>Adicionar compra</button>
         </footer>
       </section>
-    </div> : null}
+    </div>, document.body) : null}
   </>
 }
