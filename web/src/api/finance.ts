@@ -1,6 +1,19 @@
 import { apiRequest } from './client'
 import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Installment, InstallmentPage, InstallmentPlan, InstallmentPlanPage, Operation, OperationPage, PurchaseInstallmentsPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
+export type CreateCardInput = {
+  name: string
+  credit_limit: string
+  closing_day: number
+  due_day: number
+  opening_balance: string
+  distributions: Array<{ period_end: string; amount: string }>
+}
+
+export async function createCard(input: CreateCardInput): Promise<Card> {
+  return apiRequest<Card>('/cards', { method: 'POST', body: JSON.stringify(input) })
+}
+
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
 }
