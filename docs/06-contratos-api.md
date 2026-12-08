@@ -52,6 +52,8 @@ Payload:
 - `invoice_month` identifica o mês de fecho da fatura (`YYYY-MM`). O backend calcula o período real, a data de fecho e o vencimento; o cliente não envia IDs de fatura nem datas calculadas.
 - `opening_balance` aceita zero ou um valor positivo com até duas casas decimais. Zero não cria operação de saldo inicial e exige distribuição vazia.
 - Quando o saldo é positivo, cada mês pode aparecer uma única vez, cada distribuição tem valor positivo e a soma em cêntimos tem de ser **exatamente igual** ao saldo declarado. Distribuições inferiores ou superiores são rejeitadas.
+- A distribuição só pode abranger faturas fechadas anteriores e a fatura atualmente aberta; faturas futuras não podem integrar a dívida inicial.
+
 - A dívida é representada por uma única operação `CARD_OPENING_BALANCE` e por obrigações efetivas (`financial_entries` com efeito `DECREASE`) nas faturas indicadas. Não cria despesa operacional nem lançamento numa conta bancária.
 - As faturas intermédias entre o primeiro e o último mês distribuído também são criadas, mesmo quando não recebem valor inicial, preservando a sequência mensal.
 - A criação é atómica: qualquer erro reverte cartão, faturas, operação e distribuições. O utilizador autenticado é sempre o proprietário do cartão e das faturas.
