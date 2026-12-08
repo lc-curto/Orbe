@@ -471,9 +471,11 @@ Execução local: `php artisan db:seed --class=QaFinancialDataSeeder` (na pasta 
 
 Estes são os únicos fluxos de escrita que têm contratos backend confirmados neste momento.
 
-- [ ] Formulário de saldo inicial de cartão.
-- [ ] Distribuição integral do saldo inicial por faturas.
-- [ ] Validação da soma das distribuições.
+- [x] Formulário de saldo inicial de cartão com distribuição dinâmica por fatura.
+- [x] Distribuição integral do saldo inicial por faturas fechadas não pagas e fatura atualmente aberta.
+- [x] Confirmação bloqueante para valores atribuídos a faturas fechadas; valores já pagos são removidos da distribuição.
+- [x] Validação da soma das distribuições e teto da reconstrução por fatura.
+- [x] Reconstrução opcional e compacta de compras únicas/parceladas, apresentando apenas a prestação atual (`n/total`).
 - [ ] Formulário de compra parcelada.
 - [ ] Distribuição da compra pelos ciclos.
 - [ ] Resumo e confirmação da compra.
