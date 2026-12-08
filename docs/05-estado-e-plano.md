@@ -30,7 +30,7 @@ PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — d
 - Idempotência, isolamento por utilizador, transação atómica, locks, aritmética decimal exata e atualização dos read models são obrigatórios.
 
 ### Sequência após PR #28
-Depois da integração e QA aprovado: prestações por conta → recorrências → validação final da consistência financeira. A Fase 3 — gestão de Contas e Cartões — não começa antes de fechar os fluxos de escrita da Fase 2, salvo correção técnica bloqueante.
+Depois da integração e QA aprovado da PR #30: registo de cartões com saldo inicial → recorrências → validação final da consistência financeira. A implementação do registo de cartões é antecipada para completar o fluxo de criação já previsto no domínio, sem iniciar uma gestão ampla de cartões.
 
 **Regra de processo:** manter uma PR aberta de cada vez. Atualizar este documento e os contratos API em cada PR.
  
