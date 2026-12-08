@@ -89,6 +89,7 @@ final class CardRegistrationApiTest extends TestCase
 
         $this->assertDatabaseCount('cards', 1);
         $this->assertDatabaseCount('card_invoices', 1);
+        $this->assertDatabaseCount('card_invoices', 1);
         $this->assertDatabaseCount('card_opening_balances', 0);
         $this->assertDatabaseCount('operations', 0);
     }
