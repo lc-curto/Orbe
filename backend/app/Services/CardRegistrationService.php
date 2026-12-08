@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\FinancialInvariantViolation;
+use App\Models\Card;
+use App\Models\CardInvoice;
+use App\Models\CardOpeningBalance;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+final class CardRegistrationService
+{
+    public function __construct(private readonly CardOpeningBalanceService $openingBalances)
+    {
+    }
+
+    /**
+     * @param array<int, array{period_end:string, amount:string}> $distributions
+     */
+    public function create(
+        int $userId,
+        string $name,
+        string $creditLimit,
+        int $closingDay,
+        int $dueDay,
+        string $openingAmount,
+        array $distributions,
+    ): Card {
+        return DB::transaction(function () use ($userId, $name, $creditLimit, $closingDay, $dueDay, $openingAmount, $distributions): Card {
+            if (Card::query()->where('user_id', $userId)->where('name', $name)->exists()) {
+                throw new FinancialInvariantViolation('Já existe um cartão com este nome.');
+            }
+
+            $card = Card::query()->create([
+                'user_id' => $userId,
+                'name' => $name,
+                'credit_limit' => $creditLimit,
+                'closing_day' => $closingDay,
+                'due_day' => $dueDay,
+                'status' => 'ACTIVE',
+            ]);
+
+            $amountCents = $this->toCents($openingAmount);
+            if ($amountCents === '0') {
+                if ($distributions !== []) {
+                    throw new FinancialInvariantViolation('Um saldo inicial zero não aceita distribuições.');
+                }
+
+                return $card;
+            }
+
+            if ($distributions === []) {
+                throw new FinancialInvariantViolation('Distribua o saldo inicial pelas faturas correspondentes.');
+            }
+
+            $totalCents = '0';
+            $months = [];
+            foreach ($distributions as $distribution) {
+                $period = CarbonImmutable::createFromFormat('!Y-m-d', $distribution['period_end']);
+                if ($period === false || $period->day !== 1) {
+                    throw new FinancialInvariantViolation('Cada período deve identificar o primeiro dia de um mês.');
+                }
+                $key = $period->format('Y-m');
+                if (isset($months[$key])) {
+                    throw new FinancialInvariantViolation('Não repita o mesmo mês na distribuição.');
+                }
+                $months[$key] = ['period' => $period, 'amount' => $distribution['amount']];
+                $totalCents = bcadd($totalCents, $this->toCents($distribution['amount']), 0);
+            }
+
+            if (bccomp($totalCents, $amountCents, 0) !== 0) {
+                throw new FinancialInvariantViolation('A soma distribuída deve ser exatamente igual ao saldo inicial declarado.');
+            }
+
+            $today = CarbonImmutable::today();
+            $first = collect($months)->pluck('period')->sort()->first();
+            $last = collect($months)->pluck('period')->sort()->last();
+            $currentCycleMonth = $today->startOfMonth();
+            if ($today->day > $closingDay) {
+                $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
+            }
+            $currentEnd = $this->dateForDay($currentCycleMonth, $closingDay);
+            $currentStart = $this->dateForDay($currentCycleMonth->subMonthNoOverflow(), $closingDay)->addDay();
+
+            for ($month = $first; $month->lessThanOrEqualTo($last); $month = $month->addMonthNoOverflow()) {
+                $periodEnd = $this->dateForDay($month, $closingDay);
+                $periodStart = $this->dateForDay($month->subMonthNoOverflow(), $closingDay)->addDay();
+                $dueMonth = $dueDay > $closingDay ? $month : $month->addMonthNoOverflow();
+                $dueDate = $this->dateForDay($dueMonth, $dueDay);
+                if ($dueDate->lessThanOrEqualTo($periodEnd)) {
+                    $dueDate = $this->dateForDay($dueMonth->addMonthNoOverflow(), $dueDay);
+                }
+                $cycleState = $periodEnd->lessThan($today)
+                    ? 'CLOSED'
+                    : ($periodEnd->toDateString() === $currentEnd->toDateString() ? 'OPEN' : 'PLANNED');
+
+                CardInvoice::query()->firstOrCreate(
+                    [
+                        'card_id' => $card->id,
+                        'period_start' => $periodStart->toDateString(),
+                        'period_end' => $periodEnd->toDateString(),
+                    ],
+                    [
+                        'user_id' => $userId,
+                        'due_date' => $dueDate->toDateString(),
+                        'cycle_state' => $cycleState,
+                    ],
+                );
+            }
+
+            $invoiceIds = [];
+            foreach ($months as $month => $distribution) {
+                $periodEnd = $this->dateForDay($distribution['period'], $closingDay);
+                $periodStart = $this->dateForDay($distribution['period']->subMonthNoOverflow(), $closingDay)->addDay();
+                $invoice = CardInvoice::query()
+                    ->where('card_id', $card->id)
+                    ->whereDate('period_start', $periodStart->toDateString())
+                    ->whereDate('period_end', $periodEnd->toDateString())
+                    ->firstOrFail();
+                $invoiceIds[] = [
+                    'invoice_id' => $invoice->id,
+                    'amount' => $distribution['amount'],
+                ];
+            }
+
+            $this->openingBalances->create($userId, $card, $openingAmount, $invoiceIds);
+
+            return $card->fresh(['invoices']);
+        });
+    }
+
+    private function toCents(string $amount): string
+    {
+        if (! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $amount)) {
+            throw new FinancialInvariantViolation('Os valores devem ser positivos e ter até duas casas decimais.');
+        }
+
+        return bcmul(bcadd($amount, '0', 2), '100', 0);
+    }
+
+    private function dateForDay(CarbonImmutable $month, int $day): CarbonImmutable
+    {
+        return $month->startOfMonth()->day(min($day, $month->daysInMonth));
+    }
+}
