@@ -575,3 +575,20 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+
+/* Card registration */
+.cards-registration-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 22px 0 12px; }
+.cards-registration-heading .accounts-section-title { margin: 0; }
+.cards-registration-trigger, .cards-registration-add { min-height: 38px; padding: 0 13px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-surface); color: var(--orbe-primary); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cards-registration-days, .cards-registration-distribution { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.cards-registration-distribution { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 32px; }
+.cards-registration-distribution > button { width: 32px; height: 42px; border: 1px solid var(--orbe-border); border-radius: 9px; background: transparent; color: var(--orbe-text); font-size: 20px; cursor: pointer; }
+.cards-registration-total { padding: 10px; border-radius: 9px; background: var(--orbe-bg); color: var(--orbe-muted); }
+.cards-registration-total.is-valid { color: var(--orbe-success, var(--orbe-primary)); font-weight: 700; }
+.cards-registration-trigger:focus-visible, .cards-registration-add:focus-visible, .cards-registration-distribution > button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .cards-registration-heading { align-items: flex-start; }
+  .cards-registration-days, .cards-registration-distribution { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .cards-registration-distribution > button { grid-column: 2; justify-self: end; }
+}
