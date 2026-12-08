@@ -86,6 +86,11 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - A operação original é única por cartão. Distribuições iniciais são históricas e imutáveis; redistribuições posteriores são operações corretivas com efeitos de redução na fatura de origem e aumento na fatura de destino.
 - Distribuição histórica, correções e obrigação em aberto são grandezas distintas. A obrigação em aberto é sempre derivada dos lançamentos financeiros válidos; as estruturas de distribuição apenas preservam proveniência e rastreabilidade.
 - Só pode ser redistribuída a obrigação ainda não liquidada e não comprometida por correções anteriores.
+- A reconstrução da origem das compras é opcional e independente da distribuição obrigatória: pode abranger nenhuma, uma ou várias faturas, com múltiplas compras por fatura.
+- Uma compra reconstruída é detalhe de proveniência da obrigação agregada, não uma nova despesa nem uma nova obrigação. A soma dos valores ainda em dívida identificados numa fatura não pode exceder a respetiva distribuição.
+- Para compras parceladas, o calendário completo e o índice da prestação na fatura reconstruída são guardados. Prestações anteriores são apenas históricas e nunca geram lançamentos. O valor da prestação atual é o valor ainda em dívida, podendo ser inferior ao valor previsto quando houve pagamento parcial.
+- O calendário futuro é informativo nesta versão e não cria lançamentos financeiros adicionais. A obrigação agregada distribuída continua a ser a única fonte de valores em aberto; materializar prestações futuras exige reconciliação explícita com as distribuições das faturas correspondentes para impedir duplicação.
+
 
 
 ## Cartões, faturas e projeções
