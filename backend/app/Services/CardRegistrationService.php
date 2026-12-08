@@ -126,10 +126,20 @@ final class CardRegistrationService
                     'invoice_id' => $invoice->id,
                     'amount' => $distribution['amount'],
                 ];
+                $invoicesByMonth[$distribution['period']->format('Y-m')] = $invoice;
             }
 
             if ($amountCents !== '0') {
-                $this->openingBalances->create($userId, $card, $openingAmount, $invoiceIds);
+                $opening = $this->openingBalances->create($userId, $card, $openingAmount, $invoiceIds);
+                foreach ($reconstructions as $reconstruction) {
+                    $invoice = $invoicesByMonth[$reconstruction['invoice_month']] ?? null;
+                    if ($invoice === null) {
+                        throw new FinancialInvariantViolation('A reconstrução só pode ser associada a uma fatura incluída na distribuição do saldo inicial.');
+                    }
+                    $this->reconstructions->createForInvoice($userId, $card, $opening, (int) $invoice->id, $reconstruction['items']);
+                }
+            } elseif ($reconstructions !== []) {
+                throw new FinancialInvariantViolation('Não é possível reconstruir compras sem saldo inicial distribuído.');
             }
 
             return $card->fresh(['invoices']);
