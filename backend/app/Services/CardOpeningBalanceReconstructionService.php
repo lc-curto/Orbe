@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\\Services;
+namespace App\Services;
 
-use App\\Exceptions\\FinancialInvariantViolation;
-use App\\Models\\Card;
-use App\\Models\\CardOpeningBalance;
-use App\\Models\\CardOpeningBalanceReconstruction;
-use App\\Models\\CardInvoice;
-use Illuminate\\Support\\Facades\\DB;
+use App\Exceptions\FinancialInvariantViolation;
+use App\Models\Card;
+use App\Models\CardOpeningBalance;
+use App\Models\CardOpeningBalanceReconstruction;
+use App\Models\CardInvoice;
+use Illuminate\Support\Facades\DB;
 
 final class CardOpeningBalanceReconstructionService
 {
