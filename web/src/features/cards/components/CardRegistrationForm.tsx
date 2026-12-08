@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
 type Props = {
@@ -32,7 +32,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item))
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     setSaving(true)
