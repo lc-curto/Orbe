@@ -141,16 +141,33 @@ export default function App() {
     action?.()
   }
 
+  function resetPageMonthOnEntry(page: string) {
+    const month = currentMonthKey()
+    if (page === 'Movimentos') {
+      periodMonthFollowsCurrent.current = true
+      setPeriodMonth(month)
+    } else if (page === 'Rota') {
+      routeMonthFollowsCurrent.current = true
+      setRouteMonth(month)
+    } else if (page === 'Relatórios') {
+      reportsMonthFollowsCurrent.current = true
+      setReportsMonth(month)
+    }
+  }
+
+  function applyNavigation(page: string) {
+    if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
+    resetPageMonthOnEntry(page)
+    setActiveKey(page)
+  }
+
   function navigateTo(page: string) {
     // A navegação global fecha overlays e respeita a intenção de abrir a listagem.
     setMorePagesOpen(false)
     setAddMenuOpen(false)
-    if (page !== activeKey && !confirmDiscardOpenOverlay(() => {
-      if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
-      setActiveKey(page)
-    })) return
-    if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
-    setActiveKey(page)
+    if (page === activeKey) return
+    if (!confirmDiscardOpenOverlay(() => applyNavigation(page))) return
+    applyNavigation(page)
   }
 
   function changeMovementTab(tab: 'movements' | 'schedules') {
