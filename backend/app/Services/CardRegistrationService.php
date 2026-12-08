@@ -7,7 +7,6 @@ namespace App\Services;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Models\Card;
 use App\Models\CardInvoice;
-use App\Models\CardOpeningBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
