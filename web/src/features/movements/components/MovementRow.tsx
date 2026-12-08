@@ -181,7 +181,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           {<div className="movement-status-line">
             <div className="movement-status-left">
-              {isPurchase ? <><em className={`state-badge ${stateClass}`}>{stateText}</em><em className="state-badge card-credit">Cartão de crédito</em></> : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
+              {isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
               {isPurchase
                 ? <>
                     <span className="movement-meta movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
