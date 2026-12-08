@@ -162,9 +162,10 @@ export default function App() {
   }
 
   function navigateTo(page: string) {
-    // A navegação global fecha overlays e respeita a intenção de abrir a listagem.
+    // Fecha overlays transitórios antes de trocar a árvore da página.
     setMorePagesOpen(false)
     setAddMenuOpen(false)
+    setAccountMenuOpen(false)
     if (page === activeKey) return
     if (!confirmDiscardOpenOverlay(() => applyNavigation(page))) return
     applyNavigation(page)
