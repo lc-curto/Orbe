@@ -44,7 +44,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
         closing_day: Number(closingDay),
         due_day: Number(dueDay),
         opening_balance: openingBalance || '0.00',
-        distributions: hasOpeningBalance ? distributions.map((item) => ({ period_end: `${item.period}-01`, amount: item.amount })) : [],
+        distributions: hasOpeningBalance ? distributions.map((item) => ({ invoice_month: item.period, amount: item.amount })) : [],
       }
       await createCard(payload)
       onCreated()
