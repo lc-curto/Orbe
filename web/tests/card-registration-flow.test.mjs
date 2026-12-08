@@ -17,7 +17,7 @@ test('closed invoice confirmation is a blocking portal dialog and cannot be dism
 
 test('closed invoice is confirmed only after a value is entered or a populated closed month is selected', () => {
   assert.match(form, /onBlur=\{\(\) => requestClosedInvoiceConfirmation\(index\)\}/)
-  assert.match(form, /invoiceStatus\(next\?\.period, closingDay\) === 'CLOSED' && cents\(next\.amount\) > 0/)
+  assert.match(form, /invoiceStatus\\(next\\.period, closingDay\\) === 'CLOSED' && cents\\(next\\.amount\\) > 0/)
   assert.match(form, /function confirmClosedInvoiceUnpaid\(/)
   assert.match(form, /function excludeClosedInvoiceAsPaid\(/)
   assert.match(form, /setDistributions\(\(items\) => items\.filter\(\(_, itemIndex\) => itemIndex !== index\)\)/)
@@ -39,7 +39,7 @@ test('reconstruction list shows only the current installment position and curren
 })
 
 test('reconstruction modal is compact and keeps the invoice amount as its hard ceiling', () => {
-  assert.match(form, /Saldo ainda não identificado/)
+  assert.match(form, /Valor ainda não identificado/)
   assert.match(form, /Compras reconstruídas \(/)
   assert.match(form, /availableToIdentify = Math\.max\(0, cents\(activeDistribution\?\.amount \?\? '0'\) - alreadyIdentified\)/)
   assert.match(form, /disabled=\{!isDraftValid \|\| cents\(currentScheduleAmount\) > availableToIdentify\}/)
