@@ -194,7 +194,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           </div>
           <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
           {hasOpeningBalance ? <>
-            <p>Distribui o saldo ainda em dívida pelas faturas. Inclui faturas fechadas que não estejam totalmente pagas e a fatura atualmente aberta. A soma deve corresponder exatamente ao saldo declarado.</p>
+            <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
             {distributions.map((item, index) => {
               const details = reconstructions.find((entry) => entry.invoice_month === item.period)?.items ?? []
               const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
@@ -219,7 +219,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: previousInvoiceMonth(items), amount: '' }])}>Adicionar fatura anterior</button>
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
-            <p className="cards-registration-optional-note">Podes reconstruir nenhuma, uma ou várias faturas. A reconstrução não é necessária para concluir o cadastro.</p>
+            <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
           </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
           {error && !activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
