@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 final class CardRegistrationService
 {
-    public function __construct(private readonly CardOpeningBalanceService $openingBalances)
+    public function __construct(\n        private readonly CardOpeningBalanceService $openingBalances,\n        private readonly CardOpeningBalanceReconstructionService $reconstructions,\n    )
     {
     }
 
@@ -28,7 +28,7 @@ final class CardRegistrationService
         string $openingAmount,
         array $distributions,
     ): Card {
-        return DB::transaction(function () use ($userId, $name, $creditLimit, $closingDay, $dueDay, $openingAmount, $distributions): Card {
+        return DB::transaction(function () use ($userId, $name, $creditLimit, $closingDay, $dueDay, $openingAmount, $distributions, $reconstructions): Card {
             if (Card::query()->where('user_id', $userId)->where('name', $name)->exists()) {
                 throw new FinancialInvariantViolation('Já existe um cartão com este nome.');
             }
@@ -107,7 +107,7 @@ final class CardRegistrationService
                 );
             }
 
-            $invoiceIds = [];
+            $invoiceIds = [];\n            $invoicesByMonth = [];
             foreach ($months as $distribution) {
                 $periodEnd = $this->dateForDay($distribution['period'], $closingDay);
                 $periodStart = $this->dateForDay($distribution['period']->subMonthNoOverflow(), $closingDay)->addDay();
