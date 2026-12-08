@@ -23,6 +23,26 @@ Payload:
   "distributions": [
     { "invoice_month": "2026-10", "amount": "300.00" },
     { "invoice_month": "2026-11", "amount": "200.00" }
+  ],
+  "reconstructions": [
+    {
+      "invoice_month": "2026-12",
+      "items": [
+        {
+          "description": "Ténis",
+          "purchase_amount": "200.00",
+          "installments_count": 4,
+          "current_installment_number": 2,
+          "current_amount": "50.00",
+          "schedule": [
+            { "number": 1, "amount": "50.00" },
+            { "number": 2, "amount": "50.00" },
+            { "number": 3, "amount": "50.00" },
+            { "number": 4, "amount": "50.00" }
+          ]
+        }
+      ]
+    }
   ]
 }
 ```
@@ -36,6 +56,13 @@ Payload:
 - As faturas intermédias entre o primeiro e o último mês distribuído também são criadas, mesmo quando não recebem valor inicial, preservando a sequência mensal.
 - A criação é atómica: qualquer erro reverte cartão, faturas, operação e distribuições. O utilizador autenticado é sempre o proprietário do cartão e das faturas.
 - Erros de regra financeira são devolvidos como `422 Unprocessable Entity` no campo `financial`.
+- `reconstructions` é opcional. O utilizador pode não reconstruir nenhuma fatura, reconstruir uma ou várias e adicionar várias compras por fatura. A reconstrução nunca é requisito para concluir o cadastro.
+- Cada reconstrução referencia um `invoice_month` já presente em `distributions`; o backend resolve a fatura e não aceita IDs enviados pelo cliente.
+- `current_amount` representa apenas o montante ainda em dívida da prestação na fatura selecionada. O total das compras identificadas nessa fatura não pode exceder a distribuição declarada.
+- `schedule` guarda o calendário completo da compra; a soma deve ser igual a `purchase_amount`. Prestações anteriores à prestação atual são metadados históricos e não criam lançamentos. A prestação atual e o calendário futuro ficam associados à reconstrução.
+- A reconstrução é metadado de proveniência sobre a obrigação agregada existente: não cria uma segunda operação nem uma segunda obrigação. O read model `GET /api/invoices` e as faturas devolvidas em `GET /api/cards` expõem `opening_balance_reconstructions`.
+- Nesta versão, o calendário futuro fica persistido como detalhe da reconstrução; não é materializado como obrigação financeira adicional. A obrigação agregada distribuída continua a ser a única fonte dos valores financeiros até existir reconciliação explícita entre calendários e distribuições de faturas futuras.
+
 
 O endpoint legado `POST /api/cards/{card}/opening-balance` permanece disponível para cartões existentes, mas também exige distribuição integral exata.
 
