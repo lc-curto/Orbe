@@ -35,6 +35,17 @@ final class FinancialController extends Controller
             'distributions' => ['sometimes', 'array'],
             'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
             'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'reconstructions' => ['sometimes', 'array'],
+            'reconstructions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
+            'reconstructions.*.items' => ['required', 'array', 'min:1'],
+            'reconstructions.*.items.*.description' => ['required', 'string', 'max:180'],
+            'reconstructions.*.items.*.purchase_amount' => ['required', 'numeric', 'gt:0'],
+            'reconstructions.*.items.*.installments_count' => ['required', 'integer', 'min:1'],
+            'reconstructions.*.items.*.current_installment_number' => ['required', 'integer', 'min:1'],
+            'reconstructions.*.items.*.current_amount' => ['required', 'numeric', 'gt:0'],
+            'reconstructions.*.items.*.schedule' => ['required', 'array', 'min:1'],
+            'reconstructions.*.items.*.schedule.*.number' => ['required', 'integer', 'min:1'],
+            'reconstructions.*.items.*.schedule.*.amount' => ['required', 'numeric', 'gt:0'],
         ]);
 
         try {
