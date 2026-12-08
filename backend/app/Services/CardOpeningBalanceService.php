@@ -61,7 +61,7 @@ final class CardOpeningBalanceService
                 $entry = FinancialEntry::query()->create([
                     'user_id' => $userId, 'operation_id' => $operation->id,
                     'invoice_id' => $invoice->id, 'amount' => $item['amount'],
-                    'effect' => 'DECREASE', 'state' => 'PENDING',
+                    'effect' => 'DECREASE', 'state' => 'REALIZED',
                 ]);
                 OpeningBalanceDistribution::query()->create([
                     'opening_balance_id' => $opening->id, 'invoice_id' => $invoice->id,
