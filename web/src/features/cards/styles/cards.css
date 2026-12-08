@@ -592,3 +592,72 @@
   .cards-registration-days, .cards-registration-distribution { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .cards-registration-distribution > button { grid-column: 2; justify-self: end; }
 }
+
+
+/* Card registration modal — compact mobile distribution rows. */
+@media (max-width: 600px) {
+  .cards-payment-modal {
+    gap: 10px;
+    padding: 14px 14px 8px;
+  }
+
+  .cards-payment-modal-scroll {
+    gap: 11px;
+  }
+
+  .cards-payment-modal-scroll > label {
+    gap: 4px;
+  }
+
+  .cards-payment-modal input,
+  .cards-payment-modal select {
+    min-height: 40px;
+    padding: 8px 10px;
+  }
+
+  .cards-registration-days {
+    gap: 8px;
+  }
+
+  .cards-registration-distribution {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px;
+    align-items: end;
+    gap: 7px;
+  }
+
+  .cards-registration-distribution > label {
+    min-width: 0;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .cards-registration-distribution > label input {
+    min-width: 0;
+    font-size: 13px;
+  }
+
+  .cards-registration-distribution > button {
+    grid-column: auto;
+    justify-self: stretch;
+    width: 36px;
+    height: 40px;
+    min-height: 40px;
+    align-self: end;
+  }
+
+  .cards-registration-add {
+    min-height: 38px;
+  }
+
+  .cards-registration-total {
+    margin: 0;
+    padding: 9px 10px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .cards-payment-modal-scroll > footer {
+    gap: 8px;
+    padding-top: 9px;
+  }
+}
