@@ -40,7 +40,7 @@ final class ReadController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['invoices' => fn ($query) => $query->orderByDesc('period_start')])
+            ->with(['invoices' => fn ($query) => $query->with('openingBalanceReconstructions')->orderByDesc('period_start')])
             ->orderBy('name')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($cards->flatMap(fn (Card $card) => $card->invoices->pluck('id'))->all());
@@ -65,7 +65,7 @@ final class ReadController extends Controller
     {
         $invoices = CardInvoice::query()
             ->where('user_id', $request->user()->id)
-            ->with('card')
+            ->with(['card', 'openingBalanceReconstructions'])
             ->orderByDesc('period_start')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($invoices->pluck('id')->all());
@@ -425,6 +425,16 @@ final class ReadController extends Controller
     private function invoicePayload(CardInvoice $invoice, ?array $summary): array
     {
         $payload = $invoice->toArray();
+        $payload['opening_balance_reconstructions'] = $invoice->openingBalanceReconstructions->map(fn ($item): array => [
+            'id' => $item->id,
+            'description' => $item->description,
+            'purchase_amount' => $item->purchase_amount,
+            'installments_count' => $item->installments_count,
+            'current_installment_number' => $item->current_installment_number,
+            'current_amount' => $item->current_amount,
+            'first_installment_month' => $item->first_installment_month?->format('Y-m'),
+            'installment_schedule' => $item->installment_schedule,
+        ])->values()->all();
         $payload['summary'] = $summary ?? [
             'obligation_amount' => '0.0000',
             'paid_amount' => '0.0000',
