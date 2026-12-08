@@ -8,6 +8,17 @@ export type CreateCardInput = {
   due_day: number
   opening_balance: string
   distributions: Array<{ invoice_month: string; amount: string }>
+  reconstructions?: Array<{
+    invoice_month: string
+    items: Array<{
+      description: string
+      purchase_amount: string
+      installments_count: number
+      current_installment_number: number
+      current_amount: string
+      schedule: Array<{ number: number; amount: string }>
+    }>
+  }>
 }
 
 export async function createCard(input: CreateCardInput): Promise<Card> {
