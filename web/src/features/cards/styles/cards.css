@@ -705,3 +705,11 @@
   .cards-reconstruction-body { padding: 12px 15px; }
   .cards-reconstruction-modal > footer { padding: 10px 15px calc(12px + env(safe-area-inset-bottom)); }
 }
+
+
+.cards-opening-reconstruction-list { display: flex; flex-direction: column; gap: 9px; margin: 0 0 14px; padding: 12px; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-bg); }
+.cards-opening-reconstruction-list h3 { margin: 0; color: var(--orbe-text); font-size: 12px; font-weight: 700; }
+.cards-opening-reconstruction-list article { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cards-opening-reconstruction-list article > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.cards-opening-reconstruction-list article strong { color: var(--orbe-text); font-size: 11px; }
+.cards-opening-reconstruction-list article span, .cards-opening-reconstruction-list > p { margin: 0; color: var(--orbe-muted); font-size: 10px; }
