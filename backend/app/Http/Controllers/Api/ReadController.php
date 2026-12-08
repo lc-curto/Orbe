@@ -54,7 +54,7 @@ final class ReadController extends Controller
     {
         $model = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['invoices' => fn ($query) => $query->orderByDesc('period_start')])
+            ->with(['invoices' => fn ($query) => $query->with('openingBalanceReconstructions')->orderByDesc('period_start')])
             ->findOrFail($card);
         $summaries = $invoiceSummaries->forInvoices($model->invoices->pluck('id')->all());
 
