@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
 type Props = {
@@ -26,7 +26,16 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const distributed = useMemo(() => distributions.reduce((sum, item) => sum + Math.round(Number(item.amount || 0) * 100), 0), [distributions])
   const declared = Math.round(Number(openingBalance || 0) * 100)
   const hasOpeningBalance = declared > 0
-  const exactDistribution = hasOpeningBalance && distributed === declared && distributions.every((item) => item.period && Number(item.amount) > 0)
+  const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
+  const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && Number(item.amount) > 0)
+
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !saving) onClose()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose, saving])
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item))
@@ -56,7 +65,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   }
 
   return <div className="cards-payment-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose() }}>
-    <form className="cards-payment-modal" onSubmit={(event) => void submit(event)} aria-labelledby="card-registration-title">
+    <form className="cards-payment-modal" role="dialog" aria-modal="true" onSubmit={(event) => void submit(event)} aria-labelledby="card-registration-title">
       <header>
         <h2 id="card-registration-title">Novo cartão</h2>
         <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
@@ -77,6 +86,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             <button type="button" aria-label="Remover fatura" onClick={() => setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index))} disabled={distributions.length === 1}>×</button>
           </div>)}
           <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: '', amount: '' }])}>Adicionar fatura</button>
+          {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
           <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {(distributed / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })} · Saldo: {(declared / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</p>
         </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
         {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
