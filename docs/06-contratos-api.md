@@ -6,6 +6,39 @@
 
 > Fase 1 autorizada em 2026-11-24. Este contrato cobre apenas contas, categorias, despesas comuns e receitas.
 
+
+## Registo de cartão e saldo inicial
+
+`POST /api/cards`
+
+Payload:
+
+```json
+{
+  "name": "Cartão principal",
+  "credit_limit": "3000.00",
+  "closing_day": 20,
+  "due_day": 5,
+  "opening_balance": "500.00",
+  "distributions": [
+    { "invoice_month": "2026-10", "amount": "300.00" },
+    { "invoice_month": "2026-11", "amount": "200.00" }
+  ]
+}
+```
+
+- O endpoint cria o cartão, os ciclos mensais necessários e, quando existe dívida, o registo único de saldo inicial, numa única transação.
+- `closing_day` e `due_day` são dias de calendário entre 1 e 31; se o dia não existir num mês, usa-se o último dia desse mês.
+- `invoice_month` identifica o mês de fecho da fatura (`YYYY-MM`). O backend calcula o período real, a data de fecho e o vencimento; o cliente não envia IDs de fatura nem datas calculadas.
+- `opening_balance` aceita zero ou um valor positivo com até duas casas decimais. Zero não cria operação de saldo inicial e exige distribuição vazia.
+- Quando o saldo é positivo, cada mês pode aparecer uma única vez, cada distribuição tem valor positivo e a soma em cêntimos tem de ser **exatamente igual** ao saldo declarado. Distribuições inferiores ou superiores são rejeitadas.
+- A dívida é representada por uma única operação `CARD_OPENING_BALANCE` e por obrigações efetivas (`financial_entries` com efeito `DECREASE`) nas faturas indicadas. Não cria despesa operacional nem lançamento numa conta bancária.
+- As faturas intermédias entre o primeiro e o último mês distribuído também são criadas, mesmo quando não recebem valor inicial, preservando a sequência mensal.
+- A criação é atómica: qualquer erro reverte cartão, faturas, operação e distribuições. O utilizador autenticado é sempre o proprietário do cartão e das faturas.
+- Erros de regra financeira são devolvidos como `422 Unprocessable Entity` no campo `financial`.
+
+O endpoint legado `POST /api/cards/{card}/opening-balance` permanece disponível para cartões existentes, mas também exige distribuição integral exata.
+
 ## Leitura de saldo de contas (read model)
 
 `GET /api/accounts` devolve as contas do utilizador e os campos derivados:
