@@ -2,17 +2,17 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
-## Posição atual do desenvolvimento (2026-12-07)
+## Posição atual do desenvolvimento (2026-12-08)
 
 ### Estado confirmado
 - PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
 - PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
 - PR #28 — devoluções efetivas totais e parciais de compras com cartão: integrada na `main` em 2026-12-06 após CI e QA aprovados.
-- PR #29 — prestações por conta: implementação em curso na branch `feat/installments-by-account`; ainda sem PR aberta. A branch já contém o modelo de plano/prestações, APIs, filtros da listagem, formulário integrado e ações no detalhe do movimento. Revisão estática e QA local ainda pendentes.
+- PR #30 — prestações por conta: integrada na `main`; inclui criação, pagamento, reversão, alteração de prestações futuras e integração com Movimentos, Contas, Dashboard e Rota Financeira.
 - A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
 
 ### Etapas concluídas da Fase 2
-PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados.
+PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados; PR #30 — prestações por conta.
 
 ### Pendências para fechar a Fase 2
 1. PR #29 — concluir prestações por conta, incluindo criação, pagamento, reversão, alteração futura e auditoria.
@@ -34,6 +34,16 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 
 **Regra de processo:** manter uma PR aberta de cada vez. Atualizar este documento e os contratos API em cada PR.
  
+
+## Registo de cartões com dívida preexistente — implementação em curso
+
+- O registo do cartão recolhe nome, limite de crédito, dia de fecho e dia de vencimento.
+- O utilizador declara o saldo total em dívida e distribui-o pelos meses de fatura em que as obrigações já existem.
+- A soma das distribuições é obrigatoriamente igual ao saldo declarado, ao cêntimo. Saldo inicial zero não gera operação nem distribuições.
+- O backend cria o cartão, os ciclos mensais necessários e as obrigações de saldo inicial numa transação única. O frontend informa o mês e o valor; não escolhe IDs de fatura nem calcula períodos/vencimentos.
+- O saldo inicial é uma operação patrimonial específica, não uma despesa nem uma saída de conta. As obrigações devem integrar os totais das faturas e a Rota sem duplicação.
+- QA obrigatório: saldo zero; distribuição por uma e várias faturas; meses intermédios sem valor; igualdade exata; distribuição inferior/superior; meses curtos e fecho nos dias 29–31; duplicação de mês; isolamento por utilizador; rollback integral; leitura em Cartões/Faturas e Rota.
+
 ## Decisão de domínio aprovada — cancelamento vs devolução/reembolso (2026-12-02)
 
 - **Cancelar compra** é a anulação operacional integral antes da liquidação, no escopo restrito da PR #27. Reverte a obrigação elegível nas faturas e não cria movimento bancário.
