@@ -28,6 +28,14 @@ function cents(value: string): number {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0
 }
 
+function previousInvoiceMonth(periods: Distribution[]): string {
+  const valid = periods.map((item) => item.period).filter(Boolean).sort()
+  const anchor = valid[0] ?? currentMonth()
+  const [year, month] = anchor.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 2, 1))
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
 function installmentMonthLabel(invoiceMonth: string, currentNumber: number, installmentNumber: number): string {
   const [year, month] = invoiceMonth.split('-').map(Number)
   const date = new Date(Date.UTC(year, month - 1 + installmentNumber - currentNumber, 1))
@@ -206,7 +214,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                 {detailsTotal > cents(item.amount) ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
               </section>
             })}
-            <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: '', amount: '' }])}>Adicionar fatura</button>
+            <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: previousInvoiceMonth(items), amount: '' }])}>Adicionar fatura anterior</button>
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
             <p className="cards-registration-optional-note">Podes reconstruir nenhuma, uma ou várias faturas. A reconstrução não é necessária para concluir o cadastro.</p>
