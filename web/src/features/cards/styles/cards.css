@@ -713,3 +713,24 @@
 .cards-opening-reconstruction-list article > div { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
 .cards-opening-reconstruction-list article strong { color: var(--orbe-text); font-size: 11px; }
 .cards-opening-reconstruction-list article span, .cards-opening-reconstruction-list > p { margin: 0; color: var(--orbe-muted); font-size: 10px; }
+
+
+/* Invoice month picker: consistent across browsers and themes. */
+.cards-month-picker { position: relative; min-width: 0; }
+.cards-month-picker-trigger { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); color: var(--orbe-text); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.cards-month-picker-trigger > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize; }
+.cards-month-picker-trigger > span:last-child { color: var(--orbe-primary); font-size: 16px; }
+.cards-month-picker-trigger:focus-visible, .cards-month-picker-popover button:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
+.cards-month-picker-popover { position: absolute; z-index: 30; top: calc(100% + 7px); left: 0; width: min(270px, calc(100vw - 56px)); padding: 12px; border: 1px solid var(--orbe-border); border-radius: 13px; background: var(--orbe-surface); color: var(--orbe-text); box-shadow: 0 14px 36px rgb(0 0 0 / 28%); }
+.cards-month-picker-popover > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.cards-month-picker-popover > header strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.cards-month-picker-popover > header button { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-bg); color: var(--orbe-text); font-size: 20px; cursor: pointer; }
+.cards-month-picker-popover > header button:disabled { opacity: .35; cursor: not-allowed; }
+.cards-month-picker-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cards-month-picker-grid button { min-height: 36px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--orbe-text); font: inherit; font-size: 12px; text-transform: capitalize; cursor: pointer; }
+.cards-month-picker-grid button:hover:not(:disabled) { background: var(--orbe-bg); }
+.cards-month-picker-grid button.is-selected { border-color: var(--orbe-primary); background: color-mix(in srgb, var(--orbe-primary) 16%, var(--orbe-surface)); color: var(--orbe-primary); font-weight: 700; }
+.cards-month-picker-grid button:disabled { opacity: .28; cursor: not-allowed; }
+.cards-month-picker-popover > footer { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--orbe-border); }
+.cards-month-picker-popover > footer button { padding: 5px 7px; border: 0; border-radius: 7px; background: transparent; color: var(--orbe-primary); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.cards-reconstruction-backdrop { z-index: 2147483647; }
