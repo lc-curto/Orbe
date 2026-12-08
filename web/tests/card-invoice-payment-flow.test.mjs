@@ -97,7 +97,7 @@ test('global bottom navigation remains accessible while More sheet is open', () 
 
 
 test('dashboard does not render the global create shortcut', () => {
-  assert.match(app, /!\['Início', 'Relatórios', 'Configurações'\]\.includes\(activeKey\) \? <button className="app-add-fab"/)
+  assert.match(app, /\(!\['Início', 'Relatórios', 'Configurações'\]\.includes\(activeKey\) && \(activeKey !== 'Cartões' \|\| cardsListView\)\) \? <button className="app-add-fab"/)
   assert.match(app, /<DashboardPage[\s\S]*?movements=\{movements\} onViewReport=/)
   assert.doesNotMatch(app, /<DashboardPage[^>]*accounts=\{|<MobileDashboard[^>]*onConfirmOperation=/)
 })
