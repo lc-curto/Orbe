@@ -50,8 +50,9 @@ final class CardRegistrationApiTest extends TestCase
 
         $cardId = (int) $response->json('data.id');
         self::assertSame('Cartão principal', Card::query()->findOrFail($cardId)->name);
-        self::assertDatabaseCount('card_invoices', 2);
-        self::assertDatabaseHas('card_opening_balances', [
+        // October, November and the current December cycle are created.
+        $this->assertDatabaseCount('card_invoices', 3);
+        $this->assertDatabaseHas('card_opening_balances', [
             'card_id' => $cardId,
             'declared_amount' => '500.0000',
         ]);
@@ -102,7 +103,6 @@ final class CardRegistrationApiTest extends TestCase
         ])->assertCreated();
 
         $this->assertDatabaseCount('cards', 1);
-        $this->assertDatabaseCount('card_invoices', 1);
         $this->assertDatabaseCount('card_invoices', 1);
         $this->assertDatabaseCount('card_opening_balances', 0);
         $this->assertDatabaseCount('operations', 0);
