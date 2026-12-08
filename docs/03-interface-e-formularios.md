@@ -1412,7 +1412,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Conta inclui cartões de modalidade Imediato, Data futura e Prestações.
 - Imediato é o default e apresenta conta efetiva + data de pagamento; não seleciona conta automaticamente.
 - Data futura apresenta conta prevista + data prevista.
-- Prestações apresenta conta prevista, quantidade, vencimento da primeira e opção de primeira prestação já paga; quando marcada, pede conta efetiva e data efetiva.
+- Prestações apresenta quantidade, vencimento da primeira e opção de primeira prestação já paga; não pede uma conta prevista para o plano. Quando a primeira prestação é marcada como paga, pede conta efetiva e data efetiva. Os pagamentos seguintes escolhem a conta individualmente. A data do gasto é registada separadamente do primeiro vencimento.
 - Cartão apresenta cartões ativos reais, compra única/parcelada, quantidade de prestações e data da compra. Não pede conta bancária, fatura ou vencimento.
 - Cartões reais são fornecidos pelo read model; não são usados dados mockados.
 - A seleção de Conta/Cartão e modalidade é acessível por teclado e tem estados selecionado/foco com tokens do tema.
@@ -1423,7 +1423,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ### Limite funcional explícito
 - Conta/Imediato continua a usar o endpoint já existente de gasto realizado.
-- Data futura com conta prevista, prestações por Conta, primeira prestação paga e compras de Cartão ainda não são persistidas. A submissão fica bloqueada com mensagem explícita até o backend/API suportar esses contratos.
+- Prestações por Conta são persistidas pelo contrato de planos: o backend calcula valores/datas e gera uma operação por prestação. Pagamentos, reversões e alterações futuras são geridos no detalhe do movimento. Compras de Cartão continuam no fluxo de Cartões/Faturas.
 - Notas estão desenhadas no campo «Mais opções», mas a API atual não as persiste; guardar com notas preenchidas fica bloqueado para evitar perda silenciosa.
 - Não apresentar estas seleções como operações financeiras concluídas.
 
@@ -1677,3 +1677,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A compra original aparece como referência curta, sem repetir a descrição completa da devolução.
 - O destino financeiro aparece num único bloco: cartão/fatura ou conta e respetivo valor.
 - Não apresentar categoria, ID técnico, texto explicativo genérico nem datas repetidas neste modal.
+
+
+## Listagem de Movimentos — filtros por tipo e prestações por conta
+
+- A listagem usa um único componente visual MovementRow para Despesa, Receita, Cartão de crédito, Transferência e Parcelamento. O componente adapta metadados e ações ao tipo/estado sem duplicar layouts.
+- Os filtros de tipo são seis opções: Todos, Despesa, Receita, Cartão de crédito, Transferência e Parcelamento. Permanecem separados dos filtros de estado (Todos, Pendentes, Realizados e Cancelados).
+- Desktop apresenta os seis filtros na mesma linha. Em ecrãs estreitos, a linha permite deslocamento horizontal sem quebrar os botões em várias linhas.
+- «Despesa» exclui operações que pertencem a um plano de prestações por conta. «Parcelamento» filtra apenas operações ligadas a uma prestação. «Cartão de crédito» agrega compras, devoluções e liquidações/reversões de fatura. Os outros tipos são filtrados pelo respetivo domínio.
+- Cada prestação é uma linha com o seu valor individual e estado. A indicação «Prestação X/Y» é metadado secundário; o valor total do plano não substitui o valor da linha.
+- Compras no cartão apresentam simultaneamente o badge do estado (Pago/Pendente/etc.) e o badge de tipo «Cartão de crédito»; não substituir um pelo outro.
+- O detalhe da prestação apresenta total do plano, valor desta prestação, total já pago, total por pagar, quantidade pendente, vencimento e data original da despesa. Permite pagar escolhendo conta/data, reverter pagamento e reorganizar o valor/calendário das prestações futuras. Não existe página, menu ou separador específico de prestações.
+- A Rota Financeira mantém o seu conceito de projeção: não oferece ações de pagamento nem depende da paginação da listagem de Movimentos.

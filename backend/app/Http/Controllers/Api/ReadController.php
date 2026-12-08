@@ -218,7 +218,7 @@ final class ReadController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
             ->orderByDesc('effective_at')
             ->orderByDesc('planned_at')
@@ -236,7 +236,7 @@ final class ReadController extends Controller
             'month' => ['sometimes', 'required', 'date_format:Y-m'],
             'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'state' => ['sometimes', 'required', 'in:PENDING,REALIZED,CANCELLED'],
-            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL,ACCOUNT_OPENING_BALANCE'],
+            'type' => ['sometimes', 'required', 'in:EXPENSE,INCOME,TRANSFER,PURCHASE,PURCHASE_REFUND,PURCHASE_REVERSAL,INVOICE_PAYMENT,PAYMENT_REVERSAL,ACCOUNT_OPENING_BALANCE,CARD,INSTALLMENT'],
             'account_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'category_id' => ['sometimes', 'required', 'integer', 'min:1'],
             'invoice_id' => ['sometimes', 'required', 'integer', 'min:1'],
@@ -262,7 +262,7 @@ final class ReadController extends Controller
                     ->whereColumn('purchase_reversals.user_id', 'operations.user_id')
                     ->where('purchase_reversals.operation_type', 'PURCHASE_REVERSAL');
             })
-            ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
+            ->with(['category', 'account', 'plannedAccount', 'installment.plan', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withExists(['purchaseReversals as has_purchase_reversal'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount');
 
@@ -298,7 +298,14 @@ final class ReadController extends Controller
             $query->where('state', $filters['state']);
         }
         if (isset($filters['type'])) {
-            $query->where('operation_type', $filters['type']);
+            match ($filters['type']) {
+                'EXPENSE' => $query->where('operation_type', 'EXPENSE')->whereDoesntHave('installment'),
+                'INCOME' => $query->where('operation_type', 'INCOME'),
+                'TRANSFER' => $query->where('operation_type', 'TRANSFER'),
+                'CARD' => $query->whereIn('operation_type', ['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'INVOICE_PAYMENT', 'PAYMENT_REVERSAL', 'CARD_OPENING_BALANCE']),
+                'INSTALLMENT' => $query->where('operation_type', 'EXPENSE')->whereHas('installment'),
+                default => $query->where('operation_type', $filters['type']),
+            };
         }
         if (isset($filters['category_id'])) {
             $query->where('category_id', $filters['category_id']);

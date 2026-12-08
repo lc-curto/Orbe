@@ -890,7 +890,7 @@ A decisão do formulário exige distinguir semanticamente os dados de previsão 
 - Operação de gasto deve poder guardar método/modalidade: Conta + Imediato/Data futura/Prestações; ou Cartão + Compra única/Compra em prestações.
 - Para gastos por Conta pendentes, suportar conta prevista (`planned_account_id` ou equivalente) separada do destino efetivo do lançamento (`financial_entries.account_id`). A conta prevista não é um lançamento nem altera saldo.
 - Preservar separação entre data do gasto (`transaction_at`/data de lançamento), vencimento (`due_at` por prestação/obrigação) e data efetiva do pagamento (`effective_at`). Não reutilizar um único campo de data para os três conceitos.
-- Plano a prazo/prestações por Conta deve manter total da obrigação, número de prestações, valor/calendário de cada prestação e estado de cada uma. O modelo deve suportar liquidação individual, incluindo a primeira prestação no ato da criação.
+- Plano de prestações por Conta mantém total da obrigação, número fixo de prestações, calendário/valor individual e estado de cada prestação. Não guarda conta prevista: cada pagamento escolhe a conta efetiva no momento da liquidação.
 - O pagamento inicial deve ser uma operação/efeito de liquidação rastreável, com conta efetiva e data efetiva, ligado à prestação/obrigação. Não modificar o valor da despesa original nem criar uma segunda despesa.
 - Para Cartão, `card_id` e data do gasto são entrada para cálculo de ciclo. Alocações de prestações devem apontar às faturas/períodos calculados; vencimentos não são dados manuais do formulário. A compra não possui estado «primeira prestação paga» no formulário; pagamentos são registados no fluxo de fatura.
 - A extensão não deve quebrar ARC-001: cada lançamento financeiro continua a ter exatamente um destino específico. A conta prevista pertence à operação/plano e não substitui nem contorna o destino obrigatório dos lançamentos efetivos.
@@ -911,7 +911,7 @@ A interface está implementada no PR #12; o modelo físico e os serviços necess
 
 ### Persistência a especificar
 - **Conta prevista:** referência opcional na operação/plano, validada por utilizador e conta ativa. Não é FK de lançamento efetivo e não altera saldo.
-- **Plano de prestações por Conta:** entidade de plano ligada à operação original, com conta prevista, quantidade, valor total, data da primeira prestação e estado.
+- **Plano de prestações por Conta:** entidade ligada ao utilizador e à categoria, com quantidade fixa, valor total, data da primeira prestação, frequência e estado. Cada prestação tem uma operação EXPENSE própria, ligada por installment.operation_id.
 - **Prestações:** registos individuais com número sequencial, valor, vencimento, estado e valor liquidado/em aberto. A obrigação deriva de registos de prestação/lançamentos válidos, sem criar uma segunda despesa para a operação original.
 - **Pagamento inicial:** ligação rastreável da prestação 1 ao lançamento/efeito efetivo, conta e data. Deve ser criado na mesma transação do plano quando marcado como já pago.
 - **Compra de Cartão:** persistir `card_id`, data da compra, quantidade de prestações e alocações calculadas às faturas. Preservar a relação compra → alocações → faturas.
@@ -926,4 +926,20 @@ A interface está implementada no PR #12; o modelo físico e os serviços necess
 6. Operação, plano, prestações e pagamento inicial são atómicos e idempotentes.
 7. Movimentos apresenta compras individuais; Rota Financeira apresenta o total da fatura uma única vez e não soma também as compras que a compõem.
 
-O modelo ER/UML e migrations devem ser atualizados com estas entidades/relacionamentos antes da implementação dos serviços. A extensão respeita ARC-001: cada lançamento efetivo continua a ter exatamente um destino específico.
+O modelo ER/UML, migrations e serviços foram implementados na branch feat/installments-by-account. A extensão respeita ARC-001: cada lançamento efetivo continua a ter exatamente um destino específico.
+
+
+## Modelo implementado — prestações por conta
+
+- installment_plans guarda o plano, a data original da despesa (incurred_at), o dia de referência mensal (due_day) e o total atual; installments guarda sequência, valor, vencimento, estado e a operação financeira individual.
+- A relação Operation.installment permite identificar a prestação sem alterar o tipo financeiro base EXPENSE. A relação Installment.plan fornece o contexto do plano no detalhe de Movimentos.
+- Cada operação de prestação tem o valor individual. Pendentes usam planned_at/transaction_at com o vencimento; pagas usam effective_at/transaction_at com a data efetiva. O vencimento original permanece em installments.due_at.
+- A conta é escolhida por pagamento. Só uma prestação já paga na criação exige account_id e paid_at; as restantes não recebem planned_account_id.
+- Pagamento transforma a operação pendente existente em REALIZED e cria um financial_entry DECREASE. Reversão cancela logicamente esse lançamento, marca a operação anterior SUPERSEDED e cria uma nova operação PENDING associada à prestação.
+- Alterações futuras são auditadas em installment_plan_changes e installment_plan_change_items. O cabeçalho guarda totais e idempotência; os itens guardam valores e datas anteriores/novos por prestação.
+- A reorganização bloqueia as prestações pagas e as pendentes vencidas. Mantém a quantidade de prestações futuras e recalcula apenas as prestações pendentes com vencimento hoje ou posterior.
+- O read model de Movimentos carrega installment.plan para a linha/detalhe. A listagem não carrega uma coleção global de planos nem cria uma página de gestão.
+- Dashboard e Rota carregam apenas installment para identificar a prestação e impedir edição/confirmação genérica; o detalhe completo e as ações de gestão são disponibilizados em Movimentos.
+- A consulta de operações pendentes por utilizador/estado/tipo/data prevista é apoiada pelo índice composto operations_user_state_type_planned_idx. As prestações mantêm índices por plano/sequência e unicidade da operação associada.
+- BasicOperationService rejeita edição e confirmação genéricas de operações ligadas a installment; pagamento/reorganização usam os serviços específicos do plano para preservar estados e auditoria.
+- A Rota Financeira mantém o modelo próprio de projeção e agrega operações pendentes por data. Carrega apenas a relação installment para classificar/prevenir ações genéricas em prestações; não carrega installment.plan nem oferece gestão do plano. Não depende da paginação de Movimentos nem duplica operações que já entraram no saldo de referência.

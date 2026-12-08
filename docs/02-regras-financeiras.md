@@ -205,9 +205,9 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - `account_id`/destino efetivo é registado apenas quando existe pagamento realizado. Não inferir o destino efetivo a partir da conta prevista.
 - Imediato exige conta e data efetiva; a operação é criada como realizada com o efeito financeiro correspondente.
 - Data futura exige conta prevista e data de vencimento; a operação permanece pendente, sem lançamento realizado. A Rota projeta o fluxo na data prevista.
-- Prestações exige conta prevista, número de prestações e vencimento da primeira. O plano gera prestações/obrigações com calendário e valores consistentes; a conta prevista não liquida nenhuma delas.
+- Prestações por Conta exige total, número de prestações e vencimento da primeira. O plano não guarda conta prevista; cada pagamento seleciona a conta efetiva individualmente. O backend gera operações/prestações com calendário e valores consistentes.
 - Se a primeira prestação já foi paga, a criação inclui a liquidação efetiva da primeira prestação com conta real e data efetiva. A despesa é reconhecida uma única vez; o pagamento reduz a obrigação e afeta a conta, sem criar despesa duplicada. Prestação restantes continuam pendentes.
-- Conta efetiva da primeira prestação pode diferir da conta prevista para as prestações futuras; ambos os dados devem ser preservados com semântica distinta.
+- A conta efetiva da primeira prestação é registada apenas quando a primeira prestação é marcada como paga. Não existe conta prevista associada às restantes prestações.
 - As contas disponíveis no formulário são as contas financeiras ativas existentes no módulo Contas; não oferecer cartão de crédito neste seletor.
 - Cartão é fluxo distinto: compra reconhecida uma vez na data do lançamento, `card_id` obrigatório, compra única ou parcelada. O sistema aloca prestações às faturas segundo o ciclo do cartão; o formulário não recebe vencimentos manuais nem estado de pagamento de primeira prestação.
 - Liquidação de fatura é evento separado, alocado à fatura e à conta de pagamento; nunca reconhecer a compra como nova despesa.
@@ -279,3 +279,25 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - A idempotência inclui a escolha de ajuste e os dados efetivos da devolução. Uma repetição igual devolve a operação existente; a mesma chave com pedido diferente é rejeitada.
 - O ajuste não pode aumentar o valor de uma prestação. Valores monetários são processados com BCMath e persistidos com precisão decimal exata.
 - A distribuição suporta prestações de valores irregulares e diferenças de cêntimos; o backend usa aritmética decimal/inteira e rejeita apenas quando o total elegível é insuficiente.
+
+
+## Prestações por conta — regras financeiras
+
+- Um plano por conta gera uma operação EXPENSE e um registo de prestação por cada vencimento. O valor da operação é sempre o valor individual da prestação.
+- A soma inicial das prestações tem de ser exatamente igual ao total do plano. A distribuição é feita em cêntimos com BCMath/aritmética inteira; por exemplo, 100,00 € em 3 prestações resulta em 33,34 € + 33,33 € + 33,33 €.
+- Para prestações por Conta, o total tem de permitir pelo menos 0,01 € por prestação; quantidade admitida: 2 a 120.
+- As datas são mensais e preservam o dia de referência. Se o mês não tiver esse dia, usa-se o último dia do mês sem deslocar a âncora: 31 jan → 28 fev → 31 mar.
+- O plano persiste o dia de referência (due_day). Reorganizar apenas o valor, sem alterar a próxima data, preserva esse dia mesmo quando o vencimento atual cai no último dia de um mês curto (por exemplo, 28 fev continua para 31 mar).
+- A data original da despesa (incurred_at) é guardada no plano separadamente dos vencimentos das prestações e das datas efetivas de pagamento. Não a usar como data de saída de caixa na Rota.
+- A primeira prestação pode nascer paga, com uma conta ativa e data efetiva não futura. As restantes nascem pendentes.
+- A data efetiva do pagamento inicial não pode ser anterior à data original da despesa nem futura.
+- Em cada pagamento posterior, o utilizador escolhe a conta ativa e a data efetiva. O pagamento é integral; não há liquidação parcial nesta modalidade.
+- A data efetiva de qualquer prestação paga tem de ser igual ou posterior à data original da despesa e não pode ser futura.
+- Pagar atualiza a operação pendente existente para realizada e cria um único lançamento financeiro de saída. Não criar uma segunda despesa. A data efetiva passa a ser a data operacional da prestação paga.
+- Pagamento antecipado é permitido. Data efetiva futura é proibida.
+- Reverter um pagamento invalida logicamente o lançamento efetivo, preserva a operação original como superseded e cria uma nova operação pendente associada à mesma prestação. Não criar movimento compensatório duplicado.
+- Reorganizar um plano altera apenas prestações pendentes com vencimento hoje ou posterior. Prestações pagas e pendentes vencidas não mudam. A quantidade de prestações futuras mantém-se.
+- O novo valor restante é distribuído em cêntimos pelas prestações futuras elegíveis; o total do plano é recalculado somando as prestações fixas (pagas/vencidas) e o novo valor restante.
+- Cada reorganização guarda o total anterior/novo e os valores/datas antigos e novos por prestação em tabelas de auditoria. Idempotência inclui plano, valor restante e próxima data.
+- Em Movimentos, cada prestação é um registo individual. Na Rota, cada prestação pendente entra pela sua data e valor; após pagamento, o efeito pendente desaparece e o lançamento efetivo entra no saldo de referência, sem duplicação.
+- Não misturar prestações por conta com compras parceladas em cartão, alocações de fatura, pagamentos de fatura ou reembolsos de cartão.

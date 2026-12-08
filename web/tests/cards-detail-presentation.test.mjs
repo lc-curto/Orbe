@@ -135,7 +135,8 @@ test('dashboard recent list is realized-only, read-only, and card purchases use 
   assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
   assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
   assert.match(dashboardSections, /showMoreActions=\{false\}/)
-  assert.match(movementRow, /isPurchase \? <em className="state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /stateClass.*stateText/)
   assert.doesNotMatch(movementRow, /Compra imediata/)
 })
 test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
@@ -191,6 +192,10 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 })
 
 
+test('credit-card purchases show only the credit-card badge in Movimentos', () => {
+  assert.ok(movementRow.includes('isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className='))
+  assert.doesNotMatch(movementRow, /isPurchase \? <>\s*<em className=/)
+})
 test('purchase badge, purchase value, and installment share one compact status row', () => {
   const statusStart = movementRow.indexOf('className="movement-status-line"')
   const statusEnd = movementRow.indexOf('          </div>}', statusStart)
@@ -221,5 +226,6 @@ test('invoice activity distinguishes kept refunds from distributed installment a
   assert.match(movementRow, /Prestação: \$\{formatCurrency\(installmentAdjustment\.originalAmount/)
   assert.match(movementRow, /installmentAdjustment\.action === 'CANCELLED'/)
   assert.match(movementRow, /movement-installment-cancelled/)
-  assert.match(movementRow, /isPurchase \? <em className="state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
+  assert.match(movementRow, /stateClass.*stateText/)
 })

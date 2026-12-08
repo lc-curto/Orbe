@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, refundCardPurchase, type PurchaseRefundInput } from '../api/finance'
+import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, updateInstallmentPlan, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -115,6 +115,7 @@ export default function App() {
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [discardAction, setDiscardAction] = useState<(() => void) | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
+  const installmentRequestKeys = useRef(new Map<string, string>())
   const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
   const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
@@ -140,16 +141,34 @@ export default function App() {
     action?.()
   }
 
+  function resetPageMonthOnEntry(page: string) {
+    const month = currentMonthKey()
+    if (page === 'Movimentos') {
+      periodMonthFollowsCurrent.current = true
+      setPeriodMonth(month)
+    } else if (page === 'Rota') {
+      routeMonthFollowsCurrent.current = true
+      setRouteMonth(month)
+    } else if (page === 'Relatórios') {
+      reportsMonthFollowsCurrent.current = true
+      setReportsMonth(month)
+    }
+  }
+
+  function applyNavigation(page: string) {
+    if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
+    resetPageMonthOnEntry(page)
+    setActiveKey(page)
+  }
+
   function navigateTo(page: string) {
-    // A navegação global fecha overlays e respeita a intenção de abrir a listagem.
+    // Fecha overlays transitórios antes de trocar a árvore da página.
     setMorePagesOpen(false)
     setAddMenuOpen(false)
-    if (page !== activeKey && !confirmDiscardOpenOverlay(() => {
-      if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
-      setActiveKey(page)
-    })) return
-    if (page === 'Cartões') setCardListNavigationRequest((request) => request + 1)
-    setActiveKey(page)
+    setAccountMenuOpen(false)
+    if (page === activeKey) return
+    if (!confirmDiscardOpenOverlay(() => applyNavigation(page))) return
+    applyNavigation(page)
   }
 
   function changeMovementTab(tab: 'movements' | 'schedules') {
@@ -308,6 +327,19 @@ export default function App() {
     window.setTimeout(() => setFeedback(''), duration)
   }
 
+  function getInstallmentRequestKey(action: string, entityId: number, payloadFingerprint = '') {
+    const mapKey = action + ':' + entityId + ':' + payloadFingerprint
+    const existing = installmentRequestKeys.current.get(mapKey)
+    if (existing) return existing
+    const generated = action + '-' + (window.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2))
+    installmentRequestKeys.current.set(mapKey, generated)
+    return generated
+  }
+
+  function clearInstallmentRequestKey(action: string, entityId: number, payloadFingerprint = '') {
+    installmentRequestKeys.current.delete(action + ':' + entityId + ':' + payloadFingerprint)
+  }
+
   async function confirmPendingOperation(operationId: number, accountId: number, effectiveAt: string) {
     await confirmOperation(operationId, { account_id: accountId, effective_at: effectiveAt })
     setMovementRefreshVersion((version) => version + 1)
@@ -315,6 +347,42 @@ export default function App() {
     setFinancialReadModelVersion((version) => version + 1)
     dashboard.refresh()
     notify('Movimento confirmado como realizado.')
+  }
+
+  async function payAccountInstallment(installmentId: number, accountId: number, paidAt: string) {
+    const key = getInstallmentRequestKey('installment-pay', installmentId, accountId + ':' + paidAt)
+    await payInstallment(installmentId, { account_id: accountId, paid_at: paidAt, idempotency_key: key })
+    clearInstallmentRequestKey('installment-pay', installmentId, accountId + ':' + paidAt)
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Prestação paga. Os movimentos, saldos e projeções foram atualizados.')
+  }
+
+  async function reverseAccountInstallmentPayment(installmentId: number) {
+    const key = getInstallmentRequestKey('installment-reverse', installmentId)
+    await reverseInstallmentPayment(installmentId, key)
+    clearInstallmentRequestKey('installment-reverse', installmentId)
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Pagamento revertido. A prestação voltou a ficar pendente.')
+  }
+
+  async function updateAccountInstallmentPlan(planId: number, remainingAmount: string, nextDueAt: string) {
+    const key = getInstallmentRequestKey('installment-plan-update', planId, remainingAmount + ':' + nextDueAt)
+    await updateInstallmentPlan(planId, { remaining_amount: remainingAmount, next_due_at: nextDueAt, idempotency_key: key })
+    clearInstallmentRequestKey('installment-plan-update', planId, remainingAmount + ':' + nextDueAt)
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Prestações futuras atualizadas. Os pagamentos anteriores foram preservados.')
   }
 
   async function cancelPurchase(purchaseId: number, idempotencyKey: string) {
@@ -555,7 +623,7 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelTransfer={cancelTransferOperation} onViewPurchase={openPurchaseInCards} /> : null}
+        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )

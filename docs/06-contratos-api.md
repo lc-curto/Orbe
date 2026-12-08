@@ -128,9 +128,9 @@ Ocorrências realizadas ou passadas não podem ser reescritas. Todas as operaç�
 - `PATCH /api/recurrence-occurrences/{occurrence}/and-following`
 - `POST /api/recurrence-occurrences/{occurrence}/cancel`
 
-## Formulário de gasto — contrato futuro requerido (decisão 2026-11-27)
+## Formulário de gasto — contratos de escrita (atualizado 2026-12-07)
 
-Este contrato descreve a extensão necessária para implementar o formulário aprovado. Os endpoints/payloads existentes de despesa comum não devem ser considerados suficientes até que os campos abaixo sejam implementados e testados. A forma final dos nomes pode seguir os padrões existentes, mas a semântica é obrigatória.
+Esta secção consolida os contratos de escrita aprovados. Conta/Imediato e Conta/Data futura usam os fluxos existentes; prestações por Conta e compras de Cartão seguem os contratos específicos abaixo. As regras financeiras e os read models documentados continuam a ser a fonte de verdade.
 
 ### Conta — imediato
 - Criar gasto realizado com conta efetiva e data efetiva.
@@ -142,11 +142,14 @@ Este contrato descreve a extensão necessária para implementar o formulário ap
 - A leitura deve devolver conta prevista e data prevista para formulário, Movimentos e Rota Financeira.
 - A confirmação posterior como pago recebe conta efetiva e `effective_at`, cria o lançamento e preserva a previsão/histórico conforme regras de auditoria.
 
-### Conta — prestações
-- Criar gasto/plano com conta prevista, total, número de prestações e vencimento da primeira; backend gera calendário e valores usando aritmética decimal definida em ARC-003.
-- Opcionalmente, o comando pode incluir a primeira prestação paga, com conta efetiva e `effective_at`. A criação do plano e o pagamento inicial devem ser uma transação idempotente.
-- A conta efetiva e a data do pagamento inicial são distintas da conta prevista e do vencimento da prestação.
-- API de leitura deve expor estado e vencimento por prestação, incluindo prestações futuras, sem duplicar o gasto original.
+### Conta — prestações por conta (implementado na PR #29)
+- Criar plano por POST /api/installment-plans com total, quantidade, categoria e primeiro vencimento; não existe conta prevista obrigatória no plano.
+- Opcionalmente, criar a primeira prestação já paga com account_id e paid_at. A criação do plano e o pagamento inicial são transacionais e idempotentes.
+- Cada prestação tem uma operação EXPENSE individual, com valor próprio e estado pendente/realizado.
+- Pagamentos posteriores usam POST /api/installments/{installment}/pay e escolhem a conta efetiva em cada pagamento.
+- Reversões usam POST /api/installments/{installment}/reverse-payment.
+- Alterações futuras usam PATCH /api/installment-plans/{plan}; mantêm fixa a quantidade de prestações futuras e preservam prestações pagas e pendentes vencidas. O histórico fica em installment_plan_changes e installment_plan_change_items.
+- A leitura expõe estado e vencimento por prestação; Movimentos gere o fluxo no detalhe da operação, sem página própria.
 
 ### Cartão — compra única/parcelada (implementado na PR #22)
 - `POST /api/purchases` recebe `card_id`, `amount` (valor em euros com precisão de cêntimos), `purchased_at` (`Y-m-d`), `installments_count` (inteiro positivo), `category_id`, e opcionalmente `description`, `notes` e `idempotency_key`.
@@ -661,3 +664,105 @@ Regras adicionais:
 - purchase_plan_adjustments liga a compra à operação PURCHASE_REFUND; purchase_plan_adjustment_items guarda os valores original/ajustado/diferença e o indicador de cancelamento. financial_entries.purchase_plan_adjustment_item_id liga o efeito financeiro ao item de ajuste.
 - O hash de idempotência inclui a escolha de ajuste e os dados efetivos da devolução.
 - A resposta inclui planAdjustment.items.allocation.invoice para consulta do ajuste efetuado.
+
+
+## Planos de prestações por conta — Fase 2
+
+Os planos por conta são uma estrutura interna de Movimentos. Não implicam página própria nem substituem as operações individuais. Cada prestação tem uma operação EXPENSE com o seu valor individual.
+
+### Criar plano
+
+POST /api/installment-plans
+
+~~~json
+{
+  "total_amount": "100.00",
+  "installments_count": 3,
+  "first_due_at": "2026-12-15",
+  "incurred_at": "2026-12-07",
+  "category_id": 12,
+  "description": "Equipamento",
+  "first_installment_paid": false,
+  "idempotency_key": "uuid"
+}
+~~~
+
+Quando first_installment_paid=true, account_id e paid_at são obrigatórios. A conta tem de pertencer ao utilizador e estar ativa; paid_at tem de ser igual ou posterior a incurred_at e não pode ser uma data futura. first_due_at tem de ser igual ou posterior a incurred_at. Quando a primeira prestação ainda não foi paga, não enviar conta para o plano.
+
+Regras:
+- total_amount aceita precisão monetária de duas casas decimais.
+- installments_count é inteiro entre 2 e 120.
+- total_amount tem de ser pelo menos 0,01 € multiplicado pela quantidade, para impedir prestações com valor zero.
+- O backend distribui o total em cêntimos e gera uma operação individual por prestação.
+- O plano guarda due_day como âncora mensal; a data limita-se ao último dia do mês quando necessário e regressa ao dia de referência no mês seguinte. Alterar apenas o valor preserva due_day.
+- A operação inicial paga cria um único lançamento efetivo; as restantes operações ficam pendentes.
+- A idempotência compara o hash do payload completo.
+
+### Consultar plano e prestações
+
+- GET /api/installment-plans?state=&page=&per_page= lista planos paginados.
+- GET /api/installment-plans/{plan} devolve o plano e contagens de prestações.
+- GET /api/installment-plans/{plan}/installments?state=&page=&per_page= devolve prestações paginadas; per_page máximo 120 para permitir ao detalhe carregar o plano completo (quantidade máxima do plano).
+
+### Pagar prestação
+
+POST /api/installments/{installment}/pay
+
+~~~json
+{
+  "account_id": 8,
+  "paid_at": "2026-12-07",
+  "idempotency_key": "uuid"
+}
+~~~
+
+- A prestação tem de estar pendente e pertencer ao utilizador autenticado.
+- Pagamento integral; a conta é escolhida em cada pagamento.
+- Pagamento antecipado é permitido; data efetiva futura é rejeitada.
+- paid_at tem de ser igual ou posterior a incurred_at do plano.
+- Atualiza a operação pendente existente para REALIZED e cria um único financial_entry DECREASE.
+- A resposta devolve a prestação, plano e operação/lançamentos associados.
+
+### Reverter pagamento
+
+POST /api/installments/{installment}/reverse-payment
+
+~~~json
+{
+  "idempotency_key": "uuid"
+}
+~~~
+
+- Só permite reverter prestação paga.
+- Invalida o lançamento efetivo, preserva a operação original como SUPERSEDED e cria uma nova operação pendente ligada à prestação.
+- Não cria uma despesa compensatória nem apaga o histórico.
+
+### Reorganizar prestações futuras
+
+PATCH /api/installment-plans/{plan}
+
+~~~json
+{
+  "remaining_amount": "150.00",
+  "next_due_at": "2027-01-31",
+  "idempotency_key": "uuid"
+}
+~~~
+
+- remaining_amount é o valor agregado das prestações futuras elegíveis, não o total original do plano.
+- O backend mantém fixa a quantidade de prestações futuras e distribui o valor em cêntimos.
+- Só altera prestações PENDING com due_at igual ou posterior à data atual. Prestações pagas e pendentes vencidas ficam intactas.
+- Recalcula o total do plano somando prestações fixas e novo valor restante.
+- Atualiza as operações pendentes correspondentes e regista os valores/datas antigos e novos em installment_plan_changes e installment_plan_change_items.
+- O hash de idempotência inclui plan_id, remaining_amount e next_due_at.
+
+### Filtros de tipo em Movimentos
+
+GET /api/operations/page aceita type:
+- EXPENSE: despesas sem relação com installment.
+- INCOME: receitas.
+- CARD: compras, reversões/cancelamentos, devoluções, saldo inicial e pagamentos/reversões de fatura de cartão.
+- TRANSFER: transferências.
+- INSTALLMENT: operações EXPENSE ligadas a uma prestação de plano por conta.
+
+Os filtros de tipo são independentes do filtro state. O cliente continua a consumir a paginação server-side; não deve filtrar apenas a página carregada no browser.

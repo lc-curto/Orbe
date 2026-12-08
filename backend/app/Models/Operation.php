@@ -73,6 +73,11 @@ class Operation extends Model
         return $this->hasMany(TransferLeg::class);
     }
 
+    public function installment(): HasOne
+    {
+        return $this->hasOne(Installment::class);
+    }
+
     public function recurrenceOccurrence(): HasOne
     {
         return $this->hasOne(RecurrenceOccurrence::class);

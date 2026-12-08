@@ -105,6 +105,7 @@ final class FinancialRouteReadService
             }
 
             $pendingOperations = Operation::query()
+                ->with('installment')
                 ->where('user_id', $userId)
                 ->where(function ($query) use ($windowEnd): void {
                     $query->whereNull('planned_at')->orWhere('planned_at', '<=', $windowEnd.' 23:59:59');
@@ -303,7 +304,7 @@ final class FinancialRouteReadService
                 ->where('user_id', $userId)
                 ->whereIn('id', $routeOperationIds)
                 ->where('state', '!=', 'SUPERSEDED')
-                ->with(['category', 'account', 'plannedAccount', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+                ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'transferLegs.account'])
                 ->get()
                 ->values()
                 ->all();

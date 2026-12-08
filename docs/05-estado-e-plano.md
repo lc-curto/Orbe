@@ -2,22 +2,22 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
-## Posição atual do desenvolvimento (2026-12-02)
+## Posição atual do desenvolvimento (2026-12-07)
 
 ### Estado confirmado
 - PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
 - PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
-- PR #28 — devoluções efetivas totais e parciais de compras com cartão na branch `feat/advanced-card-refunds`; Web CI, Backend CI e PR Quality Gate passaram no head `459f12a`. QA manual e integração pendentes.
+- PR #28 — devoluções efetivas totais e parciais de compras com cartão: integrada na `main` em 2026-12-06 após CI e QA aprovados.
+- PR #29 — prestações por conta: implementação em curso na branch `feat/installments-by-account`; ainda sem PR aberta. A branch já contém o modelo de plano/prestações, APIs, filtros da listagem, formulário integrado e ações no detalhe do movimento. Revisão estática e QA local ainda pendentes.
 - A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
 
 ### Etapas concluídas da Fase 2
-PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível.
+PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados.
 
 ### Pendências para fechar a Fase 2
-1. PR #28 — concluir QA manual/review e integrar devoluções/reembolsos totais e parciais, incluindo compras parceladas e já liquidadas.
-2. Prestações por conta, sem dependência de cartão de crédito.
-3. Recorrências e respetivos fluxos de escrita/projeção.
-4. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
+1. PR #29 — concluir prestações por conta, incluindo criação, pagamento, reversão, alteração futura e auditoria.
+2. Recorrências e respetivos fluxos de escrita/projeção.
+3. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
 
 ### Regras de implementação da PR #28
 - A compra original e os pagamentos históricos permanecem imutáveis. A devolução é uma operação compensatória `PURCHASE_REFUND` ligada à compra por `source_operation_id`.
@@ -93,7 +93,7 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - [x] QA visual/funcional desktop, tablet, mobile, larguras intermédias e light/dark mode aprovado.
 - [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head final.
 
-## PR #28 — devoluções e reembolsos avançados
+## PR #28 — devoluções e reembolsos avançados (integrada na main)
 
 ### Implementação
 - Endpoint `POST /api/purchases/{purchase}/refunds` e serviço de domínio `PurchaseRefundService`.
@@ -111,19 +111,19 @@ Depois da integração e QA aprovado: prestações por conta → recorrências �
 - Web CI: 88 testes Node, teste de projeção financeira, ESLint e build de produção aprovados no head `459f12a`.
 - Backend CI: Pint aprovado; 113 testes Laravel e 738 assertions aprovados no head `459f12a`.
 - PR Quality Gate aprovado no head `459f12a`.
-- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode ainda pendente para devoluções efetivas e atualização dos read models.
+- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode aprovado; PR #28 integrada na main.
 
 ### QA manual antes de integrar
-- [ ] Devolução parcial em compra não paga.
-- [ ] Devolução total em compra parcelada.
-- [ ] Devolução após liquidação de fatura.
-- [ ] Crédito na fatura correta, incluindo fatura fechada/paga.
-- [ ] Reembolso em conta: saldo correto e sem aumento de receitas.
-- [ ] Crédito excedente apresentado como crédito disponível.
-- [ ] Repetição/idempotência e limite acumulado.
-- [ ] Não permitir cancelar compra após devolução.
-- [ ] Movimentos, Cartões/Faturas, Contas, Dashboard e Rota consistentes.
-- [ ] Responsividade e light/dark mode.
+- [x] Devolução parcial em compra não paga.
+- [x] Devolução total em compra parcelada.
+- [x] Devolução após liquidação de fatura.
+- [x] Crédito na fatura correta, incluindo fatura fechada/paga.
+- [x] Reembolso em conta: saldo correto e sem aumento de receitas.
+- [x] Crédito excedente apresentado como crédito disponível.
+- [x] Repetição/idempotência e limite acumulado.
+- [x] Não permitir cancelar compra após devolução.
+- [x] Movimentos, Cartões/Faturas, Contas, Dashboard e Rota consistentes.
+- [x] Responsividade e light/dark mode.
 
 ## PR #23 — liquidação de faturas (integrada na main)
 - Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
@@ -833,17 +833,17 @@ Estas melhorias não alteram o estado de QA aprovado da Fase 1; devem ser tratad
 
 ## Decisão aprovada — formulário completo de gasto (2026-11-27)
 
-O fluxo visual completo foi aprovado pelo utilizador. **A interface está implementada no PR #12**; o modelo físico, serviços e contratos necessários para persistir todas as modalidades ainda precisam de ser implementados.
+O fluxo visual completo foi aprovado pelo utilizador e a interface base foi implementada no PR #12. A persistência de prestações por Conta foi acrescentada na implementação da PR #29; o estado atual de QA e integração está registado na secção PR #29 abaixo.
 
 - Método: Conta ou Cartão; «A prazo» é modalidade, não método.
-- Conta: modalidades Imediato, Data futura e Prestações. Conta prevista separada da conta efetiva; vencimento separado da data do gasto e da data efetiva de pagamento.
+- Conta: modalidades Imediato, Data futura e Prestações. Data futura pode guardar conta prevista; plano de prestações por Conta não guarda conta prevista e seleciona a conta efetiva em cada pagamento.
 - Em prestações por Conta, permitir marcar primeira prestação já paga e recolher conta efetiva + data efetiva. O pagamento inicial liquida a prestação sem duplicar despesa.
 - Cartão: cartão + compra única/parcelada + número de prestações. Faturas/vencimentos calculados pelo ciclo; sem vencimento manual e sem checkbox de primeira prestação paga no formulário.
 - Contas e cartões são carregados das entidades reais do utilizador; não são usadas opções mockadas.
 - As modalidades ainda sem suporte API ficam bloqueadas no submit, evitando persistência parcial ou perda silenciosa.
 
 ### Trabalho restante no backend
-1. Atualizar modelo ER/UML e esquema físico para conta prevista, plano e prestações individuais.
+1. Modelo ER/UML e esquema físico atualizados na implementação da PR #29 para plano, prestações e histórico de alterações.
 2. Implementar serviços transacionais/idempotentes para plano parcelado e pagamento inicial opcional.
 3. Alterar contratos API para gasto pendente com conta prevista e compra de cartão calculada pelo backend.
 4. Persistir notas e distinguir data do gasto, vencimento e data efetiva.
@@ -851,7 +851,7 @@ O fluxo visual completo foi aprovado pelo utilizador. **A interface está implem
 6. Implementar testes de integridade, idempotência, arredondamento, ciclo do cartão e ausência de dupla contagem.
 7. Ligar os contratos no frontend, remover os bloqueios das modalidades já suportadas e executar QA visual/funcional desktop, tablet e mobile.
 
-Estado: UX aprovada; interface implementada no PR #12; integração financeira completa pendente.
+Estado: UX aprovada; interface base implementada no PR #12; prestações por Conta implementadas na branch da PR #29, aguardando testes locais e revisão; recorrências e outras pendências mantêm-se.
 
 ---
 
@@ -869,10 +869,10 @@ Estado: UX aprovada; interface implementada no PR #12; integração financeira c
 - Conta/Imediato e o fluxo existente de ganho continuam ligados aos endpoints já implementados.
 
 ### Pendências para tornar os formulários funcionais
-1. **Modelo físico:** guardar conta prevista separada da conta efetiva; representar plano de prestações e vencimentos individuais; suportar compra de cartão e alocações automáticas; persistir notas.
+1. **Modelo físico:** manter conta prevista apenas nas operações futuras que a utilizam; representar plano por conta, prestações individuais e auditoria das alterações; preservar compra de cartão e alocações automáticas.
 2. **Serviços Laravel:** criação transacional/idempotente de plano e prestações; pagamento inicial opcional da primeira prestação; impedir duplicação de despesa e garantir valores/arredondamentos exatos.
 3. **API:** ampliar contrato de gastos por Conta/Cartão e alterar criação de compras de cartão para receber cartão/data/quantidade, não alocações manuais de fatura; expor erros de validação por campo.
-4. **Read models:** Movimentos mostra compra de cartão individual e prestações/obrigações no contexto correto; Contas mostra apenas efeitos realizados; Cartões/Faturas mostra compras alocadas e pagamentos; Rota Financeira projeta conta prevista e total de cada fatura uma única vez.
+4. **Read models:** Movimentos mostra cada prestação por conta como operação individual; Contas mostra apenas efeitos realizados; Cartões/Faturas mostra compras alocadas e pagamentos; Rota Financeira projeta prestações pendentes e o total de cada fatura uma única vez.
 5. **Ganhos/notas:** adicionar persistência de notas sem alterar o fluxo próprio de receita; confirmar data prevista/efetiva no contrato e read model.
 6. **Testes:** isolamento por utilizador, conta/cartão ativo, idempotência, atomicidade, arredondamento residual, ciclos de fatura, primeira prestação paga, sem dupla contabilização, projeção vs saldo real.
 7. **Frontend final:** ligar os novos contratos, remover bloqueios de modalidades suportadas, atualizar o read model após sucesso e tratar 422/erros de servidor sem fechar o formulário.
@@ -917,7 +917,7 @@ Histórico de validação anterior: CI Backend, Web e PR Quality Gate passaram n
 - Foram adicionados dois movimentos de confirmação no mês corrente: `qa:pending:confirm-expense` e `qa:pending:confirm-income`, ambos sem destino efetivo e sem lançamento.
 - Teste de regressão adicionado para garantir esses invariantes.
 - Para repor os casos de QA localmente: executar `php artisan db:seed --class=DatabaseSeeder` dentro de `backend`. O seeder repõe os casos de confirmação como pendentes; não o executar em base de produção.
-- QA de criação pela interface pode incluir gasto pendente em data futura com conta prevista, além de rendimento pendente; a conta prevista não deve alterar o saldo efetivo. Cartão/prestações/notas permanecem bloqueados.
+- QA da interface inclui gasto pendente em data futura com conta prevista, rendimento pendente e prestações por Conta. A conta prevista não altera o saldo efetivo; pagamentos de prestações escolhem conta/data efetivas. Compras de cartão seguem o fluxo de Cartões/Faturas. Notas continuam bloqueadas enquanto não existir persistência no contrato.
 
 ## Movimentos — cartões compactos (2026-11-29)
 - Implementada na branch do PR #15 a apresentação por cartão individual: data/menu na primeira linha, descrição/valor na segunda e estado/ação contextual na terceira.
@@ -1284,3 +1284,34 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 - Regra de não duplicação: no ajuste reduzido/cancelado, o crédito é refletido nas prestações afetadas; não é criado crédito genérico adicional na fatura. Se o reembolso foi recebido em conta, a entrada de caixa é registada separadamente.
 - Testes de integração adicionados para redução e cancelamento. Execução local não realizada neste ambiente; CI e QA manual continuam obrigatórios.
 - Limitação conhecida: redução de prestações usa um valor uniforme para as prestações futuras elegíveis; valores irregulares não suportados nesta primeira versão são rejeitados se não fecharem exatamente com o valor devolvido.
+
+
+## PR #29 — prestações por conta (em implementação)
+
+**Branch:** feat/installments-by-account  
+**Estado:** implementação em curso; não abrir PR até revisão estática e conjunto de alterações coerente. O utilizador executa os testes locais antes da validação final dos CI.
+
+### Escopo
+- Criar despesa parcelada por conta, sem cartão, com cálculo e calendário controlados pelo backend.
+- Gerar uma operação EXPENSE individual por prestação e apresentar cada uma na listagem normal de Movimentos.
+- Permitir primeira prestação já paga, pagamento integral individual, pagamento antecipado, reversão e reorganização apenas das prestações futuras.
+- A conta é escolhida em cada pagamento. Não existe conta prevista obrigatória no plano.
+- Preservar Movimentos como histórico/execução e Rota Financeira como projeção; não misturar os dois conceitos.
+- Reutilizar MovementRow, MovementDetailsModal e o formulário de Movimentos. Não criar página, menu ou separador específico para prestações.
+- Os filtros de tipo da listagem são Todos, Despesa, Receita, Cartão de crédito, Transferência e Parcelamento; os filtros de estado permanecem separados.
+- Atualizações do plano preservam prestações pagas e pendentes vencidas, mantêm a quantidade futura e guardam auditoria por prestação.
+
+### Implementação já registada na branch
+- Migration e modelos para installment_plans e installments.
+- Operações individuais, criação/pagamento/reversão e serviço de reorganização futura com BCMath e histórico de alterações.
+- Endpoints de plano/prestações, pagamento, reversão e atualização futura.
+- Formulário de Movimentos integrado, detalhe do movimento com pagamento/reversão/simulação e filtro de tipo na listagem.
+- Read model de Movimentos carrega o contexto do plano; a Rota continua sem depender da paginação de Movimentos.
+- Testes backend e testes estáticos web adicionados; execução local ainda não realizada neste ambiente.
+
+### Próximos passos obrigatórios
+1. Rever contratos, migrations, constraints, idempotência, concorrência e isolamento por utilizador.
+2. Rever testes de split em cêntimos, âncora mensal 31→28→31, pagamento inicial, pagamento antecipado, reversão e alteração apenas futura.
+3. Rever Movimentos, Rota, Dashboard e saldos para impedir duplicação entre obrigação pendente e lançamento efetivo.
+4. Atualizar documentação e executar revisão estática completa antes de abrir a PR.
+5. O utilizador executa QA local; corrigir findings; verificar Backend CI, Web CI e PR Quality Gate; só integrar após aprovação explícita.
