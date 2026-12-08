@@ -14,9 +14,11 @@ type ReconstructionItem = {
 }
 type Reconstruction = { invoice_month: string; items: ReconstructionItem[] }
 
-function currentMonth(): string {
+function currentInvoiceMonth(closingDay = '20'): string {
   const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  const month = now.getDate() > Number(closingDay) ? now.getMonth() + 1 : now.getMonth()
+  const date = new Date(now.getFullYear(), month, 1)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
 function money(cents: number): string {
@@ -30,7 +32,7 @@ function cents(value: string): number {
 
 function previousInvoiceMonth(periods: Distribution[]): string {
   const valid = periods.map((item) => item.period).filter(Boolean).sort()
-  const anchor = valid[0] ?? currentMonth()
+  const anchor = valid[0] ?? currentInvoiceMonth()
   const [year, month] = anchor.split('-').map(Number)
   const date = new Date(Date.UTC(year, month - 2, 1))
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
@@ -59,7 +61,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [closingDay, setClosingDay] = useState('20')
   const [dueDay, setDueDay] = useState('5')
   const [openingBalance, setOpeningBalance] = useState('0.00')
-  const [distributions, setDistributions] = useState<Distribution[]>([{ period: currentMonth(), amount: '' }])
+  const [distributions, setDistributions] = useState<Distribution[]>([{ period: currentInvoiceMonth(), amount: '' }])
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>([])
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
   const [description, setDescription] = useState('')
@@ -198,7 +200,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
               return <section className="cards-registration-invoice" key={index}>
                 <div className="cards-registration-distribution">
-                  <label>Mês da fatura<input type="month" value={item.period} onChange={(event) => updateDistribution(index, { period: event.target.value })} required /></label>
+                  <label>Mês da fatura<input type="month" max={currentInvoiceMonth(closingDay)} value={item.period} onChange={(event) => updateDistribution(index, { period: event.target.value })} required /></label>
                   <label>Valor ainda em dívida (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} required /></label>
                   <button type="button" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
                 </div>
