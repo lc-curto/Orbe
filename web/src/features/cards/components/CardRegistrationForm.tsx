@@ -177,7 +177,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     const current = distributions[index]
     const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
-    if ((patch.period !== undefined && patch.period !== current?.period) || patch.amount !== undefined) {
+    if (patch.period !== undefined && patch.period !== current?.period) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
     }
     if (next?.period && invoiceStatus(next.period, closingDay) === 'CLOSED' && cents(next.amount) > 0 && !next.closedPaidConfirmed) {
@@ -208,7 +208,6 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setInstallmentsCount('4')
     setCurrentInstallment('2')
     setSchedule(buildSchedule('200.00', 4))
-    setPurchaseFormOpen(false)
     setError('')
   }
 
