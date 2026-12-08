@@ -75,12 +75,15 @@ final class CardRegistrationService
             }
 
             $today = CarbonImmutable::today();
-            $first = collect($months)->pluck('period')->sort()->first();
-            $last = collect($months)->pluck('period')->sort()->last();
             $currentCycleMonth = $today->startOfMonth();
             if ($today->day > $closingDay) {
                 $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
             }
+            $monthsToCreate = array_keys($months);
+            $monthsToCreate[] = $currentCycleMonth->format('Y-m');
+            sort($monthsToCreate);
+            $first = CarbonImmutable::createFromFormat('!Y-m', $monthsToCreate[0]);
+            $last = CarbonImmutable::createFromFormat('!Y-m', $monthsToCreate[count($monthsToCreate) - 1]);
             $currentEnd = $this->dateForDay($currentCycleMonth, $closingDay);
 
             for ($month = $first; $month->lessThanOrEqualTo($last); $month = $month->addMonthNoOverflow()) {
