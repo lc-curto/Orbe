@@ -43,6 +43,12 @@ Depois da integração e QA aprovado da PR #30: registo de cartões com saldo in
 - O backend cria o cartão, os ciclos mensais necessários e as obrigações de saldo inicial numa transação única. O frontend informa o mês e o valor; não escolhe IDs de fatura nem calcula períodos/vencimentos.
 - O saldo inicial é uma operação patrimonial específica, não uma despesa nem uma saída de conta. As obrigações devem integrar os totais das faturas e a Rota sem duplicação.
 - QA obrigatório: saldo zero; distribuição por uma e várias faturas; meses intermédios sem valor; igualdade exata; distribuição inferior/superior; meses curtos e fecho nos dias 29–31; duplicação de mês; isolamento por utilizador; rollback integral; leitura em Cartões/Faturas e Rota.
+- A reconstrução da origem é opcional: zero, uma ou várias faturas; várias compras podem ser identificadas dentro de cada fatura. O modal dedicado não bloqueia o cadastro.
+- A reconstrução persiste descrição, valor original, número da prestação atual, total de prestações, valor ainda em dívida na fatura e calendário integral. Prestações anteriores são apenas histórico e não criam lançamentos.
+- O detalhe reconstruído é metadado sobre a obrigação agregada existente. O read model das faturas expõe os detalhes sem duplicar o valor financeiro.
+- Limitação deliberada desta versão: as prestações futuras ficam guardadas no calendário, mas não são materializadas como novas obrigações. Antes dessa evolução, é necessário implementar reconciliação entre planos e distribuições de faturas futuras para impedir duplicações.
+- QA adicional: cadastro sem reconstrução; reconstrução em uma e várias faturas; várias compras numa fatura; compra única; compra parcelada; prestação atual parcial; soma do calendário igual ao valor original; detalhe acima do saldo da fatura rejeitado; leitura do detalhe em GET /api/invoices; rollback de cadastro se uma reconstrução for inválida.
+
 
 ## Decisão de domínio aprovada — cancelamento vs devolução/reembolso (2026-12-02)
 
