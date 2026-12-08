@@ -196,6 +196,8 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
 
   function updateClosingDay(value: string) {
     setClosingDay(value)
+    const numericDay = Number(value)
+    if (!Number.isInteger(numericDay) || numericDay < 1 || numericDay > 31) return
     const closedIndex = distributions.findIndex((item) => item.period && cents(item.amount) > 0 && invoiceStatus(item.period, value) === 'CLOSED' && !item.closedPaidConfirmed)
     if (closedIndex >= 0) {
       const item = distributions[closedIndex]
@@ -383,6 +385,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             {activeItems.map((item, index) => <article key={`${item.description}-${index}`}>
               <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `Parcelada · ${item.current_installment_number}/${item.installments_count}` : 'Compra única'}</span></div>
               <strong>{money(cents(item.current_amount))}</strong>
+              <button type="button" aria-label={`Remover ${item.description}`} onClick={() => removeReconstruction(activeMonth, index)}>×</button>
             </article>)}
             {activeItems.length === 0 ? <p>Nenhuma compra reconstruída ainda.</p> : null}
           </div>
