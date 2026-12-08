@@ -7,7 +7,7 @@ export type CreateCardInput = {
   closing_day: number
   due_day: number
   opening_balance: string
-  distributions: Array<{ period_end: string; amount: string }>
+  distributions: Array<{ invoice_month: string; amount: string }>
 }
 
 export async function createCard(input: CreateCardInput): Promise<Card> {
