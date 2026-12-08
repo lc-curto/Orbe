@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\CardOpeningBalance;
 use App\Models\User;
+use App\Services\CardInvoiceSummaryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\Test;
@@ -45,8 +46,12 @@ final class CardRegistrationApiTest extends TestCase
         $this->assertDatabaseHas('financial_entries', [
             'invoice_id' => $response->json('data.invoices.0.id'),
             'effect' => 'DECREASE',
-            'state' => 'PENDING',
+            'state' => 'REALIZED',
         ]);
+        $summaries = app(CardInvoiceSummaryService::class)->forInvoices(
+            $response->json('data.invoices.*.id'),
+        );
+        self::assertEqualsCanonicalizing(['300.0000', '200.0000'], array_column($summaries, 'obligation_amount'));
     }
 
     #[Test]
