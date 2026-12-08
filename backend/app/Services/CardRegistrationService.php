@@ -7,12 +7,16 @@ namespace App\Services;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\CardOpeningBalance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class CardRegistrationService
 {
-    public function __construct(\n        private readonly CardOpeningBalanceService $openingBalances,\n        private readonly CardOpeningBalanceReconstructionService $reconstructions,\n    )
+    public function __construct(
+        private readonly CardOpeningBalanceService $openingBalances,
+        private readonly CardOpeningBalanceReconstructionService $reconstructions,
+    )
     {
     }
 
@@ -27,6 +31,7 @@ final class CardRegistrationService
         int $dueDay,
         string $openingAmount,
         array $distributions,
+        array $reconstructions = [],
     ): Card {
         return DB::transaction(function () use ($userId, $name, $creditLimit, $closingDay, $dueDay, $openingAmount, $distributions, $reconstructions): Card {
             if (Card::query()->where('user_id', $userId)->where('name', $name)->exists()) {
@@ -107,7 +112,8 @@ final class CardRegistrationService
                 );
             }
 
-            $invoiceIds = [];\n            $invoicesByMonth = [];
+            $invoiceIds = [];
+            $invoicesByMonth = [];
             foreach ($months as $distribution) {
                 $periodEnd = $this->dateForDay($distribution['period'], $closingDay);
                 $periodStart = $this->dateForDay($distribution['period']->subMonthNoOverflow(), $closingDay)->addDay();
