@@ -10,6 +10,7 @@ use App\Models\Card;
 use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Services\CardOpeningBalanceService;
+use App\Services\CardRegistrationService;
 use App\Services\PaymentAllocationService;
 use App\Services\PaymentReversalService;
 use App\Services\PurchaseCancellationService;
@@ -23,6 +24,36 @@ use Illuminate\Validation\ValidationException;
 
 final class FinancialController extends Controller
 {
+    public function createCard(Request $request, CardRegistrationService $service): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'credit_limit' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'closing_day' => ['required', 'integer', 'between:1,31'],
+            'due_day' => ['required', 'integer', 'between:1,31'],
+            'opening_balance' => ['required', 'numeric', 'gte:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'distributions' => ['sometimes', 'array'],
+            'distributions.*.period_end' => ['required', 'date_format:Y-m-d', 'distinct'],
+            'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+        ]);
+
+        try {
+            $card = $service->create(
+                (int) $request->user()->id,
+                $data['name'],
+                (string) $data['credit_limit'],
+                (int) $data['closing_day'],
+                (int) $data['due_day'],
+                (string) $data['opening_balance'],
+                $data['distributions'] ?? [],
+            );
+
+            return response()->json(['data' => $card], 201);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function openingBalance(Request $request, Card $card, CardOpeningBalanceService $service): JsonResponse
     {
         $user = $request->user();
