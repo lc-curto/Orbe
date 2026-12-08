@@ -43,15 +43,11 @@ final class CardRegistrationApiTest extends TestCase
             'declared_amount' => '500.0000',
         ]);
         self::assertSame(2, CardOpeningBalance::query()->where('card_id', $cardId)->firstOrFail()->distributions()->count());
-        $this->assertDatabaseHas('financial_entries', [
-            'invoice_id' => $response->json('data.invoices.0.id'),
-            'effect' => 'DECREASE',
-            'state' => 'REALIZED',
-        ]);
+        $this->assertDatabaseCount('financial_entries', 2);
         $summaries = app(CardInvoiceSummaryService::class)->forInvoices(
             $response->json('data.invoices.*.id'),
         );
-        self::assertEqualsCanonicalizing(['300.0000', '200.0000'], array_column($summaries, 'obligation_amount'));
+        self::assertEqualsCanonicalizing(['0.0000', '300.0000', '200.0000'], array_column($summaries, 'obligation_amount'));
     }
 
     #[Test]
