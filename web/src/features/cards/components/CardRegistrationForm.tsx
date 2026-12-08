@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
@@ -18,25 +18,52 @@ type Reconstruction = { invoice_month: string; items: ReconstructionItem[] }
 function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxMonth: string; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false)
   const [year, setYear] = useState(() => Number(value.slice(0, 4)) || Number(maxMonth.slice(0, 4)))
+  const [position, setPosition] = useState({ top: 0, left: 0, width: 270 })
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
   const [selectedYear, selectedMonth] = value.split('-').map(Number)
-  const [maxYear, maxNumber] = maxMonth.split('-').map(Number)
+  const [maxYear] = maxMonth.split('-').map(Number)
   const label = value ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, 1)) : 'Selecionar mês'
+
+  const updatePosition = () => {
+    const rect = triggerRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const width = Math.min(270, window.innerWidth - 32)
+    const left = Math.max(16, Math.min(rect.left, window.innerWidth - width - 16))
+    const estimatedHeight = 245
+    const top = rect.bottom + 7 + estimatedHeight <= window.innerHeight
+      ? rect.bottom + 7
+      : Math.max(12, rect.top - estimatedHeight - 7)
+    setPosition({ top, left, width })
+  }
 
   useEffect(() => {
     if (!open) return
+    updatePosition()
     const close = (event: PointerEvent) => {
-      if (!(event.target instanceof Element) || !event.target.closest('.cards-month-picker')) setOpen(false)
+      const target = event.target
+      if (target instanceof Node && !triggerRef.current?.contains(target) && !document.querySelector('.cards-month-picker-popover')?.contains(target)) setOpen(false)
     }
+    const reposition = () => updatePosition()
     document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
+    window.addEventListener('resize', reposition)
+    window.addEventListener('scroll', reposition, true)
+    return () => {
+      document.removeEventListener('pointerdown', close)
+      window.removeEventListener('resize', reposition)
+      window.removeEventListener('scroll', reposition, true)
+    }
   }, [open])
 
-  return <div className="cards-month-picker">
-    <button type="button" className="cards-month-picker-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => { setYear(selectedYear || maxYear); setOpen((current) => !current) }}>
-      <span>{label}</span><span aria-hidden="true">▦</span>
-    </button>
-    {open ? <div className="cards-month-picker-popover" role="dialog" aria-label="Escolher mês da fatura">
+  return <>
+    <div className="cards-month-picker">
+      <button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+        if (!open) { setYear(selectedYear || maxYear); setOpen(true) } else setOpen(false)
+      }}>
+        <span>{label}</span><span aria-hidden="true">▦</span>
+      </button>
+    </div>
+    {open ? createPortal(<div className="cards-month-picker-popover" role="dialog" aria-label="Escolher mês da fatura" style={{ position: 'fixed', top: position.top, left: position.left, width: position.width, zIndex: 2147483647 }}>
       <header>
         <button type="button" aria-label="Ano anterior" onClick={() => setYear((current) => current - 1)}>‹</button>
         <strong>{year}</strong>
@@ -52,8 +79,8 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
         })}
       </div>
       <footer><button type="button" onClick={() => { onChange(''); setOpen(false) }}>Limpar</button><button type="button" onClick={() => { onChange(maxMonth); setOpen(false) }}>Este mês</button></footer>
-    </div> : null}
-  </div>
+    </div>, document.body) : null}
+  </>
 }
 
 function currentInvoiceMonth(closingDay = '20'): string {
