@@ -28,6 +28,12 @@ function cents(value: string): number {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0
 }
 
+function installmentMonthLabel(invoiceMonth: string, currentNumber: number, installmentNumber: number): string {
+  const [year, month] = invoiceMonth.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1 + installmentNumber - currentNumber, 1))
+  return new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
+}
+
 function buildSchedule(total: string, count: number): ScheduleItem[] {
   const totalCents = cents(total)
   if (count < 1 || totalCents < count) return []
@@ -241,7 +247,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             <div className="cards-reconstruction-schedule">
               <strong>Calendário da compra</strong>
               {schedule.map((item) => <div key={item.number} className={item.number < currentIndex ? 'is-historical' : item.number === currentIndex ? 'is-current' : 'is-future'}>
-                <span>Prestação {item.number}/{count}{item.number < currentIndex ? ' · Histórico' : item.number === currentIndex ? ' · Atual' : ' · Futura'}</span>
+                <span>Prestação {item.number}/{count} · {installmentMonthLabel(activeMonth, currentIndex, item.number)}{item.number < currentIndex ? ' · Histórico' : item.number === currentIndex ? ' · Atual' : ' · Futura'}</span>
                 <label className="visually-hidden" htmlFor={`schedule-${item.number}`}>Valor da prestação {item.number}</label>
                 <input id={`schedule-${item.number}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateSchedule(item.number, event.target.value)} />
               </div>)}
