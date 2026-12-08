@@ -59,8 +59,8 @@ final class CardRegistrationService
             $totalCents = '0';
             $months = [];
             foreach ($distributions as $distribution) {
-                $period = CarbonImmutable::createFromFormat('!Y-m-d', $distribution['invoice_month']);
-                if ($period === false || $period->day !== 1) {
+                $period = CarbonImmutable::createFromFormat('!Y-m', $distribution['invoice_month']);
+                if ($period === false) {
                     throw new FinancialInvariantViolation('Cada período deve identificar o primeiro dia de um mês.');
                 }
                 $key = $period->format('Y-m');
