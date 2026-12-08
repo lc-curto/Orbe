@@ -58,17 +58,23 @@ final class CardOpeningBalanceReconstructionService
                     throw new FinancialInvariantViolation('A soma do calendário deve corresponder ao valor original da compra.');
                 }
 
+                $currentScheduleAmount = null;
+                foreach ($schedule as $installment) {
+                    if ((int) $installment['number'] === $currentNumber) {
+                        $currentScheduleAmount = (string) $installment['amount'];
+                        break;
+                    }
+                }
+                if (bccomp((string) $item['purchase_amount'], '0', 4) <= 0 || $currentScheduleAmount === null || bccomp((string) $item['current_amount'], $currentScheduleAmount, 4) > 0) {
+                    throw new FinancialInvariantViolation('O valor em dívida na prestação atual não pode exceder o valor previsto dessa prestação.');
+                }
+
                 $newTotal = bcadd($newTotal, (string) $item['current_amount'], 4);
             }
 
             if (bccomp(bcadd($alreadyIdentified, $newTotal, 4), (string) $distribution->amount, 4) > 0) {
                 throw new FinancialInvariantViolation('As compras identificadas ultrapassam o valor em dívida nesta fatura.');
             }
-
-            $firstInstallmentMonth = $invoice->period_end
-                ->copy()
-                ->startOfMonth()
-                ->subMonthsNoOverflow(((int) $items[0]['current_installment_number']) - 1);
 
             $created = [];
             foreach ($items as $item) {
