@@ -162,6 +162,36 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentScheduleAmount) > 0))
 
   useEffect(() => {
+    if (closedInvoiceConfirmation) return
+    const closedIndex = distributions.findIndex((item) => item.period && cents(item.amount) > 0 && invoiceStatus(item.period, closingDay) === 'CLOSED' && !item.closedPaidConfirmed)
+    if (closedIndex >= 0) {
+      const item = distributions[closedIndex]
+      setClosedInvoiceConfirmation({ index: closedIndex, period: item.period, amount: item.amount })
+    }
+  }, [closingDay, distributions, closedInvoiceConfirmation])
+
+  useEffect(() => {
+    if (!closedInvoiceConfirmation) return
+    const dialog = document.querySelector<HTMLElement>('.cards-closed-invoice-dialog')
+    const buttons = Array.from(dialog?.querySelectorAll<HTMLButtonElement>('button') ?? [])
+    buttons[0]?.focus()
+    function trapFocus(event: KeyboardEvent) {
+      if (event.key !== 'Tab' || buttons.length === 0) return
+      const first = buttons[0]
+      const last = buttons[buttons.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', trapFocus)
+    return () => document.removeEventListener('keydown', trapFocus)
+  }, [closedInvoiceConfirmation])
+
+  useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === 'Escape' && !saving) {
         if (closedInvoiceConfirmation) return
