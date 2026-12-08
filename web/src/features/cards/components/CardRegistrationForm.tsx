@@ -87,6 +87,9 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item))
+    if (patch.period !== undefined && patch.period !== distributions[index]?.period) {
+      setReconstructions((items) => items.filter((entry) => entry.invoice_month !== distributions[index]?.period))
+    }
   }
 
   function openReconstruction(period: string) {
@@ -239,7 +242,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               <strong>Calendário da compra</strong>
               {schedule.map((item) => <div key={item.number} className={item.number < currentIndex ? 'is-historical' : item.number === currentIndex ? 'is-current' : 'is-future'}>
                 <span>Prestação {item.number}/{count}{item.number < currentIndex ? ' · Histórico' : item.number === currentIndex ? ' · Atual' : ' · Futura'}</span>
-                <label className="sr-only" htmlFor={`schedule-${item.number}`}>Valor da prestação {item.number}</label>
+                <label className="visually-hidden" htmlFor={`schedule-${item.number}`}>Valor da prestação {item.number}</label>
                 <input id={`schedule-${item.number}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateSchedule(item.number, event.target.value)} />
               </div>)}
               <span className={scheduleValid ? 'is-valid' : 'is-invalid'}>Total do calendário: {money(scheduleTotal)} · Compra: {money(cents(purchaseAmount))}</span>
