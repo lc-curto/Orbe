@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasColumn('installment_plans', 'incurred_at')) {
+        if (! Schema::hasColumn('installment_plans', 'incurred_at')) {
             Schema::table('installment_plans', function (Blueprint $table): void {
                 $table->date('incurred_at')->nullable();
             });
