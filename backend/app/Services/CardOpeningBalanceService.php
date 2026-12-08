@@ -40,7 +40,7 @@ final class CardOpeningBalanceService
                 $total = bcadd($total, (string) $item['amount'], 4);
             }
             if (bccomp($total, $declaredAmount, 4) !== 0) {
-                throw new FinancialInvariantViolation('As distribuições excedem o saldo inicial declarado.');
+                throw new FinancialInvariantViolation('A soma das distribuições deve ser exatamente igual ao saldo inicial declarado.');
             }
 
             $operation = Operation::query()->create([
