@@ -11,7 +11,6 @@ use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Models\User;
-use App\Services\CardOpeningBalanceService;
 use App\Services\PaymentAllocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -32,7 +31,7 @@ final class FinancialApiRemainingTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson("/api/cards/{$card->id}/opening-balance", [
             'declared_amount' => '8000.0000',
-            'distributions' => [['invoice_id' => $invoice->id, 'amount' => '3800.0000']],
+            'distributions' => [['invoice_id' => $invoice->id, 'amount' => '8000.0000']],
         ]);
 
         $response->assertCreated()->assertJsonStructure(['data' => ['id', 'declared_amount', 'distributions']]);
