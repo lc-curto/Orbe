@@ -58,11 +58,107 @@ final class CardRegistrationApiTest extends TestCase
         ]);
         self::assertSame(2, CardOpeningBalance::query()->where('card_id', $cardId)->firstOrFail()->distributions()->count());
         $this->assertDatabaseCount('financial_entries', 2);
+        $this->assertDatabaseCount('card_opening_balance_reconstructions', 0);
         $summaries = app(CardInvoiceSummaryService::class)->forInvoices(
             $response->json('data.invoices.*.id'),
         );
         self::assertEqualsCanonicalizing(['0.0000', '300.0000', '200.0000'], array_column($summaries, 'obligation_amount'));
         $this->getJson('/api/cards')->assertOk()->assertJsonFragment(['obligation_amount' => '300.0000'])->assertJsonFragment(['obligation_amount' => '200.0000']);
+    }
+
+    #[Test]
+    public function reconstruction_is_optional_and_persists_multiple_invoice_details_without_duplicate_obligations(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/cards', [
+            'name' => 'Cartão reconstruído',
+            'credit_limit' => '3000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '150.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '150.00'],
+            ],
+            'reconstructions' => [
+                [
+                    'invoice_month' => '2026-12',
+                    'items' => [[
+                        'description' => 'Ténis',
+                        'purchase_amount' => '200.00',
+                        'installments_count' => 4,
+                        'current_installment_number' => 2,
+                        'current_amount' => '50.00',
+                        'schedule' => [
+                            ['number' => 1, 'amount' => '50.00'],
+                            ['number' => 2, 'amount' => '50.00'],
+                            ['number' => 3, 'amount' => '50.00'],
+                            ['number' => 4, 'amount' => '50.00'],
+                        ],
+                    ]],
+                ],
+            ],
+        ])->assertCreated();
+
+        $cardId = (int) $response->json('data.id');
+        $this->assertDatabaseHas('card_opening_balance_reconstructions', [
+            'description' => 'Ténis',
+            'purchase_amount' => '200.0000',
+            'current_installment_number' => 2,
+            'current_amount' => '50.0000',
+        ]);
+
+        // The reconstruction is metadata over the existing opening-balance obligation.
+        // It must not create another financial entry or duplicate the invoice amount.
+        $this->assertDatabaseCount('financial_entries', 1);
+        $invoiceId = (int) $response->json('data.invoices.0.id');
+        $this->getJson('/api/invoices')
+            ->assertOk()
+            ->assertJsonFragment([
+                'description' => 'Ténis',
+                'current_installment_number' => 2,
+                'current_amount' => '50.0000',
+            ]);
+
+        $this->assertDatabaseHas('opening_balance_distributions', [
+            'invoice_id' => $invoiceId,
+            'amount' => '150.0000',
+        ]);
+    }
+
+    #[Test]
+    public function reconstruction_cannot_exceed_the_distributed_amount_of_its_invoice(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/cards', [
+            'name' => 'Cartão acima do limite',
+            'credit_limit' => '3000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '100.00'],
+            ],
+            'reconstructions' => [
+                [
+                    'invoice_month' => '2026-12',
+                    'items' => [[
+                        'description' => 'Compra acima do saldo',
+                        'purchase_amount' => '200.00',
+                        'installments_count' => 1,
+                        'current_installment_number' => 1,
+                        'current_amount' => '120.00',
+                        'schedule' => [['number' => 1, 'amount' => '200.00']],
+                    ]],
+                ],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('cards', 0);
+        $this->assertDatabaseCount('card_opening_balance_reconstructions', 0);
     }
 
     #[Test]
