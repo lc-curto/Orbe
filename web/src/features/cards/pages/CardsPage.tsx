@@ -1,4 +1,5 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
+import { CardRegistrationForm } from '../components/CardRegistrationForm'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
 import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
@@ -109,6 +110,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
+  const [registrationOpen, setRegistrationOpen] = useState(false)
   useEffect(() => {
     if (!initialPurchaseNavigation) return
     const targetCard = cards.find((card) => card.id === initialPurchaseNavigation.cardId)
@@ -748,7 +750,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           <option value="CLOSED">Encerrados ({closedCards.length})</option>
         </select>
       </div>
-      <h2 className="accounts-section-title">Os meus cartões</h2>
+      <div className="cards-registration-heading">
+        <h2 className="accounts-section-title">Os meus cartões</h2>
+        <button type="button" className="cards-registration-trigger" onClick={() => setRegistrationOpen(true)}>+ Novo cartão</button>
+      </div>
+      {registrationOpen ? <CardRegistrationForm onClose={() => setRegistrationOpen(false)} onCreated={() => { setRegistrationOpen(false); onPaymentComplete?.() }} /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os cartões. {error}</div> : null}
