@@ -78,6 +78,12 @@ final class CardRegistrationService
             if ($today->day > $closingDay) {
                 $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
             }
+            foreach ($months as $key => $distribution) {
+                if ($distribution['period']->greaterThan($currentCycleMonth)) {
+                    throw new FinancialInvariantViolation('O saldo inicial só pode ser distribuído por faturas fechadas ou pela fatura atualmente aberta.');
+                }
+            }
+
             $monthsToCreate = array_keys($months);
             $monthsToCreate[] = $currentCycleMonth->format('Y-m');
             sort($monthsToCreate);
