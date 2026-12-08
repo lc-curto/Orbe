@@ -162,6 +162,16 @@ export type CardInvoice = {
     paid_amount: string
     open_amount: string
   }
+  opening_balance_reconstructions?: Array<{
+    id: number
+    description: string
+    purchase_amount: string
+    installments_count: number
+    current_installment_number: number
+    current_amount: string
+    first_installment_month: string
+    installment_schedule: Array<{ number: number; amount: string }>
+  }>
   card?: Card | null
 }
 
