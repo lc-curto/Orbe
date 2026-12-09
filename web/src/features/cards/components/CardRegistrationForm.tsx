@@ -225,7 +225,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [error, setError] = useState('')
 
 
-  const distributed = useMemo(() => distributions.reduce((sum, item) => sum + (invoiceStatus(item.period, closingDay) === 'CLOSED' && !item.closedPaidConfirmed ? 0 : cents(item.amount)), 0), [distributions, closingDay])
+  const distributed = useMemo(() => distributions.reduce((sum, item) => sum + (!card && invoiceStatus(item.period, closingDay) === 'CLOSED' && !item.closedPaidConfirmed ? 0 : cents(item.amount)), 0), [distributions, closingDay, card])
   const declared = cents(openingBalance)
   const hasOpeningBalance = declared > 0
   const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
@@ -308,7 +308,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     const current = distributions[index]
-    const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}), ...(patch.amount !== undefined ? { manuallyEdited: true } : {}) }
+    const next = { ...current, ...patch, ...(!card && (patch.period !== undefined || patch.amount !== undefined) ? { closedPaidConfirmed: false } : {}), ...(patch.amount !== undefined ? { manuallyEdited: true } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
     if (patch.period !== undefined && patch.period !== current?.period) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
@@ -547,7 +547,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                 </div>
                 {card && item.minimumAmount ? <small className="cards-payment-note">Mínimo protegido: {money(cents(item.minimumAmount))}</small> : null}
                 <div className="cards-registration-invoice-actions">
-                  <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} disabled={Boolean(card && item.locked)} required />
+                  <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => { if (!card) requestClosedInvoiceConfirmation(index) }} disabled={Boolean(card && item.locked)} required />
                   <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
                 </div>
                 <div className="cards-registration-progress" role="progressbar" aria-label={`Reconstrução da fatura ${item.period}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
