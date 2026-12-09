@@ -137,9 +137,9 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [description, setDescription] = useState('')
   const [purchaseAmount, setPurchaseAmount] = useState('200.00')
   const [purchaseKind, setPurchaseKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [installmentsCount, setInstallmentsCount] = useState('4')
-  const [currentInstallment, setCurrentInstallment] = useState('2')
-  const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 4))
+  const [installmentsCount, setInstallmentsCount] = useState('2')
+  const [currentInstallment, setCurrentInstallment] = useState('1')
+  const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 2))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -241,11 +241,13 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   function openReconstruction(period: string) {
     setActiveMonth(period)
     setDescription('')
-    setPurchaseAmount('200.00')
+    const defaultCount = 2
+    const defaultTotal = (availableToIdentify * defaultCount / 100).toFixed(2)
+    setPurchaseAmount(defaultTotal)
     setPurchaseKind('INSTALLMENT')
-    setInstallmentsCount('4')
-    setCurrentInstallment('2')
-    setSchedule(buildSchedule('200.00', 4))
+    setInstallmentsCount(String(defaultCount))
+    setCurrentInstallment('1')
+    setSchedule(buildSchedule(defaultTotal, defaultCount))
     setError('')
   }
 
@@ -396,7 +398,18 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           <label>Valor total da compra (€)<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {setPurchaseAmount(event.target.value);setSchedule(buildSchedule(event.target.value, purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)))}} /></label>
           {purchaseKind === 'INSTALLMENT' ? <>
             <div className="cards-registration-days">
-              <label>Total de prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {setInstallmentsCount(event.target.value);setSchedule(buildSchedule(purchaseAmount, Number(event.target.value)))}} /></label>
+              <label>Total de prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
+                const nextCount = event.target.value
+                const currentValue = cents(currentScheduleAmount)
+                setInstallmentsCount(nextCount)
+                if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2 && currentValue > 0) {
+                  const nextTotal = (currentValue * Number(nextCount) / 100).toFixed(2)
+                  setPurchaseAmount(nextTotal)
+                  setSchedule(buildSchedule(nextTotal, Number(nextCount)))
+                } else {
+                  setSchedule([])
+                }
+              }} /></label>
               <label>Prestação nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => setCurrentInstallment(event.target.value)} /></label>
             </div>
             <p className="cards-reconstruction-hint">Prestação atual: <strong>{money(cents(currentScheduleAmount))} · {currentIndex}/{count}</strong>. As restantes prestações ficam associadas ao mesmo plano de compra.</p>
