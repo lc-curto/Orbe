@@ -286,6 +286,8 @@ test('opening balance reconstruction editor can redistribute future installments
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   const service = (await readFile(new URL('../../backend/app/Services/CardOpeningBalanceReconstructionService.php', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /Prestações futuras/)
+  assert.match(page, /can_edit_future_schedule: reconstruction\.can_edit_future_schedule !== false/)
+  assert.match(page, /O plano futuro desta identificação antiga não pode ser alterado/)
   assert.match(page, /As prestações anteriores e a atual ficam preservadas/)
   assert.match(page, /reconstructionEditScheduleValid/)
   assert.match(page, /schedule: editingOpeningReconstruction\.schedule\.map/)
