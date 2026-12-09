@@ -47,3 +47,15 @@ test('shows the allocation amount and installment number for the selected invoic
   assert.equal(purchaseInstallmentDateForMonth(purchase, '2027-01'), '2027-01-31')
   assert.equal(groupOperationsByDate([purchase], '2027-01')[0].key, '2027-01-31')
 })
+
+
+test('excludes technical card opening-balance records from dashboard recent movements', async () => {
+  const { dashboardRecentOperations } = await import('../src/features/movements/utils.ts')
+  const operations = [
+    { id: 1, operation_type: 'CARD_OPENING_BALANCE', state: 'REALIZED', transaction_at: '2026-12-09T10:00:00Z' },
+    { id: 2, operation_type: 'CARD_OPENING_BALANCE_ADJUSTMENT', state: 'REALIZED', transaction_at: '2026-12-09T09:00:00Z' },
+    { id: 3, operation_type: 'EXPENSE', state: 'REALIZED', transaction_at: '2026-12-09T08:00:00Z' },
+  ]
+
+  assert.deepEqual(dashboardRecentOperations(operations, '2026-12', '2026-12-09').map((operation) => operation.id), [3])
+})
