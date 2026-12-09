@@ -239,7 +239,7 @@ test('opening-balance reconstructed purchases render as standard movement rows i
   assert.match(cardsPage, /amount: reconstruction\.purchase_amount/)
   assert.match(cardsPage, /amountOverride=\{reconstruction\.current_amount\}/)
   assert.match(cardsPage, /installmentLabel=\{reconstruction\.installments_count > 1/)
-  assert.match(cardsPage, /showMoreActions=\{false\}/)
+  assert.match(cardsPage, /openingReconstruction\s+onEditOpeningReconstruction=/)
   assert.doesNotMatch(cardsPage, /cards-opening-reconstruction-list|Compras identificadas no saldo inicial/)
   assert.match(cardsPage, /selectedInvoiceInstallments\.length === 0 && !selectedInvoice\?\.opening_balance_reconstructions\?\.length/)
 })
