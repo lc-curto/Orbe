@@ -54,6 +54,11 @@ function normalizeReconstructionAmount(value: string): string | null {
   return /^\d{1,15}(?:\.\d{1,2})?$/.test(normalized) ? normalized : null
 }
 
+function isPositiveReconstructionAmount(value: string): boolean {
+  const normalized = normalizeReconstructionAmount(value)
+  return normalized !== null && /[1-9]/.test(normalized)
+}
+
 function date(value: string): string {
   if (!value) return '—'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
@@ -202,7 +207,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   async function saveOpeningReconstruction() {
     if (!editingOpeningReconstruction) return
     const amount = normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)
-    if (!editingOpeningReconstruction.description.trim() || amount === null || Number(amount) <= 0) {
+    if (!editingOpeningReconstruction.description.trim() || amount === null || !isPositiveReconstructionAmount(amount)) {
       setOpeningReconstructionError('Indica uma descrição e um valor válido, com no máximo duas casas decimais.')
       return
     }
@@ -814,7 +819,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                   openingReconstructionSaving
                   || !editingOpeningReconstruction.description.trim()
                   || normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === null
-                  || Number(normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)) <= 0
+                  || !isPositiveReconstructionAmount(editingOpeningReconstruction.current_amount)
                   || (
                     editingOpeningReconstruction.description.trim() === editingOpeningReconstruction.initialDescription.trim()
                     && normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === normalizeReconstructionAmount(editingOpeningReconstruction.initialAmount)
