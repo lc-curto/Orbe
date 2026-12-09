@@ -49,7 +49,10 @@ function distributionRowsForCard(card: Card, mode: 'create' | 'edit'): Distribut
   }
 
   return (card.invoices ?? [])
-    .filter((invoice) => invoice.cycle_state.toUpperCase() !== 'CLOSED' && invoice.cycle_state.toUpperCase() !== 'CANCELLED' || Number(invoice.summary.open_amount) > 0)
+    .filter((invoice) => {
+      const fullyPaid = Number(invoice.summary.obligation_amount) > 0 && Number(invoice.summary.open_amount) <= 0
+      return invoice.cycle_state.toUpperCase() !== 'CANCELLED' && !fullyPaid
+    })
     .sort((left, right) => left.period_end.localeCompare(right.period_end))
     .map((invoice) => ({
       invoice_id: invoice.id,
