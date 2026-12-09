@@ -212,3 +212,26 @@ test('cannot add another invoice month when the declared opening balance is full
   assert.match(addButton, /disabled=\{distributed >= declared\}/)
   assert.match(addButton, /Todo o saldo em dívida já foi distribuído\./)
 })
+
+test('card registration form is reused for editing without resetting opening balance data', () => {
+  assert.match(form, /card\?: Card/)
+  assert.match(form, /export function CardRegistrationForm\(\{ onClose, onCreated, card \}: Props\)/)
+  assert.match(form, /if \(card\) \{\s*await updateCard\(card\.id/)
+  assert.match(form, /\{!card \? <>\s*<label>Saldo total ainda em dívida/)
+  assert.match(form, /card \? 'Guardar alterações' : 'Registar cartão'/)
+})
+
+test('card edit action is enabled and opens the shared form with the selected card', () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(page, /<CardRegistrationForm card=\{editingCard\}/)
+  assert.match(page, /className="cards-row-edit" type="button" onClick=\{\(\) => setEditingCard\(card\)\}>Editar cartão/)
+  assert.doesNotMatch(page, /cards-row-edit" type="button" disabled/)
+})
+
+test('card invoices expose and display the remaining unidentified opening balance', () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(page, /opening_balance_summary\?\.unidentified_amount/)
+  assert.match(page, /Saldo por identificar/)
+  assert.match(page, /cards-opening-balance-residual/)
+  assert.match(styles, /\.cards-opening-balance-residual/)
+})
