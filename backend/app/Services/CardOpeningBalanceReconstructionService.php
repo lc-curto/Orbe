@@ -206,6 +206,7 @@ final class CardOpeningBalanceReconstructionService
             }
             $invoices = CardInvoice::query()
                 ->where('user_id', $userId)
+                ->where('card_id', $opening->card_id)
                 ->whereIn('id', $invoiceIds)
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -386,6 +387,7 @@ final class CardOpeningBalanceReconstructionService
             }
             $invoices = CardInvoice::query()
                 ->where('user_id', $userId)
+                ->where('card_id', $opening->card_id)
                 ->whereIn('id', $invoiceIds)
                 ->orderBy('id')
                 ->lockForUpdate()
