@@ -260,7 +260,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
             </div>
           </> : null}
           <div className="cards-reconstruction-estimated-total">
-            <span>{editingReconstruction ? 'Novo total estimado da compra' : 'Total estimado da compra'}</span>
+            <span>Total estimado da compra</span>
             <strong>{purchaseCents === null ? '—' : money(purchaseCents)}</strong>
           </div>
           {!futureInvoicesValid ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras não têm saldo distribuído suficiente nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
