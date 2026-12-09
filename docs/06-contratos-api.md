@@ -93,8 +93,10 @@ Payload:
 
 - Reutiliza os campos do formulário de criação; o modo de edição não recebe nem recria saldo inicial, distribuições ou reconstruções.
 - O limite pode ficar abaixo da dívida utilizada. Nesse caso, available_amount é zero e over_limit_amount expõe o excesso; a dívida não é reduzida.
-- Alterar due_day atualiza apenas vencimentos de faturas futuras. Vencimentos históricos são preservados.
-- Alterar closing_day só é permitido antes de existir qualquer lançamento financeiro nas faturas do cartão. Nesse caso, os ciclos vazios podem ser recalculados. Depois de existir atividade financeira ou saldo inicial, a alteração é rejeitada para não reescrever períodos históricos.
+- Alterar `due_day` recalcula o vencimento da fatura em curso quando ainda existe saldo por pagar e os vencimentos das faturas futuras. Vencimentos históricos são preservados.
+- Alterar `closing_day` é permitido mesmo depois de existir atividade financeira. O ciclo em curso e os ciclos históricos preservam os períodos originais; o novo dia aplica-se aos ciclos seguintes, a partir do dia posterior ao fecho do ciclo em curso.
+- As faturas futuras mantêm os mesmos IDs e as associações financeiras existentes. O backend recalcula os períodos e vencimentos sem mover lançamentos entre faturas. Se não existir fatura futura, cria o primeiro ciclo com o novo calendário.
+- A alteração é transacional e respeita o proprietário do cartão.
 - A operação é transacional e respeita o proprietário do cartão.
 
 ### Corrigir o saldo inicial e redistribuir
