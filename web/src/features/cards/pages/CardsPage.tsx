@@ -789,7 +789,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       {editingOpeningReconstruction ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !openingReconstructionSaving) setEditingOpeningReconstruction(null) }}>
         <section className="cards-payment-modal cards-reconstruction-edit-modal" role="dialog" aria-modal="true" aria-labelledby="opening-reconstruction-edit-title">
           <header>
-            <h2 id="opening-reconstruction-edit-title">Editar reconstrução</h2>
+            <h2 id="opening-reconstruction-edit-title">Editar identificação</h2>
             <button type="button" aria-label="Fechar edição" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>×</button>
           </header>
           <form className="cards-reconstruction-edit-form" onSubmit={(event) => { event.preventDefault(); void saveOpeningReconstruction() }}>
