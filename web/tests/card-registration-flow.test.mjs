@@ -304,21 +304,11 @@ test('invoice month labels capitalize only the first word and distribution shows
 })
 
 
-test('invoice reconstruction editing and cancellation use the shared reconstruction form without native browser dialogs', () => {
-  assert.match(reconstructionForm, /initialEditingReconstructionId/)
-  assert.match(reconstructionForm, /updateOpeningBalanceReconstruction\(editingReconstruction\.id/)
-  assert.match(reconstructionForm, /cancelOpeningBalanceReconstruction\(confirmingCancellation\.id/)
-  assert.match(reconstructionForm, /role="alertdialog"/)
-  assert.doesNotMatch(reconstructionForm, /window\.confirm|window\.alert/)
-  assert.match(cardsPage, /initialEditingReconstructionId=\{editingOpeningReconstructionId\}/)
-  assert.doesNotMatch(cardsPage, /cards-reconstruction-edit-modal/)
-})
 
-test('persisted reconstruction editing recalculates the total and schedule from corrected fields', () => {
-  assert.match(reconstructionForm, /const count = kind === 'SINGLE' \? 1 : Number\(installmentsCount\)/)
-  assert.match(reconstructionForm, /const currentNumber = kind === 'SINGLE' \? 1 : Number\(currentInstallmentNumber\)/)
-  assert.match(reconstructionForm, /currentCents \* BigInt\(count\)/)
-  assert.match(reconstructionForm, /buildSchedule\(purchaseAmount, count, currentNumber, currentAmount\)/)
-  assert.match(reconstructionForm, /installments_count: draft\.installments_count/)
-  assert.match(reconstructionForm, /current_installment_number: draft\.current_installment_number/)
+test('invoice reconstruction keeps delete-and-recreate workflow without editing controls', () => {
+  assert.doesNotMatch(reconstructionForm, /Editar compra identificada|Guardar alterações|initialEditingReconstructionId|updateOpeningBalanceReconstruction/)
+  assert.match(reconstructionForm, /cancelOpeningBalanceReconstruction\(confirmingCancellation\.id\)/)
+  assert.match(reconstructionForm, /Cancelar identificação/)
+  assert.doesNotMatch(cardsPage, /onEditOpeningReconstruction|editingOpeningReconstructionId/)
+  assert.doesNotMatch(movementRow, /onEditOpeningReconstruction|>Editar<\/button>/)
 })
