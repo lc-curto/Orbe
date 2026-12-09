@@ -65,6 +65,9 @@ final class CardOpeningBalanceService
                     throw new FinancialInvariantViolation('A fatura não pertence ao cartão/utilizador.');
                 }
 
+                if ($invoice->cycle_state === 'CANCELLED') {
+                    throw new FinancialInvariantViolation('Não é possível distribuir dívida numa fatura cancelada.');
+                }
                 $invoiceSummary = $this->invoiceSummaries->forInvoice((int) $invoice->id);
                 if (bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
                     && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
@@ -157,6 +160,9 @@ final class CardOpeningBalanceService
 
             foreach ($invoiceIds as $invoiceId) {
                 $distribution = $existing->get($invoiceId);
+                if ($invoices->get($invoiceId)->cycle_state === 'CANCELLED') {
+                    throw new FinancialInvariantViolation('Não é possível alterar a distribuição de uma fatura cancelada.');
+                }
                 $baseAmount = (string) $distribution->amount;
                 $correctionAmount = bcadd((string) ($corrections[$invoiceId] ?? '0.0000'), '0.0000', 4);
                 $currentAmount = bcadd($baseAmount, $correctionAmount, 4);
