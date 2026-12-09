@@ -142,7 +142,6 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [description, setDescription] = useState('')
   const [purchaseAmount, setPurchaseAmount] = useState('200.00')
   const [currentInstallmentAmount, setCurrentInstallmentAmount] = useState('100.00')
-  const [adjustTotal, setAdjustTotal] = useState(false)
   const [purchaseKind, setPurchaseKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
   const [installmentsCount, setInstallmentsCount] = useState('2')
   const [currentInstallment, setCurrentInstallment] = useState('1')
@@ -256,7 +255,6 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
     setCurrentInstallmentAmount(defaultInstallment)
     setPurchaseAmount(defaultTotal)
-    setAdjustTotal(false)
     setPurchaseKind('INSTALLMENT')
     setInstallmentsCount(String(defaultCount))
     setCurrentInstallment('1')
@@ -291,7 +289,6 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
     setCurrentInstallmentAmount(defaultInstallment)
     setPurchaseAmount(defaultTotal)
-    setAdjustTotal(false)
     setInstallmentsCount(String(defaultCount))
     setCurrentInstallment('1')
     setPurchaseKind('INSTALLMENT')
@@ -427,8 +424,8 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               <label>Valor da prestação nesta fatura<input type="number" min="0.01" step="0.01" value={currentInstallmentAmount} onChange={(event) => {
                 const nextAmount = event.target.value
                 setCurrentInstallmentAmount(nextAmount)
-                const nextTotal = adjustTotal ? purchaseAmount : (cents(nextAmount) * Math.max(2, Number(installmentsCount) || 2) / 100).toFixed(2)
-                if (!adjustTotal) setPurchaseAmount(nextTotal)
+                const nextTotal = (cents(nextAmount) * Math.max(2, Number(installmentsCount) || 2) / 100).toFixed(2)
+                setPurchaseAmount(nextTotal)
                 setSchedule(buildSchedule(nextTotal, Number(installmentsCount), Number(currentInstallment), nextAmount))
               }} /></label>
               <div className="cards-registration-days">
@@ -439,8 +436,8 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                     const parsedCount = Number(nextCount)
                     const nextPosition = Math.min(Math.max(1, Number(currentInstallment) || 1), parsedCount)
                     setCurrentInstallment(String(nextPosition))
-                    const nextTotal = adjustTotal ? purchaseAmount : (cents(currentInstallmentAmount) * parsedCount / 100).toFixed(2)
-                    if (!adjustTotal) setPurchaseAmount(nextTotal)
+                    const nextTotal = (cents(currentInstallmentAmount) * parsedCount / 100).toFixed(2)
+                    setPurchaseAmount(nextTotal)
                     setSchedule(buildSchedule(nextTotal, parsedCount, nextPosition, currentInstallmentAmount))
                   } else setSchedule([])
                 }} /></label>
@@ -450,12 +447,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                   setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount), Number(nextPosition), currentInstallmentAmount))
                 }} /></label>
               </div>
-              <p className="cards-reconstruction-hint">Total estimado da compra: <strong>{money(cents(purchaseAmount))}</strong> · {currentIndex}/{count}</p>
-              <button type="button" className="cards-reconstruction-adjust-total" aria-expanded={adjustTotal} onClick={() => setAdjustTotal((value) => !value)}>{adjustTotal ? 'Ocultar ajuste do total' : 'Ajustar valor total'}</button>
-              {adjustTotal ? <label>Valor total da compra<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {
-                setPurchaseAmount(event.target.value)
-                setSchedule(buildSchedule(event.target.value, Number(installmentsCount), Number(currentInstallment), currentInstallmentAmount))
-              }} /></label> : null}
+              <p className="cards-reconstruction-hint">Prestação {currentIndex}/{count}</p>
             </> : <label>Valor nesta fatura<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} /></label>}
             {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
             <button type="button" className="cards-reconstruction-add-button" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>＋ Adicionar compra</button>
