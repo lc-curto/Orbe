@@ -184,6 +184,7 @@ export type CardOpeningBalanceDistribution = {
   invoice_id: number
   invoice_month: string | null
   amount: string
+  current_amount: string
   paid_amount: string
   open_amount: string
 }
@@ -191,6 +192,7 @@ export type CardOpeningBalanceDistribution = {
 export type CardOpeningBalance = {
   id: number
   declared_amount: string
+  current_amount: string
   distributions: CardOpeningBalanceDistribution[]
 }
 
