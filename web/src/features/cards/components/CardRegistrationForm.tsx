@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { cancelOpeningBalanceReconstruction, createCard, createCardOpeningBalance, createCardOpeningBalanceReconstruction, updateCard, updateCardOpeningBalance, type CreateCardInput } from '../../../api/finance'
 import type { Card } from '../../../api/types'
+import { CardOpeningBalanceReconstructionForm, type CardReconstructionDraft } from './CardOpeningBalanceReconstructionForm'
 
 type Props = { onClose: () => void; onCreated: () => void; card?: Card }
 type Distribution = { period: string; amount: string; invoiceId?: number; minimumAmount?: string; locked?: boolean; closedPaidConfirmed?: boolean }
@@ -235,13 +236,6 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
   const [expandedInvoice, setExpandedInvoice] = useState<number | null>(null)
   const [closedInvoiceConfirmation, setClosedInvoiceConfirmation] = useState<{ index: number; period: string; amount: string } | null>(null)
-  const [description, setDescription] = useState('')
-  const [purchaseAmount, setPurchaseAmount] = useState('200.00')
-  const [currentInstallmentAmount, setCurrentInstallmentAmount] = useState('100.00')
-  const [purchaseKind, setPurchaseKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [installmentsCount, setInstallmentsCount] = useState('2')
-  const [currentInstallment, setCurrentInstallment] = useState('1')
-  const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 2, 1, '100.00'))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -258,23 +252,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   )
   const alreadyIdentified = activeItems.reduce((sum, item) => sum + cents(item.current_amount), 0)
   const availableToIdentify = Math.max(0, cents(activeDistribution?.amount ?? '0') - alreadyIdentified)
-  const scheduleTotal = schedule.reduce((sum, item) => sum + cents(item.amount), 0)
-  const scheduleValid = schedule.length === Number(installmentsCount) && schedule.every((item) => cents(item.amount) > 0) && scheduleTotal === cents(purchaseAmount)
-  const currentIndex = Number(currentInstallment)
-  const count = purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)
-  const currentScheduleAmount = purchaseKind === 'SINGLE' ? purchaseAmount : schedule.find((item) => item.number === currentIndex)?.amount ?? '0'
-  const futureScheduleFits = purchaseKind === 'SINGLE' || !activeMonth || schedule.every((installment) => {
-    if (installment.number <= currentIndex) return true
-    const period = addMonthsToPeriod(activeMonth, installment.number - currentIndex)
-    const distribution = distributions.find((item) => item.period === period)
-    if (!distribution || distribution.locked) return false
-    const identified = reconstructedItemsForPeriod(period, reconstructions).reduce((sum, item) => sum + cents(item.current_amount), 0)
-    return cents(installment.amount) <= Math.max(0, cents(distribution.amount) - identified)
-  })
-  const isDraftValid = description.trim().length > 0 && cents(purchaseAmount) > 0 &&
-    (purchaseKind === 'SINGLE'
-      ? cents(purchaseAmount) <= availableToIdentify
-      : Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentInstallmentAmount) > 0 && cents(currentInstallmentAmount) <= availableToIdentify && futureScheduleFits)
+
 
   useEffect(() => {
     if (!closedInvoiceConfirmation) return
@@ -355,57 +333,40 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   }
 
   function openReconstruction(period: string) {
-    const distribution = distributions.find((item) => item.period === period)
-    const existingItems = reconstructedItemsForPeriod(period, reconstructions)
-    const remaining = Math.max(0, cents(distribution?.amount ?? '0') - existingItems.reduce((sum, item) => sum + cents(item.current_amount), 0))
     setActiveMonth(period)
-    setDescription('')
-    const defaultCount = 2
-    const defaultInstallment = (Math.floor(remaining / defaultCount) / 100).toFixed(2)
-    const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
-    setCurrentInstallmentAmount(defaultInstallment)
-    setPurchaseAmount(defaultTotal)
-    setPurchaseKind('INSTALLMENT')
-    setInstallmentsCount(String(defaultCount))
-    setCurrentInstallment('1')
-    setSchedule(buildSchedule(defaultTotal, defaultCount, 1, defaultInstallment))
-    setError('')
   }
 
-  function addReconstruction() {
-    if (!activeMonth || !isDraftValid) return
-    const amount = purchaseKind === 'SINGLE' ? purchaseAmount : currentScheduleAmount
-    if (cents(amount) > availableToIdentify) {
-      setError('O valor em dívida nesta fatura ultrapassa o saldo ainda não identificado.')
-      return
+  function validateReconstructionDraft(draft: CardReconstructionDraft): string | null {
+    if (!activeMonth) return 'Seleciona uma fatura antes de reconstruir.'
+    if (cents(draft.current_amount) > availableToIdentify) {
+      return 'O valor desta prestação ultrapassa o saldo ainda não identificado na fatura.'
     }
+    for (const installment of draft.schedule) {
+      if (installment.number <= draft.current_installment_number) continue
+      const period = addMonthsToPeriod(activeMonth, installment.number - draft.current_installment_number)
+      const distribution = distributions.find((item) => item.period === period)
+      if (!distribution || distribution.locked) {
+        return 'Distribui primeiro o saldo pela fatura ' + period + ' para incluir esta prestação futura.'
+      }
+      const identified = reconstructedItemsForPeriod(period, reconstructions).reduce((sum, item) => sum + cents(item.current_amount), 0)
+      if (cents(installment.amount) > Math.max(0, cents(distribution.amount) - identified)) {
+        return 'A prestação prevista para ' + period + ' ultrapassa o saldo distribuído nessa fatura.'
+      }
+    }
+    return null
+  }
+
+  function addReconstructionDraft(draft: CardReconstructionDraft) {
+    if (!activeMonth) return
     const item: ReconstructionItem = {
-      id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      description: description.trim(),
-      purchase_amount: purchaseAmount,
-      installments_count: count,
-      current_installment_number: purchaseKind === 'SINGLE' ? 1 : currentIndex,
-      current_amount: amount,
-      schedule: purchaseKind === 'SINGLE' ? [{ number: 1, amount: purchaseAmount }] : schedule,
+      id: 'draft-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      ...draft,
     }
     setReconstructions((items) => {
       const existing = items.find((entry) => entry.invoice_month === activeMonth)
       if (!existing) return [...items, { invoice_month: activeMonth, items: [item] }]
       return items.map((entry) => entry.invoice_month === activeMonth ? { ...entry, items: [...entry.items, item] } : entry)
     })
-
-    setDescription('')
-    const nextAvailable = availableToIdentify - cents(amount)
-    const defaultCount = 2
-    const defaultInstallment = (Math.floor(nextAvailable / defaultCount) / 100).toFixed(2)
-    const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
-    setCurrentInstallmentAmount(defaultInstallment)
-    setPurchaseAmount(defaultTotal)
-    setInstallmentsCount(String(defaultCount))
-    setCurrentInstallment('1')
-    setPurchaseKind('INSTALLMENT')
-    setSchedule(buildSchedule(defaultTotal, defaultCount, 1, defaultInstallment))
-    setError('')
   }
 
   function removeReconstruction(sourcePeriod: string, sourceIndex: number) {
@@ -603,83 +564,18 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
       </section>
     </div>, document.body) : null}
 
-    {activeMonth ? createPortal(<div className="cards-reconstruction-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveMonth(null) }}>
-      <section className="cards-reconstruction-modal" role="dialog" aria-modal="true" aria-labelledby="cards-reconstruction-title">
-        <header>
-          <div className="cards-reconstruction-heading">
-            <h2 id="cards-reconstruction-title">Reconstruir fatura</h2>
-            <span className="cards-reconstruction-month">
-              <span aria-hidden="true">▦</span>
-              {new Date(`${activeMonth}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}
-            </span>
-          </div>
-          <button type="button" aria-label="Fechar reconstrução" onClick={() => setActiveMonth(null)}>×</button>
-        </header>
-        <div className="cards-reconstruction-body">
-          <section className="cards-reconstruction-summary">
-            <div className="cards-reconstruction-balance">
-              <span>POR IDENTIFICAR</span>
-              <strong>{money(availableToIdentify)}</strong>
-            </div>
-            <div className="cards-reconstruction-progress" aria-hidden="true"><span style={{ width: `${activeDistribution && cents(activeDistribution.amount) > 0 ? Math.min(100, alreadyIdentified / cents(activeDistribution.amount) * 100) : 0}%` }} /></div>
-            <p>Identificado: {money(alreadyIdentified)} de {money(cents(activeDistribution?.amount ?? '0'))}</p>
-          </section>
-          <section className="cards-reconstruction-items" aria-label="Compras identificadas">
-            <strong>Compras identificadas <span>{activeItems.length}</span></strong>
-            {activeItems.map((item, index) => <article key={`${item.description}-${index}`}>
-              <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `${item.current_installment_number}/${item.installments_count} prestações` : 'Compra única'}</span></div>
-              <strong>{money(cents(item.current_amount))}</strong>
-              <button type="button" aria-label={`Remover ${item.description}`} onClick={() => removeReconstruction(item.source_invoice_month, item.source_item_index)}>×</button>
-            </article>)}
-            {activeItems.length === 0 ? <p>Nenhuma compra identificada.</p> : null}
-          </section>
-          {availableToIdentify > 0 ? <section className="cards-reconstruction-add-section">
-            <div className="cards-reconstruction-section-heading">
-              <strong>Adicionar compra</strong>
-              <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
-                <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => setPurchaseKind('SINGLE')}>Única</button>
-                <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => setPurchaseKind('INSTALLMENT')}>Parcelada</button>
-              </div>
-            </div>
-            <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" /></label>
-            {purchaseKind === 'INSTALLMENT' ? <>
-              <label>Valor da prestação nesta fatura<input type="number" min="0.01" step="0.01" value={currentInstallmentAmount} onChange={(event) => {
-                const nextAmount = event.target.value
-                setCurrentInstallmentAmount(nextAmount)
-                const nextTotal = (cents(nextAmount) * Math.max(2, Number(installmentsCount) || 2) / 100).toFixed(2)
-                setPurchaseAmount(nextTotal)
-                setSchedule(buildSchedule(nextTotal, Number(installmentsCount), Number(currentInstallment), nextAmount))
-              }} /></label>
-              <div className="cards-registration-days">
-                <label>Prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
-                  const nextCount = event.target.value
-                  setInstallmentsCount(nextCount)
-                  if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2) {
-                    const parsedCount = Number(nextCount)
-                    const nextPosition = Math.min(Math.max(1, Number(currentInstallment) || 1), parsedCount)
-                    setCurrentInstallment(String(nextPosition))
-                    const nextTotal = (cents(currentInstallmentAmount) * parsedCount / 100).toFixed(2)
-                    setPurchaseAmount(nextTotal)
-                    setSchedule(buildSchedule(nextTotal, parsedCount, nextPosition, currentInstallmentAmount))
-                  } else setSchedule([])
-                }} /></label>
-                <label>N.º nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => {
-                  const nextPosition = event.target.value
-                  setCurrentInstallment(nextPosition)
-                  setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount), Number(nextPosition), currentInstallmentAmount))
-                }} /></label>
-              </div>
-              <p className="cards-reconstruction-hint">Prestação {currentIndex}/{count}</p>
-            </> : <label>Valor nesta fatura<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} /></label>}
-            {purchaseKind === 'INSTALLMENT' ? <p className="cards-reconstruction-estimated-total">Total estimado da compra <strong>{money(cents(purchaseAmount))}</strong></p> : null}
-            {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
-            {!futureScheduleFits ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras ultrapassam o saldo distribuído nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
-            <button type="button" className="cards-reconstruction-add-button" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>＋ Adicionar compra</button>
-          </section> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}        </div>
-        <footer className="cards-reconstruction-footer">
-          <button type="button" className="cards-advance-payment" onClick={() => setActiveMonth(null)}>Guardar reconstrução</button>
-        </footer>
-      </section>
-    </div>, document.body) : null}
+    {activeMonth ? <CardOpeningBalanceReconstructionForm
+      draftMode
+      remainingAmount={(availableToIdentify / 100).toFixed(2)}
+      draftItems={activeItems.map((item) => ({
+        ...item,
+        source_invoice_month: item.source_invoice_month,
+        source_item_index: item.source_item_index,
+      }))}
+      onDraftAdd={addReconstructionDraft}
+      onDraftRemove={removeReconstruction}
+      validateDraft={validateReconstructionDraft}
+      onClose={() => setActiveMonth(null)}
+    /> : null}
   </>
 }
