@@ -173,12 +173,11 @@ test('installment reconstruction respects the amount already distributed to ever
 })
 
 
-test('manually editing an auto-generated invoice amount makes it user-managed', () => {
-  assert.match(form, /patch\.amount !== undefined \? \{ manuallyEdited: true \}/)
+test('removing a reconstruction changes only reconstruction data, not invoice distributions', () => {
   const removeBlock = form.slice(form.indexOf('function removeReconstruction('), form.indexOf('async function submit('))
-  assert.match(removeBlock, /const generatedAmounts = distribution\.generatedReconstructionAmounts/)
-  assert.match(removeBlock, /delete remainingGenerated\[source\.id\]/)
-  assert.match(removeBlock, /if \(distribution\.manuallyEdited\)/)
+  assert.match(removeBlock, /setReconstructions\(\(items\) => items/)
+  assert.doesNotMatch(removeBlock, /setDistributions/)
+  assert.doesNotMatch(form, /generatedReconstructionAmounts|manuallyEdited/)
 })
 
 
@@ -226,6 +225,14 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /createCardOpeningBalanceReconstruction\(card\.id, invoiceId/)
   assert.match(form, /cancelOpeningBalanceReconstruction\(id\)/)
   assert.match(form, /card \? 'Guardar alterações' : 'Registar cartão'/)
+})
+
+test('existing reconstruction installments are hydrated once from the earliest allocation', () => {
+  const helper = form.slice(form.indexOf('function initialReconstructions'), form.indexOf('function reconstructedItemsForPeriod'))
+  assert.match(helper, /const byId = new Map<number/)
+  assert.match(helper, /current\.item\.current_installment_number <= item\.current_installment_number/)
+  assert.match(helper, /invoice_month: invoice\.period_end\.slice\(0, 7\)/)
+  assert.match(helper, /const grouped = new Map<string, ReconstructionItem\[\]>/)
 })
 
 test('card edit action is enabled and opens the shared form with the selected card', async () => {
