@@ -30,6 +30,7 @@ type Props = {
   validateDraft?: (item: CardReconstructionDraft) => string | null
   onClose: () => void
   onCreated?: () => void
+  initialEditingReconstructionId?: number | null
 }
 
 type ScheduleItem = CardReconstructionScheduleItem
@@ -82,7 +83,7 @@ function buildSchedule(totalAmount: string, count: number, currentNumber: number
   })
 }
 
-export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingAmount, draftMode = false, draftItems = [], onDraftAdd, onDraftRemove, validateDraft, onClose, onCreated }: Props) {
+export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingAmount, draftMode = false, draftItems = [], onDraftAdd, onDraftRemove, validateDraft, onClose, onCreated, initialEditingReconstructionId = null }: Props) {
   const remainingCents = cents(remainingAmount) ?? 0n
   const initialInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
   const [description, setDescription] = useState('')
@@ -93,6 +94,19 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [editingReconstruction, setEditingReconstruction] = useState<NonNullable<CardInvoice['opening_balance_reconstructions']>[number] | null>(null)
+  const [confirmingCancellation, setConfirmingCancellation] = useState<NonNullable<CardInvoice['opening_balance_reconstructions']>[number] | null>(null)
+
+  useEffect(() => {
+    if (!initialEditingReconstructionId || !invoice) return
+    const item = invoice.opening_balance_reconstructions?.find((entry) => entry.id === initialEditingReconstructionId)
+    if (!item) return
+    setEditingReconstruction(item)
+    setDescription(item.description)
+    setCurrentAmount(item.current_amount.replace('.', ','))
+    setInstallmentsCount(String(item.installments_count))
+    setCurrentInstallmentNumber(String(item.current_installment_number))
+    setKind(item.installments_count > 1 ? 'INSTALLMENT' : 'SINGLE')
+  }, [initialEditingReconstructionId, invoice])
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
@@ -227,20 +241,30 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
                   setError('')
                 }} disabled={saving}>Editar</button>
                 <button type="button" aria-label={'Cancelar identificação de ' + item.description} onClick={async () => {
-                  if (!window.confirm('Cancelar a identificação de "' + item.description + '"? O saldo continuará distribuído nesta fatura.')) return
+                  setConfirmingCancellation(item)
+                }} disabled={saving}>×</button>
+              </div>
+            </article>)}
+            {confirmingCancellation ? <div className="cards-reconstruction-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cards-reconstruction-confirm-title">
+              <strong id="cards-reconstruction-confirm-title">Cancelar identificação?</strong>
+              <p>A compra “{confirmingCancellation.description}” deixará de estar identificada. O saldo continuará distribuído na fatura.</p>
+              <div>
+                <button type="button" onClick={() => setConfirmingCancellation(null)} disabled={saving}>Manter</button>
+                <button type="button" className="is-danger" disabled={saving} onClick={async () => {
                   setSaving(true)
                   setError('')
                   try {
-                    await cancelOpeningBalanceReconstruction(item.id)
+                    await cancelOpeningBalanceReconstruction(confirmingCancellation.id)
+                    setConfirmingCancellation(null)
                     onCreated?.()
                   } catch (cause) {
                     setError(cause instanceof Error ? cause.message : 'Não foi possível cancelar esta identificação.')
                   } finally {
                     setSaving(false)
                   }
-                }} disabled={saving}>×</button>
+                }}>{saving ? 'A cancelar…' : 'Cancelar identificação'}</button>
               </div>
-            </article>)}
+            </div> : null}
             {(draftMode ? draftItems.length : invoice?.opening_balance_reconstructions?.length ?? 0) === 0 ? <p>Nenhuma compra identificada.</p> : null}
           </section>
           {remainingCents > 0n || editingReconstruction ? <>
