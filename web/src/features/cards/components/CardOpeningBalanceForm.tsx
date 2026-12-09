@@ -104,12 +104,12 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }
     }, 0n),
     [rows],
   )
-  const belowPaidMinimum = rows.some((row) => {
+  const belowProtectedMinimum = rows.some((row) => {
     const amount = cents(row.amount)
     const minimum = cents(row.minimum_amount)
     return amount !== null && minimum !== null && amount < minimum
   })
-  const distributionValid = declaredCents !== null && distributedCents !== null && declaredCents === distributedCents && !belowPaidMinimum
+  const distributionValid = declaredCents !== null && distributedCents !== null && declaredCents === distributedCents && !belowProtectedMinimum
 
   function updateRow(invoiceId: number, amount: string) {
     setRows((current) => current.map((row) => row.invoice_id === invoiceId && !row.locked ? { ...row, amount } : row))
@@ -191,7 +191,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }
             {' · '}
             Saldo: {declaredCents === null ? '—' : formatCents(declaredCents)}
           </p>
-          {!distributionValid ? <p className="cards-payment-error" role="alert">{belowPaidMinimum ? 'Uma distribuição não pode ficar abaixo dos pagamentos realizados ou das prestações já identificadas.' : 'A soma das distribuições deve corresponder exatamente ao saldo total e os valores devem ter até duas casas decimais.'}</p> : null}
+          {!distributionValid ? <p className="cards-payment-error" role="alert">{belowProtectedMinimum ? 'Uma distribuição não pode ficar abaixo dos pagamentos realizados ou das prestações já identificadas.' : 'A soma das distribuições deve corresponder exatamente ao saldo total e os valores devem ter até duas casas decimais.'}</p> : null}
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
