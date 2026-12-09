@@ -57,3 +57,20 @@ test('closed invoice confirmation accepts a remaining balance, including a parti
   assert.match(form, /é o saldo que ainda falta pagar nesta fatura/)
   assert.match(form, /Sim, manter este saldo em dívida/)
 })
+
+
+test('installment reconstruction defaults to two installments with the first due in this invoice', () => {
+  assert.match(form, /const \[installmentsCount, setInstallmentsCount\] = useState\('2'\)/)
+  assert.match(form, /const \[currentInstallment, setCurrentInstallment\] = useState\('1'\)/)
+  assert.match(form, /const defaultCount = 2/)
+  assert.match(form, /setCurrentInstallment\('1'\)/)
+  assert.match(form, /const defaultTotal = \(availableToIdentify \* defaultCount \/ 100\)\.toFixed\(2\)/)
+})
+
+test('changing installment count recalculates purchase total from the current installment amount', () => {
+  assert.match(form, /const currentValue = cents\(currentScheduleAmount\)/)
+  assert.match(form, /const nextTotal = \(currentValue \* parsedCount \/ 100\)\.toFixed\(2\)/)
+  assert.match(form, /setPurchaseAmount\(nextTotal\)/)
+  assert.match(form, /setSchedule\(buildSchedule\(nextTotal, parsedCount\)\)/)
+  assert.match(form, /Math\.min\(Math\.max\(1, Number\(current\) \|\| 1\), parsedCount\)/)
+})
