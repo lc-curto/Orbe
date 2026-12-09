@@ -162,6 +162,11 @@ test('invoice month selector subtly communicates that the month can be changed',
 })
 
 
+test('reconstruction cannot target a fully paid invoice', () => {
+  assert.match(form, /if \(!distribution \|\| distribution\.locked\) return false/)
+  assert.match(form, /Boolean\(item\.locked\)/)
+})
+
 test('installment reconstruction respects the amount already distributed to every future invoice', () => {
   const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
   assert.match(form, /const futureScheduleFits = purchaseKind === 'SINGLE' \|\| !activeMonth \|\| schedule\.every/)
