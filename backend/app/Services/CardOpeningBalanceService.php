@@ -25,7 +25,7 @@ final class CardOpeningBalanceService
     /** @param array<int, array{invoice_id:int, amount:numeric}> $distributions */
     public function create(int $userId, Card $card, string $declaredAmount, array $distributions): CardOpeningBalance
     {
-        if ($card->user_id !== $userId || bccomp($declaredAmount, '0', 4) <= 0) {
+        if ((int) $card->user_id !== $userId || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $declaredAmount) || bccomp($declaredAmount, '0', 4) <= 0) {
             throw new FinancialInvariantViolation('Cartão ou valor inicial inválido.');
         }
         if ($distributions === []) {
@@ -40,8 +40,8 @@ final class CardOpeningBalanceService
 
             $total = '0.0000';
             foreach ($distributions as $item) {
-                if (bccomp((string) $item['amount'], '0', 4) <= 0) {
-                    throw new FinancialInvariantViolation('A distribuição deve ser positiva.');
+                if (! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', (string) $item['amount']) || bccomp((string) $item['amount'], '0', 4) <= 0) {
+                    throw new FinancialInvariantViolation('A distribuição deve ser positiva e ter até duas casas decimais.');
                 }
                 $total = bcadd($total, (string) $item['amount'], 4);
             }
@@ -63,6 +63,12 @@ final class CardOpeningBalanceService
                 $invoice = CardInvoice::query()->lockForUpdate()->findOrFail($item['invoice_id']);
                 if ($invoice->user_id !== $userId || $invoice->card_id !== $card->id) {
                     throw new FinancialInvariantViolation('A fatura não pertence ao cartão/utilizador.');
+                }
+
+                $invoiceSummary = $this->invoiceSummaries->forInvoice((int) $invoice->id);
+                if (bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
+                    && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
+                    throw new FinancialInvariantViolation('Não é possível distribuir dívida numa fatura totalmente paga.');
                 }
                 $entry = FinancialEntry::query()->create([
                     'user_id' => $userId, 'operation_id' => $operation->id,
