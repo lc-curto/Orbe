@@ -243,7 +243,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const declared = cents(openingBalance)
   const hasOpeningBalance = declared > 0
   const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
-  const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && (card ? cents(item.amount) >= cents(item.minimumAmount ?? '0') : cents(item.amount) > 0) && (card || invoiceStatus(item.period, closingDay) !== 'CLOSED' || item.closedPaidConfirmed === true))
+  const exactDistribution = distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && (card ? cents(item.amount) >= cents(item.minimumAmount ?? '0') : cents(item.amount) > 0) && (card || invoiceStatus(item.period, closingDay) !== 'CLOSED' || item.closedPaidConfirmed === true))
   const activeDistribution = distributions.find((item) => item.period === activeMonth)
   const activeItems = useMemo(
     () => activeMonth ? reconstructedItemsForPeriod(activeMonth, reconstructions) : [],
@@ -555,7 +555,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           {error && !activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || (hasOpeningBalance && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</button>
+            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || ((hasOpeningBalance || Boolean(card?.opening_balance)) && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</button>
           </footer>
         </div>
       </form>
