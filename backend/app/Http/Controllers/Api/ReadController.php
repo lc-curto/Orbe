@@ -510,6 +510,7 @@ final class ReadController extends Controller
                     'current_amount' => $allocation->amount,
                     'first_installment_month' => $item->first_installment_month?->format('Y-m'),
                     'installment_schedule' => $item->installment_schedule,
+                    'can_edit_future_schedule' => true,
                 ];
             })->values();
 
@@ -524,6 +525,7 @@ final class ReadController extends Controller
                 'current_amount' => $item->current_amount,
                 'first_installment_month' => $item->first_installment_month?->format('Y-m'),
                 'installment_schedule' => $item->installment_schedule,
+                'can_edit_future_schedule' => false,
             ]);
 
         $payload['opening_balance_reconstructions'] = $installmentRows
