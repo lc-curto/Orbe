@@ -180,7 +180,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 {openingReconstruction ? <>
                   {onEditOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { onEditOpeningReconstruction(); setMenuOpen(false) }}>Editar reconstrução</button> : null}
                   {onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Anular reconstrução</button> : null}
-                </> : canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null
+                </> : canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
                 {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setCancelRefundOpen(true); setMenuOpen(false) }}>Anular devolução</button> : null}
