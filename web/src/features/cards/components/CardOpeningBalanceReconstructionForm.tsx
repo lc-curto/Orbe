@@ -255,7 +255,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
               setInstallmentsCount('2')
               setCurrentInstallmentNumber('1')
             }}>Parcelada</button>
-          </div> : <p className="cards-reconstruction-editing-note">A editar identificação existente. O número de prestações e as prestações anteriores ficam preservados.</p>}
+          </div> : <div className="cards-reconstruction-editing-note"><span>A editar identificação existente. O número de prestações e as prestações anteriores ficam preservados.</span><button type="button" onClick={() => { setEditingReconstruction(null); setDescription(''); setCurrentAmount(inputAmountFromCents(remainingCents)); setError('') }}>Cancelar edição</button></div>}
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
           <label>{kind === 'SINGLE' ? 'Valor da compra (€)' : 'Valor da prestação nesta fatura (€)'}<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
           {!editingReconstruction && kind === 'INSTALLMENT' ? <>
@@ -279,7 +279,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
             <strong>{purchaseCents === null ? '—' : money(purchaseCents)}</strong>
           </div>
           {!futureInvoicesValid ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras não têm saldo distribuído suficiente nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
-          {currentCents !== null && currentCents > remainingCents ? <p className="cards-payment-error" role="alert">A prestação atual ultrapassa o saldo por identificar desta fatura.</p> : null}
+          {currentCents !== null && currentCents > (editingReconstruction ? remainingCents + (cents(editingReconstruction.current_amount) ?? 0n) : remainingCents) ? <p className="cards-payment-error" role="alert">A prestação atual ultrapassa o saldo disponível para esta identificação.</p> : null}
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           </> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}
           <footer>
