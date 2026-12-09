@@ -492,8 +492,8 @@ final class CardRegistrationApiTest extends TestCase
                 'identified_amount' => '60.0000',
                 'unidentified_amount' => '40.0000',
             ])
-            ->assertJsonFragment(['description' => 'Reconstrução nova'])
-            ->assertJsonFragment(['description' => 'Reconstrução legada']);
+            ->assertJsonFragment(['description' => 'Reconstrução nova', 'can_edit_future_schedule' => true])
+            ->assertJsonFragment(['description' => 'Reconstrução legada', 'can_edit_future_schedule' => false]);
     }
 
     #[Test]
