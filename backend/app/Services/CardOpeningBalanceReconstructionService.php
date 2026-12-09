@@ -40,7 +40,7 @@ final class CardOpeningBalanceReconstructionService
             $pendingByInvoice = [];
             $prepared = [];
 
-            foreach ($items as $item) {
+            foreach ($items as $itemIndex => $item) {
                 $count = (int) $item['installments_count'];
                 $currentNumber = (int) $item['current_installment_number'];
                 if ($count < 1 || $currentNumber < 1 || $currentNumber > $count) {
@@ -114,7 +114,7 @@ final class CardOpeningBalanceReconstructionService
                         4,
                     );
                     $prepared[] = [
-                        'item' => $item,
+                        'reconstruction_index' => $itemIndex,
                         'first_month' => $firstMonth,
                         'invoice_id' => $targetInvoice->id,
                         'number' => $number,
@@ -158,12 +158,8 @@ final class CardOpeningBalanceReconstructionService
             }
 
             foreach ($prepared as $allocation) {
-                $reconstructionIndex = array_search($allocation['item'], $items, true);
-                if ($reconstructionIndex === false) {
-                    throw new FinancialInvariantViolation('Não foi possível associar a prestação à compra reconstruída.');
-                }
                 CardOpeningBalanceReconstructionInstallment::query()->create([
-                    'reconstruction_id' => $createdByItem[$reconstructionIndex]->id,
+                    'reconstruction_id' => $createdByItem[$allocation['reconstruction_index']]->id,
                     'invoice_id' => $allocation['invoice_id'],
                     'installment_number' => $allocation['number'],
                     'amount' => $allocation['amount'],
