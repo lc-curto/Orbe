@@ -151,7 +151,7 @@ test('invoice month selector subtly communicates that the month can be changed',
 
 
 test('reconstruction cannot target a fully paid invoice', () => {
-  assert.match(form, /if \(!distribution \|\| distribution\.locked\) return 'Distribui primeiro o saldo pela fatura '/)
+  assert.match(form, /if \(!distribution \|\| distribution\.locked\) \{\s*return 'Distribui primeiro o saldo pela fatura '/)
   assert.match(form, /Boolean\(item\.locked\)/)
 })
 
