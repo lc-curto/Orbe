@@ -1,0 +1,150 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { updateCardOpeningBalance } from '../../../api/finance'
+import type { Card } from '../../../api/types'
+
+type Props = {
+  card: Card
+  onClose: () => void
+  onSaved: () => void
+}
+
+type DistributionRow = {
+  invoice_id: number
+  invoice_month: string
+  amount: string
+}
+
+function cents(value: string): number | null {
+  const normalized = value.trim().replace(',', '.')
+  if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(normalized)) return null
+  const [whole, fraction = ''] = normalized.split('.')
+  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+}
+
+function displayAmount(value: string | number): string {
+  const parsed = cents(String(value))
+  return parsed === null ? String(value) : (parsed / 100).toFixed(2)
+}
+
+function invoiceLabel(period: string): string {
+  const parsed = new Date(period + '-01T12:00:00')
+  return Number.isNaN(parsed.getTime())
+    ? period
+    : new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(parsed)
+}
+
+export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
+  const [declaredAmount, setDeclaredAmount] = useState(displayAmount(card.opening_balance?.declared_amount ?? '0'))
+  const [rows, setRows] = useState<DistributionRow[]>([])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const current = new Map((card.opening_balance?.distributions ?? []).map((item) => [item.invoice_id, item]))
+    const invoices = (card.invoices ?? [])
+      .filter((invoice) => {
+        const existing = current.has(invoice.id)
+        const state = invoice.cycle_state.toUpperCase()
+        const hasOpenBalance = Number(invoice.summary.open_amount) > 0
+        return existing || (state !== 'CLOSED' && state !== 'CANCELLED') || hasOpenBalance
+      })
+      .sort((left, right) => left.period_end.localeCompare(right.period_end))
+
+    setRows(invoices.map((invoice) => ({
+      invoice_id: invoice.id,
+      invoice_month: invoice.period_end.slice(0, 7),
+      amount: displayAmount(current.get(invoice.id)?.amount ?? '0'),
+    })))
+  }, [card])
+
+  const declaredCents = cents(declaredAmount)
+  const distributedCents = useMemo(
+    () => rows.reduce<number | null>((total, row) => {
+      const amount = cents(row.amount)
+      return total === null || amount === null ? null : total + amount
+    }, 0),
+    [rows],
+  )
+  const distributionValid = declaredCents !== null && distributedCents !== null && declaredCents === distributedCents
+
+  function updateRow(invoiceId: number, amount: string) {
+    setRows((current) => current.map((row) => row.invoice_id === invoiceId ? { ...row, amount } : row))
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (saving || !distributionValid || declaredCents === null) return
+
+    setSaving(true)
+    setError('')
+    try {
+      await updateCardOpeningBalance(card.id, {
+        declared_amount: (declaredCents / 100).toFixed(2),
+        distributions: rows.map((row) => ({
+          invoice_id: row.invoice_id,
+          amount: ((cents(row.amount) ?? 0) / 100).toFixed(2),
+        })),
+      })
+      onSaved()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar o saldo inicial.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <>
+    <div className="cards-payment-modal-backdrop" role="presentation" onMouseDown={(event) => {
+      if (event.target === event.currentTarget && !saving) onClose()
+    }}>
+      <form className="cards-payment-modal cards-opening-balance-modal" role="dialog" aria-modal="true" aria-labelledby="cards-opening-balance-title" onSubmit={(event) => void submit(event)}>
+        <header>
+          <h2 id="cards-opening-balance-title">Editar saldo inicial</h2>
+          <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
+        </header>
+        <div className="cards-payment-modal-scroll">
+          <label htmlFor="cards-opening-balance-total">Saldo total ainda em dívida (€)</label>
+          <input
+            id="cards-opening-balance-total"
+            type="text"
+            inputMode="decimal"
+            value={declaredAmount}
+            onChange={(event) => setDeclaredAmount(event.target.value)}
+            aria-describedby="cards-opening-balance-help"
+            required
+          />
+          <p className="cards-payment-note" id="cards-opening-balance-help">
+            Ajusta o total e a distribuição pelas faturas existentes. Os pagamentos realizados e as prestações identificadas ficam protegidos.
+          </p>
+          <div className="cards-opening-balance-distributions">
+            <strong>Distribuição por fatura</strong>
+            {rows.map((row) => <label key={row.invoice_id}>
+              <span>{invoiceLabel(row.invoice_month)}</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                aria-label={'Valor distribuído em ' + invoiceLabel(row.invoice_month)}
+                value={row.amount}
+                onChange={(event) => updateRow(row.invoice_id, event.target.value)}
+              />
+            </label>)}
+            {rows.length === 0 ? <p className="cards-payment-note">Não existem faturas disponíveis para distribuir o saldo.</p> : null}
+          </div>
+          <p className={'cards-registration-total' + (distributionValid ? ' is-valid' : '')} aria-live="polite">
+            Distribuído: {distributedCents === null ? '—' : (distributedCents / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+            {' · '}
+            Saldo: {declaredCents === null ? '—' : (declaredCents / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+          </p>
+          {!distributionValid ? <p className="cards-payment-error" role="alert">A soma das distribuições deve corresponder exatamente ao saldo total e os valores devem ter até duas casas decimais.</p> : null}
+          {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+          <footer>
+            <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
+            <button className="cards-advance-payment" type="submit" disabled={saving || !distributionValid}>
+              {saving ? 'A guardar…' : 'Guardar alterações'}
+            </button>
+          </footer>
+        </div>
+      </form>
+    </div>
+  </>
+}
