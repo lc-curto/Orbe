@@ -45,7 +45,6 @@ type MovementRowProps = {
   openingReconstruction?: boolean
   openingBalanceResidual?: boolean
   onIdentifyOpeningBalance?: () => void
-  onEditOpeningReconstruction?: () => void
   onCancelOpeningReconstruction?: () => Promise<void>
   /** Invoice-cycle date used for installment rows in invoice detail. */
   dateOverride?: string | null
@@ -60,7 +59,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, showPurchaseCardBadge = true, openingReconstruction = false, openingBalanceResidual = false, onIdentifyOpeningBalance, onEditOpeningReconstruction, onCancelOpeningReconstruction, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, showPurchaseCardBadge = true, openingReconstruction = false, openingBalanceResidual = false, onIdentifyOpeningBalance, onCancelOpeningReconstruction, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -181,10 +180,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               {menuOpen ? <div className="movement-more-menu" role="menu">
                 {onViewDetails ? <button type="button" role="menuitem" onClick={() => { onViewDetails(operation); setMenuOpen(false) }}>Ver detalhes</button> : null}
                 {openingBalanceResidual && onIdentifyOpeningBalance ? <button type="button" role="menuitem" onClick={() => { onIdentifyOpeningBalance(); setMenuOpen(false) }}>Identificar valor</button> : null}
-                {openingReconstruction ? <>
-                  {onEditOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { onEditOpeningReconstruction(); setMenuOpen(false) }}>Editar</button> : null}
-                  {onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setOpeningReconstructionActionError(''); setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : null}
-                </> : canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
+                {openingReconstruction && onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setOpeningReconstructionActionError(''); setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : !openingReconstruction && canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
                 {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setCancelRefundOpen(true); setMenuOpen(false) }}>Anular devolução</button> : null}
