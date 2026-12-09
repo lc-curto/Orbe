@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
 type Props = { onClose: () => void; onCreated: () => void }
-type Distribution = { period: string; amount: string; closedPaidConfirmed?: boolean; generatedByReconstruction?: boolean }
+type Distribution = { period: string; amount: string; closedPaidConfirmed?: boolean; generatedReconstructionAmounts?: Record<string, string>; manuallyEdited?: boolean }
 type ScheduleItem = { number: number; amount: string }
 type ReconstructionItem = {
+  id: string
   description: string
   purchase_amount: string
   installments_count: number
@@ -250,7 +251,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     const current = distributions[index]
-    const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}), ...(patch.amount !== undefined ? { generatedByReconstruction: false } : {}) }
+    const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}), ...(patch.amount !== undefined ? { manuallyEdited: true } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
     if (patch.period !== undefined && patch.period !== current?.period) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
@@ -301,6 +302,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
       return
     }
     const item: ReconstructionItem = {
+      id: `reconstruction-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       description: description.trim(),
       purchase_amount: purchaseAmount,
       installments_count: count,
@@ -321,14 +323,18 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           const installmentAmount = item.schedule.find((entry) => entry.number === installmentNumber)?.amount ?? '0'
           const existingIndex = next.findIndex((entry) => entry.period === period)
           if (existingIndex < 0) {
-            next.push({ period, amount: installmentAmount, generatedByReconstruction: true })
-          } else if (next[existingIndex].generatedByReconstruction) {
-            next[existingIndex] = {
-              ...next[existingIndex],
-              amount: ((cents(next[existingIndex].amount) + cents(installmentAmount)) / 100).toFixed(2),
+            next.push({ period, amount: installmentAmount, generatedReconstructionAmounts: { [item.id]: installmentAmount } })
+          } else if (!next[existingIndex].manuallyEdited) {
+            const generatedAmounts = { ...(next[existingIndex].generatedReconstructionAmounts ?? {}) }
+            generatedAmounts[item.id] = installmentAmount
+            const generatedTotal = Object.values(generatedAmounts).reduce((sum, value) => sum + cents(value), 0)
+            if (next[existingIndex].generatedReconstructionAmounts || cents(next[existingIndex].amount) === 0) {
+              next[existingIndex] = {
+                ...next[existingIndex],
+                amount: (generatedTotal / 100).toFixed(2),
+                generatedReconstructionAmounts: generatedAmounts,
+              }
             }
-          } else if (cents(next[existingIndex].amount) === 0) {
-            next[existingIndex] = { ...next[existingIndex], amount: installmentAmount, generatedByReconstruction: true }
           }
         }
         return next.sort((left, right) => left.period.localeCompare(right.period))
@@ -350,24 +356,25 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
 
   function removeReconstruction(sourcePeriod: string, sourceIndex: number) {
     const source = reconstructions.find((entry) => entry.invoice_month === sourcePeriod)?.items[sourceIndex]
-    if (source && source.installments_count > source.current_installment_number) {
+    if (source) {
       setDistributions((items) => items.flatMap((distribution) => {
-        if (!distribution.generatedByReconstruction) return [distribution]
-        const monthOffset = (Number(distribution.period.slice(0, 4)) * 12 + Number(distribution.period.slice(5, 7))) -
-          (Number(sourcePeriod.slice(0, 4)) * 12 + Number(sourcePeriod.slice(5, 7)))
-        const installmentNumber = source.current_installment_number + monthOffset
-        if (monthOffset <= 0 || installmentNumber > source.installments_count) return [distribution]
-        const amount = source.schedule.find((entry) => entry.number === installmentNumber)?.amount
-        if (!amount) return [distribution]
-        const remaining = Math.max(0, cents(distribution.amount) - cents(amount))
-        return remaining === 0 ? [] : [{ ...distribution, amount: (remaining / 100).toFixed(2) }]
+        const generatedAmounts = distribution.generatedReconstructionAmounts
+        if (!generatedAmounts?.[source.id]) return [distribution]
+        const remainingGenerated = { ...generatedAmounts }
+        delete remainingGenerated[source.id]
+        if (distribution.manuallyEdited) {
+          return [{ ...distribution, generatedReconstructionAmounts: remainingGenerated }]
+        }
+        const remainingCents = Object.values(remainingGenerated).reduce((sum, value) => sum + cents(value), 0)
+        return remainingCents === 0
+          ? []
+          : [{ ...distribution, amount: (remainingCents / 100).toFixed(2), generatedReconstructionAmounts: remainingGenerated }]
       }))
     }
     setReconstructions((items) => items
       .map((entry) => entry.invoice_month === sourcePeriod ? { ...entry, items: entry.items.filter((_, itemIndex) => itemIndex !== sourceIndex) } : entry)
       .filter((entry) => entry.items.length > 0))
   }
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
