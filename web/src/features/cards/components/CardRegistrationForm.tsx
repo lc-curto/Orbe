@@ -246,10 +246,13 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   }
 
   function openReconstruction(period: string) {
+    const distribution = distributions.find((item) => item.period === period)
+    const existingItems = reconstructions.find((item) => item.invoice_month === period)?.items ?? []
+    const remaining = Math.max(0, cents(distribution?.amount ?? '0') - existingItems.reduce((sum, item) => sum + cents(item.current_amount), 0))
     setActiveMonth(period)
     setDescription('')
     const defaultCount = 2
-    const defaultInstallment = (Math.floor(availableToIdentify / defaultCount) / 100).toFixed(2)
+    const defaultInstallment = (Math.floor(remaining / defaultCount) / 100).toFixed(2)
     const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
     setCurrentInstallmentAmount(defaultInstallment)
     setPurchaseAmount(defaultTotal)
