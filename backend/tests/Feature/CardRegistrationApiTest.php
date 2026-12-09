@@ -469,13 +469,72 @@ final class CardRegistrationApiTest extends TestCase
 
 
     #[Test]
-    public function user_can_correct_opening_balance_and_redistribute_it_without_creating_new_debt_operations(): void
+    public function user_can_redistribute_opening_balance_through_a_traceable_correction_operation(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
         $created = $this->postJson('/api/cards', [
-            'name' => 'Cartão para corrigir',
+            'name' => 'Cartão para redistribuir',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '60.00'],
+                ['invoice_month' => '2027-01', 'amount' => '40.00'],
+            ],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $december = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2026-12-20')->firstOrFail();
+        $january = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-01-20')->firstOrFail();
+
+        $this->patchJson('/api/cards/'.$cardId.'/opening-balance', [
+            'declared_amount' => '100.00',
+            'distributions' => [
+                ['invoice_id' => $december->id, 'amount' => '70.00'],
+                ['invoice_id' => $january->id, 'amount' => '30.00'],
+            ],
+        ])->assertOk()->assertJsonPath('data.declared_amount', '100.0000');
+
+        $this->assertDatabaseHas('card_opening_balances', [
+            'card_id' => $cardId,
+            'declared_amount' => '100.0000',
+        ]);
+        $this->assertDatabaseHas('operations', [
+            'operation_type' => 'CARD_OPENING_BALANCE',
+            'amount' => '100.0000',
+        ]);
+        $this->assertDatabaseHas('opening_balance_distributions', [
+            'invoice_id' => $december->id,
+            'amount' => '60.0000',
+        ]);
+        $this->assertDatabaseHas('opening_balance_distributions', [
+            'invoice_id' => $january->id,
+            'amount' => '40.0000',
+        ]);
+        $this->assertDatabaseHas('opening_balance_adjustments', [
+            'source_distribution_id' => \App\Models\OpeningBalanceDistribution::query()->where('invoice_id', $january->id)->value('id'),
+            'adjustment_type' => 'REDISTRIBUTION',
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseCount('operations', 2);
+        $this->assertDatabaseCount('financial_entries', 4);
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment(['current_amount' => '100.0000']);
+    }
+
+    #[Test]
+    public function user_can_increase_opening_debt_without_mutating_the_original_operation(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com correção de total',
             'credit_limit' => '1000.00',
             'closing_day' => 20,
             'due_day' => 5,
@@ -496,26 +555,24 @@ final class CardRegistrationApiTest extends TestCase
                 ['invoice_id' => $december->id, 'amount' => '70.00'],
                 ['invoice_id' => $january->id, 'amount' => '50.00'],
             ],
-        ])->assertOk()->assertJsonPath('data.declared_amount', '120.0000');
+        ])->assertOk();
 
         $this->assertDatabaseHas('card_opening_balances', [
             'card_id' => $cardId,
-            'declared_amount' => '120.0000',
+            'declared_amount' => '100.0000',
         ]);
         $this->assertDatabaseHas('operations', [
             'operation_type' => 'CARD_OPENING_BALANCE',
-            'amount' => '120.0000',
+            'amount' => '100.0000',
         ]);
-        $this->assertDatabaseHas('opening_balance_distributions', [
-            'invoice_id' => $december->id,
-            'amount' => '70.0000',
-        ]);
-        $this->assertDatabaseHas('opening_balance_distributions', [
-            'invoice_id' => $january->id,
-            'amount' => '50.0000',
-        ]);
-        $this->assertDatabaseCount('operations', 1);
-        $this->assertDatabaseCount('financial_entries', 2);
+        $this->assertDatabaseCount('operations', 3);
+        $this->assertDatabaseCount('financial_entries', 4);
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment(['current_amount' => '120.0000'])
+            ->assertJsonFragment(['distributed_amount' => '70.0000'])
+            ->assertJsonFragment(['distributed_amount' => '50.0000']);
     }
 
     #[Test]
