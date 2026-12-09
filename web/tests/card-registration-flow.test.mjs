@@ -304,7 +304,7 @@ test('invoice month labels capitalize only the first word and distribution shows
 
 
 test('invoice identification lists persisted reconstructions and allows editing and cancellation', async () => {
-  assert.match(reconstructionForm, /invoice\?\.opening_balance_reconstructions\?\.map/)
+  assert.match(reconstructionForm, /\(invoice\?\.opening_balance_reconstructions \?\? \[\]\)\.map/)
   assert.match(reconstructionForm, /setEditingReconstruction\(item\)/)
   assert.match(reconstructionForm, /updateOpeningBalanceReconstruction\(editingReconstruction\.id/)
   assert.match(reconstructionForm, /cancelOpeningBalanceReconstruction\(item\.id\)/)
