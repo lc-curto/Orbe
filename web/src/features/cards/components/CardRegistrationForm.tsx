@@ -60,7 +60,14 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
       <button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-label={`Alterar mês da fatura: ${label}`} title="Clicar para alterar o mês da fatura" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
         if (!open) { setYear(selectedYear || Number(maxMonth.slice(0, 4))); setOpen(true) } else setOpen(false)
       }}>
-        <span className="cards-month-picker-value"><span aria-hidden="true">▦</span>{label}<span className="cards-month-picker-chevron" aria-hidden="true">⌄</span></span>
+        <span className="cards-month-picker-value">
+          <svg className="cards-month-picker-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <rect x="2" y="3.5" width="12" height="10.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
+            <path d="M5 2v3M11 2v3M2 6.5h12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+          </svg>
+          <span className="cards-month-picker-label">{label}</span>
+          <span className="cards-month-picker-chevron" aria-hidden="true" />
+        </span>
       </button>
     </div>
     {open ? createPortal(<div className="cards-month-picker-popover" role="dialog" aria-label="Escolher mês da fatura" style={{ position: 'fixed', top: position.top, left: position.left, width: position.width, zIndex: 2147483647 }}>
