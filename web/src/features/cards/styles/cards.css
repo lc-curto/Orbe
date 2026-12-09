@@ -1254,3 +1254,10 @@
   .cards-registration-invoice-header { min-height: 72px; padding: 10px; }
   .cards-registration-invoice-body { padding: 15px 10px 11px; }
 }
+
+.cards-reconstruction-items > article.is-editing { outline: 1px solid var(--orbe-primary); }
+.cards-reconstruction-item-actions { display: flex !important; flex-direction: row !important; align-items: center; gap: 5px !important; flex: 0 0 auto; }
+.cards-reconstruction-item-actions button { min-height: 28px; padding: 3px 7px; border: 1px solid var(--orbe-border); border-radius: 7px; background: transparent; color: var(--orbe-text); font: inherit; font-size: 11px; cursor: pointer; }
+.cards-reconstruction-item-actions button:last-child { width: 28px; padding: 0; color: var(--orbe-muted); font-size: 17px; }
+.cards-reconstruction-editing-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; color: var(--orbe-muted); font-size: 11px; }
+.cards-reconstruction-editing-note button { flex: 0 0 auto; padding: 4px 8px; border: 1px solid var(--orbe-border); border-radius: 7px; background: transparent; color: var(--orbe-text); font: inherit; font-size: 11px; cursor: pointer; }
