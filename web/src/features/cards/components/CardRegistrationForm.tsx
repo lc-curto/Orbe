@@ -21,9 +21,9 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
   const [year, setYear] = useState(() => Number(value.slice(0, 4)) || Number(maxMonth.slice(0, 4)))
   const [position, setPosition] = useState({ top: 0, left: 0, width: 270 })
   const triggerRef = useRef<HTMLButtonElement>(null)
-  const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+  const monthNumbers = Array.from({ length: 12 }, (_, index) => String(index + 1).padStart(2, '0'))
   const [selectedYear, selectedMonth] = value.split('-').map(Number)
-  const label = value ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, 1)) : 'Selecionar mês'
+  const label = value ? `${String(selectedMonth).padStart(2, '0')}/${selectedYear}` : '--/----'
 
   const updatePosition = () => {
     const rect = triggerRef.current?.getBoundingClientRect()
@@ -61,10 +61,6 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
         if (!open) { setYear(selectedYear || Number(maxMonth.slice(0, 4))); setOpen(true) } else setOpen(false)
       }}>
         <span className="cards-month-picker-value">
-          <svg className="cards-month-picker-icon" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="2" y="3.5" width="12" height="10.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.2" />
-            <path d="M5 2v3M11 2v3M2 6.5h12" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-          </svg>
           <span className="cards-month-picker-label">{label}</span>
           <span className="cards-month-picker-chevron" aria-hidden="true" />
         </span>
@@ -77,7 +73,7 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
         <button type="button" aria-label="Ano seguinte" onClick={() => setYear((current) => current + 1)}>›</button>
       </header>
       <div className="cards-month-picker-grid">
-        {monthNames.map((month, index) => {
+        {monthNumbers.map((month, index) => {
           const number = index + 1
           const key = `${year}-${String(number).padStart(2, '0')}`
           const disabled = false
