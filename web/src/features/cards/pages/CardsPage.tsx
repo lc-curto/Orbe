@@ -390,7 +390,14 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       && (!refund.plan_adjustment || refund.plan_adjustment.action === 'KEEP'))
     : []
   const invoicePeriodEnd = selectedInvoice?.period_end ?? ''
+  const unidentifiedOpeningBalance = selectedInvoice?.opening_balance_summary?.unidentified_amount ?? '0'
+  const hasUnidentifiedOpeningBalance = Boolean(selectedCard && selectedInvoice && Number(unidentifiedOpeningBalance) > 0)
   const invoiceActivityItems = [
+    ...(hasUnidentifiedOpeningBalance ? [{
+      kind: 'opening-balance-residual' as const,
+      date: invoicePeriodEnd,
+      key: `opening-balance-residual-${selectedInvoice?.id}`,
+    }] : []),
     ...(selectedInvoice?.opening_balance_reconstructions ?? []).map((item) => ({
       kind: 'opening-reconstruction' as const,
       date: invoicePeriodEnd,
@@ -654,6 +661,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   }
 
   return <section ref={pageRef} className="accounts-page cards-page" aria-labelledby="cards-page-title">
+    {reconstructionTarget ? <CardOpeningBalanceReconstructionForm
+      card={reconstructionTarget.card}
+      invoice={reconstructionTarget.invoice}
+      remainingAmount={reconstructionTarget.invoice.opening_balance_summary?.unidentified_amount ?? '0'}
+      onClose={() => setReconstructionTarget(null)}
+      onCreated={() => { setReconstructionTarget(null); onPaymentComplete?.() }}
+    /> : null}
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
@@ -751,6 +765,25 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </header>
             <div className="movement-day-items">
               {group.items.map((item) => {
+                if (item.kind === 'opening-balance-residual') {
+                  return <MovementRow
+                    key={item.key}
+                    operation={{
+                      id: selectedInvoice!.id,
+                      operation_type: 'PURCHASE',
+                      state: 'REALIZED',
+                      amount: unidentifiedOpeningBalance,
+                      description: 'Saldo por identificar',
+                      installments_count: 1,
+                    }}
+                    amountOverride={unidentifiedOpeningBalance}
+                    showDate={false}
+                    showMoreActions
+                    showPurchaseCardBadge={false}
+                    openingBalanceResidual
+                    onIdentifyOpeningBalance={() => setReconstructionTarget({ card: selectedCard!, invoice: selectedInvoice! })}
+                  />
+                }
                 if (item.kind === 'opening-reconstruction') {
                   const reconstruction = item.reconstruction
                   return <MovementRow
@@ -824,26 +857,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </div>
           </section>)}
         </div>
-        {selectedCard && selectedInvoice && Number(selectedInvoice.opening_balance_summary?.unidentified_amount ?? 0) > 0 ? <MovementRow
-          key={`opening-balance-residual-${selectedInvoice.id}`}
-          operation={{
-            id: selectedInvoice.id,
-            operation_type: 'PURCHASE',
-            state: 'REALIZED',
-            amount: selectedInvoice.opening_balance_summary?.unidentified_amount ?? '0',
-            description: 'Saldo por identificar',
-            installments_count: 1,
-          }}
-          amountOverride={selectedInvoice.opening_balance_summary?.unidentified_amount ?? '0'}
-          showDate={false}
-          showMoreActions
-          showPurchaseCardBadge={false}
-          openingBalanceResidual
-          onIdentifyOpeningBalance={() => {
-            setOpenMenuId(null)
-            setReconstructionTarget({ card: selectedCard, invoice: selectedInvoice })
-          }}
-        /> : null}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
@@ -1040,13 +1053,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         mode={editingOpeningBalanceCard.opening_balance ? 'edit' : 'create'}
         onClose={() => setEditingOpeningBalanceCard(null)}
         onSaved={() => { setEditingOpeningBalanceCard(null); onPaymentComplete?.() }}
-      /> : null}
-      {reconstructionTarget ? <CardOpeningBalanceReconstructionForm
-        card={reconstructionTarget.card}
-        invoice={reconstructionTarget.invoice}
-        remainingAmount={reconstructionTarget.invoice.opening_balance_summary?.unidentified_amount ?? '0'}
-        onClose={() => setReconstructionTarget(null)}
-        onCreated={() => { setReconstructionTarget(null); onPaymentComplete?.() }}
       /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
