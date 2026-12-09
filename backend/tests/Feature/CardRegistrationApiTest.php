@@ -967,7 +967,7 @@ final class CardRegistrationApiTest extends TestCase
             $cardId = (int) $created->json('data.id');
             $current = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2026-12-20')->firstOrFail();
             $future = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-01-20')->firstOrFail();
-            $futureEntryIds = $future->financialEntries()->pluck('id')->all();
+            $futureEntryIds = $future->entries()->pluck('id')->all();
 
             $this->patchJson('/api/cards/'.$cardId, [
                 'name' => 'Cartão com ciclos futuros',
@@ -980,7 +980,7 @@ final class CardRegistrationApiTest extends TestCase
                 'id' => $current->id,
                 'period_start' => '2026-11-21',
                 'period_end' => '2026-12-20',
-                'due_date' => '2027-01-05',
+                'due_date' => '2027-01-10',
             ]);
             $this->assertDatabaseHas('card_invoices', [
                 'id' => $future->id,
@@ -988,7 +988,7 @@ final class CardRegistrationApiTest extends TestCase
                 'period_end' => '2027-01-25',
                 'due_date' => '2027-02-10',
             ]);
-            self::assertSame($futureEntryIds, $future->fresh()->financialEntries()->pluck('id')->all());
+            self::assertSame($futureEntryIds, $future->fresh()->entries()->pluck('id')->all());
         } finally {
             \Carbon\CarbonImmutable::setTestNow();
         }
