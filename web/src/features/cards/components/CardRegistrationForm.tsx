@@ -403,9 +403,11 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                 const currentValue = cents(currentScheduleAmount)
                 setInstallmentsCount(nextCount)
                 if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2 && currentValue > 0) {
-                  const nextTotal = (currentValue * Number(nextCount) / 100).toFixed(2)
+                  const parsedCount = Number(nextCount)
+                  const nextTotal = (currentValue * parsedCount / 100).toFixed(2)
+                  setCurrentInstallment((current) => String(Math.min(Math.max(1, Number(current) || 1, parsedCount))))
                   setPurchaseAmount(nextTotal)
-                  setSchedule(buildSchedule(nextTotal, Number(nextCount)))
+                  setSchedule(buildSchedule(nextTotal, parsedCount))
                 } else {
                   setSchedule([])
                 }
