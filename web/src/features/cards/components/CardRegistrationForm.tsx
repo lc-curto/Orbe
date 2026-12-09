@@ -260,7 +260,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
     if (installment.number <= currentIndex) return true
     const period = addMonthsToPeriod(activeMonth, installment.number - currentIndex)
     const distribution = distributions.find((item) => item.period === period)
-    if (!distribution) return false
+    if (!distribution || distribution.locked) return false
     const identified = reconstructedItemsForPeriod(period, reconstructions).reduce((sum, item) => sum + cents(item.current_amount), 0)
     return cents(installment.amount) <= Math.max(0, cents(distribution.amount) - identified)
   })
@@ -536,7 +536,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                 {card && item.minimumAmount ? <small className="cards-payment-note">Mínimo protegido: {money(cents(item.minimumAmount))}</small> : null}
                 <div className="cards-registration-invoice-actions">
                   <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => { if (!card) requestClosedInvoiceConfirmation(index) }} disabled={Boolean(card && item.locked)} required />
-                  <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
+                  <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || Boolean(item.locked) || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
                 </div>
                 <div className="cards-registration-progress" role="progressbar" aria-label={`Reconstrução da fatura ${item.period}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
                   <span className={progress >= 100 ? 'is-complete' : progress > 0 ? 'is-partial' : ''} style={{ width: `${progress}%` }} />
