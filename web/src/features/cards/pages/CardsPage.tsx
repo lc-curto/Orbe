@@ -3,7 +3,7 @@ import { CardRegistrationForm } from '../components/CardRegistrationForm'
 import { CardOpeningBalanceReconstructionForm } from '../components/CardOpeningBalanceReconstructionForm'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
-import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, updateOpeningBalanceReconstruction, cancelOpeningBalanceReconstruction, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -37,42 +37,6 @@ function todayLocalDate(): string {
 
 function money(value: string | number, symbol: CurrencySymbol = '€'): string {
   return formatCurrency(value, symbol)
-}
-
-function formatReconstructionAmountInput(value: string | number): string {
-  const normalized = String(value).trim().replace(',', '.')
-  const [whole, fraction = ''] = normalized.split('.')
-  const significantFraction = fraction.replace(/0+$/, '')
-  const displayFraction = significantFraction.length > 2
-    ? significantFraction
-    : significantFraction.padEnd(2, '0')
-
-  return whole + ',' + displayFraction
-}
-
-function normalizeReconstructionAmount(value: string): string | null {
-  const normalized = value.trim().replace(',', '.')
-  return /^\d{1,15}(?:\.\d{1,2})?$/.test(normalized) ? normalized : null
-}
-
-function isPositiveReconstructionAmount(value: string): boolean {
-  const normalized = normalizeReconstructionAmount(value)
-  return normalized !== null && /[1-9]/.test(normalized)
-}
-
-function reconstructionAmountCents(value: string | number): bigint | null {
-  const normalized = String(value).trim().replace(',', '.')
-  const match = /^(\d{1,15})(?:\.(\d{1,2}))?$/.exec(normalized)
-  if (!match) return null
-  return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))
-}
-
-function reconstructionAmountFromCents(value: bigint): string {
-  return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0')
-}
-
-function formatReconstructionCents(value: bigint): string {
-  return reconstructionAmountFromCents(value).replace('.', ',') + ' €'
 }
 
 function date(value: string): string {
