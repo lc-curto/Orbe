@@ -434,7 +434,18 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                 <div className="cards-registration-invoice-heading">
                   <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />
                   <span className={isReconstructed ? 'cards-registration-status is-reconstructed' : hasPartialReconstruction ? 'cards-registration-status is-partial' : 'cards-registration-status'}>{isReconstructed ? 'Reconstruída' : hasPartialReconstruction ? 'Em curso' : closed && item.closedPaidConfirmed ? 'Saldo confirmado' : 'Por reconstruir'}</span>
-                  <button type="button" className="cards-registration-remove-invoice" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
+                  <button
+                    type="button"
+                    className="cards-registration-remove-invoice"
+                    aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
+                    title={detailsTotal > 0 ? 'Não é possível remover: esta fatura contém compras ou prestações reconstruídas.' : 'Remover fatura'}
+                    onClick={() => {
+                      if (detailsTotal > 0 || distributions.length === 1) return
+                      setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index))
+                      setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))
+                    }}
+                    disabled={distributions.length === 1 || detailsTotal > 0}
+                  >×</button>
                 </div>
                 <div className="cards-registration-invoice-actions">
                   <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} required />
