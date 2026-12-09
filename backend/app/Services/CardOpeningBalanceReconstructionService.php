@@ -246,7 +246,7 @@ final class CardOpeningBalanceReconstructionService
                     $itemAmount = (string) $item['amount'];
                     if ($number < 1 || $number > (int) $record->installments_count
                         || isset($scheduleByNumber[$number])
-                        || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $itemAmount)
+                        || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $itemAmount)
                         || bccomp($itemAmount, '0', 4) <= 0) {
                         throw new FinancialInvariantViolation('O novo plano contém prestações inválidas.');
                     }
