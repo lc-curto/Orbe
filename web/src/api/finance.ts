@@ -23,6 +23,22 @@ export type CreateCardInput = {
 
 export type OpeningBalanceReconstructionUpdate = { description?: string; current_amount?: string }
 
+export type OpeningBalanceReconstructionCreateInput = {
+  description: string
+  purchase_amount: string
+  installments_count: number
+  current_installment_number: number
+  current_amount: string
+  schedule: Array<{ number: number; amount: string }>
+}
+
+export async function createCardOpeningBalanceReconstruction(cardId: number, invoiceId: number, items: OpeningBalanceReconstructionCreateInput[]): Promise<void> {
+  await apiRequest(`/cards/${cardId}/opening-balance/reconstructions`, {
+    method: 'POST',
+    body: JSON.stringify({ invoice_id: invoiceId, items }),
+  })
+}
+
 export async function updateOpeningBalanceReconstruction(id: number, input: OpeningBalanceReconstructionUpdate): Promise<void> {
   await apiRequest(`/opening-balance-reconstructions/${id}`, { method: 'PATCH', body: JSON.stringify(input) })
 }
