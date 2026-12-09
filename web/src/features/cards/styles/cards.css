@@ -1261,3 +1261,12 @@
 .cards-reconstruction-item-actions button:last-child { width: 28px; padding: 0; color: var(--orbe-muted); font-size: 17px; }
 .cards-reconstruction-editing-note { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; color: var(--orbe-muted); font-size: 11px; }
 .cards-reconstruction-editing-note button { flex: 0 0 auto; padding: 4px 8px; border: 1px solid var(--orbe-border); border-radius: 7px; background: transparent; color: var(--orbe-text); font: inherit; font-size: 11px; cursor: pointer; }
+
+
+/* Inline confirmation inside the shared opening-balance reconstruction dialog */
+.cards-reconstruction-confirm { display: grid; gap: 10px; margin-top: 12px; padding: 14px; border: 1px solid var(--orbe-border); border-radius: 12px; background: var(--orbe-surface); }
+.cards-reconstruction-confirm p { margin: 0; color: var(--orbe-muted); font-size: 13px; line-height: 1.45; }
+.cards-reconstruction-confirm > div { display: flex; justify-content: flex-end; gap: 8px; }
+.cards-reconstruction-confirm button { min-height: 36px; padding: 7px 12px; border: 1px solid var(--orbe-border); border-radius: 9px; background: transparent; color: var(--orbe-text); font: inherit; cursor: pointer; }
+.cards-reconstruction-confirm button.is-danger { border-color: #b94a62; background: #b94a62; color: #fff; }
+.cards-reconstruction-confirm button:disabled { opacity: .55; cursor: wait; }
