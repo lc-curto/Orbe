@@ -855,3 +855,20 @@
   cursor: pointer;
 }
 .cards-reconstruction-items > article > button:hover { background: var(--orbe-surface); color: var(--orbe-danger, #b42318); }
+
+
+/* All card/payment dialogs remain centered on mobile; do not turn them into bottom sheets. */
+@media (max-width: 600px) {
+  .cards-payment-modal-backdrop {
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+  }
+
+  .cards-payment-modal {
+    width: min(100%, 480px);
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin-block: auto;
+    border-radius: 20px;
+  }
+}
