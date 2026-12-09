@@ -222,7 +222,15 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /if \(card\) \{\s*await updateCard\(card\.id/)
   assert.match(form, /card\.can_change_closing_day === false/)
   assert.match(form, /ciclos históricos são preservados/)
-  assert.match(form, /\{!card \? <>\s*<label>Saldo total ainda em dívida/)
+  assert.match(form, /useState\(card\?\.opening_balance\?\.current_amount/)
+  assert.match(form, /initialDistributions\(card\)/)
+  assert.match(form, /initialReconstructions\(card\)/)
+  assert.match(form, /updateCardOpeningBalance\(card\.id, balancePayload\)/)
+  assert.match(form, /createCardOpeningBalance\(card\.id, balancePayload\)/)
+  assert.match(form, /Mínimo protegido/)
+  assert.match(form, /futureScheduleFits/)
+  assert.match(form, /createCardOpeningBalanceReconstruction\(card\.id, invoiceId/)
+  assert.match(form, /cancelOpeningBalanceReconstruction\(id\)/)
   assert.match(form, /card \? 'Guardar alterações' : 'Registar cartão'/)
 })
 
@@ -255,13 +263,11 @@ test('opening balance editor keeps total and invoice distributions in sync befor
   assert.match(openingBalanceForm, /Pagamentos, prestações identificadas e ciclos históricos são preservados/)
 })
 
-test('card details expose opening balance management separately from card settings', async () => {
+test('card edit uses one registration modal for card details, opening balance and reconstructions', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
-  assert.match(page, /Editar saldo inicial/)
-  assert.match(page, /Registar saldo inicial/)
-  assert.match(page, /mode=\{editingOpeningBalanceCard\.opening_balance \? 'edit' : 'create'\}/)
-  assert.match(page, /CardOpeningBalanceForm\s+card=\{editingOpeningBalanceCard\}/)
   assert.match(page, /CardRegistrationForm card=\{editingCard\}/)
+  assert.doesNotMatch(page, /CardOpeningBalanceForm/)
+  assert.doesNotMatch(page, /Editar saldo inicial|Registar saldo inicial/)
 })
 
 test('user can identify part of an existing opening balance after card registration', () => {
