@@ -444,6 +444,59 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
+    public function invoice_read_model_sums_new_and_legacy_reconstruction_identifications(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com reconstruções mistas',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Reconstrução nova',
+                    'purchase_amount' => '40.00',
+                    'installments_count' => 1,
+                    'current_installment_number' => 1,
+                    'current_amount' => '40.00',
+                    'schedule' => [['number' => 1, 'amount' => '40.00']],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $opening = CardOpeningBalance::query()->where('card_id', $cardId)->firstOrFail();
+        $invoice = CardInvoice::query()->where('card_id', $cardId)->firstOrFail();
+
+        CardOpeningBalanceReconstruction::query()->create([
+            'opening_balance_id' => $opening->id,
+            'invoice_id' => $invoice->id,
+            'description' => 'Reconstrução legada',
+            'purchase_amount' => '20.0000',
+            'installments_count' => 1,
+            'current_installment_number' => 1,
+            'current_amount' => '20.0000',
+            'first_installment_month' => '2026-12-01',
+            'installment_schedule' => [['number' => 1, 'amount' => '20.00']],
+        ]);
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment([
+                'distributed_amount' => '100.0000',
+                'identified_amount' => '60.0000',
+                'unidentified_amount' => '40.0000',
+            ])
+            ->assertJsonFragment(['description' => 'Reconstrução nova'])
+            ->assertJsonFragment(['description' => 'Reconstrução legada']);
+    }
+
+    #[Test]
     public function user_can_update_card_settings_without_recreating_its_opening_balance(): void
     {
         $user = User::factory()->create();
