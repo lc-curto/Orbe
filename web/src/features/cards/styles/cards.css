@@ -358,6 +358,25 @@
 .cards-payment-modal-scroll > footer > button:not(.cards-advance-payment) { min-height: 40px; padding: 0 14px; border: 1px solid var(--orbe-border); border-radius: 10px; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
 .cards-payment-modal .cards-advance-payment { min-height: 40px; width: auto; margin: 0; padding: 0 16px; border-radius: 10px; font-size: 13px; }
 .cards-payment-modal button:disabled { opacity: .55; cursor: not-allowed; }
+
+.cards-reconstruction-edit-modal { gap: 14px; }
+.cards-reconstruction-edit-form { display: grid; gap: 8px; }
+.cards-reconstruction-edit-form > label { margin-top: 2px; color: var(--orbe-text); font-size: 12px; font-weight: 600; }
+.cards-reconstruction-edit-form > input,
+.cards-reconstruction-edit-amount > input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); color: var(--orbe-text); font: inherit; font-size: 14px; }
+.cards-reconstruction-edit-form input:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
+.cards-reconstruction-edit-amount { display: flex; align-items: center; gap: 10px; }
+.cards-reconstruction-edit-amount > input { flex: 1 1 auto; font-variant-numeric: tabular-nums; }
+.cards-reconstruction-edit-amount > span { color: var(--orbe-muted); font-size: 14px; font-weight: 600; }
+.cards-reconstruction-edit-help { margin: 2px 0 0; padding: 10px 11px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); color: var(--orbe-muted); font-size: 11px; line-height: 1.45; }
+.cards-reconstruction-edit-form > .cards-payment-error { margin: 0; }
+.cards-reconstruction-edit-form > footer { display: flex; justify-content: flex-end; gap: 9px; margin-top: 5px; padding-top: 12px; border-top: 1px solid var(--orbe-border); }
+.cards-reconstruction-edit-cancel,
+.cards-reconstruction-edit-form > footer > .cards-advance-payment { min-height: 42px; padding: 0 15px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cards-reconstruction-edit-cancel { border: 1px solid var(--orbe-border); background: transparent; color: var(--orbe-text); }
+.cards-reconstruction-edit-form > footer > .cards-advance-payment { width: auto; margin: 0; }
+.cards-reconstruction-edit-cancel:focus-visible,
+.cards-reconstruction-edit-form > footer > .cards-advance-payment:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
 @media (max-width: 600px) {
   .cards-payment-modal-backdrop { align-items: flex-end; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
   .cards-payment-modal { max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding: 16px 16px 8px; border-radius: 20px 20px 14px 14px; }
