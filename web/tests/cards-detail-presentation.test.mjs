@@ -301,3 +301,12 @@ test('reconstruction deletion is protected when an associated invoice is fully p
   assert.match(row, /openingReconstructionActionError/)
   assert.match(row, /Não foi possível eliminar esta identificação/)
 })
+
+
+test('opening balance editor shows paid minimums and blocks distributions below net payments', async () => {
+  const form = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(form, /minimum_amount: displayAmount\(distribution\.paid_amount\)/)
+  assert.match(form, /Mínimo já pago/)
+  assert.match(form, /amount < minimum/)
+  assert.match(form, /Uma distribuição não pode ficar abaixo dos pagamentos líquidos já realizados/)
+})
