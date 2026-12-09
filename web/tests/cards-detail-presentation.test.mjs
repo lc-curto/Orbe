@@ -229,3 +229,16 @@ test('invoice activity distinguishes kept refunds from distributed installment a
   assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
   assert.match(movementRow, /stateClass.*stateText/)
 })
+
+
+test('opening-balance reconstructed purchases render as standard movement rows inside invoice activity', () => {
+  assert.match(cardsPage, /kind: 'opening-reconstruction' as const/)
+  assert.match(cardsPage, /key: `opening-reconstruction-\$\{item\.id\}`/)
+  assert.match(cardsPage, /operation_type: 'PURCHASE'/)
+  assert.match(cardsPage, /amount: reconstruction\.purchase_amount/)
+  assert.match(cardsPage, /amountOverride=\{reconstruction\.current_amount\}/)
+  assert.match(cardsPage, /installmentLabel=\{reconstruction\.installments_count > 1/)
+  assert.match(cardsPage, /showMoreActions=\{false\}/)
+  assert.doesNotMatch(cardsPage, /cards-opening-reconstruction-list|Compras identificadas no saldo inicial/)
+  assert.match(cardsPage, /selectedInvoiceInstallments\.length === 0 && !selectedInvoice\?\.opening_balance_reconstructions\?\.length/)
+})
