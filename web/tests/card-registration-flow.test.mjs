@@ -72,8 +72,9 @@ test('shared reconstruction form defaults to two installments with the first in 
 
 test('shared reconstruction form recalculates the schedule when installment count changes', () => {
   assert.match(reconstructionForm, /setInstallmentsCount\(value\)/)
+  assert.match(reconstructionForm, /currentCents \* BigInt\(count\)/)
   assert.match(reconstructionForm, /buildSchedule\(purchaseAmount, count, currentNumber, currentAmount\)/)
-  assert.match(reconstructionForm, /scheduleTotal === purchaseCents/)
+  assert.match(reconstructionForm, /numericValue === 1\) \{\s*setKind\('SINGLE'\)/)
 })
 
 test('card dialogs stay vertically centered on mobile instead of becoming bottom sheets', () => {
@@ -105,14 +106,17 @@ test('draft reconstruction stays open while adding purchases and can be conclude
   assert.match(reconstructionForm, /setDescription\(''\)/)
   assert.match(reconstructionForm, /draftMode \? 'Concluir' : 'Cancelar'/)
   assert.match(reconstructionForm, /draftMode \? 'Adicionar compra' : 'Guardar identificação'/)
-  assert.match(reconstructionForm, /cards-reconstruction-create-schedule/)
+  assert.match(reconstructionForm, /cards-reconstruction-estimated-total/)
+  assert.doesNotMatch(reconstructionForm, /Distribuição calculada/)
 })
 
 test('shared reconstruction form prioritizes the current installment and derives the purchase total', () => {
   assert.match(reconstructionForm, /currentAmount/)
   assert.match(reconstructionForm, /Valor da prestação nesta fatura/)
-  assert.match(reconstructionForm, /scheduleTotal === purchaseCents/)
+  assert.match(reconstructionForm, /currentCents \* BigInt\(count\)/)
   assert.match(reconstructionForm, /money\(purchaseCents\)/)
+  assert.match(reconstructionForm, /cards-reconstruction-progress-track/)
+  assert.match(reconstructionForm, /Identificado: \{money\(identifiedCents\)\} de \{money\(distributedCents\)\}/)
   assert.match(reconstructionForm, /function buildSchedule\(totalAmount: string, count: number, currentNumber: number, currentAmount: string\)/)
   assert.match(reconstructionForm, /current_installment_number: currentNumber/)
 })
@@ -262,7 +266,7 @@ test('user can identify part of an existing opening balance after card registrat
   assert.match(reconstructionForm, /createCardOpeningBalanceReconstruction\(card\.id, invoice\.id/)
   assert.match(reconstructionForm, /Saldo por identificar|Por identificar nesta fatura/)
   assert.match(reconstructionForm, /futureInvoicesValid/)
-  assert.match(reconstructionForm, /scheduleTotal === purchaseCents/)
+  assert.match(reconstructionForm, /currentCents \* BigInt\(count\)/)
   assert.match(reconstructionForm, /Compra única/)
   assert.match(reconstructionForm, /Parcelada/)
 })
