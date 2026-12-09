@@ -154,9 +154,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string; initialDescription: string; initialAmount: string; purchase_amount: string; current_installment_number: number; installments_count: number; can_edit_future_schedule: boolean; schedule: Array<{ number: number; amount: string }>; initialSchedule: Array<{ number: number; amount: string }> } | null>(null)
-  const [openingReconstructionSaving, setOpeningReconstructionSaving] = useState(false)
-  const [openingReconstructionError, setOpeningReconstructionError] = useState('')
+  const [editingOpeningReconstructionId, setEditingOpeningReconstructionId] = useState<number | null>(null)
   useEffect(() => {
     if (!initialPurchaseNavigation) return
     const targetCard = cards.find((card) => card.id === initialPurchaseNavigation.cardId)
@@ -222,67 +220,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
   const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
-  const reconstructionEditScheduleTotal = editingOpeningReconstruction
-    ? editingOpeningReconstruction.schedule.reduce((total, item) => total + (reconstructionAmountCents(item.amount) ?? 0n), 0n)
-    : 0n
-  const reconstructionEditPurchaseTotal = editingOpeningReconstruction
-    ? reconstructionAmountCents(editingOpeningReconstruction.purchase_amount)
-    : null
-  const reconstructionEditScheduleValid = reconstructionEditPurchaseTotal !== null
-    && editingOpeningReconstruction?.schedule.every((item) => {
-      const amount = reconstructionAmountCents(item.amount)
-      return amount !== null && amount > 0n
-    }) === true
-    && reconstructionEditScheduleTotal === reconstructionEditPurchaseTotal
-  async function saveOpeningReconstruction() {
-    if (!editingOpeningReconstruction) return
-    const amount = normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)
-    const plannedCurrent = editingOpeningReconstruction.schedule.find((item) => item.number === editingOpeningReconstruction?.current_installment_number)?.amount
-    const amountCents = amount === null ? null : reconstructionAmountCents(amount)
-    const plannedCurrentCents = plannedCurrent ? reconstructionAmountCents(plannedCurrent) : null
-    const scheduleCents = editingOpeningReconstruction.schedule.map((item) => reconstructionAmountCents(item.amount))
-    const purchaseCents = reconstructionAmountCents(editingOpeningReconstruction.purchase_amount)
-    const scheduleValid = scheduleCents.every((value) => value !== null && value > 0n)
-      && purchaseCents !== null
-      && scheduleCents.reduce<bigint>((total, value) => total + (value ?? 0n), 0n) === purchaseCents
-    if (!editingOpeningReconstruction.description.trim() || amount === null || amountCents === null || amountCents <= 0n
-      || plannedCurrentCents === null || amountCents > plannedCurrentCents || !scheduleValid) {
-      setOpeningReconstructionError('Confirma a descrição, o valor da prestação atual e um plano futuro válido. O total original da compra deve manter-se.')
-      return
-    }
-
-    const scheduleChanged = editingOpeningReconstruction.schedule.some((item, index) =>
-      item.amount !== editingOpeningReconstruction.initialSchedule[index]?.amount,
-    )
-    setOpeningReconstructionSaving(true)
-    setOpeningReconstructionError('')
-    try {
-      const currentAmountChanged = normalizeReconstructionAmount(amount)
-        !== normalizeReconstructionAmount(editingOpeningReconstruction.initialAmount)
-      await updateOpeningBalanceReconstruction(editingOpeningReconstruction.id, {
-        description: editingOpeningReconstruction.description.trim(),
-        ...(currentAmountChanged ? { current_amount: amount } : {}),
-        ...(scheduleChanged ? {
-          schedule: editingOpeningReconstruction.schedule.map((item) => ({
-            number: item.number,
-            amount: reconstructionAmountFromCents(reconstructionAmountCents(item.amount)!),
-          })),
-        } : {}),
-      })
-      setEditingOpeningReconstruction(null)
-      onPaymentComplete?.()
-    } catch (cause) {
-      setOpeningReconstructionError(cause instanceof Error ? cause.message : 'Não foi possível atualizar a reconstrução.')
-    } finally {
-      setOpeningReconstructionSaving(false)
-    }
-  }
-
-  async function cancelOpeningReconstruction(id: number) {
-    await cancelOpeningBalanceReconstruction(id)
-    onPaymentComplete?.()
-  }
-
   async function loadInvoiceInstallmentPage(page: number) {
     const invoiceId = selectedInvoiceId
     if (!invoiceId || invoiceInstallments.loading || page < 1 || page > invoiceInstallments.lastPage || page === invoiceInstallments.page) return
@@ -663,8 +600,9 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       card={reconstructionTarget.card}
       invoice={reconstructionTarget.invoice}
       remainingAmount={reconstructionTarget.invoice.opening_balance_summary?.unidentified_amount ?? '0'}
-      onClose={() => setReconstructionTarget(null)}
-      onCreated={() => { setReconstructionTarget(null); onPaymentComplete?.() }}
+      initialEditingReconstructionId={editingOpeningReconstructionId}
+      onClose={() => { setReconstructionTarget(null); setEditingOpeningReconstructionId(null) }}
+      onCreated={() => { setReconstructionTarget(null); setEditingOpeningReconstructionId(null); onPaymentComplete?.() }}
     /> : null}
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
@@ -802,24 +740,8 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     showPurchaseCardBadge={false}
                     openingReconstruction
                     onEditOpeningReconstruction={() => {
-                      const schedule = reconstruction.installment_schedule.map((item) => ({
-                        number: item.number,
-                        amount: formatReconstructionAmountInput(item.amount),
-                      }))
-                      setEditingOpeningReconstruction({
-                        id: reconstruction.id,
-                        description: reconstruction.description,
-                        current_amount: formatReconstructionAmountInput(reconstruction.current_amount),
-                        initialDescription: reconstruction.description,
-                        initialAmount: formatReconstructionAmountInput(reconstruction.current_amount),
-                        purchase_amount: formatReconstructionAmountInput(reconstruction.purchase_amount),
-                        current_installment_number: reconstruction.current_installment_number,
-                        installments_count: reconstruction.installments_count,
-                        can_edit_future_schedule: reconstruction.can_edit_future_schedule !== false,
-                        schedule,
-                        initialSchedule: schedule,
-                      })
-                      setOpeningReconstructionError('')
+                      setEditingOpeningReconstructionId(reconstruction.id)
+                      setReconstructionTarget({ card: selectedCard!, invoice: selectedInvoice! })
                     }}
                     onCancelOpeningReconstruction={() => cancelOpeningReconstruction(reconstruction.id)}
                   />
@@ -864,105 +786,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         </nav> : null}
       </div>
       </div>
-      {editingOpeningReconstruction ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !openingReconstructionSaving) setEditingOpeningReconstruction(null) }}>
-        <section className="cards-payment-modal cards-reconstruction-edit-modal" role="dialog" aria-modal="true" aria-labelledby="opening-reconstruction-edit-title">
-          <header>
-            <h2 id="opening-reconstruction-edit-title">Editar identificação</h2>
-            <button type="button" aria-label="Fechar edição" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>×</button>
-          </header>
-          <form className="cards-reconstruction-edit-form" onSubmit={(event) => { event.preventDefault(); void saveOpeningReconstruction() }}>
-            <label htmlFor="opening-reconstruction-description">Descrição</label>
-            <input
-              id="opening-reconstruction-description"
-              name="description"
-              type="text"
-              autoComplete="off"
-              maxLength={180}
-              value={editingOpeningReconstruction.description}
-              onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, description: event.target.value } : current)}
-              required
-            />
-            <label htmlFor="opening-reconstruction-amount">Valor da prestação nesta fatura</label>
-            <div className="cards-reconstruction-edit-amount">
-              <input
-                id="opening-reconstruction-amount"
-                name="current_amount"
-                type="text"
-                inputMode="decimal"
-                autoComplete="off"
-                maxLength={20}
-                value={editingOpeningReconstruction.current_amount}
-                onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, current_amount: event.target.value.replace('.', ',') } : current)}
-                aria-describedby="opening-reconstruction-amount-help"
-                aria-invalid={normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === null}
-                required
-              />
-              <span aria-hidden="true">€</span>
-            </div>
-            {editingOpeningReconstruction.installments_count > editingOpeningReconstruction.current_installment_number && editingOpeningReconstruction.can_edit_future_schedule ? <section className="cards-reconstruction-future-plan" aria-labelledby="opening-reconstruction-future-title">
-              <strong id="opening-reconstruction-future-title">Prestações futuras</strong>
-              <p>As prestações anteriores e a atual ficam preservadas. Podes redistribuir os valores futuros, mantendo o total original da compra.</p>
-              {editingOpeningReconstruction.schedule.filter((item) => item.number > editingOpeningReconstruction.current_installment_number).map((item) => (
-                <label key={item.number} htmlFor={`opening-reconstruction-installment-${item.number}`}>
-                  Prestação {item.number}
-                  <div className="cards-reconstruction-edit-amount">
-                    <input
-                      id={`opening-reconstruction-installment-${item.number}`}
-                      type="text"
-                      inputMode="decimal"
-                      value={item.amount}
-                      onChange={(event) => setEditingOpeningReconstruction((current) => current ? {
-                        ...current,
-                        schedule: current.schedule.map((entry) => entry.number === item.number
-                          ? { ...entry, amount: event.target.value.replace('.', ',') }
-                          : entry),
-                      } : current)}
-                      aria-label={`Valor da prestação ${item.number}`}
-                    />
-                    <span aria-hidden="true">€</span>
-                  </div>
-                </label>
-              ))}
-            </section> : editingOpeningReconstruction.installments_count > editingOpeningReconstruction.current_installment_number ? <p className="cards-reconstruction-edit-help">O plano futuro desta identificação antiga não pode ser alterado. Podes continuar a corrigir a descrição e a prestação atual.</p> : null}
-            <p className={reconstructionEditScheduleValid ? 'cards-reconstruction-plan-total is-valid' : 'cards-reconstruction-plan-total'} aria-live="polite">
-              Total do plano: {formatReconstructionCents(reconstructionEditScheduleTotal)}
-              {' · '}
-              Original: {editingOpeningReconstruction.purchase_amount.replace('.', ',')} €
-            </p>
-            {!reconstructionEditScheduleValid ? <p className="cards-payment-error" role="alert">A soma das prestações deve manter o valor original da compra.</p> : null}
-            <p className="cards-reconstruction-edit-help" id="opening-reconstruction-amount-help">
-              O valor não pode ultrapassar o previsto no plano nem o saldo disponível da fatura. As restantes prestações mantêm-se.
-            </p>
-            {openingReconstructionError ? <p className="cards-payment-error" role="alert">{openingReconstructionError}</p> : null}
-            <footer>
-              <button type="button" className="cards-reconstruction-edit-cancel" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>Cancelar</button>
-              <button
-                type="submit"
-                className="cards-advance-payment"
-                disabled={
-                  openingReconstructionSaving
-                  || !editingOpeningReconstruction.description.trim()
-                  || normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === null
-                  || !isPositiveReconstructionAmount(editingOpeningReconstruction.current_amount)
-                  || (() => {
-                    const planned = editingOpeningReconstruction.schedule.find((item) => item.number === editingOpeningReconstruction.current_installment_number)
-                    const current = reconstructionAmountCents(editingOpeningReconstruction.current_amount)
-                    const plannedCents = planned ? reconstructionAmountCents(planned.amount) : null
-                    return current === null || plannedCents === null || current > plannedCents || !reconstructionEditScheduleValid
-                  })()
-                  || (
-                    editingOpeningReconstruction.description.trim() === editingOpeningReconstruction.initialDescription.trim()
-                    && normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === normalizeReconstructionAmount(editingOpeningReconstruction.initialAmount)
-                    && editingOpeningReconstruction.schedule.every((item, index) => item.amount === editingOpeningReconstruction.initialSchedule[index]?.amount)
-                  )
-                }
-              >
-                {openingReconstructionSaving ? 'A guardar…' : 'Guardar alterações'}
-              </button>
-            </footer>
-          </form>
-        </section>
-      </div> : null}
       {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
           <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="cards-payment-modal-title">
             <header><h2 id="cards-payment-modal-title">{paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction}</h2><button type="button" aria-label="Fechar" onClick={() => setPaymentModalOpen(false)} disabled={paymentSaving}>×</button></header>
