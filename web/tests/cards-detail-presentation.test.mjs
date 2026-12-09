@@ -242,3 +242,11 @@ test('opening-balance reconstructed purchases render as standard movement rows i
   assert.doesNotMatch(cardsPage, /cards-opening-reconstruction-list|Compras identificadas no saldo inicial/)
   assert.match(cardsPage, /selectedInvoiceInstallments\.length === 0 && !selectedInvoice\?\.opening_balance_reconstructions\?\.length/)
 })
+
+
+test('card invoice movement rows omit the redundant credit-card badge', () => {
+  assert.match(movementRow, /showPurchaseCardBadge\?: boolean/)
+  assert.match(movementRow, /showPurchaseCardBadge = true/)
+  assert.match(movementRow, /showPurchaseCardBadge \? <em className="state-badge card-credit">Cartão de crédito<\/em> : null/)
+  assert.match(cardsPage, /showPurchaseCardBadge=\{false\}/)
+})
