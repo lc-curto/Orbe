@@ -145,7 +145,8 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
             <button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
               setKind('SINGLE')
-              setCurrentAmount(purchaseAmount)
+              setPurchaseAmount(currentAmount)
+              setCurrentAmount(currentAmount)
               setInstallmentsCount('1')
               setCurrentInstallmentNumber('1')
             }}>Compra única</button>
