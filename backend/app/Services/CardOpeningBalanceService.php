@@ -11,6 +11,8 @@ use App\Models\CardOpeningBalance;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\OpeningBalanceDistribution;
+use App\Models\OpeningBalanceAdjustment;
+use Illuminate\Support\Str;
 use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\CardOpeningBalanceReconstructionInstallment;
 use Illuminate\Support\Facades\DB;
@@ -112,14 +114,15 @@ final class CardOpeningBalanceService
                 $total = bcadd($total, $amount, 4);
             }
 
+            if (array_diff(array_keys($existing->all()), array_keys($requested)) !== []
+                || array_diff(array_keys($requested), array_keys($existing->all())) !== []) {
+                throw new FinancialInvariantViolation('A edição só pode redistribuir entre as faturas incluídas no saldo inicial original.');
+            }
             if (bccomp($total, $declaredAmount, 4) !== 0) {
-                throw new FinancialInvariantViolation('A soma das distribuições deve ser exatamente igual ao saldo inicial declarado.');
+                throw new FinancialInvariantViolation('A soma das distribuições deve ser exatamente igual ao saldo total informado.');
             }
 
-            $invoiceIds = array_values(array_unique(array_merge(
-                $existing->keys()->map(fn ($id): int => (int) $id)->all(),
-                array_keys($requested),
-            )));
+            $invoiceIds = array_map('intval', array_keys($requested));
             $invoices = CardInvoice::query()
                 ->where('user_id', $userId)
                 ->where('card_id', $lockedCard->id)
@@ -133,37 +136,50 @@ final class CardOpeningBalanceService
                 throw new FinancialInvariantViolation('Uma das faturas selecionadas não pertence a este cartão.');
             }
 
+            $corrections = DB::table('financial_entries')
+                ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
+                ->where('operations.source_operation_id', $opening->operation_id)
+                ->where('operations.operation_type', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+                ->whereIn('financial_entries.invoice_id', $invoiceIds)
+                ->select('financial_entries.invoice_id')
+                ->selectRaw("SUM(CASE WHEN financial_entries.effect = 'DECREASE' THEN financial_entries.amount ELSE -financial_entries.amount END) as amount")
+                ->groupBy('financial_entries.invoice_id')
+                ->pluck('amount', 'invoice_id');
+
+            $reductions = [];
+            $increases = [];
+
             foreach ($invoiceIds as $invoiceId) {
-                $amount = (string) ($requested[$invoiceId] ?? '0.00');
                 $distribution = $existing->get($invoiceId);
-                $oldAmount = (string) ($distribution?->amount ?? '0.0000');
+                $baseAmount = (string) $distribution->amount;
+                $correctionAmount = bcadd((string) ($corrections[$invoiceId] ?? '0.0000'), '0.0000', 4);
+                $currentAmount = bcadd($baseAmount, $correctionAmount, 4);
+                $targetAmount = (string) $requested[$invoiceId];
+                $delta = bcsub($targetAmount, $currentAmount, 4);
 
-                if ($distribution === null && bccomp($amount, '0.0000', 4) === 0) {
-                    continue;
-                }
-
-                $entry = $distribution?->obligationEntry;
-                if ($distribution !== null && $entry === null) {
-                    $entry = FinancialEntry::query()->lockForUpdate()->findOrFail($distribution->obligation_entry_id);
-                }
+                $obligationEntryIds = DB::table('financial_entries')
+                    ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
+                    ->where('financial_entries.invoice_id', $invoiceId)
+                    ->where('financial_entries.effect', 'DECREASE')
+                    ->where(function ($query) use ($opening): void {
+                        $query->where('operations.id', $opening->operation_id)
+                            ->orWhere(function ($adjustmentQuery) use ($opening): void {
+                                $adjustmentQuery->where('operations.source_operation_id', $opening->operation_id)
+                                    ->where('operations.operation_type', 'CARD_OPENING_BALANCE_ADJUSTMENT');
+                            });
+                    })
+                    ->pluck('financial_entries.id');
 
                 $paid = '0.0000';
-                if ($entry !== null) {
+                if ($obligationEntryIds->isNotEmpty()) {
                     $allocated = (string) DB::table('payment_allocations')
-                        ->where('obligation_entry_id', $entry->id)
+                        ->whereIn('obligation_entry_id', $obligationEntryIds)
                         ->sum('amount');
                     $reversed = (string) DB::table('payment_reversal_allocations')
                         ->join('payment_allocations', 'payment_allocations.id', '=', 'payment_reversal_allocations.original_payment_allocation_id')
-                        ->where('payment_allocations.obligation_entry_id', $entry->id)
+                        ->whereIn('payment_allocations.obligation_entry_id', $obligationEntryIds)
                         ->sum('payment_reversal_allocations.amount');
                     $paid = bcsub($allocated, $reversed, 4);
-                }
-
-                if (bccomp($amount, $paid, 4) < 0) {
-                    throw new FinancialInvariantViolation('O valor de uma fatura não pode ficar abaixo dos pagamentos líquidos já realizados.');
-                }
-                if (bccomp($oldAmount, '0.0000', 4) > 0 && bccomp($paid, $oldAmount, 4) >= 0 && bccomp($amount, $oldAmount, 4) !== 0) {
-                    throw new FinancialInvariantViolation('Uma fatura totalmente paga não pode ter a sua distribuição alterada.');
                 }
 
                 $identified = (string) CardOpeningBalanceReconstructionInstallment::query()
@@ -177,43 +193,109 @@ final class CardOpeningBalanceService
                     ->sum('current_amount');
                 $identified = bcadd($identified, $legacyIdentified, 4);
 
-                if (bccomp($amount, $identified, 4) < 0) {
-                    throw new FinancialInvariantViolation('A distribuição não pode ficar abaixo do valor das prestações já identificadas. Ajusta primeiro as reconstruções.');
+                if (bccomp($targetAmount, $paid, 4) < 0) {
+                    throw new FinancialInvariantViolation('A distribuição não pode ficar abaixo dos pagamentos líquidos já realizados.');
+                }
+                if (bccomp($targetAmount, $identified, 4) < 0) {
+                    throw new FinancialInvariantViolation('A distribuição não pode ficar abaixo das prestações identificadas. Ajusta primeiro as reconstruções.');
+                }
+                if (bccomp($currentAmount, '0.0000', 4) > 0
+                    && bccomp($paid, $currentAmount, 4) >= 0
+                    && bccomp($delta, '0.0000', 4) !== 0) {
+                    throw new FinancialInvariantViolation('Uma fatura totalmente paga não pode ter a sua distribuição alterada.');
                 }
 
-                if ($distribution === null) {
+                if (bccomp($delta, '0.0000', 4) > 0 && bccomp($currentAmount, '0.0000', 4) === 0) {
                     $invoiceSummary = $this->invoiceSummaries->forInvoice($invoiceId);
                     if (bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
                         && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
-                        throw new FinancialInvariantViolation('Não é possível adicionar dívida a uma fatura histórica totalmente paga.');
+                        throw new FinancialInvariantViolation('Não é possível adicionar dívida a uma fatura totalmente paga.');
                     }
-
-                    $entry = FinancialEntry::query()->create([
-                        'user_id' => $userId,
-                        'operation_id' => $opening->operation_id,
-                        'invoice_id' => $invoiceId,
-                        'amount' => $amount,
-                        'effect' => 'DECREASE',
-                        'state' => 'REALIZED',
-                    ]);
-                    OpeningBalanceDistribution::query()->create([
-                        'opening_balance_id' => $opening->id,
-                        'invoice_id' => $invoiceId,
-                        'obligation_entry_id' => $entry->id,
-                        'amount' => $amount,
-                    ]);
-                    continue;
                 }
 
-                $distribution->update(['amount' => $amount]);
-                $entry?->update(['amount' => $amount]);
+                if (bccomp($delta, '0.0000', 4) < 0) {
+                    $reductions[] = ['invoice_id' => $invoiceId, 'distribution_id' => $distribution->id, 'amount' => bcmul($delta, '-1', 4)];
+                } elseif (bccomp($delta, '0.0000', 4) > 0) {
+                    $increases[] = ['invoice_id' => $invoiceId, 'amount' => $delta];
+                }
             }
 
-            $opening->update(['declared_amount' => $declaredAmount]);
-            $opening->operation()->update(['amount' => $declaredAmount]);
+            $reductionIndex = 0;
+            $increaseIndex = 0;
+            while (isset($reductions[$reductionIndex], $increases[$increaseIndex])) {
+                $source = &$reductions[$reductionIndex];
+                $destination = &$increases[$increaseIndex];
+                $amount = bccomp($source['amount'], $destination['amount'], 4) <= 0
+                    ? $source['amount']
+                    : $destination['amount'];
+
+                $operation = $this->createCorrectionOperation($userId, $opening, $amount);
+                $sourceEntry = $this->createCorrectionEntry($userId, $operation, $source['invoice_id'], $amount, 'INCREASE');
+                $destinationEntry = $this->createCorrectionEntry($userId, $operation, $destination['invoice_id'], $amount, 'DECREASE');
+
+                OpeningBalanceAdjustment::query()->create([
+                    'source_distribution_id' => $source['distribution_id'],
+                    'correction_operation_id' => $operation->id,
+                    'adjustment_type' => 'REDISTRIBUTION',
+                    'source_reduction_entry_id' => $sourceEntry->id,
+                    'destination_increase_entry_id' => $destinationEntry->id,
+                    'amount' => $amount,
+                ]);
+
+                $source['amount'] = bcsub($source['amount'], $amount, 4);
+                $destination['amount'] = bcsub($destination['amount'], $amount, 4);
+                if (bccomp($source['amount'], '0.0000', 4) === 0) {
+                    $reductionIndex++;
+                }
+                if (bccomp($destination['amount'], '0.0000', 4) === 0) {
+                    $increaseIndex++;
+                }
+                unset($source, $destination);
+            }
+
+            foreach (array_slice($reductions, $reductionIndex) as $reduction) {
+                if (bccomp($reduction['amount'], '0.0000', 4) <= 0) {
+                    continue;
+                }
+                $operation = $this->createCorrectionOperation($userId, $opening, $reduction['amount']);
+                $this->createCorrectionEntry($userId, $operation, $reduction['invoice_id'], $reduction['amount'], 'INCREASE');
+            }
+
+            foreach (array_slice($increases, $increaseIndex) as $increase) {
+                if (bccomp($increase['amount'], '0.0000', 4) <= 0) {
+                    continue;
+                }
+                $operation = $this->createCorrectionOperation($userId, $opening, $increase['amount']);
+                $this->createCorrectionEntry($userId, $operation, $increase['invoice_id'], $increase['amount'], 'DECREASE');
+            }
 
             return $opening->fresh(['distributions.invoice']);
         });
+    }
+
+    private function createCorrectionOperation(int $userId, CardOpeningBalance $opening, string $amount): Operation
+    {
+        return Operation::query()->create([
+            'user_id' => $userId,
+            'operation_type' => 'CARD_OPENING_BALANCE_ADJUSTMENT',
+            'state' => 'REALIZED',
+            'amount' => $amount,
+            'effective_at' => now(),
+            'source_operation_id' => $opening->operation_id,
+            'idempotency_key' => 'opening-balance-adjustment:'.$opening->id.':'.Str::uuid(),
+        ]);
+    }
+
+    private function createCorrectionEntry(int $userId, Operation $operation, int $invoiceId, string $amount, string $effect): FinancialEntry
+    {
+        return FinancialEntry::query()->create([
+            'user_id' => $userId,
+            'operation_id' => $operation->id,
+            'invoice_id' => $invoiceId,
+            'amount' => $amount,
+            'effect' => $effect,
+            'state' => 'REALIZED',
+        ]);
     }
 
 }
