@@ -132,7 +132,7 @@ test('reconstructed installment plans are previewed in subsequent invoice months
   assert.match(form, /const installmentNumber = item\.current_installment_number \+ offset/)
   assert.match(form, /item\.schedule\.find\(\(installment\) => installment\.number === installmentNumber\)/)
   assert.match(form, /source_invoice_month: reconstruction\.invoice_month/)
-  assert.match(form, /removeReconstruction\(item\.source_invoice_month, item\.source_item_index\)/)
+  assert.match(reconstructionForm, /onDraftRemove\?\.\(item\.source_invoice_month!, item\.source_item_index!\)/)
 })
 
 
