@@ -219,6 +219,8 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /card\?: Card/)
   assert.match(form, /export function CardRegistrationForm\(\{ onClose, onCreated, card \}: Props\)/)
   assert.match(form, /if \(card\) \{\s*await updateCard\(card\.id/)
+  assert.match(form, /card\.can_change_closing_day === false/)
+  assert.match(form, /ciclos históricos são preservados/)
   assert.match(form, /\{!card \? <>\s*<label>Saldo total ainda em dívida/)
   assert.match(form, /card \? 'Guardar alterações' : 'Registar cartão'/)
 })
