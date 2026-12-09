@@ -240,6 +240,8 @@ test('card invoices expose and display the remaining unidentified opening balanc
 
 test('opening balance editor keeps total and invoice distributions in sync before submitting', () => {
   assert.match(openingBalanceForm, /updateCardOpeningBalance\(card\.id/)
+  assert.match(openingBalanceForm, /createCardOpeningBalance\(card\.id/)
+  assert.match(openingBalanceForm, /mode === 'create'/)
   assert.match(openingBalanceForm, /declared_amount:/)
   assert.match(openingBalanceForm, /distributions: rows\.map/)
   assert.match(openingBalanceForm, /declaredCents === distributedCents/)
@@ -249,6 +251,8 @@ test('opening balance editor keeps total and invoice distributions in sync befor
 test('card details expose opening balance management separately from card settings', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /Editar saldo inicial/)
+  assert.match(page, /Registar saldo inicial/)
+  assert.match(page, /mode=\{editingOpeningBalanceCard\.opening_balance \? 'edit' : 'create'\}/)
   assert.match(page, /CardOpeningBalanceForm card=\{editingOpeningBalanceCard\}/)
   assert.match(page, /CardRegistrationForm card=\{editingCard\}/)
 })
