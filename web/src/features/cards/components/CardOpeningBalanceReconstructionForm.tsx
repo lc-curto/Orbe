@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import { createCardOpeningBalanceReconstruction } from '../../../api/finance'
 import type { Card, CardInvoice } from '../../../api/types'
 
+export type CardReconstructionScheduleItem = { number: number; amount: string }
+
 export type CardReconstructionDraft = {
   description: string
   purchase_amount: string
   installments_count: number
   current_installment_number: number
   current_amount: string
-  schedule: ScheduleItem[]
+  schedule: CardReconstructionScheduleItem[]
 }
 
 export type CardReconstructionDraftItem = CardReconstructionDraft & {
@@ -30,7 +32,7 @@ type Props = {
   onCreated?: () => void
 }
 
-type ScheduleItem = { number: number; amount: string }
+type ScheduleItem = CardReconstructionScheduleItem
 
 function cents(value: string): bigint | null {
   const normalized = value.trim().replace(',', '.')
