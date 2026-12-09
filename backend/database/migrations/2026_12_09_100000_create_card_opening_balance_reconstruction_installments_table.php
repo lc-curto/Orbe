@@ -12,7 +12,7 @@ return new class extends Migration
     {
         Schema::create('card_opening_balance_reconstruction_installments', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('reconstruction_id')->constrained('card_opening_balance_reconstructions')->cascadeOnDelete();
+            $table->foreignId('reconstruction_id')->constrained('card_opening_balance_reconstructions', 'id', 'cobri_reconstruction_fk')->cascadeOnDelete();
             $table->foreignId('invoice_id')->constrained('card_invoices')->cascadeOnDelete();
             $table->unsignedInteger('installment_number');
             $table->decimal('amount', 19, 4);
