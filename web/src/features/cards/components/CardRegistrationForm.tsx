@@ -4,7 +4,7 @@ import { cancelOpeningBalanceReconstruction, createCard, createCardOpeningBalanc
 import type { Card } from '../../../api/types'
 
 type Props = { onClose: () => void; onCreated: () => void; card?: Card }
-type Distribution = { period: string; amount: string; invoiceId?: number; minimumAmount?: string; locked?: boolean; closedPaidConfirmed?: boolean; generatedReconstructionAmounts?: Record<string, string>; manuallyEdited?: boolean }
+type Distribution = { period: string; amount: string; invoiceId?: number; minimumAmount?: string; locked?: boolean; closedPaidConfirmed?: boolean }
 type ScheduleItem = { number: number; amount: string }
 type ReconstructionItem = {
   id: string
@@ -322,7 +322,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     const current = distributions[index]
-    const next = { ...current, ...patch, ...(!card && (patch.period !== undefined || patch.amount !== undefined) ? { closedPaidConfirmed: false } : {}), ...(patch.amount !== undefined ? { manuallyEdited: true } : {}) }
+    const next = { ...current, ...patch, ...(!card && (patch.period !== undefined || patch.amount !== undefined) ? { closedPaidConfirmed: false } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
     if (patch.period !== undefined && patch.period !== current?.period) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
@@ -402,22 +402,6 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   }
 
   function removeReconstruction(sourcePeriod: string, sourceIndex: number) {
-    const source = reconstructions.find((entry) => entry.invoice_month === sourcePeriod)?.items[sourceIndex]
-    if (source) {
-      setDistributions((items) => items.flatMap((distribution) => {
-        const generatedAmounts = distribution.generatedReconstructionAmounts
-        if (!generatedAmounts?.[source.id]) return [distribution]
-        const remainingGenerated = { ...generatedAmounts }
-        delete remainingGenerated[source.id]
-        if (distribution.manuallyEdited) {
-          return [{ ...distribution, generatedReconstructionAmounts: remainingGenerated }]
-        }
-        const remainingCents = Object.values(remainingGenerated).reduce((sum, value) => sum + cents(value), 0)
-        return remainingCents === 0
-          ? []
-          : [{ ...distribution, amount: (remainingCents / 100).toFixed(2), generatedReconstructionAmounts: remainingGenerated }]
-      }))
-    }
     setReconstructions((items) => items
       .map((entry) => entry.invoice_month === sourcePeriod ? { ...entry, items: entry.items.filter((_, itemIndex) => itemIndex !== sourceIndex) } : entry)
       .filter((entry) => entry.items.length > 0))
