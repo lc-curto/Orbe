@@ -5,6 +5,7 @@ import test from 'node:test'
 const form = (await readFile(new URL('../src/features/cards/components/CardRegistrationForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const openingBalanceForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+const reconstructionForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 
 test('closed invoice confirmation is a blocking portal dialog and cannot be dismissed by clicking the backdrop', () => {
   assert.match(form, /closedInvoiceConfirmation \? createPortal\(/)
@@ -250,4 +251,19 @@ test('card details expose opening balance management separately from card settin
   assert.match(page, /Editar saldo inicial/)
   assert.match(page, /CardOpeningBalanceForm card=\{editingOpeningBalanceCard\}/)
   assert.match(page, /CardRegistrationForm card=\{editingCard\}/)
+})
+
+test('user can identify part of an existing opening balance after card registration', () => {
+  assert.match(reconstructionForm, /createCardOpeningBalanceReconstruction\(card\.id, invoice\.id/)
+  assert.match(reconstructionForm, /Saldo por identificar|Por identificar nesta fatura/)
+  assert.match(reconstructionForm, /futureInvoicesValid/)
+  assert.match(reconstructionForm, /scheduleTotal === purchaseCents/)
+  assert.match(reconstructionForm, /Compra única/)
+  assert.match(reconstructionForm, /Parcelada/)
+})
+
+test('invoice residual exposes the action to identify the remaining amount', async () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(page, /Identificar valor/)
+  assert.match(page, /CardOpeningBalanceReconstructionForm/)
 })
