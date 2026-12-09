@@ -227,6 +227,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [distributions, setDistributions] = useState<Distribution[]>(() => initialDistributions(card))
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>(() => initialReconstructions(card))
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
+  const [expandedInvoice, setExpandedInvoice] = useState<number | null>(null)
   const [closedInvoiceConfirmation, setClosedInvoiceConfirmation] = useState<{ index: number; period: string; amount: string } | null>(null)
   const [description, setDescription] = useState('')
   const [purchaseAmount, setPurchaseAmount] = useState('200.00')
@@ -512,15 +513,56 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
               const details = reconstructedItemsForPeriod(item.period, reconstructions)
               const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
               const invoiceTotal = cents(item.amount)
-              const progress = invoiceTotal > 0 ? Math.min(100, Math.round((detailsTotal / invoiceTotal) * 100)) : 0
               const closed = invoiceStatus(item.period, closingDay) === 'CLOSED'
               const isReconstructed = detailsTotal > 0 && detailsTotal >= invoiceTotal
               const hasPartialReconstruction = detailsTotal > 0 && !isReconstructed
-              return <section className="cards-registration-invoice" key={index}>
-                <div className="cards-registration-invoice-heading">
-                  {card ? <span className="cards-registration-invoice-month">{new Date(`${item.period}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</span> : <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />}
-                  <span className={isReconstructed ? 'cards-registration-status is-reconstructed' : hasPartialReconstruction ? 'cards-registration-status is-partial' : 'cards-registration-status'}>{isReconstructed ? 'Reconstruída' : hasPartialReconstruction ? 'Em curso' : closed && item.closedPaidConfirmed ? 'Saldo confirmado' : 'Por reconstruir'}</span>
-                  {!card ? <button
+              const expanded = expandedInvoice === index
+              const monthLabel = item.period
+                ? new Date(`${item.period}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
+                : 'Selecionar fatura'
+              return <section className={`cards-registration-invoice${expanded ? ' is-expanded' : ''}`} key={item.invoiceId ?? item.period ?? index}>
+                <div className="cards-registration-invoice-header">
+                  <div className="cards-registration-invoice-title">
+                    {card ? <span className="cards-registration-invoice-month">{monthLabel}</span> : <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />}
+                    <span className={isReconstructed ? 'cards-registration-status is-reconstructed' : hasPartialReconstruction ? 'cards-registration-status is-partial' : 'cards-registration-status'}>{isReconstructed ? 'Reconstruída' : hasPartialReconstruction ? 'Em curso' : closed && item.closedPaidConfirmed ? 'Saldo confirmado' : 'Por reconstruir'}</span>
+                  </div>
+                  <div className="cards-registration-invoice-header-actions">
+                    <strong>{money(cents(item.amount))}</strong>
+                    <button type="button" className="cards-registration-invoice-toggle" aria-label={expanded ? `Recolher ${monthLabel}` : `Expandir ${monthLabel}`} aria-expanded={expanded} onClick={() => setExpandedInvoice(expanded ? null : index)}>
+                      <span className={expanded ? 'is-open' : ''} aria-hidden="true" />
+                    </button>
+                    {!card ? <button
+                      type="button"
+                      className="cards-registration-remove-invoice"
+                      aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
+                      title={detailsTotal > 0 ? 'Não é possível remover: esta fatura contém compras ou prestações reconstruídas.' : 'Remover fatura'}
+                      onClick={() => {
+                        if (detailsTotal > 0 || distributions.length === 1) return
+                        setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index))
+                        setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))
+                        setExpandedInvoice(null)
+                      }}
+                      disabled={distributions.length === 1 || detailsTotal > 0}
+                    >×</button> : null}
+                  </div>
+                </div>
+                {expanded ? <div className="cards-registration-invoice-body">
+                  <label className="cards-registration-invoice-value-label">Valor em dívida
+                    <span className="cards-registration-invoice-input">
+                      <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => { if (!card) requestClosedInvoiceConfirmation(index) }} disabled={Boolean(card && item.locked)} required />
+                      <span>€</span>
+                    </span>
+                  </label>
+                  {card && item.minimumAmount ? <small className={cents(item.amount) < cents(item.minimumAmount) ? 'cards-registration-minimum is-invalid' : 'cards-registration-minimum'}>Mínimo protegido: {money(cents(item.minimumAmount))}{cents(item.amount) < cents(item.minimumAmount) ? ` · Abaixo do mínimo protegido de ${money(cents(item.minimumAmount))}` : ''}</small> : null}
+                  {detailsTotal > invoiceTotal ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
+                  <div className="cards-registration-invoice-footer">
+                    <span>{details.length ? `${details.length} reconstrução(ões)` : 'Nenhuma reconstrução'}</span>
+                    <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || Boolean(item.locked) || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver reconstruções' : 'Reconstruir fatura'}</button>
+                  </div>
+                </div> : null}
+              </section>
+            })}
+            {!card ? <button
                     type="button"
                     className="cards-registration-remove-invoice"
                     aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
