@@ -205,11 +205,11 @@ final class CardOpeningBalanceService
                     throw new FinancialInvariantViolation('Uma fatura totalmente paga não pode ter a sua distribuição alterada.');
                 }
 
-                if (bccomp($delta, '0.0000', 4) > 0 && bccomp($currentAmount, '0.0000', 4) === 0) {
+                if (bccomp($delta, '0.0000', 4) !== 0) {
                     $invoiceSummary = $this->invoiceSummaries->forInvoice($invoiceId);
                     if (bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
                         && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
-                        throw new FinancialInvariantViolation('Não é possível adicionar dívida a uma fatura totalmente paga.');
+                        throw new FinancialInvariantViolation('Uma fatura totalmente paga não pode ter a sua distribuição alterada.');
                     }
                 }
 
