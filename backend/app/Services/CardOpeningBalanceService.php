@@ -25,7 +25,7 @@ final class CardOpeningBalanceService
     /** @param array<int, array{invoice_id:int, amount:numeric}> $distributions */
     public function create(int $userId, Card $card, string $declaredAmount, array $distributions): CardOpeningBalance
     {
-        if ((int) $card->user_id !== $userId || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $declaredAmount) || bccomp($declaredAmount, '0', 4) <= 0) {
+        if ((int) $card->user_id !== $userId || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $declaredAmount) || bccomp($declaredAmount, '0', 4) <= 0) {
             throw new FinancialInvariantViolation('Cartão ou valor inicial inválido.');
         }
         if ($distributions === []) {
@@ -40,7 +40,7 @@ final class CardOpeningBalanceService
 
             $total = '0.0000';
             foreach ($distributions as $item) {
-                if (! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', (string) $item['amount']) || bccomp((string) $item['amount'], '0', 4) <= 0) {
+                if (! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', (string) $item['amount']) || bccomp((string) $item['amount'], '0', 4) <= 0) {
                     throw new FinancialInvariantViolation('A distribuição deve ser positiva e ter até duas casas decimais.');
                 }
                 $total = bcadd($total, (string) $item['amount'], 4);
@@ -92,7 +92,7 @@ final class CardOpeningBalanceService
      */
     public function update(int $userId, Card $card, string $declaredAmount, array $distributions): CardOpeningBalance
     {
-        if (! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $declaredAmount)) {
+        if (! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $declaredAmount)) {
             throw new FinancialInvariantViolation('O saldo inicial deve ter até duas casas decimais.');
         }
 
@@ -113,7 +113,7 @@ final class CardOpeningBalanceService
             foreach ($distributions as $item) {
                 $invoiceId = (int) $item['invoice_id'];
                 $amount = (string) $item['amount'];
-                if (isset($requested[$invoiceId]) || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $amount)) {
+                if (isset($requested[$invoiceId]) || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)) {
                     throw new FinancialInvariantViolation('A distribuição contém faturas repetidas ou valores inválidos.');
                 }
                 $requested[$invoiceId] = $amount;
