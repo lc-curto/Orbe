@@ -101,10 +101,10 @@ final class FinancialController extends Controller
         $user = $request->user();
         Gate::authorize('update', $card);
         $data = $request->validate([
-            'declared_amount' => ['required', 'numeric', 'gt:0'],
+            'declared_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
             'distributions' => ['required', 'array', 'min:1'],
             'distributions.*.invoice_id' => ['required', 'integer', 'distinct'],
-            'distributions.*.amount' => ['required', 'numeric', 'gt:0'],
+            'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
         ]);
 
         try {
