@@ -72,7 +72,8 @@ final class CardInvoicePaymentApiTest extends TestCase
 
             $payment = $this->postJson('/api/invoices/'.$invoiceId.'/payments', $input)
                 ->assertCreated()
-                ->assertJsonPath('data.operation_type', 'INVOICE_PAYMENT');
+                ->assertJsonPath('data.operation_type', 'INVOICE_PAYMENT')
+                ->assertJsonPath('data.description', 'Pagamento fatura 11/2026 — Cartão pagamento fatura');
             $paymentId = (int) $payment->json('data.id');
 
             $this->postJson('/api/invoices/'.$invoiceId.'/payments', $input)
@@ -124,6 +125,10 @@ final class CardInvoicePaymentApiTest extends TestCase
             $this->getJson('/api/invoices/'.$invoiceId.'/payments')
                 ->assertOk()
                 ->assertJsonPath('data.0.reversible_amount', '0.0000');
+            $this->assertDatabaseHas('operations', [
+                'operation_type' => 'PAYMENT_REVERSAL',
+                'description' => 'Reversão pagamento fatura 11/2026 — Cartão pagamento fatura',
+            ]);
             $this->assertDatabaseHas('financial_entries', [
                 'operation_id' => DB::table('operations')->where('operation_type', 'PAYMENT_REVERSAL')->value('id'),
                 'account_id' => $account->id,
