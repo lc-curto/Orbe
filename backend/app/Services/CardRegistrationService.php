@@ -84,6 +84,19 @@ final class CardRegistrationService
 
             $monthsToCreate = array_keys($months);
             $monthsToCreate[] = $currentCycleMonth->format('Y-m');
+            foreach ($reconstructions as $reconstruction) {
+                $invoiceMonth = CarbonImmutable::createFromFormat('!Y-m', $reconstruction['invoice_month']);
+                foreach ($reconstruction['items'] as $item) {
+                    $count = (int) $item['installments_count'];
+                    $currentNumber = (int) $item['current_installment_number'];
+                    if ($count < 1 || $currentNumber < 1 || $currentNumber > $count) {
+                        throw new FinancialInvariantViolation('O número da prestação atual não é válido.');
+                    }
+                    $lastMonth = $invoiceMonth->addMonthsNoOverflow($count - $currentNumber);
+                    $monthsToCreate[] = $lastMonth->format('Y-m');
+                }
+            }
+            $monthsToCreate = array_values(array_unique($monthsToCreate));
             sort($monthsToCreate);
             $first = CarbonImmutable::createFromFormat('!Y-m', $monthsToCreate[0]);
             $last = CarbonImmutable::createFromFormat('!Y-m', $monthsToCreate[count($monthsToCreate) - 1]);
@@ -130,6 +143,18 @@ final class CardRegistrationService
                     'amount' => $distribution['amount'],
                 ];
                 $invoicesByMonth[$distribution['period']->format('Y-m')] = $invoice;
+            }
+
+            // Map every generated cycle so reconstructed plans can link their
+            // remaining installments to future invoices without creating entries.
+            for ($month = $first; $month->lessThanOrEqualTo($last); $month = $month->addMonthNoOverflow()) {
+                $periodEnd = $this->dateForDay($month, $closingDay);
+                $periodStart = $this->dateForDay($month->subMonthNoOverflow(), $closingDay)->addDay();
+                $invoicesByMonth[$month->format('Y-m')] = CardInvoice::query()
+                    ->where('card_id', $card->id)
+                    ->whereDate('period_start', $periodStart->toDateString())
+                    ->whereDate('period_end', $periodEnd->toDateString())
+                    ->firstOrFail();
             }
 
             if ($amountCents !== '0') {
