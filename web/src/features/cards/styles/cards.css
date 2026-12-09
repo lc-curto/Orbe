@@ -1195,3 +1195,22 @@
 .cards-opening-balance-distributions > label > input { min-width: 0; font-variant-numeric: tabular-nums; }
 .cards-opening-balance-modal .cards-registration-total { margin: 0; }
 .cards-opening-balance-modal .cards-payment-error { margin: 0; }
+
+.cards-opening-balance-residual-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 10px; }
+.cards-opening-balance-residual-actions > button { min-height: 34px; padding: 6px 10px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: var(--orbe-primary); font: inherit; font-size: 11px; font-weight: 700; cursor: pointer; }
+.cards-reconstruction-create-balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-surface); }
+.cards-reconstruction-create-balance > span { color: var(--orbe-muted); font-size: 12px; }
+.cards-reconstruction-create-balance > strong { color: var(--orbe-text); font-size: 15px; font-variant-numeric: tabular-nums; }
+.cards-reconstruction-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.cards-reconstruction-kind > button { min-height: 40px; padding: 8px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: var(--orbe-text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cards-reconstruction-kind > button.is-selected { border-color: var(--orbe-primary); background: var(--orbe-primary-soft); color: var(--orbe-primary); }
+.cards-reconstruction-create-schedule { display: grid; gap: 8px; padding: 11px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-surface); }
+.cards-reconstruction-create-schedule > strong { font-size: 12px; }
+.cards-reconstruction-create-schedule > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--orbe-muted); font-size: 11px; }
+.cards-reconstruction-create-schedule > div > strong { color: var(--orbe-text); font-variant-numeric: tabular-nums; }
+.cards-reconstruction-create-schedule > .is-total { margin-top: 3px; padding-top: 8px; border-top: 1px solid var(--orbe-border); color: var(--orbe-text); font-weight: 700; }
+.cards-reconstruction-create-modal .cards-payment-error { margin: 0; }
+@media (max-width: 520px) {
+  .cards-opening-balance-residual { align-items: flex-start; }
+  .cards-opening-balance-residual-actions { flex-direction: column; align-items: flex-end; gap: 6px; }
+}
