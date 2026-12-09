@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { updateCardOpeningBalance } from '../../../api/finance'
 import type { Card } from '../../../api/types'
 
@@ -59,6 +59,14 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !saving) onClose()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose, saving])
+
 
   const declaredCents = cents(declaredAmount)
   const distributedCents = useMemo(
@@ -110,6 +118,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
           <input
             id="cards-opening-balance-total"
             type="text"
+            autoFocus
             inputMode="decimal"
             value={declaredAmount}
             onChange={(event) => setDeclaredAmount(event.target.value)}
