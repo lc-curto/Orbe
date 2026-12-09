@@ -390,7 +390,13 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     {activeMonth ? createPortal(<div className="cards-reconstruction-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActiveMonth(null) }}>
       <section className="cards-reconstruction-modal" role="dialog" aria-modal="true" aria-labelledby="cards-reconstruction-title">
         <header>
-          <div><h2 id="cards-reconstruction-title">Reconstruir fatura</h2><p>{activeMonth}</p></div>
+          <div className="cards-reconstruction-heading">
+            <h2 id="cards-reconstruction-title">Reconstruir fatura</h2>
+            <span className="cards-reconstruction-month">
+              <span aria-hidden="true">▦</span>
+              {new Date(`${activeMonth}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}
+            </span>
+          </div>
           <button type="button" aria-label="Fechar reconstrução" onClick={() => setActiveMonth(null)}>×</button>
         </header>
         <div className="cards-reconstruction-body">
