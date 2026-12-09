@@ -325,7 +325,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           } else if (next[existingIndex].generatedByReconstruction) {
             next[existingIndex] = {
               ...next[existingIndex],
-              amount: (cents(next[existingIndex].amount) + cents(installmentAmount)) / 100 .toFixed(2),
+              amount: ((cents(next[existingIndex].amount) + cents(installmentAmount)) / 100).toFixed(2),
             }
           } else if (cents(next[existingIndex].amount) === 0) {
             next[existingIndex] = { ...next[existingIndex], amount: installmentAmount, generatedByReconstruction: true }
