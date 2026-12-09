@@ -41,8 +41,9 @@ test('reconstruction list shows only the current installment position and curren
 test('reconstruction modal is compact and keeps the invoice amount as its hard ceiling', () => {
   assert.match(form, /POR IDENTIFICAR/)
   assert.match(form, /Compras identificadas/)
-  assert.match(form, /Saldo identificado/)
-  assert.match(form, /Saldo por identificar/)
+  assert.match(form, /POR IDENTIFICAR/)
+  assert.match(form, /Identificado: \{money\(alreadyIdentified\)\} de/)
+  assert.doesNotMatch(form.slice(form.indexOf('cards-reconstruction-footer'), form.indexOf('</section>', form.indexOf('cards-reconstruction-footer'))), /Saldo identificado|Saldo por identificar/)
   assert.match(form, /availableToIdentify = Math\.max\(0, cents\(activeDistribution\?\.amount \?\? '0'\) - alreadyIdentified\)/)
   assert.match(form, /disabled=\{!isDraftValid \|\| cents\(currentScheduleAmount\) > availableToIdentify\}/)
 })
@@ -131,5 +132,5 @@ test('adding purchases hides the add form at full reconstruction and removing on
   assert.match(form, /Saldo totalmente reconstruído\./)
   assert.match(form, /function removeReconstruction\(/)
   assert.match(form, /setReconstructions\(\(items\) => items/)
-  assert.match(form, /setReconstructions\(\(items\) => items[\\s\\S]*entry\.items\.filter/)
+  assert.match(form, /entry\.items\.filter\(\(_, itemIndex\) => itemIndex !== index\)/)
 })
