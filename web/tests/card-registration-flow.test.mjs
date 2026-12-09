@@ -112,10 +112,11 @@ test('reconstruction keeps the modal open while adding items and exposes a singl
 })
 
 
-test('installment reconstruction prioritizes the current invoice installment and derives the purchase total', () => {
+test('installment reconstruction prioritizes the current invoice installment and derives the total automatically', () => {
   assert.match(form, /currentInstallmentAmount/)
   assert.match(form, /Valor da prestação nesta fatura/)
-  assert.match(form, /Ajustar valor total/)
+  assert.match(form, /setPurchaseAmount\(nextTotal\)/)
+  assert.doesNotMatch(form, /Ajustar valor total|Total estimado da compra|adjustTotal/)
   assert.match(form, /function buildSchedule\(total: string, count: number, currentNumber: number, currentAmount: string\)/)
   assert.match(form, /current_amount: amount/)
 })
