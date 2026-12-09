@@ -129,6 +129,10 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Podem existir várias faturas de ciclos anteriores com obrigações pendentes.
 - A regra de unicidade aplica-se à fatura cujo estado de ciclo é `OPEN`, não a todas as faturas com saldo em dívida.
 - Abertura e fecho do ciclo não alteram por si só o valor da obrigação.
+- O utilizador pode alterar o dia de fecho e o dia de vencimento depois de existirem movimentos.
+- Alterar o dia de fecho preserva integralmente o ciclo em curso e todos os ciclos históricos. O novo dia passa a definir os ciclos seguintes, a partir do dia posterior ao fecho do ciclo em curso.
+- As faturas futuras mantêm os seus IDs e as respetivas associações financeiras; apenas os limites dos períodos e os vencimentos são recalculados. Se ainda não existir uma fatura futura, é criado o primeiro ciclo após o ciclo em curso.
+- Alterar o dia de vencimento recalcula o vencimento da fatura em curso quando ainda existe saldo por pagar e os vencimentos dos ciclos futuros. Não altera ciclos históricos.
 
 ## Transferências e contas
 - Transferência tem saída e entrada associadas.
