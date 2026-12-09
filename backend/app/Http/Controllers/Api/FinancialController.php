@@ -182,6 +182,9 @@ final class FinancialController extends Controller
         $data = $request->validate([
             'description' => ['sometimes', 'required', 'string', 'max:180'],
             'current_amount' => ['sometimes', 'required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
+            'schedule' => ['sometimes', 'required', 'array', 'min:1'],
+            'schedule.*.number' => ['required_with:schedule', 'integer', 'min:1'],
+            'schedule.*.amount' => ['required_with:schedule', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
