@@ -176,8 +176,8 @@ final class CardRegistrationService
 
 
     /**
-     * Update card settings without rewriting financial history.
-     * Closing-day changes are allowed only before the card has invoice entries.
+     * Update card settings while preserving the active and historical invoice cycles.
+     * Closing-day changes reschedule only future cycles.
      */
     public function update(int $userId, Card $card, string $name, string $creditLimit, int $closingDay, int $dueDay): Card
     {
