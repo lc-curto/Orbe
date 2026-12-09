@@ -1,6 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { CardRegistrationForm } from '../components/CardRegistrationForm'
 import { CardOpeningBalanceForm } from '../components/CardOpeningBalanceForm'
+import { CardOpeningBalanceReconstructionForm } from '../components/CardOpeningBalanceReconstructionForm'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
 import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, updateOpeningBalanceReconstruction, cancelOpeningBalanceReconstruction, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
@@ -176,6 +177,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [editingOpeningBalanceCard, setEditingOpeningBalanceCard] = useState<Card | null>(null)
+  const [reconstructionTargetInvoice, setReconstructionTargetInvoice] = useState<CardInvoice | null>(null)
   const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
@@ -765,12 +767,15 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </div>
           </section>)}
         </div>
-        {Number(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? 0) > 0 ? <div className="cards-opening-balance-residual" role="note">
+        {Number(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? 0) > 0 ? <div className="cards-opening-balance-residual">
           <div>
             <strong>Saldo por identificar</strong>
             <span>Parte do saldo inicial ainda não associada a uma compra.</span>
           </div>
-          <strong>{money(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? '0', symbol)}</strong>
+          <div className="cards-opening-balance-residual-actions">
+            <strong>{money(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? '0', symbol)}</strong>
+            <button type="button" onClick={() => setReconstructionTargetInvoice(selectedInvoice)}>Identificar valor</button>
+          </div>
         </div> : null}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
@@ -926,6 +931,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       {registrationOpen ? <CardRegistrationForm onClose={() => onRegistrationClose?.()} onCreated={() => { onRegistrationClose?.(); onPaymentComplete?.() }} /> : null}
       {editingCard ? <CardRegistrationForm card={editingCard} onClose={() => setEditingCard(null)} onCreated={() => { setEditingCard(null); onPaymentComplete?.() }} /> : null}
       {editingOpeningBalanceCard ? <CardOpeningBalanceForm card={editingOpeningBalanceCard} onClose={() => setEditingOpeningBalanceCard(null)} onSaved={() => { setEditingOpeningBalanceCard(null); onPaymentComplete?.() }} /> : null}
+      {reconstructionTargetInvoice && selectedCard ? <CardOpeningBalanceReconstructionForm
+        card={selectedCard}
+        invoice={reconstructionTargetInvoice}
+        remainingAmount={reconstructionTargetInvoice.opening_balance_summary?.unidentified_amount ?? '0'}
+        onClose={() => setReconstructionTargetInvoice(null)}
+        onCreated={() => { setReconstructionTargetInvoice(null); onPaymentComplete?.() }}
+      /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os cartões. {error}</div> : null}
