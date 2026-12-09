@@ -4,6 +4,7 @@ import test from 'node:test'
 
 const form = (await readFile(new URL('../src/features/cards/components/CardRegistrationForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+const openingBalanceForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 
 test('closed invoice confirmation is a blocking portal dialog and cannot be dismissed by clicking the backdrop', () => {
   assert.match(form, /closedInvoiceConfirmation \? createPortal\(/)
@@ -234,4 +235,19 @@ test('card invoices expose and display the remaining unidentified opening balanc
   assert.match(page, /Saldo por identificar/)
   assert.match(page, /cards-opening-balance-residual/)
   assert.match(styles, /\.cards-opening-balance-residual/)
+})
+
+test('opening balance editor keeps total and invoice distributions in sync before submitting', () => {
+  assert.match(openingBalanceForm, /updateCardOpeningBalance\(card\.id/)
+  assert.match(openingBalanceForm, /declared_amount:/)
+  assert.match(openingBalanceForm, /distributions: rows\.map/)
+  assert.match(openingBalanceForm, /declaredCents === distributedCents/)
+  assert.match(openingBalanceForm, /Os pagamentos realizados e as prestações identificadas ficam protegidos/)
+})
+
+test('card details expose opening balance management separately from card settings', () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(page, /Editar saldo inicial/)
+  assert.match(page, /CardOpeningBalanceForm card=\{editingOpeningBalanceCard\}/)
+  assert.match(page, /CardRegistrationForm card=\{editingCard\}/)
 })
