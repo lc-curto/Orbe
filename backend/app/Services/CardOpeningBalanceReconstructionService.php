@@ -276,6 +276,11 @@ final class CardOpeningBalanceReconstructionService
                     if ($allocation === null) {
                         throw new FinancialInvariantViolation('Não foi encontrada a fatura associada a uma prestação futura.');
                     }
+                    $previousItem = collect($record->installment_schedule)->firstWhere('number', $number);
+                    if ($previousItem !== null
+                        && bccomp((string) $previousItem['amount'], $futureAmount, 4) === 0) {
+                        continue;
+                    }
                     $invoice = $invoices->get((int) $allocation->invoice_id);
                     if ($invoice === null || $invoice->cycle_state === 'CANCELLED') {
                         throw new FinancialInvariantViolation('Não é possível alterar prestações de uma fatura cancelada.');
@@ -311,7 +316,7 @@ final class CardOpeningBalanceReconstructionService
                 throw new FinancialInvariantViolation('O valor da prestação atual deve ser positivo e não pode exceder o valor previsto no plano.');
             }
 
-            $distribution = $opening->distributions()
+            $opening->distributions()
                 ->where('invoice_id', $currentInvoiceId)
                 ->lockForUpdate()
                 ->firstOrFail();
