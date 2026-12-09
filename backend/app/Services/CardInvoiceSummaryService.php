@@ -33,9 +33,9 @@ final class CardInvoiceSummaryService
             ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
             ->whereIn('financial_entries.invoice_id', $ids)
             ->where('financial_entries.state', 'REALIZED')
-            ->whereIn('operations.operation_type', ['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'])
+            ->whereIn('operations.operation_type', ['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE', 'CARD_OPENING_BALANCE_ADJUSTMENT'])
             ->select('financial_entries.invoice_id')
-            ->selectRaw("SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') THEN -financial_entries.amount ELSE financial_entries.amount END) as amount")
+            ->selectRaw("SUM(CASE WHEN operations.operation_type IN ('PURCHASE_REFUND', 'PURCHASE_REVERSAL') OR (operations.operation_type = 'CARD_OPENING_BALANCE_ADJUSTMENT' AND financial_entries.effect = 'INCREASE') THEN -financial_entries.amount ELSE financial_entries.amount END) as amount")
             ->groupBy('financial_entries.invoice_id')
             ->pluck('amount', 'invoice_id');
 
