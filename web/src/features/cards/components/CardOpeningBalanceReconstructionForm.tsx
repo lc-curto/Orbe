@@ -87,7 +87,6 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   const initialInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
   const [description, setDescription] = useState('')
   const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [purchaseAmount, setPurchaseAmount] = useState(inputAmountFromCents(remainingCents))
   const [currentAmount, setCurrentAmount] = useState(inputAmountFromCents(initialInstallment))
   const [installmentsCount, setInstallmentsCount] = useState('2')
   const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState('1')
@@ -105,16 +104,24 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
 
   const count = kind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentNumber = kind === 'SINGLE' ? 1 : Number(currentInstallmentNumber)
-  const effectiveCurrentAmount = kind === 'SINGLE' ? purchaseAmount : currentAmount
+  const currentCents = cents(currentAmount)
+  const purchaseCents = currentCents !== null && Number.isInteger(count) && count > 0 ? currentCents * BigInt(count) : null
+  const purchaseAmount = purchaseCents === null ? '' : amountFromCents(purchaseCents)
   const schedule = useMemo(
-    () => kind === 'SINGLE'
-      ? buildSchedule(purchaseAmount, 1, 1, purchaseAmount)
+    () => purchaseCents === null
+      ? []
       : buildSchedule(purchaseAmount, count, currentNumber, currentAmount),
-    [kind, purchaseAmount, count, currentNumber, currentAmount],
+    [purchaseAmount, purchaseCents, count, currentNumber, currentAmount],
   )
-  const scheduleTotal = schedule.reduce((total, item) => total + (cents(item.amount) ?? 0n), 0n)
-  const currentCents = cents(effectiveCurrentAmount)
-  const purchaseCents = cents(purchaseAmount)
+  const identifiedCents = draftMode
+    ? draftItems.reduce((total, item) => total + (cents(item.current_amount) ?? 0n), 0n)
+    : cents(invoice?.opening_balance_summary?.identified_amount ?? '0') ?? 0n
+  const distributedCents = draftMode
+    ? remainingCents + identifiedCents
+    : cents(invoice?.opening_balance_summary?.distributed_amount ?? '') ?? (remainingCents + identifiedCents)
+  const progressPercent = distributedCents > 0n
+    ? Math.min(100, Math.max(0, Number((identifiedCents * 10000n) / distributedCents) / 100))
+    : 0
   const futureInvoicesValid = !card || !invoice || schedule.every((item) => {
     if (item.number <= currentNumber) return true
     const month = addMonths(invoice.period_end.slice(0, 7), item.number - currentNumber)
@@ -128,7 +135,6 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
     && currentCents !== null && currentCents > 0n && currentCents <= remainingCents
     && schedule.length === count
     && schedule.every((item) => (cents(item.amount) ?? 0n) > 0n)
-    && scheduleTotal === purchaseCents
     && futureInvoicesValid
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -148,9 +154,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
       onDraftAdd(draft)
       const remainingAfter = remainingCents - currentCents!
       const nextInstallment = remainingAfter > 0n ? remainingAfter / 2n : 0n
-      const nextTotal = nextInstallment * 2n
       setDescription('')
-      setPurchaseAmount(inputAmountFromCents(nextTotal))
       setCurrentAmount(inputAmountFromCents(nextInstallment))
       setInstallmentsCount('2')
       setCurrentInstallmentNumber('1')
@@ -181,10 +185,16 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
         </header>
         <div className="cards-payment-modal-scroll">
-          <div className="cards-reconstruction-create-balance">
-            <span>{draftMode ? 'Saldo disponível para reconstrução' : 'Por identificar nesta fatura'}</span>
-            <strong>{money(remainingCents)}</strong>
-          </div>
+          <section className="cards-reconstruction-progress" aria-label="Progresso da reconstrução">
+            <div className="cards-reconstruction-create-balance">
+              <span>{draftMode ? 'Por identificar' : 'Por identificar nesta fatura'}</span>
+              <strong>{money(remainingCents)}</strong>
+            </div>
+            <div className="cards-reconstruction-progress-track" role="progressbar" aria-label="Saldo identificado" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent}>
+              <span style={{ width: progressPercent + '%' }} />
+            </div>
+            <p>Identificado: {money(identifiedCents)} de {money(distributedCents)}</p>
+          </section>
           {draftMode ? <section className="cards-reconstruction-items" aria-label="Compras já reconstruídas">
             <strong>Compras identificadas <span>{draftItems.length}</span></strong>
             {draftItems.map((item, index) => <article key={String(item.source_invoice_month ?? 'draft') + '-' + String(item.source_item_index ?? index) + '-' + item.description}>
@@ -198,8 +208,6 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
             <button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
               setKind('SINGLE')
-              setPurchaseAmount(currentAmount)
-              setCurrentAmount(currentAmount)
               setInstallmentsCount('1')
               setCurrentInstallmentNumber('1')
             }}>Compra única</button>
@@ -207,30 +215,30 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
               setKind('INSTALLMENT')
               setInstallmentsCount('2')
               setCurrentInstallmentNumber('1')
-              setCurrentAmount(inputAmountFromCents((cents(purchaseAmount) ?? 0n) / 2n))
             }}>Parcelada</button>
           </div>
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
+          <label>{kind === 'SINGLE' ? 'Valor da compra (€)' : 'Valor da prestação nesta fatura (€)'}<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
           {kind === 'INSTALLMENT' ? <>
-            <label>Valor total da compra (€)<input type="text" inputMode="decimal" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} required /></label>
-            <label>Valor da prestação nesta fatura (€)<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
             <div className="cards-registration-days">
-              <label>Prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
+              <label>Prestações<input type="number" min="1" step="1" value={installmentsCount} onChange={(event) => {
                 const value = event.target.value
                 setInstallmentsCount(value)
-                if (Number.isInteger(Number(value)) && Number(value) >= 2) {
-                  setCurrentInstallmentNumber((current) => String(Math.min(Math.max(1, Number(current) || 1), Number(value))))
+                const numericValue = Number(value)
+                if (Number.isInteger(numericValue) && numericValue === 1) {
+                  setKind('SINGLE')
+                  setCurrentInstallmentNumber('1')
+                } else if (Number.isInteger(numericValue) && numericValue >= 2) {
+                  setCurrentInstallmentNumber((current) => String(Math.min(Math.max(1, Number(current) || 1), numericValue)))
                 }
               }} required /></label>
               <label>N.º nesta fatura<input type="number" min="1" max={count} step="1" value={currentInstallmentNumber} onChange={(event) => setCurrentInstallmentNumber(event.target.value)} required /></label>
             </div>
-            <p className="cards-payment-note">O calendário é distribuído pelas prestações restantes. A soma deve corresponder ao valor total da compra.</p>
-          </> : <label>Valor da compra (€)<input type="text" inputMode="decimal" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} required /></label>}
-          {kind === 'INSTALLMENT' ? <div className="cards-reconstruction-create-schedule">
-            <strong>Distribuição calculada</strong>
-            {schedule.map((item) => <div key={item.number}><span>Prestação {item.number}{item.number === currentNumber ? ' · nesta fatura' : ''}</span><strong>{money(cents(item.amount) ?? 0n)}</strong></div>)}
-            <div className="is-total"><span>Total da compra</span><strong>{purchaseCents === null ? '—' : money(purchaseCents)}</strong></div>
-          </div> : null}
+          </> : null}
+          <div className="cards-reconstruction-estimated-total">
+            <span>Total estimado da compra</span>
+            <strong>{purchaseCents === null ? '—' : money(purchaseCents)}</strong>
+          </div>
           {!futureInvoicesValid ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras não têm saldo distribuído suficiente nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
           {currentCents !== null && currentCents > remainingCents ? <p className="cards-payment-error" role="alert">A prestação atual ultrapassa o saldo por identificar desta fatura.</p> : null}
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
