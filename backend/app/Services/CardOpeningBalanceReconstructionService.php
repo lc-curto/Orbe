@@ -319,7 +319,7 @@ final class CardOpeningBalanceReconstructionService
             }
 
             $expected = collect($schedule)->firstWhere('number', $record->current_installment_number);
-            if ($expected === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2})?$/', $amount)
+            if ($expected === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)
                 || bccomp($amount, '0', 4) <= 0
                 || bccomp($amount, (string) $expected['amount'], 4) > 0) {
                 throw new FinancialInvariantViolation('O valor da prestação atual deve ser positivo e não pode exceder o valor previsto no plano.');
@@ -371,7 +371,7 @@ final class CardOpeningBalanceReconstructionService
                 ->whereKey($reconstruction->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            CardOpeningBalance::query()
+            $opening = CardOpeningBalance::query()
                 ->whereKey($record->opening_balance_id)
                 ->where('user_id', $userId)
                 ->firstOrFail();
