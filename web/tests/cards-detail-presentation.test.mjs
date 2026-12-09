@@ -62,7 +62,7 @@ test('invoice actions depend on invoice state and do not duplicate movement navi
   assert.match(cardsPage, /state === 'Fechada'\) return 'Pagar fatura'/)
   assert.match(cardsPage, /state === 'Aberta'\) return 'Adiantar pagamento'/)
   assert.doesNotMatch(cardsPage, /Consultar movimentos|Opções de pagamento|cards-invoice-actions/)
-  assert.match(cardsPage, /return \/\^\\d\{1,15\}/)
+  assert.match(cardsPage, /return null\n}/)
   assert.match(cardsStyles, /cards-advance-payment/)
 })
 
