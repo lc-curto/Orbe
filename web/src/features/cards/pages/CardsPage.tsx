@@ -930,7 +930,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       </div>
       {registrationOpen ? <CardRegistrationForm onClose={() => onRegistrationClose?.()} onCreated={() => { onRegistrationClose?.(); onPaymentComplete?.() }} /> : null}
       {editingCard ? <CardRegistrationForm card={editingCard} onClose={() => setEditingCard(null)} onCreated={() => { setEditingCard(null); onPaymentComplete?.() }} /> : null}
-      {editingOpeningBalanceCard ? <CardOpeningBalanceForm card={editingOpeningBalanceCard} onClose={() => setEditingOpeningBalanceCard(null)} onSaved={() => { setEditingOpeningBalanceCard(null); onPaymentComplete?.() }} /> : null}
+      {editingOpeningBalanceCard ? <CardOpeningBalanceForm
+        card={editingOpeningBalanceCard}
+        mode={editingOpeningBalanceCard.opening_balance ? 'edit' : 'create'}
+        onClose={() => setEditingOpeningBalanceCard(null)}
+        onSaved={() => { setEditingOpeningBalanceCard(null); onPaymentComplete?.() }}
+      /> : null}
       {reconstructionTargetInvoice && selectedCard ? <CardOpeningBalanceReconstructionForm
         card={selectedCard}
         invoice={reconstructionTargetInvoice}
@@ -966,7 +971,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
               <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div>{Number(card.summary.over_limit_amount ?? 0) > 0 ? <div><span>Excesso de utilização</span><strong className="cards-over-limit-value">{money(card.summary.over_limit_amount ?? '0', symbol)}</strong></div> : null}<div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
               <div className="cards-row-edit-actions">
                 <button className="cards-row-edit" type="button" onClick={() => setEditingCard(card)}>Editar cartão</button>
-                {card.opening_balance ? <button className="cards-row-edit" type="button" onClick={() => setEditingOpeningBalanceCard(card)}>Editar saldo inicial</button> : null}
+                {isActive ? <button className="cards-row-edit" type="button" onClick={() => setEditingOpeningBalanceCard(card)}>{card.opening_balance ? 'Editar saldo inicial' : 'Registar saldo inicial'}</button> : null}
               </div>
             </div> : null}
             <div className="accounts-row-actions">
