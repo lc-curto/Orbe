@@ -18,12 +18,11 @@ test('closed invoice confirmation is a blocking portal dialog and cannot be dism
   assert.match(styles, /\.cards-closed-invoice-backdrop \{\s*position: fixed;\s*z-index: 2147483647;\s*inset: 0;/)
 })
 
-test('closed invoice is confirmed only after a value is entered or a populated closed month is selected', () => {
-  assert.match(form, /onBlur=\{\(\) => requestClosedInvoiceConfirmation\(index\)\}/)
-  assert.match(form, /invoiceStatus\(next\.period, closingDay\) === 'CLOSED' && cents\(next\.amount\) > 0/)
+test('closed invoice confirmation is used only while creating a card, not when editing its fixed distribution', () => {
+  assert.match(form, /onBlur=\{\(\) => \{ if \(!card\) requestClosedInvoiceConfirmation\(index\) \}\}/)
   assert.match(form, /function confirmClosedInvoiceUnpaid\(/)
   assert.match(form, /function excludeClosedInvoiceAsPaid\(/)
-  assert.match(form, /setDistributions\(\(items\) => items\.filter\(\(_, itemIndex\) => itemIndex !== index\)\)/)
+  assert.match(form, /!card && invoiceStatus\(item\.period, closingDay\) === 'CLOSED'/)
 })
 
 test('paid closed invoice is excluded from distribution and requires a replacement amount', () => {
@@ -163,19 +162,14 @@ test('invoice month selector subtly communicates that the month can be changed',
 })
 
 
-test('adding an installment reconstruction automatically creates missing future invoice months as pending distributions', () => {
+test('installment reconstruction respects the amount already distributed to every future invoice', () => {
   const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
-  assert.match(form, /function addMonthsToPeriod\(period: string, offset: number\): string/)
-  assert.match(addBlock, /if \(purchaseKind === 'INSTALLMENT' && currentIndex < count\)/)
-  assert.match(addBlock, /for \(let installmentNumber = currentIndex \+ 1; installmentNumber <= count; installmentNumber\+\+\)/)
-  assert.match(addBlock, /const period = addMonthsToPeriod\(activeMonth, installmentNumber - currentIndex\)/)
-  assert.match(addBlock, /const installmentAmount = item\.schedule\.find\(\(entry\) => entry\.number === installmentNumber\)\?\.amount \?\? '0'/)
-  assert.match(addBlock, /generatedReconstructionAmounts: \{ \[item\.id\]: installmentAmount \}/)
-  assert.match(addBlock, /amount: installmentAmount/)
-  assert.match(addBlock, /generatedAmounts\[item\.id\] = installmentAmount/)
-  assert.match(addBlock, /Object\.values\(generatedAmounts\)\.reduce/)
-  assert.match(addBlock, /return next\.sort\(\(left, right\) => left\.period\.localeCompare\(right\.period\)\)/)
-  assert.match(addBlock, /generatedReconstructionAmounts: \{ \[item\.id\]: installmentAmount \}/)
+  assert.match(form, /const futureScheduleFits = purchaseKind === 'SINGLE' \|\| !activeMonth \|\| schedule\.every/)
+  assert.match(form, /const distribution = distributions\.find\(\(item\) => item\.period === period\)/)
+  assert.match(form, /return cents\(installment\.amount\) <= Math\.max\(0, cents\(distribution\.amount\) - identified\)/)
+  assert.match(form, /&& futureScheduleFits/)
+  assert.doesNotMatch(addBlock, /setDistributions\(\(items\) =>/)
+  assert.doesNotMatch(addBlock, /generatedReconstructionAmounts/)
 })
 
 
