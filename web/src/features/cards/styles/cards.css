@@ -879,26 +879,26 @@
 .cards-registration-invoice-heading { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .cards-registration-invoice-heading .cards-month-picker { flex: 1 1 auto; min-width: 0; }
 .cards-registration-invoice-heading .cards-month-picker-trigger {
-  min-height: 34px;
-  justify-content: space-between;
-  padding: 5px 9px;
-  border: 1px solid color-mix(in srgb, var(--orbe-primary) 48%, var(--orbe-border));
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--orbe-primary) 12%, var(--orbe-surface));
+  min-height: 28px;
+  justify-content: flex-start;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
   color: var(--orbe-text);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   transition: background-color .15s ease, border-color .15s ease;
 }
 .cards-registration-invoice-heading .cards-month-picker-trigger:hover,
 .cards-registration-invoice-heading .cards-month-picker-trigger[aria-expanded="true"] {
-  border-color: var(--orbe-primary);
-  background: color-mix(in srgb, var(--orbe-primary) 20%, var(--orbe-surface));
+  border-color: color-mix(in srgb, var(--orbe-border) 75%, transparent);
+  background: color-mix(in srgb, var(--orbe-surface) 70%, transparent);
 }
-.cards-month-picker-value { display: inline-flex; min-width: 0; align-items: center; gap: 7px; }
-.cards-month-picker-value > span { color: var(--orbe-primary); font-size: 14px; }
-.cards-month-picker-action { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: var(--orbe-primary); font-size: 10px; font-weight: 700; }
-.cards-month-picker-action > span { font-size: 15px; line-height: 1; }
+.cards-month-picker-value { display: inline-flex; min-width: 0; align-items: center; gap: 6px; }
+.cards-month-picker-value > span:first-child { color: var(--orbe-muted); font-size: 12px; }
+.cards-month-picker-chevron { margin-left: 1px; color: var(--orbe-muted); font-size: 12px; font-weight: 500; opacity: .7; transition: transform .15s ease; }
+.cards-month-picker-trigger[aria-expanded="true"] .cards-month-picker-chevron { transform: rotate(180deg); opacity: 1; }
 .cards-registration-status { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--orbe-bg); color: var(--orbe-muted); font-size: 10px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 .cards-registration-status.is-reconstructed { background: color-mix(in srgb, var(--orbe-success, #16845b) 14%, var(--orbe-surface)); color: var(--orbe-success, #16845b); }
 .cards-registration-status.is-partial { background: color-mix(in srgb, var(--orbe-warning, #b7791f) 14%, var(--orbe-surface)); color: var(--orbe-warning, #b7791f); }
