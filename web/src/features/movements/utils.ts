@@ -23,6 +23,8 @@ export function movementDate(operation: Operation) {
 /** Dashboard-only recent list: use the displayed installment date and never surface future-dated movements. */
 export function dashboardRecentOperations(operations: Operation[], month: string, todayKey: string): Operation[] {
   return operations
+    // Technical opening-balance records represent card debt, not user activity.
+    .filter((operation) => !['CARD_OPENING_BALANCE', 'CARD_OPENING_BALANCE_ADJUSTMENT'].includes(operation.operation_type))
     .filter((operation) => operation.state === 'REALIZED')
     .filter((operation) => operation.operation_type !== 'PURCHASE' || purchaseAllocationForMonthExact(operation, month) !== null)
     // Dashboard shows realized activity by the actual purchase date.
