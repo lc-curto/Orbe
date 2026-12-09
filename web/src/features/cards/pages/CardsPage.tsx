@@ -881,11 +881,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
               <strong id="opening-reconstruction-future-title">Prestações futuras</strong>
               <p>As prestações anteriores e a atual ficam preservadas. Podes redistribuir os valores futuros, mantendo o total original da compra.</p>
               {editingOpeningReconstruction.schedule.filter((item) => item.number > editingOpeningReconstruction.current_installment_number).map((item) => (
-                <label key={item.number} htmlFor={`opening-reconstruction-installment-\${item.number}`}>
+                <label key={item.number} htmlFor={`opening-reconstruction-installment-${item.number}`}>
                   Prestação {item.number}
                   <div className="cards-reconstruction-edit-amount">
                     <input
-                      id={`opening-reconstruction-installment-\${item.number}`}
+                      id={`opening-reconstruction-installment-${item.number}`}
                       type="text"
                       inputMode="decimal"
                       value={item.amount}
@@ -895,7 +895,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                           ? { ...entry, amount: event.target.value.replace('.', ',') }
                           : entry),
                       } : current)}
-                      aria-label={`Valor da prestação \${item.number}`}
+                      aria-label={`Valor da prestação ${item.number}`}
                     />
                     <span aria-hidden="true">€</span>
                   </div>
