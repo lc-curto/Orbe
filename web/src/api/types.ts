@@ -176,6 +176,7 @@ export type CardInvoice = {
     current_amount: string
     first_installment_month: string
     installment_schedule: Array<{ number: number; amount: string }>
+    can_edit_future_schedule?: boolean
   }>
   card?: Card | null
 }
