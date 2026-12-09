@@ -284,10 +284,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       && !adjustedPurchaseIds.has(refund.source_operation_id ?? -1)
       && (!refund.plan_adjustment || refund.plan_adjustment.action === 'KEEP'))
     : []
+  const invoicePeriodEnd = selectedInvoice?.period_end ?? ''
   const invoiceActivityItems = [
     ...(selectedInvoice?.opening_balance_reconstructions ?? []).map((item) => ({
       kind: 'opening-reconstruction' as const,
-      date: selectedInvoice.period_end,
+      date: invoicePeriodEnd,
       key: `opening-reconstruction-${item.id}`,
       reconstruction: item,
     })),
@@ -661,7 +662,8 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     installmentLabel={reconstruction.installments_count > 1 ? `${reconstruction.current_installment_number}/${reconstruction.installments_count}` : null}
                     showDate={false}
                     showMoreActions={false}
-                    dateOverride={selectedInvoice?.period_end ?? null}
+                    dateOverride={invoicePeriodEnd || null}
+                    showPurchaseCardBadge={false}
                   />
                 }
                 if (item.kind === 'refund') {
@@ -685,6 +687,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     action: installment.plan_adjustment_action,
                   } : null}
                   dateOverride={installmentDate ?? installment.invoice?.due_date ?? null}
+                  showPurchaseCardBadge={false}
                   onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined}
                   onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined}
                   allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)}
