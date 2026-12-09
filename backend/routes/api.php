@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\InstallmentPlanController;
 use App\Http\Controllers\Api\ReadController;
 use App\Http\Controllers\Api\RecurrenceController;
 use App\Http\Controllers\Api\TransferController;
+use App\Models\CardOpeningBalanceReconstruction;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:auth')->post('/auth/login', [AuthController::class, 'login']);
@@ -62,6 +63,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::patch('/recurrence-occurrences/{occurrence}/and-following', [RecurrenceController::class, 'updateAndFollowing']);
     Route::post('/recurrence-occurrences/{occurrence}/cancel', [RecurrenceController::class, 'cancel']);
     Route::post('/cards/{card}/opening-balance', [FinancialController::class, 'openingBalance']);
+    Route::patch('/opening-balance-reconstructions/{reconstruction}', [FinancialController::class, 'updateOpeningBalanceReconstruction'])->whereNumber('reconstruction');
+    Route::delete('/opening-balance-reconstructions/{reconstruction}', [FinancialController::class, 'cancelOpeningBalanceReconstruction'])->whereNumber('reconstruction');
     Route::post('/purchases', [FinancialController::class, 'purchase']);
     Route::post('/purchases/{purchase}/cancel', [FinancialController::class, 'cancelPurchase']);
     Route::post('/purchases/{purchase}/refunds', [FinancialController::class, 'refundPurchase']);
