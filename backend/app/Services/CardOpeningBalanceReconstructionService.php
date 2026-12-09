@@ -33,6 +33,10 @@ final class CardOpeningBalanceReconstructionService
                 ->lockForUpdate()
                 ->first();
 
+            $effectiveDistributionAmount = $currentDistribution === null
+                ? '0.0000'
+                : $this->effectiveDistributionAmount($openingBalance, (int) $invoice->id);
+
             if ($currentDistribution === null) {
                 throw new FinancialInvariantViolation('A fatura não pertence à distribuição do saldo inicial.');
             }
@@ -133,7 +137,7 @@ final class CardOpeningBalanceReconstructionService
                     ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $openingBalance->id))
                     ->sum('amount');
 
-                if (bccomp(bcadd($alreadyIdentified, $pendingAmount, 4), (string) $distribution->amount, 4) > 0) {
+                if (bccomp(bcadd($alreadyIdentified, $pendingAmount, 4), $this->effectiveDistributionAmount($openingBalance, (int) $targetInvoiceId), 4) > 0) {
                     throw new FinancialInvariantViolation('As prestações reconstruídas ultrapassam o valor distribuído para uma das faturas.');
                 }
             }
@@ -196,12 +200,13 @@ final class CardOpeningBalanceReconstructionService
             }
 
             $distribution = $opening->distributions()->where('invoice_id', $currentInvoice->id)->lockForUpdate()->firstOrFail();
+            $effectiveDistributionAmount = $this->effectiveDistributionAmount($opening, (int) $currentInvoice->id);
             $otherIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
                 ->where('invoice_id', $currentInvoice->id)
                 ->where('reconstruction_id', '!=', $record->id)
                 ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $opening->id))
                 ->sum('amount');
-            if (bccomp(bcadd($otherIdentified, $amount, 4), (string) $distribution->amount, 4) > 0) {
+            if (bccomp(bcadd($otherIdentified, $amount, 4), $effectiveDistributionAmount, 4) > 0) {
                 throw new FinancialInvariantViolation('O valor atualizado ultrapassa o saldo distribuído nesta fatura.');
             }
 
@@ -235,6 +240,24 @@ final class CardOpeningBalanceReconstructionService
             // The original opening-balance financial entry is intentionally kept.
             $record->delete();
         });
+    }
+
+
+    private function effectiveDistributionAmount(CardOpeningBalance $openingBalance, int $invoiceId): string
+    {
+        $baseAmount = (string) $openingBalance->distributions()
+            ->where('invoice_id', $invoiceId)
+            ->value('amount');
+
+        $correctionAmount = (string) DB::table('financial_entries')
+            ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
+            ->where('operations.source_operation_id', $openingBalance->operation_id)
+            ->where('operations.operation_type', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+            ->where('financial_entries.invoice_id', $invoiceId)
+            ->selectRaw("COALESCE(SUM(CASE WHEN financial_entries.effect = 'DECREASE' THEN financial_entries.amount ELSE -financial_entries.amount END), 0) as amount")
+            ->value('amount');
+
+        return bcadd($baseAmount, $correctionAmount, 4);
     }
 
 }
