@@ -162,6 +162,11 @@ export type CardInvoice = {
     paid_amount: string
     open_amount: string
   }
+  opening_balance_summary?: {
+    distributed_amount: string
+    identified_amount: string
+    unidentified_amount: string
+  }
   opening_balance_reconstructions?: Array<{
     id: number
     description: string
@@ -175,6 +180,20 @@ export type CardInvoice = {
   card?: Card | null
 }
 
+export type CardOpeningBalanceDistribution = {
+  invoice_id: number
+  invoice_month: string | null
+  amount: string
+  paid_amount: string
+  open_amount: string
+}
+
+export type CardOpeningBalance = {
+  id: number
+  declared_amount: string
+  distributions: CardOpeningBalanceDistribution[]
+}
+
 export type Card = {
   id: number
   name: string
@@ -185,7 +204,9 @@ export type Card = {
   summary: {
     used_amount: string
     available_amount: string
+    over_limit_amount?: string
   }
+  opening_balance?: CardOpeningBalance | null
   invoices?: CardInvoice[]
 }
 
