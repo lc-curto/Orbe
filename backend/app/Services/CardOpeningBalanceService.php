@@ -183,8 +183,7 @@ final class CardOpeningBalanceService
 
                 if ($distribution === null) {
                     $invoiceSummary = $this->invoiceSummaries->forInvoice($invoiceId);
-                    if ($invoices[$invoiceId]->cycle_state === 'CLOSED'
-                        && bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
+                    if (bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
                         && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
                         throw new FinancialInvariantViolation('Não é possível adicionar dívida a uma fatura histórica totalmente paga.');
                     }
