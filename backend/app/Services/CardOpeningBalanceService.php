@@ -66,9 +66,12 @@ final class CardOpeningBalanceService
                 }
 
                 $invoiceSummary = $this->invoiceSummaries->forInvoice((int) $invoice->id);
-                if (bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
-                    && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
-                    throw new FinancialInvariantViolation('Não é possível distribuir dívida numa fatura totalmente paga.');
+                if ((bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
+                        && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0)
+                    || ($invoice->cycle_state === 'CLOSED'
+                        && bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) === 0
+                        && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0)) {
+                    throw new FinancialInvariantViolation('A distribuição só pode usar faturas elegíveis e ainda não totalmente pagas.');
                 }
                 $entry = FinancialEntry::query()->create([
                     'user_id' => $userId, 'operation_id' => $operation->id,
