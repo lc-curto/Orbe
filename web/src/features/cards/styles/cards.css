@@ -872,3 +872,29 @@
     border-radius: 20px;
   }
 }
+
+
+/* Compact invoice distribution: two clear rows per invoice on every viewport. */
+.cards-registration-invoice { gap: 7px; padding: 9px 0; }
+.cards-registration-invoice-heading { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.cards-registration-invoice-heading .cards-month-picker { flex: 1 1 auto; min-width: 0; }
+.cards-registration-invoice-heading .cards-month-picker-trigger { min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--orbe-text); font-size: 13px; font-weight: 700; }
+.cards-registration-invoice-heading .cards-month-picker-trigger > span:last-child { font-size: 13px; }
+.cards-registration-status { flex: 0 0 auto; padding: 3px 8px; border-radius: 999px; background: var(--orbe-bg); color: var(--orbe-muted); font-size: 10px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.cards-registration-status.is-reconstructed { background: color-mix(in srgb, var(--orbe-success, #16845b) 14%, var(--orbe-surface)); color: var(--orbe-success, #16845b); }
+.cards-registration-status.is-partial { background: color-mix(in srgb, var(--orbe-warning, #b7791f) 14%, var(--orbe-surface)); color: var(--orbe-warning, #b7791f); }
+.cards-registration-remove-invoice { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--orbe-muted); font: inherit; font-size: 18px; cursor: pointer; }
+.cards-registration-remove-invoice:disabled { opacity: .3; cursor: not-allowed; }
+.cards-registration-invoice-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.cards-registration-invoice-actions > input { width: 100%; min-width: 0; min-height: 36px; padding: 7px 10px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-bg); color: var(--orbe-text); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cards-registration-invoice-actions > button { min-height: 36px; padding: 6px 11px; border: 1px solid var(--orbe-border); border-radius: 9px; background: var(--orbe-surface); color: var(--orbe-primary); font: inherit; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.cards-registration-invoice-actions > button:disabled { opacity: .45; cursor: not-allowed; }
+.cards-registration-invoice-heading button:focus-visible, .cards-registration-invoice-actions button:focus-visible, .cards-registration-invoice-actions input:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .cards-registration-invoice { gap: 6px; padding: 8px 0; }
+  .cards-registration-invoice-heading { gap: 6px; }
+  .cards-registration-status { padding: 3px 7px; font-size: 9px; }
+  .cards-registration-invoice-actions { gap: 6px; }
+  .cards-registration-invoice-actions > input, .cards-registration-invoice-actions > button { min-height: 35px; }
+  .cards-registration-invoice-actions > button { padding-inline: 9px; }
+}
