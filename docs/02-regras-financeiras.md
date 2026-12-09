@@ -82,7 +82,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 ### Saldo inicial de cartões
 - O saldo já utilizado antes da entrada no Orbe é registado por uma operação própria, sem natureza de receita/despesa e sem saída de conta.
 - Saldo inicial zero não exige distribuição; saldo inicial positivo exige distribuição integral por faturas/ciclos, com soma exatamente igual ao valor informado.
-- A distribuição do saldo inicial abrange apenas faturas fechadas com saldo por pagar e a fatura atualmente aberta; faturas futuras não representam dívida já faturada e não podem integrar esse total.
+- A distribuição do saldo inicial representa a dívida total já contraída ao longo dos ciclos: pode abranger faturas anteriores, a fatura atual e faturas futuras quando estas contêm prestações ainda por vencer. Cada mês recebe o valor efetivo informado; não existe divisão igualitária automática. A soma de todas as distribuições deve corresponder exatamente ao saldo declarado.
 
 - Cada efeito de reconhecimento aponta diretamente para uma fatura (`invoice_id`); não existe parcela por distribuir nem novo destino financeiro.
 - A operação original é única por cartão. Distribuições iniciais são históricas e imutáveis; redistribuições posteriores são operações corretivas com efeitos de redução na fatura de origem e aumento na fatura de destino.
