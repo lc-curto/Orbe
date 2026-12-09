@@ -78,11 +78,9 @@ final class CardRegistrationService
             if ($today->day > $closingDay) {
                 $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
             }
-            foreach ($months as $distribution) {
-                if ($distribution['period']->greaterThan($currentCycleMonth)) {
-                    throw new FinancialInvariantViolation('O saldo inicial só pode ser distribuído por faturas fechadas ou pela fatura atualmente aberta.');
-                }
-            }
+            // A distribuição representa a dívida real ao longo de todas as faturas,
+            // incluindo prestações que ainda vencerão. O estado PLANNED é definido
+            // pelo ciclo; não impede a associação de uma obrigação já contraída.
 
             $monthsToCreate = array_keys($months);
             $monthsToCreate[] = $currentCycleMonth->format('Y-m');
