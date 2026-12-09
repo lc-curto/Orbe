@@ -23,6 +23,10 @@ function amountFromCents(value: bigint): string {
   return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0')
 }
 
+function inputAmountFromCents(value: bigint): string {
+  return amountFromCents(value).replace('.', ',')
+}
+
 function money(value: bigint): string {
   return new Intl.NumberFormat('pt-PT').format(value / 100n) + ',' + (value % 100n).toString().padStart(2, '0') + ' €'
 }
@@ -59,8 +63,8 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   const initialInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
   const [description, setDescription] = useState('')
   const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [purchaseAmount, setPurchaseAmount] = useState(amountFromCents(initialInstallment * 2n))
-  const [currentAmount, setCurrentAmount] = useState(amountFromCents(initialInstallment))
+  const [purchaseAmount, setPurchaseAmount] = useState(inputAmountFromCents(initialInstallment * 2n))
+  const [currentAmount, setCurrentAmount] = useState(inputAmountFromCents(initialInstallment))
   const [installmentsCount, setInstallmentsCount] = useState('2')
   const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState('1')
   const [saving, setSaving] = useState(false)
@@ -141,7 +145,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
               setKind('INSTALLMENT')
               setInstallmentsCount('2')
               setCurrentInstallmentNumber('1')
-              setCurrentAmount(amountFromCents((cents(purchaseAmount) ?? 0n) / 2n))
+              setCurrentAmount(inputAmountFromCents((cents(purchaseAmount) ?? 0n) / 2n))
             }}>Parcelada</button>
           </div>
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
@@ -150,14 +154,14 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
               const value = event.target.value
               setCurrentAmount(value)
               const parsed = cents(value)
-              if (parsed !== null) setPurchaseAmount(amountFromCents(parsed * BigInt(Math.max(2, Number(installmentsCount) || 2))))
+              if (parsed !== null) setPurchaseAmount(inputAmountFromCents(parsed * BigInt(Math.max(2, Number(installmentsCount) || 2))))
             }} required /></label>
             <div className="cards-registration-days">
               <label>Prestações<input type="number" min="2" max="120" step="1" value={installmentsCount} onChange={(event) => {
                 const value = event.target.value
                 setInstallmentsCount(value)
                 if (Number.isInteger(Number(value)) && Number(value) >= 2) {
-                  setPurchaseAmount(amountFromCents((cents(currentAmount) ?? 0n) * BigInt(Number(value))))
+                  setPurchaseAmount(inputAmountFromCents((cents(currentAmount) ?? 0n) * BigInt(Number(value))))
                   setCurrentInstallmentNumber((current) => String(Math.min(Math.max(1, Number(current) || 1), Number(value))))
                 }
               }} required /></label>
