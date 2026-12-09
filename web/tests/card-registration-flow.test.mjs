@@ -242,6 +242,8 @@ test('opening balance editor keeps total and invoice distributions in sync befor
   assert.match(openingBalanceForm, /updateCardOpeningBalance\(card\.id/)
   assert.match(openingBalanceForm, /createCardOpeningBalance\(card\.id/)
   assert.match(openingBalanceForm, /mode === 'create'/)
+  assert.match(openingBalanceForm, /filter\(\(row\) => mode === 'edit' \|\| \(cents\(row\.amount\) \?\? 0n\) > 0n\)/)
+  assert.match(openingBalanceForm, /disabled=\{row\.locked\}/)
   assert.match(openingBalanceForm, /declared_amount:/)
   assert.match(openingBalanceForm, /distributions: rows\.map/)
   assert.match(openingBalanceForm, /declaredCents === distributedCents/)
