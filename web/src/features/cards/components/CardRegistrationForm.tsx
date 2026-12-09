@@ -271,7 +271,15 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
       if (!existing) return [...items, { invoice_month: activeMonth, items: [item] }]
       return items.map((entry) => entry.invoice_month === activeMonth ? { ...entry, items: [...entry.items, item] } : entry)
     })
-    setActiveMonth(null)
+    setDescription('')
+    const nextAvailable = availableToIdentify - cents(amount)
+    const defaultCount = 2
+    const defaultTotal = Math.max(0, nextAvailable * defaultCount / 100).toFixed(2)
+    setPurchaseAmount(defaultTotal)
+    setInstallmentsCount(String(defaultCount))
+    setCurrentInstallment('1')
+    setPurchaseKind('INSTALLMENT')
+    setSchedule(buildSchedule(defaultTotal, defaultCount))
     setError('')
   }
 
@@ -373,47 +381,58 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           <button type="button" aria-label="Fechar reconstrução" onClick={() => setActiveMonth(null)}>×</button>
         </header>
         <div className="cards-reconstruction-body">
-          <div className="cards-reconstruction-balance">
-            <span>{activeMonth} · Valor ainda não identificado</span>
-            <strong>{money(availableToIdentify)}</strong>
-          </div>
-          <div className="cards-reconstruction-items" aria-label="Compras reconstruídas">
-            <strong>Compras reconstruídas ({activeItems.length})</strong>
+          <section className="cards-reconstruction-summary">
+            <div className="cards-reconstruction-balance">
+              <span>POR IDENTIFICAR</span>
+              <strong>{money(availableToIdentify)}</strong>
+            </div>
+            <div className="cards-reconstruction-progress" aria-hidden="true"><span style={{ width: `${activeDistribution && cents(activeDistribution.amount) > 0 ? Math.min(100, alreadyIdentified / cents(activeDistribution.amount) * 100) : 0}%` }} /></div>
+            <p>Identificado: {money(alreadyIdentified)} de {money(cents(activeDistribution?.amount ?? '0'))}</p>
+          </section>
+          <section className="cards-reconstruction-items" aria-label="Compras identificadas">
+            <strong>Compras identificadas <span>{activeItems.length}</span></strong>
             {activeItems.map((item, index) => <article key={`${item.description}-${index}`}>
-              <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `Parcelada · ${item.current_installment_number}/${item.installments_count}` : 'Compra única'}</span></div>
+              <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `${item.current_installment_number}/${item.installments_count} prestações` : 'Compra única'}</span></div>
               <strong>{money(cents(item.current_amount))}</strong>
               <button type="button" aria-label={`Remover ${item.description}`} onClick={() => removeReconstruction(activeMonth, index)}>×</button>
             </article>)}
-            {activeItems.length === 0 ? <p>Nenhuma compra reconstruída ainda.</p> : null}
-          </div>
-          <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
-            <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('SINGLE');setSchedule(buildSchedule(purchaseAmount, 1))}}>Compra única</button>
-            <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('INSTALLMENT');setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount)))}}>Parcelada</button>
-          </div>
-          <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" /></label>
-          <label>Valor total da compra (€)<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {setPurchaseAmount(event.target.value);setSchedule(buildSchedule(event.target.value, purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)))}} /></label>
-          {purchaseKind === 'INSTALLMENT' ? <>
-            <div className="cards-registration-days">
-              <label>Total de prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
-                const nextCount = event.target.value
-                setInstallmentsCount(nextCount)
-                if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2) {
-                  const parsedCount = Number(nextCount)
-                  setCurrentInstallment((current) => String(Math.min(Math.max(1, Number(current) || 1), parsedCount)))
-                  setSchedule(buildSchedule(purchaseAmount, parsedCount))
-                } else {
-                  setSchedule([])
-                }
-              }} /></label>
-              <label>Prestação nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => setCurrentInstallment(event.target.value)} /></label>
+            {activeItems.length === 0 ? <p>Nenhuma compra identificada.</p> : null}
+          </section>
+          <section className="cards-reconstruction-add-section">
+            <div className="cards-reconstruction-section-heading">
+              <strong>Adicionar compra</strong>
+              <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
+                <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('SINGLE');setSchedule(buildSchedule(purchaseAmount, 1))}}>Única</button>
+                <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('INSTALLMENT');setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount)))}}>Parcelada</button>
+              </div>
             </div>
-            <p className="cards-reconstruction-hint">Prestação atual: <strong>{money(cents(currentScheduleAmount))} · {currentIndex}/{count}</strong>. As restantes prestações ficam associadas ao mesmo plano de compra.</p>
-          </> : <p className="cards-reconstruction-hint">O valor integral da compra será identificado nesta fatura. Não serão criadas prestações futuras.</p>}
-          {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+            <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" /></label>
+            <label>Valor total da compra<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {setPurchaseAmount(event.target.value);setSchedule(buildSchedule(event.target.value, purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)))}} /></label>
+            {purchaseKind === 'INSTALLMENT' ? <>
+              <div className="cards-registration-days">
+                <label>Prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
+                  const nextCount = event.target.value
+                  setInstallmentsCount(nextCount)
+                  if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2) {
+                    const parsedCount = Number(nextCount)
+                    setCurrentInstallment((current) => String(Math.min(Math.max(1, Number(current) || 1), parsedCount)))
+                    setSchedule(buildSchedule(purchaseAmount, parsedCount))
+                  } else setSchedule([])
+                }} /></label>
+                <label>N.º nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => setCurrentInstallment(event.target.value)} /></label>
+              </div>
+              <p className="cards-reconstruction-hint">Prestação nesta fatura: <strong>{money(cents(currentScheduleAmount))}</strong> · {currentIndex}/{count}</p>
+            </> : <p className="cards-reconstruction-hint">O valor integral será associado a esta fatura.</p>}
+            {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+            <button type="button" className="cards-reconstruction-add-button" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>＋ Adicionar compra</button>
+          </section>
         </div>
-        <footer>
-          <button type="button" onClick={() => setActiveMonth(null)}>Fechar</button>
-          <button type="button" className="cards-advance-payment" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>Adicionar compra</button>
+        <footer className="cards-reconstruction-footer">
+          <div className="cards-reconstruction-totals">
+            <div><span>Saldo identificado</span><strong>{money(alreadyIdentified)}</strong></div>
+            <div><span>Saldo por identificar</span><strong>{money(availableToIdentify)}</strong></div>
+          </div>
+          <button type="button" className="cards-advance-payment" onClick={() => setActiveMonth(null)}>Guardar reconstrução</button>
         </footer>
       </section>
     </div>, document.body) : null}
