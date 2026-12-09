@@ -671,7 +671,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                       operation_type: 'PURCHASE',
                       state: 'REALIZED',
                       amount: unidentifiedOpeningBalance,
-                      description: 'Saldo por identificar',
+                      description: 'Saldo inicial restante',
                       installments_count: 1,
                     }}
                     amountOverride={unidentifiedOpeningBalance}
