@@ -1025,6 +1025,14 @@ final class CardRegistrationApiTest extends TestCase
                 'period_end' => '2026-12-20',
                 'due_date' => '2027-01-10',
             ]);
+
+            $this->assertDatabaseHas('card_invoices', [
+                'card_id' => $cardId,
+                'period_start' => '2026-12-21',
+                'period_end' => '2027-01-25',
+                'due_date' => '2027-02-10',
+                'cycle_state' => 'PLANNED',
+            ]);
         } finally {
             \Carbon\CarbonImmutable::setTestNow();
         }
