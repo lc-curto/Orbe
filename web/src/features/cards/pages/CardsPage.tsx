@@ -1,5 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { CardRegistrationForm } from '../components/CardRegistrationForm'
+import { CardOpeningBalanceForm } from '../components/CardOpeningBalanceForm'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
 import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, updateOpeningBalanceReconstruction, cancelOpeningBalanceReconstruction, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
@@ -174,6 +175,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
+  const [editingOpeningBalanceCard, setEditingOpeningBalanceCard] = useState<Card | null>(null)
   const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
@@ -923,6 +925,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       </div>
       {registrationOpen ? <CardRegistrationForm onClose={() => onRegistrationClose?.()} onCreated={() => { onRegistrationClose?.(); onPaymentComplete?.() }} /> : null}
       {editingCard ? <CardRegistrationForm card={editingCard} onClose={() => setEditingCard(null)} onCreated={() => { setEditingCard(null); onPaymentComplete?.() }} /> : null}
+      {editingOpeningBalanceCard ? <CardOpeningBalanceForm card={editingOpeningBalanceCard} onClose={() => setEditingOpeningBalanceCard(null)} onSaved={() => { setEditingOpeningBalanceCard(null); onPaymentComplete?.() }} /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os cartões. {error}</div> : null}
@@ -949,7 +952,10 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
               <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Detalhes ⌃</button></div>
               <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div>{Number(card.summary.over_limit_amount ?? 0) > 0 ? <div><span>Excesso de utilização</span><strong className="cards-over-limit-value">{money(card.summary.over_limit_amount ?? '0', symbol)}</strong></div> : null}<div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
-              <button className="cards-row-edit" type="button" onClick={() => setEditingCard(card)}>Editar cartão</button>
+              <div className="cards-row-edit-actions">
+                <button className="cards-row-edit" type="button" onClick={() => setEditingCard(card)}>Editar cartão</button>
+                {card.opening_balance ? <button className="cards-row-edit" type="button" onClick={() => setEditingOpeningBalanceCard(card)}>Editar saldo inicial</button> : null}
+              </div>
             </div> : null}
             <div className="accounts-row-actions">
               <button className="accounts-menu-button" type="button" aria-label={`Ações do cartão ${card.name}`} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setOpenMenuId(menuOpen ? null : card.id)}>⋮</button>
