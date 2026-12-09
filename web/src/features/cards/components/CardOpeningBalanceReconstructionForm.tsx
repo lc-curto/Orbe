@@ -14,8 +14,10 @@ type ScheduleItem = { number: number; amount: string }
 
 function cents(value: string): bigint | null {
   const normalized = value.trim().replace(',', '.')
-  if (!/^\d{1,15}(?:\.\d{1,2})?$/.test(normalized)) return null
-  const [whole, fraction = ''] = normalized.split('.')
+  const match = /^(\d{1,15})(?:\.(\d{1,4}))?$/.exec(normalized)
+  if (!match || /[1-9]/.test((match[2] ?? '').slice(2))) return null
+  const whole = match[1]
+  const fraction = (match[2] ?? '').slice(0, 2)
   return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
 }
 
