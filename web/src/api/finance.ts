@@ -41,6 +41,15 @@ export async function updateCard(cardId: number, input: UpdateCardInput): Promis
   return apiRequest<Card>(`/cards/${cardId}`, { method: 'PATCH', body: JSON.stringify(input) })
 }
 
+export type UpdateCardOpeningBalanceInput = {
+  declared_amount: string
+  distributions: Array<{ invoice_id: number; amount: string }>
+}
+
+export async function updateCardOpeningBalance(cardId: number, input: UpdateCardOpeningBalanceInput): Promise<void> {
+  await apiRequest(`/cards/${cardId}/opening-balance`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
 }
