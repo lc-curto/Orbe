@@ -63,11 +63,12 @@ test('closed invoice confirmation accepts a remaining balance, including a parti
 })
 
 
-test('shared reconstruction form defaults to two installments with the first in the current invoice', () => {
-  assert.match(reconstructionForm, /String\(initialReconstruction\?\.installments_count \?\? 2\)/)
-  assert.match(reconstructionForm, /String\(initialReconstruction\?\.current_installment_number \?\? 1\)/)
-  assert.match(reconstructionForm, /const initialInstallment = remainingCents \/ 2n/)
-  assert.match(reconstructionForm, /Valor da prestação nesta fatura/)
+test('shared reconstruction form defaults to one single purchase for the full remaining balance', () => {
+  assert.match(reconstructionForm, /useState<'SINGLE' \| 'INSTALLMENT'>\('SINGLE'\)/)
+  assert.match(reconstructionForm, /const initialAmount = remainingCents/)
+  assert.match(reconstructionForm, /useState\(inputAmountFromCents\(initialAmount\)\)/)
+  assert.match(reconstructionForm, /setCurrentAmount\(inputAmountFromCents\(remainingAfter\)\)/)
+  assert.match(reconstructionForm, /Valor da compra/)
   assert.match(reconstructionForm, /Total estimado da compra/)
 })
 
@@ -105,7 +106,7 @@ test('draft reconstruction stays open while adding purchases and can be conclude
   assert.match(reconstructionForm, /if \(draftMode && onDraftAdd\)/)
   assert.match(reconstructionForm, /onDraftAdd\(draft\)/)
   assert.match(reconstructionForm, /setDescription\(''\)/)
-  assert.match(reconstructionForm, /draftMode \? 'Concluir' : editingReconstruction \? 'Voltar' : 'Cancelar'/)
+  assert.match(reconstructionForm, /draftMode \? 'Concluir' : 'Cancelar'/)
   assert.match(reconstructionForm, /draftMode \? 'Adicionar compra' : 'Guardar identificação'/)
   assert.match(reconstructionForm, /cards-reconstruction-estimated-total/)
   assert.doesNotMatch(reconstructionForm, /Distribuição calculada/)
@@ -311,4 +312,9 @@ test('invoice reconstruction keeps delete-and-recreate workflow without editing 
   assert.match(reconstructionForm, /Cancelar identificação/)
   assert.doesNotMatch(cardsPage, /onEditOpeningReconstruction|editingOpeningReconstructionId/)
   assert.doesNotMatch(movementRow, /onEditOpeningReconstruction|>Editar<\/button>/)
+})
+
+test('invoice residual movement uses neutral opening-balance wording', () => {
+  assert.match(cardsPage, /description: 'Saldo inicial restante'/)
+  assert.doesNotMatch(cardsPage, /description: 'Saldo por identificar'/)
 })
