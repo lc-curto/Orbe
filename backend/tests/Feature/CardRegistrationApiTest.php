@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\CardOpeningBalance;
+use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
 use Carbon\Carbon;
@@ -257,3 +258,68 @@ final class CardRegistrationApiTest extends TestCase
         $this->assertDatabaseCount('operations', 0);
     }
 }
+
+
+    #[Test]
+    public function opening_balance_reconstruction_can_be_edited_and_cancelled_without_changing_the_invoice_debt(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $response = $this->postJson('/api/cards', [
+            'name' => 'Cartão reconstruído',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '150.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '50.00'],
+                ['invoice_month' => '2027-01', 'amount' => '50.00'],
+                ['invoice_month' => '2027-02', 'amount' => '50.00'],
+            ],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Telemóvel',
+                    'purchase_amount' => '150.00',
+                    'installments_count' => 3,
+                    'current_installment_number' => 1,
+                    'current_amount' => '50.00',
+                    'schedule' => [
+                        ['number' => 1, 'amount' => '50.00'],
+                        ['number' => 2, 'amount' => '50.00'],
+                        ['number' => 3, 'amount' => '50.00'],
+                    ],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $reconstruction = CardOpeningBalanceReconstruction::query()->firstOrFail();
+        $invoiceId = (int) $reconstruction->invoice_id;
+        $financialEntriesBefore = \\App\\Models\\FinancialEntry::query()->count();
+
+        $this->patchJson('/api/opening-balance-reconstructions/'.$reconstruction->id, [
+            'description' => 'Telemóvel atualizado',
+            'current_amount' => '40.00',
+        ])->assertOk()->assertJsonPath('data.description', 'Telemóvel atualizado');
+
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', [
+            'reconstruction_id' => $reconstruction->id,
+            'invoice_id' => $invoiceId,
+            'installment_number' => 1,
+            'amount' => '40.0000',
+        ]);
+        $this->assertDatabaseCount('financial_entries', $financialEntriesBefore);
+
+        $this->deleteJson('/api/opening-balance-reconstructions/'.$reconstruction->id)
+            ->assertOk()
+            ->assertJsonPath('data.cancelled', true);
+
+        $this->assertDatabaseMissing('card_opening_balance_reconstructions', ['id' => $reconstruction->id]);
+        $this->assertDatabaseMissing('card_opening_balance_reconstruction_installments', ['reconstruction_id' => $reconstruction->id]);
+        $this->assertDatabaseCount('financial_entries', $financialEntriesBefore);
+        $this->assertDatabaseHas('opening_balance_distributions', [
+            'invoice_id' => $invoiceId,
+            'amount' => '50.0000',
+        ]);
+    }
