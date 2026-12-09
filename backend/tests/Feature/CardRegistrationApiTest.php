@@ -1024,8 +1024,8 @@ final class CardRegistrationApiTest extends TestCase
                 'items' => [
                     [
                         'description' => 'Zara',
-                        'purchase_amount' => '90.00',
-                        'installments_count' => 3,
+                        'purchase_amount' => '60.00',
+                        'installments_count' => 2,
                         'current_installment_number' => 2,
                         'current_amount' => '30.00',
                         'schedule' => [
@@ -1036,16 +1036,14 @@ final class CardRegistrationApiTest extends TestCase
                     ],
                     [
                         'description' => 'Telemóvel',
-                        'purchase_amount' => '250.00',
-                        'installments_count' => 5,
+                        'purchase_amount' => '150.00',
+                        'installments_count' => 3,
                         'current_installment_number' => 3,
                         'current_amount' => '50.00',
                         'schedule' => [
                             ['number' => 1, 'amount' => '50.00'],
                             ['number' => 2, 'amount' => '50.00'],
                             ['number' => 3, 'amount' => '50.00'],
-                            ['number' => 4, 'amount' => '50.00'],
-                            ['number' => 5, 'amount' => '50.00'],
                         ],
                     ],
                 ],
