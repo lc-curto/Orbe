@@ -186,181 +186,133 @@ final class CardOpeningBalanceReconstructionService
     public function update(int $userId, CardOpeningBalanceReconstruction $reconstruction, array $data): CardOpeningBalanceReconstruction
     {
         return DB::transaction(function () use ($userId, $reconstruction, $data): CardOpeningBalanceReconstruction {
-            $record = CardOpeningBalanceReconstruction::query()
-                ->whereKey($reconstruction->id)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $opening = CardOpeningBalance::query()
-                ->whereKey($record->opening_balance_id)
-                ->where('user_id', $userId)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $record = CardOpeningBalanceReconstruction::query()->whereKey($reconstruction->id)->lockForUpdate()->firstOrFail();
+            $opening = CardOpeningBalance::query()->whereKey($record->opening_balance_id)->where('user_id', $userId)->lockForUpdate()->firstOrFail();
+            $allocations = $record->installments()->orderBy('invoice_id')->lockForUpdate()->get();
+            $oldInvoiceIds = $allocations->pluck('invoice_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+            $oldInvoiceIds[] = (int) $record->invoice_id;
+            $oldInvoiceIds = array_values(array_unique($oldInvoiceIds));
 
-            $allocations = $record->installments()
-                ->orderBy('invoice_id')
-                ->lockForUpdate()
-                ->get();
-            $invoiceIds = $allocations->pluck('invoice_id')->unique()->map(fn ($id) => (int) $id)->all();
-            if (! in_array((int) $record->invoice_id, $invoiceIds, true)) {
-                $invoiceIds[] = (int) $record->invoice_id;
-                sort($invoiceIds);
+            $count = (int) ($data['installments_count'] ?? $record->installments_count);
+            $currentNumber = (int) ($data['current_installment_number'] ?? $record->current_installment_number);
+            $schedule = $data['schedule'] ?? $record->installment_schedule ?? [];
+            $purchaseAmount = (string) ($data['purchase_amount'] ?? $record->purchase_amount);
+            $currentAmount = (string) ($data['current_amount'] ?? $record->current_amount);
+            $structuralChange = $count !== (int) $record->installments_count
+                || $currentNumber !== (int) $record->current_installment_number
+                || bccomp($purchaseAmount, (string) $record->purchase_amount, 4) !== 0
+                || bccomp($currentAmount, (string) $record->current_amount, 4) !== 0
+                || json_encode($schedule) !== json_encode($record->installment_schedule ?? []);
+
+            if ($count < 1 || $currentNumber < 1 || $currentNumber > $count) {
+                throw new FinancialInvariantViolation('O número de prestações e a prestação atual não são válidos.');
             }
-            $invoices = CardInvoice::query()
-                ->where('user_id', $userId)
-                ->where('card_id', $opening->card_id)
-                ->whereIn('id', $invoiceIds)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-            if ($invoices->count() !== count($invoiceIds)) {
+            if (count($schedule) !== $count) {
+                throw new FinancialInvariantViolation('O plano deve conter exatamente todas as prestações.');
+            }
+
+            $scheduleByNumber = [];
+            $scheduleTotal = '0.0000';
+            foreach ($schedule as $item) {
+                $number = (int) $item['number'];
+                $itemAmount = (string) $item['amount'];
+                if ($number < 1 || $number > $count || isset($scheduleByNumber[$number])
+                    || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $itemAmount)
+                    || bccomp($itemAmount, '0', 4) <= 0) {
+                    throw new FinancialInvariantViolation('O plano contém prestações inválidas.');
+                }
+                $scheduleByNumber[$number] = $itemAmount;
+                $scheduleTotal = bcadd($scheduleTotal, $itemAmount, 4);
+            }
+            if (count($scheduleByNumber) !== $count || bccomp($scheduleTotal, $purchaseAmount, 4) !== 0) {
+                throw new FinancialInvariantViolation('O total da compra deve corresponder à soma das prestações.');
+            }
+            ksort($scheduleByNumber);
+            $expectedCurrent = $scheduleByNumber[$currentNumber] ?? null;
+            if ($expectedCurrent === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $currentAmount)
+                || bccomp($currentAmount, '0', 4) <= 0 || bccomp($currentAmount, $expectedCurrent, 4) > 0) {
+                throw new FinancialInvariantViolation('O valor da prestação atual não é válido.');
+            }
+
+            $currentInvoice = CardInvoice::query()->whereKey($record->invoice_id)->where('user_id', $userId)->lockForUpdate()->firstOrFail();
+            if ($currentInvoice->cycle_state === 'CANCELLED') {
+                throw new FinancialInvariantViolation('Não é possível editar uma identificação numa fatura cancelada.');
+            }
+            $card = Card::query()->whereKey($opening->card_id)->where('user_id', $userId)->firstOrFail();
+            $firstMonth = CarbonImmutable::parse($currentInvoice->period_end)->startOfMonth()->subMonthsNoOverflow($currentNumber - 1);
+            $targets = [];
+            for ($number = $currentNumber; $number <= $count; $number++) {
+                $month = $firstMonth->addMonthsNoOverflow($number - 1);
+                $periodEnd = $month->day(min((int) $card->closing_day, $month->daysInMonth))->toDateString();
+                $target = CardInvoice::query()->where('card_id', $card->id)->where('user_id', $userId)
+                    ->whereDate('period_end', $periodEnd)->lockForUpdate()->first();
+                if ($target === null || $target->cycle_state === 'CANCELLED') {
+                    throw new FinancialInvariantViolation('Uma das faturas necessárias ao novo plano não está disponível.');
+                }
+                $targets[$number] = $target;
+            }
+
+            $targetInvoiceIds = collect($targets)->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $affectedInvoiceIds = array_values(array_unique(array_merge($oldInvoiceIds, $targetInvoiceIds)));
+            sort($affectedInvoiceIds);
+            $invoices = CardInvoice::query()->where('user_id', $userId)->where('card_id', $card->id)
+                ->whereIn('id', $affectedInvoiceIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            if ($invoices->count() !== count($affectedInvoiceIds)) {
                 throw new FinancialInvariantViolation('Uma das faturas desta identificação já não está disponível.');
             }
 
-            $summaries = $this->invoiceSummaries->forInvoices($invoiceIds);
-            $invoiceByInstallment = $allocations->keyBy('installment_number');
-            $currentInvoiceId = (int) $record->invoice_id;
-            $currentInvoice = $invoices->get($currentInvoiceId);
-            if ($currentInvoice === null || $currentInvoice->cycle_state === 'CANCELLED') {
-                throw new FinancialInvariantViolation('Não é possível editar uma identificação numa fatura cancelada.');
+            if ($structuralChange) {
+                foreach ($affectedInvoiceIds as $invoiceId) {
+                    $paid = (string) DB::table('payment_allocations as allocations')
+                        ->join('financial_entries as entries', 'entries.id', '=', 'allocations.obligation_entry_id')
+                        ->where('entries.operation_id', $opening->operation_id)
+                        ->where('entries.invoice_id', $invoiceId)
+                        ->sum('allocations.amount');
+                    $reversed = (string) DB::table('payment_reversal_allocations as reversals')
+                        ->join('payment_allocations as allocations', 'allocations.id', '=', 'reversals.original_payment_allocation_id')
+                        ->join('financial_entries as entries', 'entries.id', '=', 'allocations.obligation_entry_id')
+                        ->where('entries.operation_id', $opening->operation_id)
+                        ->where('entries.invoice_id', $invoiceId)
+                        ->sum('reversals.amount');
+                    if (bccomp(bcsub($paid, $reversed, 4), '0.0000', 4) > 0) {
+                        throw new FinancialInvariantViolation('Não é possível corrigir o plano: pelo menos uma prestação já foi paga através do Orbe.');
+                    }
+                }
             }
 
-            $amount = (string) ($data['current_amount'] ?? $record->current_amount);
-            if (array_key_exists('current_amount', $data)) {
-                $currentSummary = $summaries[$currentInvoiceId] ?? null;
-                if ($currentSummary !== null
-                    && bccomp($currentSummary['obligation_amount'], '0.0000', 4) > 0
-                    && bccomp($currentSummary['open_amount'], '0.0000', 4) <= 0) {
-                    throw new FinancialInvariantViolation('Não é possível alterar o valor de uma prestação numa fatura totalmente paga.');
-                }
+            $pendingByInvoice = [];
+            foreach ($targets as $number => $invoice) {
+                $amount = $number === $currentNumber ? $currentAmount : $scheduleByNumber[$number];
+                $pendingByInvoice[$invoice->id] = bcadd((string) ($pendingByInvoice[$invoice->id] ?? '0.0000'), $amount, 4);
             }
-
-            $schedule = $record->installment_schedule ?? [];
-            if (array_key_exists('schedule', $data)) {
-                $submittedSchedule = $data['schedule'];
-                $scheduleByNumber = [];
-                $scheduleTotal = '0.0000';
-
-                foreach ($submittedSchedule as $item) {
-                    $number = (int) $item['number'];
-                    $itemAmount = (string) $item['amount'];
-                    if ($number < 1 || $number > (int) $record->installments_count
-                        || isset($scheduleByNumber[$number])
-                        || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $itemAmount)
-                        || bccomp($itemAmount, '0', 4) <= 0) {
-                        throw new FinancialInvariantViolation('O novo plano contém prestações inválidas.');
-                    }
-                    $scheduleByNumber[$number] = $itemAmount;
-                    $scheduleTotal = bcadd($scheduleTotal, $itemAmount, 4);
+            foreach ($pendingByInvoice as $invoiceId => $pendingAmount) {
+                $opening->distributions()->where('invoice_id', $invoiceId)->lockForUpdate()->firstOrFail();
+                $otherIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
+                    ->where('invoice_id', $invoiceId)->where('reconstruction_id', '!=', $record->id)
+                    ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $opening->id))->sum('amount');
+                if (bccomp(bcadd($otherIdentified, $pendingAmount, 4), $this->effectiveDistributionAmount($opening, (int) $invoiceId), 4) > 0) {
+                    throw new FinancialInvariantViolation('O novo plano ultrapassa o saldo distribuído numa das faturas. Ajusta primeiro a distribuição do saldo inicial.');
                 }
-
-                if (count($scheduleByNumber) !== (int) $record->installments_count) {
-                    throw new FinancialInvariantViolation('O plano deve manter o número atual de prestações.');
-                }
-
-                ksort($scheduleByNumber);
-                foreach (range(1, (int) $record->installments_count) as $number) {
-                    if (! isset($scheduleByNumber[$number])) {
-                        throw new FinancialInvariantViolation('O plano deve conter todas as prestações, sem lacunas.');
-                    }
-                    $oldItem = collect($schedule)->firstWhere('number', $number);
-                    if ($number <= (int) $record->current_installment_number
-                        && ($oldItem === null || bccomp((string) $oldItem['amount'], $scheduleByNumber[$number], 4) !== 0)) {
-                        throw new FinancialInvariantViolation('As prestações atuais e anteriores não podem ser alteradas. Só é possível ajustar prestações futuras.');
-                    }
-                }
-
-                if (bccomp($scheduleTotal, (string) $record->purchase_amount, 4) !== 0) {
-                    throw new FinancialInvariantViolation('A soma das prestações deve manter o valor original da compra.');
-                }
-
-                foreach ($scheduleByNumber as $number => $futureAmount) {
-                    if ($number <= (int) $record->current_installment_number) {
-                        continue;
-                    }
-                    $allocation = $invoiceByInstallment->get($number);
-                    if ($allocation === null) {
-                        throw new FinancialInvariantViolation('O plano futuro desta identificação antiga não pode ser alterado. A descrição e a prestação atual continuam disponíveis.');
-                    }
-                    $previousItem = collect($record->installment_schedule)->firstWhere('number', $number);
-                    if ($previousItem !== null
-                        && bccomp((string) $previousItem['amount'], $futureAmount, 4) === 0) {
-                        continue;
-                    }
-                    $invoice = $invoices->get((int) $allocation->invoice_id);
-                    if ($invoice === null || $invoice->cycle_state === 'CANCELLED') {
-                        throw new FinancialInvariantViolation('Não é possível alterar prestações de uma fatura cancelada.');
-                    }
-                    $summary = $summaries[(int) $invoice->id] ?? null;
-                    if ($summary !== null
-                        && bccomp($summary['obligation_amount'], '0.0000', 4) > 0
-                        && bccomp($summary['open_amount'], '0.0000', 4) <= 0) {
-                        throw new FinancialInvariantViolation('Não é possível alterar prestações futuras de uma fatura totalmente paga.');
-                    }
-
-                    $opening->distributions()
-                        ->where('invoice_id', $invoice->id)
-                        ->lockForUpdate()
-                        ->firstOrFail();
-                    $otherIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
-                        ->where('invoice_id', $invoice->id)
-                        ->where('reconstruction_id', '!=', $record->id)
-                        ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $opening->id))
-                        ->sum('amount');
-                    $availableDistribution = $this->effectiveDistributionAmount($opening, (int) $invoice->id);
-                    if (bccomp(bcadd($otherIdentified, $futureAmount, 4), $availableDistribution, 4) > 0) {
-                        throw new FinancialInvariantViolation('Uma prestação futura ultrapassa o saldo disponível para identificação na respetiva fatura.');
-                    }
-                }
-
-                $schedule = collect($scheduleByNumber)
-                    ->map(fn ($itemAmount, $number) => ['number' => (int) $number, 'amount' => $itemAmount])
-                    ->values()
-                    ->all();
-            }
-
-            $expected = collect($schedule)->firstWhere('number', $record->current_installment_number);
-            if ($expected === null || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)
-                || bccomp($amount, '0', 4) <= 0
-                || bccomp($amount, (string) $expected['amount'], 4) > 0) {
-                throw new FinancialInvariantViolation('O valor da prestação atual deve ser positivo e não pode exceder o valor previsto no plano.');
-            }
-
-            $opening->distributions()
-                ->where('invoice_id', $currentInvoiceId)
-                ->lockForUpdate()
-                ->firstOrFail();
-            $effectiveDistributionAmount = $this->effectiveDistributionAmount($opening, $currentInvoiceId);
-            $otherIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
-                ->where('invoice_id', $currentInvoiceId)
-                ->where('reconstruction_id', '!=', $record->id)
-                ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $opening->id))
-                ->sum('amount');
-            if (bccomp(bcadd($otherIdentified, $amount, 4), $effectiveDistributionAmount, 4) > 0) {
-                throw new FinancialInvariantViolation('O valor atualizado ultrapassa o saldo distribuído nesta fatura.');
             }
 
             $record->description = trim((string) ($data['description'] ?? $record->description));
-            $record->current_amount = $amount;
-            $record->installment_schedule = $schedule;
+            $record->purchase_amount = $purchaseAmount;
+            $record->installments_count = $count;
+            $record->current_installment_number = $currentNumber;
+            $record->current_amount = $currentAmount;
+            $record->first_installment_month = $firstMonth->startOfMonth()->toDateString();
+            $record->installment_schedule = collect($scheduleByNumber)->map(fn ($amount, $number) => ['number' => (int) $number, 'amount' => $amount])->values()->all();
             $record->save();
 
-            $record->installments()
-                ->where('invoice_id', $currentInvoiceId)
-                ->where('installment_number', $record->current_installment_number)
-                ->update(['amount' => $amount]);
-
-            if (array_key_exists('schedule', $data)) {
-                foreach ($schedule as $item) {
-                    if ((int) $item['number'] <= (int) $record->current_installment_number) {
-                        continue;
-                    }
-                    $record->installments()
-                        ->where('installment_number', $item['number'])
-                        ->update(['amount' => $item['amount']]);
-                }
+            $record->installments()->delete();
+            foreach ($targets as $number => $invoice) {
+                CardOpeningBalanceReconstructionInstallment::query()->create([
+                    'reconstruction_id' => $record->id,
+                    'invoice_id' => $invoice->id,
+                    'installment_number' => $number,
+                    'amount' => $number === $currentNumber ? $currentAmount : $scheduleByNumber[$number],
+                ]);
             }
-
             return $record->fresh('installments');
         });
     }
