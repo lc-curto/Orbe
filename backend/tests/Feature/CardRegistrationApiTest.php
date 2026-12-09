@@ -696,4 +696,36 @@ final class CardRegistrationApiTest extends TestCase
         ]);
     }
 
+
+    #[Test]
+    public function user_can_register_an_opening_balance_after_creating_a_card_without_debt(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão sem saldo inicial',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '0.00',
+            'distributions' => [],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $invoice = CardInvoice::query()->where('card_id', $cardId)->firstOrFail();
+
+        $this->postJson('/api/cards/'.$cardId.'/opening-balance', [
+            'declared_amount' => '100.00',
+            'distributions' => [['invoice_id' => $invoice->id, 'amount' => '100.00']],
+        ])->assertCreated();
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment([
+                'declared_amount' => '100.0000',
+                'current_amount' => '100.0000',
+            ]);
+    }
+
 }
