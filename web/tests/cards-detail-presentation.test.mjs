@@ -239,7 +239,7 @@ test('opening-balance reconstructed purchases render as standard movement rows i
   assert.match(cardsPage, /amount: reconstruction\.purchase_amount/)
   assert.match(cardsPage, /amountOverride=\{reconstruction\.current_amount\}/)
   assert.match(cardsPage, /installmentLabel=\{reconstruction\.installments_count > 1/)
-  assert.match(cardsPage, /openingReconstruction\s+onEditOpeningReconstruction=/)
+  assert.match(cardsPage, /openingReconstruction\s+onCancelOpeningReconstruction=/)
   assert.doesNotMatch(cardsPage, /cards-opening-reconstruction-list|Compras identificadas no saldo inicial/)
   assert.match(cardsPage, /selectedInvoiceInstallments\.length === 0 && !selectedInvoice\?\.opening_balance_reconstructions\?\.length/)
 })
@@ -271,8 +271,7 @@ test('opening balance reconstruction actions use the shared reconstruction form'
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(movementRow, /openingReconstruction\?: boolean/)
-  assert.match(page, /setEditingOpeningReconstructionId\(reconstruction\.id\)/)
-  assert.match(page, /initialEditingReconstructionId=\{editingOpeningReconstructionId\}/)
+  assert.match(page, /onCancelOpeningReconstruction=\{\(\) => cancelOpeningReconstruction\(reconstruction\.id\)\}/)
   assert.match(page, /reconstructionTarget \? <CardOpeningBalanceReconstructionForm/)
   assert.doesNotMatch(page, /cards-reconstruction-edit-modal/)
   assert.match(shared, /confirmingCancellation/)
@@ -282,9 +281,9 @@ test('opening balance reconstruction actions use the shared reconstruction form'
 test('reconstruction editor is the shared locale-aware euro form', async () => {
   const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(shared, /inputMode="decimal"/)
-  assert.match(shared, /purchase_amount: draft\.purchase_amount/)
-  assert.match(shared, /installments_count: draft\.installments_count/)
-  assert.match(shared, /current_installment_number: draft\.current_installment_number/)
+  assert.match(shared, /purchase_amount: amountFromCents\(purchaseCents!\)/)
+  assert.match(shared, /installments_count: count/)
+  assert.match(shared, /current_installment_number: currentNumber/)
 })
 
 
