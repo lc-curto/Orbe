@@ -88,7 +88,7 @@ test('card dialogs stay vertically centered on mobile instead of becoming bottom
 
 
 test('invoice distribution uses a compact two-row layout with status in the month heading', () => {
-  const start = form.indexOf('const isReconstructed = details.length > 0')
+  const start = form.indexOf('const details = reconstructedItemsForPeriod(item.period, reconstructions)')
   const end = form.indexOf('            })}', start)
   const invoiceBlock = form.slice(start, end)
   assert.match(invoiceBlock, /cards-registration-invoice-heading/)
@@ -137,9 +137,9 @@ test('adding purchases hides the add form at full reconstruction and removing on
 
 
 test('reconstructed installment plans are previewed in subsequent invoice months', () => {
-  assert.match(form, /const activeItems = useMemo\(\(\) =>/)
-  assert.match(form, /const monthOffset = activeIndex - \(sourceYear \* 12 \+ sourceMonthNumber - 1\)/)
-  assert.match(form, /const installmentNumber = item\.current_installment_number \+ monthOffset/)
+  assert.match(form, /function reconstructedItemsForPeriod\(period: string, reconstructions: Reconstruction\[\]\)/)
+  assert.match(form, /const offset = targetIndex - \(sourceYear \* 12 \+ sourceMonth - 1\)/)
+  assert.match(form, /const installmentNumber = item\.current_installment_number \+ offset/)
   assert.match(form, /item\.schedule\.find\(\(installment\) => installment\.number === installmentNumber\)/)
   assert.match(form, /source_invoice_month: reconstruction\.invoice_month/)
   assert.match(form, /removeReconstruction\(item\.source_invoice_month, item\.source_item_index\)/)
