@@ -101,7 +101,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }
   const belowPaidMinimum = rows.some((row) => {
     const amount = cents(row.amount)
     const minimum = cents(row.minimum_amount)
-    return amount === null || minimum === null || amount < minimum
+    return amount !== null && minimum !== null && amount < minimum
   })
   const distributionValid = declaredCents !== null && distributedCents !== null && declaredCents === distributedCents && !belowPaidMinimum
 
