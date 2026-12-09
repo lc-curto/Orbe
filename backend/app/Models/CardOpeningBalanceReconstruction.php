@@ -38,4 +38,9 @@ final class CardOpeningBalanceReconstruction extends Model
     {
         return $this->belongsTo(CardInvoice::class);
     }
+
+    public function installments()
+    {
+        return $this->hasMany(CardOpeningBalanceReconstructionInstallment::class, 'reconstruction_id');
+    }
 }
