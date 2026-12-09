@@ -247,7 +247,7 @@ test('opening balance editor keeps total and invoice distributions in sync befor
   assert.match(openingBalanceForm, /filter\(\(row\) => mode === 'edit' \|\| \(cents\(row\.amount\) \?\? 0n\) > 0n\)/)
   assert.match(openingBalanceForm, /disabled=\{row\.locked\}/)
   assert.match(openingBalanceForm, /declared_amount:/)
-  assert.match(openingBalanceForm, /distributions: rows\.map/)
+  assert.match(openingBalanceForm, /distributions: rows\s*\.filter/)
   assert.match(openingBalanceForm, /declaredCents === distributedCents/)
   assert.match(openingBalanceForm, /Pagamentos, prestações identificadas e ciclos históricos são preservados/)
 })
@@ -257,7 +257,7 @@ test('card details expose opening balance management separately from card settin
   assert.match(page, /Editar saldo inicial/)
   assert.match(page, /Registar saldo inicial/)
   assert.match(page, /mode=\{editingOpeningBalanceCard\.opening_balance \? 'edit' : 'create'\}/)
-  assert.match(page, /CardOpeningBalanceForm card=\{editingOpeningBalanceCard\}/)
+  assert.match(page, /CardOpeningBalanceForm\s+card=\{editingOpeningBalanceCard\}/)
   assert.match(page, /CardRegistrationForm card=\{editingCard\}/)
 })
 
