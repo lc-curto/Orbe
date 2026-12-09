@@ -144,3 +144,11 @@ test('reconstructed installment plans are previewed in subsequent invoice months
   assert.match(form, /source_invoice_month: reconstruction\.invoice_month/)
   assert.match(form, /removeReconstruction\(item\.source_invoice_month, item\.source_item_index\)/)
 })
+
+
+test('invoice month selector clearly communicates that the month can be changed', () => {
+  assert.match(form, /Alterar mês da fatura/)
+  assert.match(form, /Clicar para alterar o mês da fatura/)
+  assert.match(form, /cards-month-picker-action/)
+  assert.match(form, /aria-expanded=\{open\}/)
+})
