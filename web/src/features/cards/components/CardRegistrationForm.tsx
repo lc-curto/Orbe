@@ -114,6 +114,12 @@ function nextInvoiceMonth(periods: Distribution[]): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
+function addMonthsToPeriod(period: string, offset: number): string {
+  const [year, month] = period.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1 + offset, 1))
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
 function buildSchedule(total: string, count: number, currentNumber: number, currentAmount: string): ScheduleItem[] {
   const totalCents = cents(total), currentCents = cents(currentAmount)
   if (!Number.isInteger(count) || count < 1 || !Number.isInteger(currentNumber) || currentNumber < 1 || currentNumber > count || currentCents <= 0) return []
@@ -307,6 +313,20 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
       if (!existing) return [...items, { invoice_month: activeMonth, items: [item] }]
       return items.map((entry) => entry.invoice_month === activeMonth ? { ...entry, items: [...entry.items, item] } : entry)
     })
+    if (purchaseKind === 'INSTALLMENT' && currentIndex < count) {
+      setDistributions((items) => {
+        const existingMonths = new Set(items.map((entry) => entry.period))
+        const generated: Distribution[] = []
+        for (let installmentNumber = currentIndex + 1; installmentNumber <= count; installmentNumber++) {
+          const period = addMonthsToPeriod(activeMonth, installmentNumber - currentIndex)
+          if (!existingMonths.has(period)) {
+            generated.push({ period, amount: '' })
+            existingMonths.add(period)
+          }
+        }
+        return [...items, ...generated].sort((left, right) => left.period.localeCompare(right.period))
+      })
+    }
     setDescription('')
     const nextAvailable = availableToIdentify - cents(amount)
     const defaultCount = 2
