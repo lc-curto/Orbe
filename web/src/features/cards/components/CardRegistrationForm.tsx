@@ -16,6 +16,31 @@ type ReconstructionItem = {
 }
 type Reconstruction = { invoice_month: string; items: ReconstructionItem[] }
 
+function reconstructedItemsForPeriod(period: string, reconstructions: Reconstruction[]) {
+  const [year, month] = period.split('-').map(Number)
+  const targetIndex = year * 12 + month - 1
+  return reconstructions.flatMap((reconstruction) => {
+    const [sourceYear, sourceMonth] = reconstruction.invoice_month.split('-').map(Number)
+    const offset = targetIndex - (sourceYear * 12 + sourceMonth - 1)
+    if (offset < 0) return []
+    return reconstruction.items.flatMap((item, sourceItemIndex) => {
+      const installmentNumber = item.current_installment_number + offset
+      if (installmentNumber > item.installments_count) return []
+      const amount = offset === 0
+        ? item.current_amount
+        : item.schedule.find((installment) => installment.number === installmentNumber)?.amount
+      if (!amount || cents(amount) <= 0) return []
+      return [{
+        ...item,
+        current_installment_number: installmentNumber,
+        current_amount: amount,
+        source_invoice_month: reconstruction.invoice_month,
+        source_item_index: sourceItemIndex,
+      }]
+    })
+  })
+}
+
 function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxMonth: string; onChange: (value: string) => void }) {
   const [open, setOpen] = useState(false)
   const [year, setYear] = useState(() => Number(value.slice(0, 4)) || Number(maxMonth.slice(0, 4)))
@@ -165,31 +190,10 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
   const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && cents(item.amount) > 0 && (invoiceStatus(item.period, closingDay) !== 'CLOSED' || item.closedPaidConfirmed === true))
   const activeDistribution = distributions.find((item) => item.period === activeMonth)
-  const activeItems = useMemo(() => {
-    if (!activeMonth) return []
-    const [activeYear, activeMonthNumber] = activeMonth.split('-').map(Number)
-    const activeIndex = activeYear * 12 + activeMonthNumber - 1
-    return reconstructions.flatMap((reconstruction) => {
-      const [sourceYear, sourceMonthNumber] = reconstruction.invoice_month.split('-').map(Number)
-      const monthOffset = activeIndex - (sourceYear * 12 + sourceMonthNumber - 1)
-      if (monthOffset < 0) return []
-      return reconstruction.items.flatMap((item, sourceItemIndex) => {
-        const installmentNumber = item.current_installment_number + monthOffset
-        if (installmentNumber > item.installments_count) return []
-        const amount = monthOffset === 0
-          ? item.current_amount
-          : item.schedule.find((installment) => installment.number === installmentNumber)?.amount
-        if (!amount || cents(amount) <= 0) return []
-        return [{
-          ...item,
-          current_installment_number: installmentNumber,
-          current_amount: amount,
-          source_invoice_month: reconstruction.invoice_month,
-          source_item_index: sourceItemIndex,
-        }]
-      })
-    })
-  }, [activeMonth, reconstructions])
+  const activeItems = useMemo(
+    () => activeMonth ? reconstructedItemsForPeriod(activeMonth, reconstructions) : [],
+    [activeMonth, reconstructions],
+  )
   const alreadyIdentified = activeItems.reduce((sum, item) => sum + cents(item.current_amount), 0)
   const availableToIdentify = Math.max(0, cents(activeDistribution?.amount ?? '0') - alreadyIdentified)
   const scheduleTotal = schedule.reduce((sum, item) => sum + cents(item.amount), 0)
@@ -419,11 +423,13 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
           {hasOpeningBalance ? <>
             <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
             {distributions.map((item, index) => {
-              const details = reconstructions.find((entry) => entry.invoice_month === item.period)?.items ?? []
+              const details = reconstructedItemsForPeriod(item.period, reconstructions)
               const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
+              const invoiceTotal = cents(item.amount)
+              const progress = invoiceTotal > 0 ? Math.min(100, Math.round((detailsTotal / invoiceTotal) * 100)) : 0
               const closed = invoiceStatus(item.period, closingDay) === 'CLOSED'
-              const isReconstructed = details.length > 0 && detailsTotal === cents(item.amount)
-              const hasPartialReconstruction = details.length > 0 && !isReconstructed
+              const isReconstructed = detailsTotal > 0 && detailsTotal >= invoiceTotal
+              const hasPartialReconstruction = detailsTotal > 0 && !isReconstructed
               return <section className="cards-registration-invoice" key={index}>
                 <div className="cards-registration-invoice-heading">
                   <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />
@@ -434,7 +440,10 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                   <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} required />
                   <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
                 </div>
-                {detailsTotal > cents(item.amount) ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
+                <div className="cards-registration-progress" role="progressbar" aria-label={`Reconstrução da fatura ${item.period}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+                  <span className={progress >= 100 ? 'is-complete' : progress > 0 ? 'is-partial' : ''} style={{ width: `${progress}%` }} />
+                </div>
+                {detailsTotal > invoiceTotal ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
               </section>
             })}
             <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: nextInvoiceMonth(items), amount: '' }])}>Adicionar próxima fatura</button>
