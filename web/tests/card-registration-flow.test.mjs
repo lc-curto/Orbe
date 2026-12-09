@@ -185,16 +185,14 @@ test('removing a reconstruction changes only reconstruction data, not invoice di
 })
 
 
-test('each invoice shows reconstruction progress including propagated installments', () => {
+test('invoice reconstruction status includes installments propagated from earlier invoices', () => {
   assert.match(form, /function reconstructedItemsForPeriod\(period: string, reconstructions: Reconstruction\[\]\)/)
   assert.match(form, /const details = reconstructedItemsForPeriod\(item\.period, reconstructions\)/)
   assert.match(form, /const detailsTotal = details\.reduce\(\(sum, entry\) => sum \+ cents\(entry\.current_amount\), 0\)/)
-  assert.match(form, /const progress = invoiceTotal > 0 \? Math\.min\(100, Math\.round\(\(detailsTotal \/ invoiceTotal\) \* 100\)\) : 0/)
-  assert.match(form, /role="progressbar"/)
-  assert.match(form, /aria-valuenow=\{progress\}/)
-  assert.match(styles, /\.cards-registration-progress \{[\s\S]*?height: 3px/)
-  assert.match(styles, /\.cards-registration-progress > span\.is-partial/)
-  assert.match(styles, /\.cards-registration-progress > span\.is-complete/)
+  assert.match(form, /const isReconstructed = detailsTotal > 0 && detailsTotal >= invoiceTotal/)
+  assert.match(form, /const hasPartialReconstruction = detailsTotal > 0 && !isReconstructed/)
+  assert.match(form, /cards-registration-status is-reconstructed/)
+  assert.match(form, /cards-registration-status is-partial/)
 })
 
 
