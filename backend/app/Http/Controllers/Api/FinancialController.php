@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
+use App\Models\CardOpeningBalance;
 use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\Operation;
 use App\Models\PaymentAllocation;
@@ -135,6 +136,42 @@ final class FinancialController extends Controller
             );
 
             return response()->json(['data' => $opening->load('distributions.invoice')]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function createOpeningBalanceReconstruction(Request $request, Card $card, CardOpeningBalanceReconstructionService $service): JsonResponse
+    {
+        Gate::authorize('update', $card);
+
+        $data = $request->validate([
+            'invoice_id' => ['required', 'integer', 'min:1'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.description' => ['required', 'string', 'max:180'],
+            'items.*.purchase_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'items.*.installments_count' => ['required', 'integer', 'min:1'],
+            'items.*.current_installment_number' => ['required', 'integer', 'min:1'],
+            'items.*.current_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'items.*.schedule' => ['required', 'array', 'min:1'],
+            'items.*.schedule.*.number' => ['required', 'integer', 'min:1'],
+            'items.*.schedule.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+        ]);
+
+        try {
+            $opening = CardOpeningBalance::query()
+                ->where('card_id', $card->id)
+                ->where('user_id', $request->user()->id)
+                ->firstOrFail();
+            $created = $service->createForInvoice(
+                (int) $request->user()->id,
+                $card,
+                $opening,
+                (int) $data['invoice_id'],
+                $data['items'],
+            );
+
+            return response()->json(['data' => $created], 201);
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
