@@ -52,7 +52,7 @@ Payload:
 - `invoice_month` identifica o mês de fecho da fatura (`YYYY-MM`). O backend calcula o período real, a data de fecho e o vencimento; o cliente não envia IDs de fatura nem datas calculadas.
 - `opening_balance` aceita zero ou um valor positivo com até duas casas decimais. Zero não cria operação de saldo inicial e exige distribuição vazia.
 - Quando o saldo é positivo, cada mês pode aparecer uma única vez, cada distribuição tem valor positivo e a soma em cêntimos tem de ser **exatamente igual** ao saldo declarado. Distribuições inferiores ou superiores são rejeitadas.
-- A distribuição só pode abranger faturas fechadas anteriores e a fatura atualmente aberta; faturas futuras não podem integrar a dívida inicial.
+- A distribuição pode abranger faturas anteriores, a fatura atual e faturas futuras que contenham prestações já contraídas e ainda por vencer. Os valores são informados individualmente por fatura, sem rateio igualitário; a soma deve corresponder exatamente ao saldo inicial declarado.
 - Na interface, a classificação de cada mês usa a data atual e o dia de fecho do cartão. Quando o utilizador seleciona uma fatura fechada e informa um valor, a confirmação é obrigatória: se confirmar que o valor continua por pagar, a linha é elegível; se indicar que já foi pago, a linha é removida da distribuição. O valor pago nunca é enviado no payload.
 - A confirmação é um diálogo bloqueante, renderizado sobre o formulário; não pode ser ignorada por clique no fundo nem por Escape. A confirmação só é solicitada quando existe um valor positivo numa fatura fechada. Faturas abertas não exigem esta confirmação.
 
@@ -65,7 +65,7 @@ Payload:
 - `current_amount` representa apenas o montante ainda em dívida da prestação na fatura selecionada. O total das compras identificadas nessa fatura não pode exceder a distribuição declarada.
 - `schedule` guarda o calendário completo da compra; a soma deve ser igual a `purchase_amount`. Prestações anteriores à prestação atual são metadados históricos e não criam lançamentos. A prestação atual e o calendário futuro ficam associados à reconstrução. Na interface compacta, a lista apresenta apenas o valor da prestação atual e a posição no plano (por exemplo, `2/6`); o calendário completo é calculado e enviado pelo cliente, mas não é expandido na listagem.
 - A reconstrução é metadado de proveniência sobre a obrigação agregada existente: não cria uma segunda operação nem uma segunda obrigação. O read model `GET /api/invoices` e as faturas devolvidas em `GET /api/cards` expõem `opening_balance_reconstructions`.
-- Nesta versão, o calendário futuro fica persistido como detalhe da reconstrução; não é materializado como obrigação financeira adicional. A obrigação agregada distribuída continua a ser a única fonte dos valores financeiros até existir reconciliação explícita entre calendários e distribuições de faturas futuras.
+- As distribuições por fatura são a fonte financeira da dívida inicial, incluindo ciclos futuros. A reconstrução identifica a composição dessas distribuições e não pode criar obrigações adicionais nem duplicar valores já distribuídos. A associação detalhada das prestações reconstruídas aos ciclos futuros deve ser validada contra os valores distribuídos em cada ciclo.
 
 
 O endpoint legado `POST /api/cards/{card}/opening-balance` permanece disponível para cartões existentes, mas também exige distribuição integral exata.
