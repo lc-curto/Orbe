@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
 use App\Models\CardInvoice;
-use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PaymentReversalAllocation;
