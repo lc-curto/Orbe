@@ -16,8 +16,8 @@ final class CardRegistrationService
     public function __construct(
         private readonly CardOpeningBalanceService $openingBalances,
         private readonly CardOpeningBalanceReconstructionService $reconstructions,
-    )
-    {
+        private readonly CardInvoiceSummaryService $invoiceSummaries,
+    ) {
     }
 
     /**
@@ -249,6 +249,12 @@ final class CardRegistrationService
                     ->get();
 
                 foreach ($futureInvoices as $invoice) {
+                    $summary = $this->invoiceSummaries->forInvoice((int) $invoice->id);
+                    if (bccomp($summary['obligation_amount'], '0.0000', 4) > 0
+                        && bccomp($summary['open_amount'], '0.0000', 4) <= 0) {
+                        continue;
+                    }
+
                     $periodMonth = CarbonImmutable::parse($invoice->period_end)->startOfMonth();
                     $invoice->update([
                         'due_date' => $this->dueDateForCycle($periodMonth, $closingDay, $dueDay)->toDateString(),
