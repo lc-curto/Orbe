@@ -84,11 +84,11 @@ function buildSchedule(totalAmount: string, count: number, currentNumber: number
 
 export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingAmount, draftMode = false, draftItems = [], onDraftAdd, onDraftRemove, validateDraft, onClose, onCreated }: Props) {
   const remainingCents = cents(remainingAmount) ?? 0n
-  const initialInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
+  const initialAmount = remainingCents
   const [description, setDescription] = useState('')
-  const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [currentAmount, setCurrentAmount] = useState(inputAmountFromCents(initialInstallment))
-  const [installmentsCount, setInstallmentsCount] = useState('2')
+  const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>('SINGLE')
+  const [currentAmount, setCurrentAmount] = useState(inputAmountFromCents(initialAmount))
+  const [installmentsCount, setInstallmentsCount] = useState('1')
   const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState('1')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -153,12 +153,11 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
       if (validationMessage) { setError(validationMessage); return }
       onDraftAdd(draft)
       const remainingAfter = remainingCents - currentCents!
-      const nextInstallment = remainingAfter > 0n ? remainingAfter / 2n : 0n
       setDescription('')
-      setCurrentAmount(inputAmountFromCents(nextInstallment))
-      setInstallmentsCount('2')
+      setCurrentAmount(inputAmountFromCents(remainingAfter))
+      setInstallmentsCount('1')
       setCurrentInstallmentNumber('1')
-      setKind('INSTALLMENT')
+      setKind('SINGLE')
       setError('')
       return
     }
