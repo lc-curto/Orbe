@@ -222,14 +222,14 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /card \? 'Guardar alterações' : 'Registar cartão'/)
 })
 
-test('card edit action is enabled and opens the shared form with the selected card', () => {
+test('card edit action is enabled and opens the shared form with the selected card', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /<CardRegistrationForm card=\{editingCard\}/)
   assert.match(page, /className="cards-row-edit" type="button" onClick=\{\(\) => setEditingCard\(card\)\}>Editar cartão/)
   assert.doesNotMatch(page, /cards-row-edit" type="button" disabled/)
 })
 
-test('card invoices expose and display the remaining unidentified opening balance', () => {
+test('card invoices expose and display the remaining unidentified opening balance', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /opening_balance_summary\?\.unidentified_amount/)
   assert.match(page, /Saldo por identificar/)
@@ -245,7 +245,7 @@ test('opening balance editor keeps total and invoice distributions in sync befor
   assert.match(openingBalanceForm, /Os pagamentos realizados e as prestações identificadas ficam protegidos/)
 })
 
-test('card details expose opening balance management separately from card settings', () => {
+test('card details expose opening balance management separately from card settings', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /Editar saldo inicial/)
   assert.match(page, /CardOpeningBalanceForm card=\{editingOpeningBalanceCard\}/)
