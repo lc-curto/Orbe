@@ -389,6 +389,62 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
+    public function future_reconstruction_plan_cannot_exceed_the_distribution_of_any_target_invoice(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/cards', [
+            'name' => 'Cartão com limite de distribuição',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '150.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '50.00'],
+                ['invoice_month' => '2027-01', 'amount' => '50.00'],
+                ['invoice_month' => '2027-02', 'amount' => '50.00'],
+            ],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Plano limitado',
+                    'purchase_amount' => '150.00',
+                    'installments_count' => 3,
+                    'current_installment_number' => 1,
+                    'current_amount' => '50.00',
+                    'schedule' => [
+                        ['number' => 1, 'amount' => '50.00'],
+                        ['number' => 2, 'amount' => '50.00'],
+                        ['number' => 3, 'amount' => '50.00'],
+                    ],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $reconstruction = CardOpeningBalanceReconstruction::query()->firstOrFail();
+
+        $this->patchJson('/api/opening-balance-reconstructions/'.$reconstruction->id, [
+            'schedule' => [
+                ['number' => 1, 'amount' => '50.00'],
+                ['number' => 2, 'amount' => '40.00'],
+                ['number' => 3, 'amount' => '60.00'],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', [
+            'reconstruction_id' => $reconstruction->id,
+            'installment_number' => 2,
+            'amount' => '50.0000',
+        ]);
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', [
+            'reconstruction_id' => $reconstruction->id,
+            'installment_number' => 3,
+            'amount' => '50.0000',
+        ]);
+    }
+
+    #[Test]
     public function reconstruction_cannot_be_deleted_when_it_contains_a_fully_paid_invoice_installment(): void
     {
         $user = User::factory()->create();
