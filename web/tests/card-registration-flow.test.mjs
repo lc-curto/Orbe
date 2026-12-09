@@ -88,21 +88,21 @@ test('card dialogs stay vertically centered on mobile instead of becoming bottom
 })
 
 
-test('invoice distribution uses a compact two-row layout with status in the month heading', () => {
-  const start = form.indexOf('const details = reconstructedItemsForPeriod(item.period, reconstructions)')
-  const end = form.indexOf('            })}', start)
-  const invoiceBlock = form.slice(start, end)
-  assert.match(invoiceBlock, /cards-registration-invoice-heading/)
-  assert.match(invoiceBlock, /<InvoiceMonthPicker/)
-  assert.match(invoiceBlock, /cards-registration-status/)
-  assert.match(invoiceBlock, /cards-registration-invoice-actions/)
-  assert.match(invoiceBlock, /Ver \/ editar/)
-  assert.match(invoiceBlock, /Reconstruir/)
-  assert.doesNotMatch(invoiceBlock, /cards-registration-saved-item/)
-  assert.match(styles, /\.cards-registration-invoice-heading\s*\{/)
-  assert.match(styles, /\.cards-registration-invoice-actions\s*\{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/)
+test('invoice distribution uses a compact accordion and opens reconstruction in its dedicated modal', () => {
+  assert.match(form, /const \[expandedInvoice, setExpandedInvoice\] = useState<number \| null>\(null\)/)
+  assert.match(form, /cards-registration-invoice-header/)
+  assert.match(form, /aria-expanded=\{expanded\}/)
+  assert.match(form, /setExpandedInvoice\(expanded \? null : index\)/)
+  assert.match(form, /cards-registration-invoice-body/)
+  assert.match(form, /Valor em dívida/)
+  assert.match(form, /Mínimo protegido:/)
+  assert.match(form, /openReconstruction\(item\.period\)/)
+  assert.match(form, /Ver reconstruções|Reconstruir fatura/)
+  assert.match(form, /activeMonth \? createPortal\(/)
+  assert.match(styles, /\.cards-registration-invoice-header/)
+  assert.match(styles, /\.cards-registration-invoice-toggle span\.is-open/)
+  assert.match(styles, /\.cards-registration-invoice-body/)
 })
-
 
 test('reconstruction keeps the modal open while adding items and exposes a single save action in the footer', () => {
   const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
