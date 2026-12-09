@@ -178,7 +178,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               {menuOpen ? <div className="movement-more-menu" role="menu">
                 {onViewDetails ? <button type="button" role="menuitem" onClick={() => { onViewDetails(operation); setMenuOpen(false) }}>Ver detalhes</button> : null}
                 {openingReconstruction ? <>
-                  {onEditOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { onEditOpeningReconstruction(); setMenuOpen(false) }}>Editar reconstrução</button> : null}
+                  {onEditOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { onEditOpeningReconstruction(); setMenuOpen(false) }}>Editar identificação</button> : null}
                   {onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar identificação</button> : null}
                 </> : canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
