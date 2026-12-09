@@ -543,6 +543,7 @@ final class CardRegistrationApiTest extends TestCase
 
         $this->getJson('/api/cards')
             ->assertOk()
+            ->assertJsonFragment(['identified_amount' => '60.0000'])
             ->assertJsonFragment([
                 'distributed_amount' => '100.0000',
                 'identified_amount' => '60.0000',
