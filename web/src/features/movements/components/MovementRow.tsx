@@ -40,6 +40,8 @@ type MovementRowProps = {
   installmentLabel?: string | null
   installmentAdjustment?: { originalAmount: string; discountAmount: string; action: 'REDUCED' | 'CANCELLED' } | null
   showInstallmentAdjustment?: boolean
+  /** Hide the redundant card-type badge when the row is already inside a card invoice. */
+  showPurchaseCardBadge?: boolean
   /** Invoice-cycle date used for installment rows in invoice detail. */
   dateOverride?: string | null
 }
@@ -53,7 +55,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, showPurchaseCardBadge = true, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -181,7 +183,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           {<div className="movement-status-line">
             <div className="movement-status-left">
-              {isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
+              {isPurchase ? (showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
               {isPurchase
                 ? <>
                     <span className="movement-meta movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
