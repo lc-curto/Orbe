@@ -43,6 +43,8 @@ type MovementRowProps = {
   /** Hide the redundant card-type badge when the row is already inside a card invoice. */
   showPurchaseCardBadge?: boolean
   openingReconstruction?: boolean
+  openingBalanceResidual?: boolean
+  onIdentifyOpeningBalance?: () => void
   onEditOpeningReconstruction?: () => void
   onCancelOpeningReconstruction?: () => Promise<void>
   /** Invoice-cycle date used for installment rows in invoice detail. */
@@ -58,7 +60,7 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, showPurchaseCardBadge = true, openingReconstruction = false, onEditOpeningReconstruction, onCancelOpeningReconstruction, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, showPurchaseCardBadge = true, openingReconstruction = false, openingBalanceResidual = false, onIdentifyOpeningBalance, onEditOpeningReconstruction, onCancelOpeningReconstruction, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -178,6 +180,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </button>
               {menuOpen ? <div className="movement-more-menu" role="menu">
                 {onViewDetails ? <button type="button" role="menuitem" onClick={() => { onViewDetails(operation); setMenuOpen(false) }}>Ver detalhes</button> : null}
+                {openingBalanceResidual && onIdentifyOpeningBalance ? <button type="button" role="menuitem" onClick={() => { onIdentifyOpeningBalance(); setMenuOpen(false) }}>Identificar valor</button> : null}
                 {openingReconstruction ? <>
                   {onEditOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { onEditOpeningReconstruction(); setMenuOpen(false) }}>Editar</button> : null}
                   {onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setOpeningReconstructionActionError(''); setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : null}
@@ -191,9 +194,11 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           {<div className="movement-status-line">
             <div className="movement-status-left">
-              {isPurchase ? (showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
+              {isPurchase ? (openingBalanceResidual ? <em className="state-badge partial">Saldo inicial</em> : showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
               {isPurchase
-                ? <>
+                ? openingBalanceResidual
+                  ? <span className="movement-meta">Parte do saldo inicial ainda não associada a uma compra</span>
+                  : <>
                     <span className="movement-meta movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
                     {installmentLabel ? <span className="movement-meta movement-installment">Prestação {installmentLabel}</span> : null}
                   </>
