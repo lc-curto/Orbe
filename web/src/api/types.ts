@@ -209,6 +209,7 @@ export type Card = {
     over_limit_amount?: string
   }
   opening_balance?: CardOpeningBalance | null
+  can_change_closing_day?: boolean
   invoices?: CardInvoice[]
 }
 
