@@ -196,3 +196,11 @@ test('each invoice shows reconstruction progress including propagated installmen
   assert.match(styles, /\.cards-registration-progress > span\.is-partial/)
   assert.match(styles, /\.cards-registration-progress > span\.is-complete/)
 })
+
+
+test('invoice removal is blocked when direct or propagated reconstruction amounts exist', () => {
+  assert.match(form, /if \(detailsTotal > 0 \|\| distributions\.length === 1\) return/)
+  assert.match(form, /disabled=\{distributions\.length === 1 \|\| detailsTotal > 0\}/)
+  assert.match(form, /Não é possível remover: esta fatura contém compras ou prestações reconstruídas\./)
+  assert.match(form, /const details = reconstructedItemsForPeriod\(item\.period, reconstructions\)/)
+})
