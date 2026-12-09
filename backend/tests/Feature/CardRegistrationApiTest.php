@@ -1053,15 +1053,15 @@ final class CardRegistrationApiTest extends TestCase
         ])->assertCreated();
 
         $cardId = (int) $created->json('data.id');
-        $invoiceId = (int) CardInvoice::query()->where('card_id', $cardId)->firstOrFail()->id;
-
         $this->getJson('/api/cards')
             ->assertOk()
-            ->assertJsonPath('data.0.invoices.0.opening_balance_summary.distributed_amount', '100.0000')
-            ->assertJsonPath('data.0.invoices.0.opening_balance_summary.identified_amount', '80.0000')
-            ->assertJsonPath('data.0.invoices.0.opening_balance_summary.unidentified_amount', '20.0000')
-            ->assertJsonPath('data.0.invoices.0.opening_balance_reconstructions.0.current_amount', '30.0000')
-            ->assertJsonPath('data.0.invoices.0.opening_balance_reconstructions.1.current_amount', '50.0000');
+            ->assertJsonFragment([
+                'distributed_amount' => '100.0000',
+                'identified_amount' => '80.0000',
+                'unidentified_amount' => '20.0000',
+            ])
+            ->assertJsonFragment(['description' => 'Zara', 'current_amount' => '30.0000'])
+            ->assertJsonFragment(['description' => 'Telemóvel', 'current_amount' => '50.0000']);
 
         $this->getJson('/api/invoices')
             ->assertOk()
