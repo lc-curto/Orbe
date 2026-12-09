@@ -28,6 +28,10 @@ final class CardOpeningBalanceReconstructionService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($invoice->cycle_state === 'CANCELLED') {
+                throw new FinancialInvariantViolation('Não é possível identificar valores numa fatura cancelada.');
+            }
+
             $currentDistribution = $openingBalance->distributions()
                 ->where('invoice_id', $invoice->id)
                 ->lockForUpdate()
@@ -94,6 +98,9 @@ final class CardOpeningBalanceReconstructionService
 
                     if ($targetInvoice === null) {
                         throw new FinancialInvariantViolation('Não foi possível associar uma prestação à fatura correspondente.');
+                    }
+                    if ($targetInvoice->cycle_state === 'CANCELLED') {
+                        throw new FinancialInvariantViolation('O plano inclui uma fatura cancelada.');
                     }
 
                     $distribution = $openingBalance->distributions()
@@ -187,6 +194,10 @@ final class CardOpeningBalanceReconstructionService
                 ->where('user_id', $userId)
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            if ($currentInvoice->cycle_state === 'CANCELLED') {
+                throw new FinancialInvariantViolation('Não é possível editar uma identificação numa fatura cancelada.');
+            }
 
             $amount = (string) ($data['current_amount'] ?? $record->current_amount);
             $schedule = $record->installment_schedule;
