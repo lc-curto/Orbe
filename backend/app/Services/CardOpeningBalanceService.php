@@ -88,8 +88,8 @@ final class CardOpeningBalanceService
     }
 
     /**
-     * Correct the declared opening debt and its allocation across existing invoices.
-     * Payments and reconstructed installments are never rewritten.
+     * Apply corrections to the effective opening balance across the original invoice set.
+     * The original operation, distributions, payments and reconstructions remain immutable.
      *
      * @param array<int, array{invoice_id:int, amount:string}> $distributions
      */
