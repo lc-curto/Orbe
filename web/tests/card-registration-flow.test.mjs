@@ -105,7 +105,7 @@ test('draft reconstruction stays open while adding purchases and can be conclude
   assert.match(reconstructionForm, /if \(draftMode && onDraftAdd\)/)
   assert.match(reconstructionForm, /onDraftAdd\(draft\)/)
   assert.match(reconstructionForm, /setDescription\(''\)/)
-  assert.match(reconstructionForm, /draftMode \? 'Concluir' : 'Cancelar'/)
+  assert.match(reconstructionForm, /draftMode \? 'Concluir' : editingReconstruction \? 'Voltar' : 'Cancelar'/)
   assert.match(reconstructionForm, /draftMode \? 'Adicionar compra' : 'Guardar identificação'/)
   assert.match(reconstructionForm, /cards-reconstruction-estimated-total/)
   assert.doesNotMatch(reconstructionForm, /Distribuição calculada/)
