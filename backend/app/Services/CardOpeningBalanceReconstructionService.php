@@ -6,9 +6,11 @@ namespace App\Services;
 
 use App\Exceptions\FinancialInvariantViolation;
 use App\Models\Card;
+use App\Models\CardInvoice;
 use App\Models\CardOpeningBalance;
 use App\Models\CardOpeningBalanceReconstruction;
-use App\Models\CardInvoice;
+use App\Models\CardOpeningBalanceReconstructionInstallment;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 final class CardOpeningBalanceReconstructionService
@@ -19,18 +21,24 @@ final class CardOpeningBalanceReconstructionService
     public function createForInvoice(int $userId, Card $card, CardOpeningBalance $openingBalance, int $invoiceId, array $items): array
     {
         return DB::transaction(function () use ($userId, $card, $openingBalance, $invoiceId, $items): array {
-            $invoice = CardInvoice::query()->where('id', $invoiceId)->where('card_id', $card->id)->where('user_id', $userId)->lockForUpdate()->firstOrFail();
-            $distribution = $openingBalance->distributions()->where('invoice_id', $invoice->id)->lockForUpdate()->first();
+            $invoice = CardInvoice::query()
+                ->where('id', $invoiceId)
+                ->where('card_id', $card->id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($distribution === null) {
+            $currentDistribution = $openingBalance->distributions()
+                ->where('invoice_id', $invoice->id)
+                ->lockForUpdate()
+                ->first();
+
+            if ($currentDistribution === null) {
                 throw new FinancialInvariantViolation('A fatura não pertence à distribuição do saldo inicial.');
             }
 
-            $alreadyIdentified = (string) CardOpeningBalanceReconstruction::query()
-                ->where('opening_balance_id', $openingBalance->id)
-                ->where('invoice_id', $invoice->id)
-                ->sum('current_amount');
-            $newTotal = '0.0000';
+            $pendingByInvoice = [];
+            $prepared = [];
 
             foreach ($items as $item) {
                 $count = (int) $item['installments_count'];
@@ -43,43 +51,100 @@ final class CardOpeningBalanceReconstructionService
                 if (count($schedule) !== $count) {
                     throw new FinancialInvariantViolation('O calendário deve conter exatamente todas as prestações.');
                 }
+
+                $scheduleByNumber = [];
                 $scheduleTotal = '0.0000';
-                $numbers = [];
                 foreach ($schedule as $installment) {
                     $number = (int) $installment['number'];
                     $amount = (string) $installment['amount'];
-                    if ($number < 1 || $number > $count || isset($numbers[$number]) || bccomp($amount, '0', 4) <= 0) {
+                    if ($number < 1 || $number > $count || isset($scheduleByNumber[$number]) || bccomp($amount, '0', 4) <= 0) {
                         throw new FinancialInvariantViolation('O calendário de prestações contém valores inválidos.');
                     }
-                    $numbers[$number] = true;
+                    $scheduleByNumber[$number] = $amount;
                     $scheduleTotal = bcadd($scheduleTotal, $amount, 4);
                 }
-                if (count($numbers) !== $count || bccomp($scheduleTotal, (string) $item['purchase_amount'], 4) !== 0) {
+
+                if (count($scheduleByNumber) !== $count || bccomp($scheduleTotal, (string) $item['purchase_amount'], 4) !== 0) {
                     throw new FinancialInvariantViolation('A soma do calendário deve corresponder ao valor original da compra.');
                 }
 
-                $currentScheduleAmount = null;
-                foreach ($schedule as $installment) {
-                    if ((int) $installment['number'] === $currentNumber) {
-                        $currentScheduleAmount = (string) $installment['amount'];
-                        break;
+                $currentScheduleAmount = $scheduleByNumber[$currentNumber] ?? null;
+                if (bccomp((string) $item['purchase_amount'], '0', 4) <= 0
+                    || $currentScheduleAmount === null
+                    || bccomp((string) $item['current_amount'], '0', 4) <= 0
+                    || bccomp((string) $item['current_amount'], $currentScheduleAmount, 4) > 0) {
+                    throw new FinancialInvariantViolation('O saldo da prestação atual deve ser positivo e não pode exceder o valor previsto.');
+                }
+
+                $firstMonth = CarbonImmutable::parse($invoice->period_end)
+                    ->startOfMonth()
+                    ->subMonthsNoOverflow($currentNumber - 1);
+
+                for ($number = $currentNumber; $number <= $count; $number++) {
+                    $month = $firstMonth->addMonthsNoOverflow($number - 1);
+                    $closingDay = (int) $card->closing_day;
+                    $periodEnd = $month->day(min($closingDay, $month->daysInMonth))->toDateString();
+                    $targetInvoice = CardInvoice::query()
+                        ->where('card_id', $card->id)
+                        ->where('user_id', $userId)
+                        ->whereDate('period_end', $periodEnd)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($targetInvoice === null) {
+                        throw new FinancialInvariantViolation('Não foi possível associar uma prestação à fatura correspondente.');
                     }
-                }
-                if (bccomp((string) $item['purchase_amount'], '0', 4) <= 0 || $currentScheduleAmount === null || bccomp((string) $item['current_amount'], $currentScheduleAmount, 4) > 0) {
-                    throw new FinancialInvariantViolation('O valor em dívida na prestação atual não pode exceder o valor previsto dessa prestação.');
-                }
 
-                $newTotal = bcadd($newTotal, (string) $item['current_amount'], 4);
+                    $distribution = $openingBalance->distributions()
+                        ->where('invoice_id', $targetInvoice->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($distribution === null) {
+                        throw new FinancialInvariantViolation('Distribui primeiro o saldo da fatura que contém cada prestação ainda por vencer.');
+                    }
+
+                    $amount = $number === $currentNumber
+                        ? (string) $item['current_amount']
+                        : $scheduleByNumber[$number];
+
+                    $pendingByInvoice[$targetInvoice->id] = bcadd(
+                        (string) ($pendingByInvoice[$targetInvoice->id] ?? '0.0000'),
+                        $amount,
+                        4,
+                    );
+                    $prepared[] = [
+                        'item' => $item,
+                        'first_month' => $firstMonth,
+                        'invoice_id' => $targetInvoice->id,
+                        'number' => $number,
+                        'amount' => $amount,
+                    ];
+                }
             }
 
-            if (bccomp(bcadd($alreadyIdentified, $newTotal, 4), (string) $distribution->amount, 4) > 0) {
-                throw new FinancialInvariantViolation('As compras identificadas ultrapassam o valor em dívida nesta fatura.');
+            foreach ($pendingByInvoice as $targetInvoiceId => $pendingAmount) {
+                $distribution = $openingBalance->distributions()
+                    ->where('invoice_id', $targetInvoiceId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $alreadyIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
+                    ->where('invoice_id', $targetInvoiceId)
+                    ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $openingBalance->id))
+                    ->sum('amount');
+
+                if (bccomp(bcadd($alreadyIdentified, $pendingAmount, 4), (string) $distribution->amount, 4) > 0) {
+                    throw new FinancialInvariantViolation('As prestações reconstruídas ultrapassam o valor distribuído para uma das faturas.');
+                }
             }
 
-            $created = [];
-            foreach ($items as $item) {
-                $firstMonth = $invoice->period_end->copy()->startOfMonth()->subMonthsNoOverflow(((int) $item['current_installment_number']) - 1);
-                $created[] = CardOpeningBalanceReconstruction::query()->create([
+            $createdByItem = [];
+            foreach ($items as $index => $item) {
+                $firstMonth = CarbonImmutable::parse($invoice->period_end)
+                    ->startOfMonth()
+                    ->subMonthsNoOverflow(((int) $item['current_installment_number']) - 1);
+
+                $createdByItem[$index] = CardOpeningBalanceReconstruction::query()->create([
                     'opening_balance_id' => $openingBalance->id,
                     'invoice_id' => $invoice->id,
                     'description' => trim($item['description']),
@@ -92,7 +157,20 @@ final class CardOpeningBalanceReconstructionService
                 ]);
             }
 
-            return $created;
+            foreach ($prepared as $allocation) {
+                $reconstructionIndex = array_search($allocation['item'], $items, true);
+                if ($reconstructionIndex === false) {
+                    throw new FinancialInvariantViolation('Não foi possível associar a prestação à compra reconstruída.');
+                }
+                CardOpeningBalanceReconstructionInstallment::query()->create([
+                    'reconstruction_id' => $createdByItem[$reconstructionIndex]->id,
+                    'invoice_id' => $allocation['invoice_id'],
+                    'installment_number' => $allocation['number'],
+                    'amount' => $allocation['amount'],
+                ]);
+            }
+
+            return array_values($createdByItem);
         });
     }
 }
