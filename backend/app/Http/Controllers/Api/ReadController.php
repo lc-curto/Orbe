@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PaymentReversalAllocation;
@@ -41,7 +42,7 @@ final class ReadController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['openingBalance.distributions.invoice', 'invoices' => fn ($query) => $query->with(['openingBalanceDistributions', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
+            ->with(['openingBalance.distributions.invoice', 'invoices' => fn ($query) => $query->with(['openingBalanceDistributions', 'openingBalanceReconstructions.installments', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
             ->orderBy('name')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($cards->flatMap(fn (Card $card) => $card->invoices->pluck('id'))->all());
@@ -513,9 +514,9 @@ final class ReadController extends Controller
                 ];
             })->values();
 
-        $payload['opening_balance_reconstructions'] = $installmentRows->isNotEmpty()
-            ? $installmentRows->all()
-            : $invoice->openingBalanceReconstructions->map(fn ($item): array => [
+        $legacyReconstructions = $invoice->openingBalanceReconstructions
+            ->filter(fn ($item): bool => ! $item->installments->contains('invoice_id', $invoice->id))
+            ->map(fn ($item): array => [
                 'id' => $item->id,
                 'description' => $item->description,
                 'purchase_amount' => $item->purchase_amount,
@@ -524,7 +525,12 @@ final class ReadController extends Controller
                 'current_amount' => $item->current_amount,
                 'first_installment_month' => $item->first_installment_month?->format('Y-m'),
                 'installment_schedule' => $item->installment_schedule,
-            ])->values()->all();
+            ]);
+
+        $payload['opening_balance_reconstructions'] = $installmentRows
+            ->concat($legacyReconstructions)
+            ->values()
+            ->all();
 
         $distributionAmount = '0.0000';
         foreach ($invoice->openingBalanceDistributions as $distribution) {
@@ -533,14 +539,11 @@ final class ReadController extends Controller
         $distributionAmount = bcadd($distributionAmount, $openingBalanceCorrection, 4);
 
         $identifiedAmount = '0.0000';
-        if ($installmentRows->isNotEmpty()) {
-            foreach ($invoice->openingBalanceReconstructionInstallments as $allocation) {
-                $identifiedAmount = bcadd($identifiedAmount, (string) $allocation->amount, 4);
-            }
-        } else {
-            foreach ($invoice->openingBalanceReconstructions as $reconstruction) {
-                $identifiedAmount = bcadd($identifiedAmount, (string) $reconstruction->current_amount, 4);
-            }
+        foreach ($invoice->openingBalanceReconstructionInstallments as $allocation) {
+            $identifiedAmount = bcadd($identifiedAmount, (string) $allocation->amount, 4);
+        }
+        foreach ($legacyReconstructions as $reconstruction) {
+            $identifiedAmount = bcadd($identifiedAmount, (string) $reconstruction['current_amount'], 4);
         }
 
         $payload['opening_balance_summary'] = [
