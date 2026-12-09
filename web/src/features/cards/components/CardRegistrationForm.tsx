@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { createCard, type CreateCardInput } from '../../../api/finance'
 
 type Props = { onClose: () => void; onCreated: () => void }
-type Distribution = { period: string; amount: string; closedPaidConfirmed?: boolean }
+type Distribution = { period: string; amount: string; closedPaidConfirmed?: boolean; generatedByReconstruction?: boolean }
 type ScheduleItem = { number: number; amount: string }
 type ReconstructionItem = {
   description: string
@@ -250,7 +250,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
 
   function updateDistribution(index: number, patch: Partial<Distribution>) {
     const current = distributions[index]
-    const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}) }
+    const next = { ...current, ...patch, ...(patch.period !== undefined || patch.amount !== undefined ? { closedPaidConfirmed: false } : {}), ...(patch.amount !== undefined ? { generatedByReconstruction: false } : {}) }
     setDistributions((items) => items.map((item, itemIndex) => itemIndex === index ? next : item))
     if (patch.period !== undefined && patch.period !== current?.period) {
       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== current?.period))
@@ -315,16 +315,23 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     })
     if (purchaseKind === 'INSTALLMENT' && currentIndex < count) {
       setDistributions((items) => {
-        const existingMonths = new Set(items.map((entry) => entry.period))
-        const generated: Distribution[] = []
+        const next = [...items]
         for (let installmentNumber = currentIndex + 1; installmentNumber <= count; installmentNumber++) {
           const period = addMonthsToPeriod(activeMonth, installmentNumber - currentIndex)
-          if (!existingMonths.has(period)) {
-            generated.push({ period, amount: '' })
-            existingMonths.add(period)
+          const installmentAmount = item.schedule.find((entry) => entry.number === installmentNumber)?.amount ?? '0'
+          const existingIndex = next.findIndex((entry) => entry.period === period)
+          if (existingIndex < 0) {
+            next.push({ period, amount: installmentAmount, generatedByReconstruction: true })
+          } else if (next[existingIndex].generatedByReconstruction) {
+            next[existingIndex] = {
+              ...next[existingIndex],
+              amount: (cents(next[existingIndex].amount) + cents(installmentAmount)) / 100 .toFixed(2),
+            }
+          } else if (cents(next[existingIndex].amount) === 0) {
+            next[existingIndex] = { ...next[existingIndex], amount: installmentAmount, generatedByReconstruction: true }
           }
         }
-        return [...items, ...generated].sort((left, right) => left.period.localeCompare(right.period))
+        return next.sort((left, right) => left.period.localeCompare(right.period))
       })
     }
     setDescription('')
@@ -342,6 +349,20 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   }
 
   function removeReconstruction(sourcePeriod: string, sourceIndex: number) {
+    const source = reconstructions.find((entry) => entry.invoice_month === sourcePeriod)?.items[sourceIndex]
+    if (source && source.installments_count > source.current_installment_number) {
+      setDistributions((items) => items.flatMap((distribution) => {
+        if (!distribution.generatedByReconstruction) return [distribution]
+        const monthOffset = (Number(distribution.period.slice(0, 4)) * 12 + Number(distribution.period.slice(5, 7))) -
+          (Number(sourcePeriod.slice(0, 4)) * 12 + Number(sourcePeriod.slice(5, 7)))
+        const installmentNumber = source.current_installment_number + monthOffset
+        if (monthOffset <= 0 || installmentNumber > source.installments_count) return [distribution]
+        const amount = source.schedule.find((entry) => entry.number === installmentNumber)?.amount
+        if (!amount) return [distribution]
+        const remaining = Math.max(0, cents(distribution.amount) - cents(amount))
+        return remaining === 0 ? [] : [{ ...distribution, amount: (remaining / 100).toFixed(2) }]
+      }))
+    }
     setReconstructions((items) => items
       .map((entry) => entry.invoice_month === sourcePeriod ? { ...entry, items: entry.items.filter((_, itemIndex) => itemIndex !== sourceIndex) } : entry)
       .filter((entry) => entry.items.length > 0))
