@@ -687,7 +687,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     amountOverride={reconstruction.current_amount}
                     installmentLabel={reconstruction.installments_count > 1 ? `${reconstruction.current_installment_number}/${reconstruction.installments_count}` : null}
                     showDate={false}
-                    showMoreActions={false}
+                    showMoreActions
                     dateOverride={invoicePeriodEnd || null}
                     showPurchaseCardBadge={false}
                     openingReconstruction
