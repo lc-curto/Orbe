@@ -254,17 +254,17 @@ test('card invoice movement rows omit the redundant credit-card badge', () => {
 
 
 test('unidentified opening balance is rendered as a movement with an identify action that opens the reconstruction form', () => {
-  assert.match(cardsPage, /<MovementRow[\\s\\S]*?openingBalanceResidual[\\s\\S]*?onIdentifyOpeningBalance=/)
-  assert.match(cardsPage, /setReconstructionTarget\\(\\{ card: selectedCard, invoice: selectedInvoice \\}\\)/)
-  assert.match(cardsPage, /reconstructionTarget \\? <CardOpeningBalanceReconstructionForm/)
-  assert.match(cardsPage, /card=\\{reconstructionTarget\\.card\\}/)
-  assert.match(cardsPage, /invoice=\\{reconstructionTarget\\.invoice\\}/)
+  assert.ok(cardsPage.includes('openingBalanceResidual'))
+  assert.ok(cardsPage.includes('onIdentifyOpeningBalance='))
+  assert.ok(cardsPage.includes('setReconstructionTarget({ card: selectedCard, invoice: selectedInvoice })'))
+  assert.ok(cardsPage.includes('reconstructionTarget ? <CardOpeningBalanceReconstructionForm'))
+  assert.ok(cardsPage.includes('card={reconstructionTarget.card}'))
+  assert.ok(cardsPage.includes('invoice={reconstructionTarget.invoice}'))
   assert.doesNotMatch(cardsPage, /cards-opening-balance-residual/)
-  assert.match(movementRow, /openingBalanceResidual\\?: boolean/)
-  assert.match(movementRow, /onIdentifyOpeningBalance\\?: \\(\\) => void/)
-  assert.match(movementRow, />Identificar valor<\\/button>/)
+  assert.ok(movementRow.includes('openingBalanceResidual?: boolean'))
+  assert.ok(movementRow.includes('onIdentifyOpeningBalance?: () => void'))
+  assert.ok(movementRow.includes('>Identificar valor</button>'))
 })
-
 test('opening balance reconstructions expose dedicated edit and cancel actions', () => {
   assert.match(movementRow, /openingReconstruction\?: boolean/)
   assert.match(movementRow, />Editar<\/button>/)
