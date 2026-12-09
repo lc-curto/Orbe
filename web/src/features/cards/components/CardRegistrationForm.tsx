@@ -455,14 +455,11 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               </div>
               <p className="cards-reconstruction-hint">Prestação {currentIndex}/{count}</p>
             </> : <label>Valor nesta fatura<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} /></label>}
+            {purchaseKind === 'INSTALLMENT' ? <p className="cards-reconstruction-estimated-total">Total estimado da compra <strong>{money(cents(purchaseAmount))}</strong></p> : null}
             {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
             <button type="button" className="cards-reconstruction-add-button" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>＋ Adicionar compra</button>
           </section> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}        </div>
         <footer className="cards-reconstruction-footer">
-          <div className="cards-reconstruction-totals">
-            <div><span>Saldo identificado</span><strong>{money(alreadyIdentified)}</strong></div>
-            <div><span>Saldo por identificar</span><strong>{money(availableToIdentify)}</strong></div>
-          </div>
           <button type="button" className="cards-advance-payment" onClick={() => setActiveMonth(null)}>Guardar reconstrução</button>
         </footer>
       </section>
