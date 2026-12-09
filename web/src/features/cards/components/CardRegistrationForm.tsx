@@ -457,7 +457,16 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                 {detailsTotal > invoiceTotal ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
               </section>
             })}
-            <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: nextInvoiceMonth(items), amount: '' }])}>Adicionar próxima fatura</button>
+            <button
+              type="button"
+              className="cards-registration-add"
+              onClick={() => {
+                if (distributed >= declared) return
+                setDistributions((items) => [...items, { period: nextInvoiceMonth(items), amount: '' }])
+              }}
+              disabled={distributed >= declared}
+              title={distributed >= declared ? 'Todo o saldo em dívida já foi distribuído.' : undefined}
+            >Adicionar próxima fatura</button>
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
