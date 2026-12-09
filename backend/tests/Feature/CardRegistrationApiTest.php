@@ -8,6 +8,7 @@ use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\CardOpeningBalance;
 use App\Models\CardOpeningBalanceReconstruction;
+use App\Models\FinancialAccount;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
 use Carbon\Carbon;
@@ -319,6 +320,126 @@ final class CardRegistrationApiTest extends TestCase
         $this->assertDatabaseHas('opening_balance_distributions', [
             'invoice_id' => $invoiceId,
             'amount' => '50.0000',
+        ]);
+    }
+
+    #[Test]
+    public function user_can_adjust_future_reconstruction_installments_without_changing_the_purchase_total(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com plano editável',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '170.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '50.00'],
+                ['invoice_month' => '2027-01', 'amount' => '60.00'],
+                ['invoice_month' => '2027-02', 'amount' => '60.00'],
+            ],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Compra parcelada',
+                    'purchase_amount' => '150.00',
+                    'installments_count' => 3,
+                    'current_installment_number' => 1,
+                    'current_amount' => '50.00',
+                    'schedule' => [
+                        ['number' => 1, 'amount' => '50.00'],
+                        ['number' => 2, 'amount' => '50.00'],
+                        ['number' => 3, 'amount' => '50.00'],
+                    ],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $reconstruction = CardOpeningBalanceReconstruction::query()->firstOrFail();
+
+        $this->patchJson('/api/opening-balance-reconstructions/'.$reconstruction->id, [
+            'schedule' => [
+                ['number' => 1, 'amount' => '50.00'],
+                ['number' => 2, 'amount' => '40.00'],
+                ['number' => 3, 'amount' => '60.00'],
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('card_opening_balance_reconstructions', [
+            'id' => $reconstruction->id,
+            'purchase_amount' => '150.0000',
+        ]);
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', [
+            'reconstruction_id' => $reconstruction->id,
+            'installment_number' => 2,
+            'amount' => '40.0000',
+        ]);
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', [
+            'reconstruction_id' => $reconstruction->id,
+            'installment_number' => 3,
+            'amount' => '60.0000',
+        ]);
+        self::assertSame([
+            ['number' => 1, 'amount' => '50.0000'],
+            ['number' => 2, 'amount' => '40.00'],
+            ['number' => 3, 'amount' => '60.00'],
+        ], CardOpeningBalanceReconstruction::query()->findOrFail($reconstruction->id)->installment_schedule);
+    }
+
+    #[Test]
+    public function reconstruction_cannot_be_deleted_when_it_contains_a_fully_paid_invoice_installment(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com prestação liquidada',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Compra identificada',
+                    'purchase_amount' => '100.00',
+                    'installments_count' => 1,
+                    'current_installment_number' => 1,
+                    'current_amount' => '100.00',
+                    'schedule' => [['number' => 1, 'amount' => '100.00']],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $invoice = CardInvoice::query()->where('card_id', $cardId)->firstOrFail();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Conta para pagamento',
+            'account_type' => 'BANK',
+            'status' => 'ACTIVE',
+        ]);
+        $reconstruction = CardOpeningBalanceReconstruction::query()->firstOrFail();
+
+        $this->postJson('/api/invoices/'.$invoice->id.'/payments', [
+            'account_id' => $account->id,
+            'amount' => '100.00',
+            'paid_at' => '2026-12-08',
+            'idempotency_key' => 'opening-reconstruction-paid-delete',
+        ])->assertCreated();
+
+        $this->deleteJson('/api/opening-balance-reconstructions/'.$reconstruction->id)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseHas('card_opening_balance_reconstructions', ['id' => $reconstruction->id]);
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', [
+            'reconstruction_id' => $reconstruction->id,
+            'invoice_id' => $invoice->id,
+            'amount' => '100.0000',
         ]);
     }
 
