@@ -1018,3 +1018,24 @@
   font-weight: 600;
   text-align: center;
 }
+
+
+/* Make the selected invoice period immediately scannable in reconstruction. */
+.cards-reconstruction-modal > header { align-items: center; }
+.cards-reconstruction-heading { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+.cards-reconstruction-modal > header .cards-reconstruction-month {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid color-mix(in srgb, var(--orbe-primary) 38%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--orbe-primary) 17%, var(--orbe-surface));
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .035em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.cards-reconstruction-month > span { color: var(--orbe-primary); font-size: 14px; }
