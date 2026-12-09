@@ -15,6 +15,7 @@ use App\Services\CardInvoiceSummaryService;
 use App\Services\DashboardReadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class ReadController extends Controller
 {
@@ -65,13 +66,18 @@ final class ReadController extends Controller
     {
         $invoices = CardInvoice::query()
             ->where('user_id', $request->user()->id)
-            ->with(['card', 'openingBalanceDistributions', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])
+            ->with(['card.openingBalance', 'openingBalanceDistributions', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])
             ->orderByDesc('period_start')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($invoices->pluck('id')->all());
 
         return response()->json([
-            'data' => $invoices->map(fn (CardInvoice $invoice): array => $this->invoicePayload($invoice, $summaries[$invoice->id] ?? null))->values()->all(),
+            'data' => $invoices->map(function (CardInvoice $invoice) use ($summaries): array {
+                $operationId = $invoice->card?->openingBalance?->operation_id;
+                $correction = $operationId === null ? '0.0000' : ($this->openingBalanceCorrectionAmounts((int) $operationId)[$invoice->id] ?? '0.0000');
+
+                return $this->invoicePayload($invoice, $summaries[$invoice->id] ?? null, $correction);
+            })->values()->all(),
         ]);
     }
 
@@ -401,35 +407,60 @@ final class ReadController extends Controller
     /** @param array<int, array{obligation_amount:string,paid_amount:string,open_amount:string}> $summaries
      * @return array<string, mixed>
      */
+    /** @param array<int, array{obligation_amount:string,paid_amount:string,open_amount:string}> $summaries
+     * @return array<string, mixed>
+     */
     private function cardPayload(Card $card, array $summaries): array
     {
+        $openingBalance = $card->openingBalance;
+        $correctionsByInvoice = $openingBalance === null
+            ? []
+            : $this->openingBalanceCorrectionAmounts((int) $openingBalance->operation_id);
+
         $invoices = $card->invoices
-            ->map(fn (CardInvoice $invoice): array => $this->invoicePayload($invoice, $summaries[$invoice->id] ?? null));
+            ->map(fn (CardInvoice $invoice): array => $this->invoicePayload(
+                $invoice,
+                $summaries[$invoice->id] ?? null,
+                (string) ($correctionsByInvoice[$invoice->id] ?? '0.0000'),
+            ));
         $used = $invoices->reduce(
             fn (string $carry, array $invoice): string => bcadd($carry, $invoice['summary']['open_amount'], 4),
             '0.0000',
         );
 
         $available = bcsub((string) $card->credit_limit, $used, 4);
-        $openingBalance = $card->openingBalance;
-        $openingBalancePayload = $openingBalance === null ? null : [
-            'id' => $openingBalance->id,
-            'declared_amount' => $openingBalance->declared_amount,
-            'distributions' => $openingBalance->distributions->map(function ($distribution) use ($summaries): array {
+        $openingBalancePayload = null;
+        if ($openingBalance !== null) {
+            $currentTotal = '0.0000';
+            $distributionRows = $openingBalance->distributions->map(function ($distribution) use ($summaries, $correctionsByInvoice, &$currentTotal): array {
                 $invoiceSummary = $summaries[$distribution->invoice_id] ?? [
                     'paid_amount' => '0.0000',
                     'open_amount' => '0.0000',
                 ];
+                $currentAmount = bcadd(
+                    (string) $distribution->amount,
+                    (string) ($correctionsByInvoice[$distribution->invoice_id] ?? '0.0000'),
+                    4,
+                );
+                $currentTotal = bcadd($currentTotal, $currentAmount, 4);
 
                 return [
                     'invoice_id' => $distribution->invoice_id,
                     'invoice_month' => $distribution->invoice?->period_end?->format('Y-m'),
                     'amount' => $distribution->amount,
+                    'current_amount' => $currentAmount,
                     'paid_amount' => $invoiceSummary['paid_amount'],
                     'open_amount' => $invoiceSummary['open_amount'],
                 ];
-            })->values()->all(),
-        ];
+            })->values()->all();
+
+            $openingBalancePayload = [
+                'id' => $openingBalance->id,
+                'declared_amount' => $openingBalance->declared_amount,
+                'current_amount' => $currentTotal,
+                'distributions' => $distributionRows,
+            ];
+        }
 
         return array_merge($card->toArray(), [
             'summary' => [
@@ -445,7 +476,7 @@ final class ReadController extends Controller
     /** @param array{obligation_amount:string,paid_amount:string,open_amount:string}|null $summary
      * @return array<string, mixed>
      */
-    private function invoicePayload(CardInvoice $invoice, ?array $summary): array
+    private function invoicePayload(CardInvoice $invoice, ?array $summary, string $openingBalanceCorrection = '0.0000'): array
     {
         $payload = $invoice->toArray();
         unset($payload['opening_balance_reconstruction_installments']);
@@ -466,8 +497,6 @@ final class ReadController extends Controller
                 ];
             })->values();
 
-        // Keep legacy records readable while new reconstructions expose each
-        // installment in the invoice to which it belongs.
         $payload['opening_balance_reconstructions'] = $installmentRows->isNotEmpty()
             ? $installmentRows->all()
             : $invoice->openingBalanceReconstructions->map(fn ($item): array => [
@@ -480,10 +509,12 @@ final class ReadController extends Controller
                 'first_installment_month' => $item->first_installment_month?->format('Y-m'),
                 'installment_schedule' => $item->installment_schedule,
             ])->values()->all();
+
         $distributionAmount = '0.0000';
         foreach ($invoice->openingBalanceDistributions as $distribution) {
             $distributionAmount = bcadd($distributionAmount, (string) $distribution->amount, 4);
         }
+        $distributionAmount = bcadd($distributionAmount, $openingBalanceCorrection, 4);
 
         $identifiedAmount = '0.0000';
         if ($installmentRows->isNotEmpty()) {
@@ -511,4 +542,20 @@ final class ReadController extends Controller
 
         return $payload;
     }
+
+    /** @return array<int, string> */
+    private function openingBalanceCorrectionAmounts(int $openingOperationId): array
+    {
+        return DB::table('financial_entries')
+            ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
+            ->where('operations.source_operation_id', $openingOperationId)
+            ->where('operations.operation_type', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+            ->select('financial_entries.invoice_id')
+            ->selectRaw("SUM(CASE WHEN financial_entries.effect = 'DECREASE' THEN financial_entries.amount ELSE -financial_entries.amount END) as amount")
+            ->groupBy('financial_entries.invoice_id')
+            ->pluck('amount', 'invoice_id')
+            ->map(fn ($amount): string => bcadd((string) $amount, '0.0000', 4))
+            ->all();
+    }
+
 }
