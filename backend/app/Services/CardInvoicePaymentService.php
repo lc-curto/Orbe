@@ -94,7 +94,7 @@ final class CardInvoicePaymentService
                 'operation_type' => 'INVOICE_PAYMENT',
                 'state' => 'REALIZED',
                 'amount' => bcadd($amount, '0', 4),
-                'description' => 'Pagamento fatura cartão',
+                'description' => sprintf('Pagamento fatura %s — %s', $invoice->period_end->format('m/Y'), $invoice->card()->value('name')),
                 'account_id' => $account->id,
                 'effective_at' => $paidAt,
                 'transaction_at' => $paidAt,
