@@ -43,7 +43,7 @@ function distributionRowsForCard(card: Card, mode: 'create' | 'edit'): Distribut
         invoice_id: distribution.invoice_id,
         invoice_month: distribution.invoice_month ?? '',
         amount: displayAmount(distribution.current_amount),
-        locked: Number(distribution.open_amount) <= 0 && Number(distribution.paid_amount) > 0 && Number(distribution.current_amount) > 0,
+        locked: Number(distribution.open_amount) <= 0 && Number(distribution.paid_amount) > 0,
       }))
       .sort((left, right) => left.invoice_month.localeCompare(right.invoice_month))
   }
