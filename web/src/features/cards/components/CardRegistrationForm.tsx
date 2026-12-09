@@ -166,10 +166,10 @@ function buildSchedule(total: string, count: number, currentNumber: number, curr
 }
 
 export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
-  const [name, setName] = useState('')
-  const [creditLimit, setCreditLimit] = useState('')
-  const [closingDay, setClosingDay] = useState('20')
-  const [dueDay, setDueDay] = useState('5')
+  const [name, setName] = useState(card?.name ?? '')
+  const [creditLimit, setCreditLimit] = useState(card?.credit_limit ?? '')
+  const [closingDay, setClosingDay] = useState(String(card?.closing_day ?? 20))
+  const [dueDay, setDueDay] = useState(String(card?.due_day ?? 5))
   const [openingBalance, setOpeningBalance] = useState('0.00')
   const [distributions, setDistributions] = useState<Distribution[]>([{ period: currentInvoiceMonth(), amount: '' }])
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>([])
@@ -185,13 +185,6 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    if (!card) return
-    setName(card.name)
-    setCreditLimit(card.credit_limit)
-    setClosingDay(String(card.closing_day ?? 20))
-    setDueDay(String(card.due_day ?? 5))
-  }, [card])
 
   const distributed = useMemo(() => distributions.reduce((sum, item) => sum + (invoiceStatus(item.period, closingDay) === 'CLOSED' && !item.closedPaidConfirmed ? 0 : cents(item.amount)), 0), [distributions, closingDay])
   const declared = cents(openingBalance)
