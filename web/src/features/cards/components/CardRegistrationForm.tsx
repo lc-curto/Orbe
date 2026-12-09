@@ -56,10 +56,11 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
 
   return <>
     <div className="cards-month-picker">
-      <button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+      <button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-label={`Alterar mês da fatura: ${label}`} title="Clicar para alterar o mês da fatura" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
         if (!open) { setYear(selectedYear || Number(maxMonth.slice(0, 4))); setOpen(true) } else setOpen(false)
       }}>
-        <span>{label}</span><span aria-hidden="true">▦</span>
+        <span className="cards-month-picker-value"><span aria-hidden="true">▦</span>{label}</span>
+        <span className="cards-month-picker-action">Alterar mês <span aria-hidden="true">⌄</span></span>
       </button>
     </div>
     {open ? createPortal(<div className="cards-month-picker-popover" role="dialog" aria-label="Escolher mês da fatura" style={{ position: 'fixed', top: position.top, left: position.left, width: position.width, zIndex: 2147483647 }}>
