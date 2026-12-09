@@ -91,7 +91,8 @@ Payload:
 }
 ~~~
 
-- Reutiliza os campos do formulário de criação; o modo de edição não recebe nem recria saldo inicial, distribuições ou reconstruções.
+- O formulário de edição reutiliza os campos de criação e permite ajustar o saldo inicial, a distribuição pelas faturas e as reconstruções já registadas, preservando pagamentos e mínimos protegidos.
+- A reconstrução usa o mesmo formulário partilhado no editor do cartão e na ação «Identificar valor» da fatura; no editor, as alterações ficam em rascunho até guardar o cartão.
 - O limite pode ficar abaixo da dívida utilizada. Nesse caso, available_amount é zero e over_limit_amount expõe o excesso; a dívida não é reduzida.
 - Alterar `due_day` recalcula o vencimento da fatura em curso quando ainda existe saldo por pagar e os vencimentos das faturas futuras. Vencimentos históricos são preservados.
 - Alterar `closing_day` é permitido mesmo depois de existir atividade financeira. O ciclo em curso e os ciclos históricos preservam os períodos originais; o novo dia aplica-se aos ciclos seguintes, a partir do dia posterior ao fecho do ciclo em curso.
