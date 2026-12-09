@@ -255,9 +255,9 @@ test('card invoice movement rows omit the redundant credit-card badge', () => {
 
 test('opening balance reconstructions expose dedicated edit and cancel actions', () => {
   assert.match(movementRow, /openingReconstruction\?: boolean/)
-  assert.match(movementRow, /Editar reconstrução/)
-  assert.match(movementRow, /Anular reconstrução/)
-  assert.match(movementRow, /A compra identificada será removida, mas o valor continuará na dívida da fatura como outras despesas não identificadas/)
+  assert.match(movementRow, /Editar identificação/)
+  assert.match(movementRow, /Eliminar identificação/)
+  assert.match(movementRow, /A identificação será eliminada e os valores voltarão a ficar por identificar/)
   assert.match(cardsPage, /updateOpeningBalanceReconstruction/)
   assert.match(cardsPage, /cancelOpeningBalanceReconstruction/)
   assert.match(cardsPage, /Guardar alterações/)
