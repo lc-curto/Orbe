@@ -1333,3 +1333,13 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 3. Rever Movimentos, Rota, Dashboard e saldos para impedir duplicação entre obrigação pendente e lançamento efetivo.
 4. Atualizar documentação e executar revisão estática completa antes de abrir a PR.
 5. O utilizador executa QA local; corrigir findings; verificar Backend CI, Web CI e PR Quality Gate; só integrar após aprovação explícita.
+
+
+## PR #31 — correção da distribuição e propagação da dívida de cartão (2026-12-09)
+
+- A dívida inicial pode ser distribuída por faturas anteriores, atuais e futuras; cada valor é informado individualmente e a soma tem de fechar exatamente com o saldo declarado.
+- Faturas futuras são ciclos PLANNED, mas podem conter obrigações já contraídas que integram a dívida declarada.
+- A reconstrução de uma compra cria um plano único e associa as prestações a cada ciclo futuro por card_opening_balance_reconstruction_installments; não cria lançamentos financeiros duplicados.
+- A soma das prestações reconstruídas por fatura é limitada à distribuição dessa fatura. Prestações anteriores à posição atual não são reintroduzidas como dívida.
+- Confirmação de fatura fechada passa a confirmar o saldo restante informado, permitindo representar saldos parciais sem alocar pagamentos a compras individuais.
+- QA automatizado e manual ainda pendente após os novos commits.
