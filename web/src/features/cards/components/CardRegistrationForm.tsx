@@ -326,22 +326,19 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
               const details = reconstructions.find((entry) => entry.invoice_month === item.period)?.items ?? []
               const detailsTotal = details.reduce((sum, entry) => sum + cents(entry.current_amount), 0)
               const closed = invoiceStatus(item.period, closingDay) === 'CLOSED'
+              const isReconstructed = details.length > 0 && detailsTotal === cents(item.amount)
+              const hasPartialReconstruction = details.length > 0 && !isReconstructed
               return <section className="cards-registration-invoice" key={index}>
-                <div className="cards-registration-distribution">
-                  <label>Mês da fatura<InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} /></label>
-                  <label>Valor ainda em dívida (€)<input type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} required /></label>
-                  <button type="button" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
+                <div className="cards-registration-invoice-heading">
+                  <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />
+                  <span className={isReconstructed ? 'cards-registration-status is-reconstructed' : hasPartialReconstruction ? 'cards-registration-status is-partial' : 'cards-registration-status'}>{isReconstructed ? 'Reconstruída' : hasPartialReconstruction ? 'Em curso' : 'Por reconstruir'}</span>
+                  <button type="button" className="cards-registration-remove-invoice" aria-label="Remover fatura" onClick={() => {setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index));setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))}} disabled={distributions.length === 1}>×</button>
+                </div>
+                <div className="cards-registration-invoice-actions">
+                  <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} required />
+                  <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
                 </div>
                 {closed && cents(item.amount) > 0 && item.closedPaidConfirmed ? <p className="cards-registration-optional-note">Fatura fechada · Valor confirmado como não pago</p> : null}
-                <div className="cards-registration-reconstruction-row">
-                  <span>{details.length ? `${details.length} compra(s) · ${money(detailsTotal)} identificados` : 'Reconstrução opcional'}</span>
-                  <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || (closed && !item.closedPaidConfirmed)}>Reconstruir fatura</button>
-                </div>
-                {details.map((entry, itemIndex) => <div className="cards-registration-saved-item" key={`${item.period}-${itemIndex}`}>
-                  <span>{entry.description} · {entry.installments_count > 1 ? `${entry.current_installment_number}/${entry.installments_count}` : 'Compra única'}</span>
-                  <strong>{money(cents(entry.current_amount))}</strong>
-                  <button type="button" aria-label={`Remover ${entry.description}`} onClick={() => removeReconstruction(item.period, itemIndex)}>×</button>
-                </div>)}
                 {detailsTotal > cents(item.amount) ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
               </section>
             })}
