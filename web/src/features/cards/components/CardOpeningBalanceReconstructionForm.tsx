@@ -157,7 +157,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
               if (parsed !== null) setPurchaseAmount(inputAmountFromCents(parsed * BigInt(Math.max(2, Number(installmentsCount) || 2))))
             }} required /></label>
             <div className="cards-registration-days">
-              <label>Prestações<input type="number" min="2" max="120" step="1" value={installmentsCount} onChange={(event) => {
+              <label>Prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
                 const value = event.target.value
                 setInstallmentsCount(value)
                 if (Number.isInteger(Number(value)) && Number(value) >= 2) {
