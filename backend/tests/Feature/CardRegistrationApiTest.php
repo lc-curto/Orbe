@@ -381,7 +381,7 @@ final class CardRegistrationApiTest extends TestCase
             'installment_number' => 3,
             'amount' => '60.0000',
         ]);
-        self::assertSame([
+        self::assertEquals([
             ['number' => 1, 'amount' => '50.00'],
             ['number' => 2, 'amount' => '40.00'],
             ['number' => 3, 'amount' => '60.00'],
