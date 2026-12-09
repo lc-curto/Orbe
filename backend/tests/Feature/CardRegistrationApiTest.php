@@ -525,6 +525,13 @@ final class CardRegistrationApiTest extends TestCase
         $this->getJson('/api/cards')
             ->assertOk()
             ->assertJsonFragment(['current_amount' => '100.0000']);
+
+        $this->getJson('/api/operations/page?type=CARD')
+            ->assertOk()
+            ->assertJsonMissing(['operation_type' => 'CARD_OPENING_BALANCE_ADJUSTMENT']);
+        $this->getJson('/api/operations')
+            ->assertOk()
+            ->assertJsonMissing(['operation_type' => 'CARD_OPENING_BALANCE_ADJUSTMENT']);
     }
 
     #[Test]
