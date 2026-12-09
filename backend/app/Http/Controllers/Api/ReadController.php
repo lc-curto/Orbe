@@ -441,6 +441,8 @@ final class ReadController extends Controller
         );
 
         $available = bcsub((string) $card->credit_limit, $used, 4);
+        $hasFinancialActivity = $card->invoices->isNotEmpty()
+            && FinancialEntry::query()->whereIn('invoice_id', $card->invoices->pluck('id'))->exists();
         $openingBalancePayload = null;
         if ($openingBalance !== null) {
             $currentTotal = '0.0000';
@@ -481,6 +483,7 @@ final class ReadController extends Controller
                 'over_limit_amount' => bccomp($available, '0.0000', 4) < 0 ? bcmul($available, '-1', 4) : '0.0000',
             ],
             'opening_balance' => $openingBalancePayload,
+            'can_change_closing_day' => ! $hasFinancialActivity,
             'invoices' => $invoices->values()->all(),
         ]);
     }
