@@ -995,7 +995,7 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
-    public function closing_day_can_be_changed_before_financial_activity_and_empty_cycles_are_recalculated(): void
+    public function closing_day_change_keeps_the_active_cycle_when_no_future_cycle_exists(): void
     {
         \Carbon\CarbonImmutable::setTestNow('2026-12-09 12:00:00');
         try {
