@@ -40,7 +40,7 @@ final class ReadController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['invoices' => fn ($query) => $query->with(['openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
+            ->with(['openingBalance.distributions.invoice', 'invoices' => fn ($query) => $query->with(['openingBalanceDistributions', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
             ->orderBy('name')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($cards->flatMap(fn (Card $card) => $card->invoices->pluck('id'))->all());
@@ -54,7 +54,7 @@ final class ReadController extends Controller
     {
         $model = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['invoices' => fn ($query) => $query->with('openingBalanceReconstructions')->orderByDesc('period_start')])
+            ->with(['openingBalance.distributions.invoice', 'invoices' => fn ($query) => $query->with(['openingBalanceDistributions', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
             ->findOrFail($card);
         $summaries = $invoiceSummaries->forInvoices($model->invoices->pluck('id')->all());
 
@@ -65,7 +65,7 @@ final class ReadController extends Controller
     {
         $invoices = CardInvoice::query()
             ->where('user_id', $request->user()->id)
-            ->with(['card', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])
+            ->with(['card', 'openingBalanceDistributions', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])
             ->orderByDesc('period_start')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($invoices->pluck('id')->all());
@@ -410,11 +410,34 @@ final class ReadController extends Controller
             '0.0000',
         );
 
+        $available = bcsub((string) $card->credit_limit, $used, 4);
+        $openingBalance = $card->openingBalance;
+        $openingBalancePayload = $openingBalance === null ? null : [
+            'id' => $openingBalance->id,
+            'declared_amount' => $openingBalance->declared_amount,
+            'distributions' => $openingBalance->distributions->map(function ($distribution) use ($summaries): array {
+                $invoiceSummary = $summaries[$distribution->invoice_id] ?? [
+                    'paid_amount' => '0.0000',
+                    'open_amount' => '0.0000',
+                ];
+
+                return [
+                    'invoice_id' => $distribution->invoice_id,
+                    'invoice_month' => $distribution->invoice?->period_end?->format('Y-m'),
+                    'amount' => $distribution->amount,
+                    'paid_amount' => $invoiceSummary['paid_amount'],
+                    'open_amount' => $invoiceSummary['open_amount'],
+                ];
+            })->values()->all(),
+        ];
+
         return array_merge($card->toArray(), [
             'summary' => [
                 'used_amount' => $used,
-                'available_amount' => bcsub((string) $card->credit_limit, $used, 4),
+                'available_amount' => bccomp($available, '0.0000', 4) > 0 ? $available : '0.0000',
+                'over_limit_amount' => bccomp($available, '0.0000', 4) < 0 ? bcmul($available, '-1', 4) : '0.0000',
             ],
+            'opening_balance' => $openingBalancePayload,
             'invoices' => $invoices->values()->all(),
         ]);
     }
@@ -457,6 +480,29 @@ final class ReadController extends Controller
                 'first_installment_month' => $item->first_installment_month?->format('Y-m'),
                 'installment_schedule' => $item->installment_schedule,
             ])->values()->all();
+        $distributionAmount = '0.0000';
+        foreach ($invoice->openingBalanceDistributions as $distribution) {
+            $distributionAmount = bcadd($distributionAmount, (string) $distribution->amount, 4);
+        }
+
+        $identifiedAmount = '0.0000';
+        if ($installmentRows->isNotEmpty()) {
+            foreach ($invoice->openingBalanceReconstructionInstallments as $allocation) {
+                $identifiedAmount = bcadd($identifiedAmount, (string) $allocation->amount, 4);
+            }
+        } else {
+            foreach ($invoice->openingBalanceReconstructions as $reconstruction) {
+                $identifiedAmount = bcadd($identifiedAmount, (string) $reconstruction->current_amount, 4);
+            }
+        }
+
+        $payload['opening_balance_summary'] = [
+            'distributed_amount' => $distributionAmount,
+            'identified_amount' => $identifiedAmount,
+            'unidentified_amount' => bccomp($distributionAmount, $identifiedAmount, 4) > 0
+                ? bcsub($distributionAmount, $identifiedAmount, 4)
+                : '0.0000',
+        ];
         $payload['summary'] = $summary ?? [
             'obligation_amount' => '0.0000',
             'paid_amount' => '0.0000',
