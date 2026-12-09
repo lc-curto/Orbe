@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('card_opening_balance_reconstruction_installments', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('reconstruction_id')->constrained('card_opening_balance_reconstructions', 'id', 'cobri_reconstruction_fk')->cascadeOnDelete();
-            $table->foreignId('invoice_id')->constrained('card_invoices')->cascadeOnDelete();
+            $table->foreignId('invoice_id')->constrained('card_invoices', 'id', 'cobri_invoice_fk')->cascadeOnDelete();
             $table->unsignedInteger('installment_number');
             $table->decimal('amount', 19, 4);
             $table->timestamps();
