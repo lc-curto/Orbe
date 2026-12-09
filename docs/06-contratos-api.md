@@ -71,6 +71,7 @@ Payload:
 
 
 O endpoint legado `POST /api/cards/{card}/opening-balance` permanece disponível para cartões existentes, mas também exige distribuição integral exata.
+A interface de detalhes do cartão disponibiliza este endpoint quando o cartão foi criado sem saldo inicial. Só pode existir um saldo inicial por cartão; a operação não recria o cartão nem os seus ciclos.
 
 
 ## Gestão do cartão, correções do saldo inicial e reconstruções
