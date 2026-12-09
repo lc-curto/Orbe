@@ -1031,7 +1031,6 @@ final class CardRegistrationApiTest extends TestCase
                         'schedule' => [
                             ['number' => 1, 'amount' => '30.00'],
                             ['number' => 2, 'amount' => '30.00'],
-                            ['number' => 3, 'amount' => '30.00'],
                         ],
                     ],
                     [
