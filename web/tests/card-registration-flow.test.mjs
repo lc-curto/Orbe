@@ -44,3 +44,16 @@ test('reconstruction modal is compact and keeps the invoice amount as its hard c
   assert.match(form, /availableToIdentify = Math\.max\(0, cents\(activeDistribution\?\.amount \?\? '0'\) - alreadyIdentified\)/)
   assert.match(form, /disabled=\{!isDraftValid \|\| cents\(currentScheduleAmount\) > availableToIdentify\}/)
 })
+
+test('invoice month picker permits future months and adds the next invoice month', () => {
+  assert.match(form, /onClick={() => setYear((current) => current + 1)}/)
+  assert.match(form, /const disabled = false/)
+  assert.match(form, /function nextInvoiceMonth\(periods: Distribution\[\]\): string/)
+  assert.match(form, /Adicionar próxima fatura/)
+  assert.doesNotMatch(form, /disabled=\{year >= maxYear\}/)
+})
+
+test('closed invoice confirmation accepts a remaining balance, including a partial payment balance', () => {
+  assert.match(form, /é o saldo que ainda falta pagar nesta fatura/)
+  assert.match(form, /Sim, manter este saldo em dívida/)
+})
