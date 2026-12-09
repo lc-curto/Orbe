@@ -250,6 +250,18 @@ final class CardRegistrationService
                         $nextCycleMonth = $nextCycleMonth->addMonthNoOverflow();
                     }
                 }
+
+                if ($closingDayChanged && $futureInvoices->isEmpty()) {
+                    $periodEnd = $this->dateForDay($nextCycleMonth, $closingDay);
+                    CardInvoice::query()->create([
+                        'user_id' => $userId,
+                        'card_id' => $lockedCard->id,
+                        'period_start' => $previousPeriodEnd->addDay()->toDateString(),
+                        'period_end' => $periodEnd->toDateString(),
+                        'due_date' => $this->dueDateForCycle($nextCycleMonth, $closingDay, $dueDay)->toDateString(),
+                        'cycle_state' => 'PLANNED',
+                    ]);
+                }
             }
 
             $lockedCard->update([
