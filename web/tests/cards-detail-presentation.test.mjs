@@ -193,7 +193,8 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 
 
 test('credit-card purchases show only the credit-card badge in Movimentos', () => {
-  assert.ok(movementRow.includes('isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className='))
+  assert.ok(movementRow.includes('showPurchaseCardBadge = true'))
+  assert.ok(movementRow.includes('showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null'))
   assert.doesNotMatch(movementRow, /isPurchase \? <>\s*<em className=/)
 })
 test('purchase badge, purchase value, and installment share one compact status row', () => {
