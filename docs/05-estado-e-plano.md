@@ -44,9 +44,10 @@ Depois da integração e QA aprovado da PR #30: registo de cartões com saldo in
 - O saldo inicial é uma operação patrimonial específica, não uma despesa nem uma saída de conta. As obrigações devem integrar os totais das faturas e a Rota sem duplicação.
 - QA obrigatório: saldo zero; distribuição por uma e várias faturas; meses intermédios sem valor; igualdade exata; distribuição inferior/superior; meses curtos e fecho nos dias 29–31; duplicação de mês; isolamento por utilizador; rollback integral; leitura em Cartões/Faturas e Rota.
 - A reconstrução da origem das compras é opcional: zero, uma ou várias faturas; várias compras podem ser identificadas dentro de cada fatura. O modal dedicado não bloqueia o cadastro.
-- A reconstrução persiste descrição, valor original, número da prestação atual, total de prestações, valor ainda em dívida na fatura e calendário integral. Prestações anteriores são apenas histórico e não criam lançamentos.
-- O detalhe reconstruído é metadado sobre a obrigação agregada existente. O read model das faturas expõe os detalhes sem duplicar o valor financeiro.
-- Limitação deliberada desta versão: as prestações futuras ficam guardadas no calendário, mas não são materializadas como novas obrigações. Antes dessa evolução, é necessário implementar reconciliação entre planos e distribuições de faturas futuras para impedir duplicações.
+- A reconstrução persiste descrição, valor original, número da prestação atual, total de prestações, valor ainda em dívida na fatura e calendário integral.
+- Só são associadas a faturas a prestação atual ainda em dívida e as prestações futuras. Prestações anteriores à atual não são reconstruídas, não geram movimentos nem justificam a criação de faturas históricas.
+- O âmbito do saldo inicial limita-se a faturas fechadas ainda não pagas, à fatura aberta e às faturas futuras. Faturas fechadas totalmente pagas ficam fora da distribuição e da reconstrução.
+- As prestações atuais e futuras são associadas às faturas correspondentes como metadados da obrigação agregada já distribuída. Não criam lançamentos financeiros adicionais nem duplicam o valor da fatura.
 - QA adicional: cadastro sem reconstrução; reconstrução em uma e várias faturas; várias compras numa fatura; compra única; compra parcelada; prestação atual parcial; soma do calendário igual ao valor original; detalhe acima do saldo da fatura rejeitado; leitura do detalhe em GET /api/invoices; rollback de cadastro se uma reconstrução for inválida.
 
 
