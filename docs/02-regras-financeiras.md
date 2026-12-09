@@ -87,6 +87,9 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Cada efeito de reconhecimento aponta diretamente para uma fatura (`invoice_id`); não existe parcela por distribuir nem novo destino financeiro.
 - A operação original é única por cartão. Distribuições iniciais são históricas e imutáveis; redistribuições posteriores são operações corretivas com efeitos de redução na fatura de origem e aumento na fatura de destino.
 - Distribuição histórica, correções e obrigação em aberto são grandezas distintas. A obrigação em aberto é sempre derivada dos lançamentos financeiros válidos; as estruturas de distribuição apenas preservam proveniência e rastreabilidade.
+- A distribuição efetiva por fatura é a distribuição histórica acrescida dos efeitos das operações corretivas `CARD_OPENING_BALANCE_ADJUSTMENT`. A operação original e os valores históricos não são atualizados diretamente.
+- A redistribuição entre faturas cria, na mesma operação corretiva, uma redução da obrigação na origem (`INCREASE`) e um aumento no destino (`DECREASE`), ligados por `opening_balance_adjustments`. Uma correção do total cria apenas o efeito líquido necessário, sempre ligado à operação original por `source_operation_id`.
+- O saldo por identificar é derivado no read model: distribuição efetiva da fatura menos prestações reconstruídas. Nunca é persistido como movimento nem calculado a partir da página de resultados carregada no frontend.
 - Só pode ser redistribuída a obrigação ainda não liquidada e não comprometida por correções anteriores.
 - A reconstrução da origem das compras é opcional e independente da distribuição obrigatória: pode abranger nenhuma, uma ou várias faturas, com múltiplas compras por fatura.
 - Uma compra reconstruída é detalhe de proveniência da obrigação agregada, não uma nova despesa nem uma nova obrigação. A soma dos valores ainda em dívida identificados numa fatura não pode exceder a respetiva distribuição.
