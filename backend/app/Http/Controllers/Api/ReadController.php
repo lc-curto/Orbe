@@ -223,6 +223,7 @@ final class ReadController extends Controller
         $operations = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where('operation_type', '!=', 'CARD_OPENING_BALANCE_ADJUSTMENT')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
             ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
@@ -256,6 +257,7 @@ final class ReadController extends Controller
         $query = Operation::query()
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where('operation_type', '!=', 'CARD_OPENING_BALANCE_ADJUSTMENT')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
             // Cancellation/reversal records are internal compensation entries.
             // A reversed purchase is retained in the database, but omitted from
