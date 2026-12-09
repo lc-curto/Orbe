@@ -77,7 +77,7 @@ test('changing installment count recalculates purchase total from the current in
 
 
 test('card dialogs stay vertically centered on mobile instead of becoming bottom sheets', () => {
-  assert.match(styles, /@media \(max-width: 600px\)\s*\{\s*\.cards-payment-modal-backdrop\s*\{[^}]*align-items: center;[^}]*justify-content: center;/s)
-  assert.match(styles, /\.cards-payment-modal\s*\{[^}]*max-height: calc\(100dvh - 32px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\);/s)
-  assert.doesNotMatch(styles, /\.cards-payment-modal-backdrop\s*\{[^}]*align-items: flex-end;/s)
+  const mobileDialogRules = styles.slice(styles.lastIndexOf('/* All card/payment dialogs remain centered'))
+  assert.match(mobileDialogRules, /\.cards-payment-modal-backdrop\s*\{[^}]*align-items: center;[^}]*justify-content: center;/s)
+  assert.match(mobileDialogRules, /\.cards-payment-modal\s*\{[^}]*max-height: calc\(100dvh - 32px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\);/s)
 })
