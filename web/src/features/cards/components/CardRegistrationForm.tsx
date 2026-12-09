@@ -57,7 +57,7 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
   return <>
     <div className="cards-month-picker">
       <button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
-        if (!open) { setYear(selectedYear || maxYear); setOpen(true) } else setOpen(false)
+        if (!open) { setYear(selectedYear || Number(maxMonth.slice(0, 4))); setOpen(true) } else setOpen(false)
       }}>
         <span>{label}</span><span aria-hidden="true">▦</span>
       </button>
