@@ -65,7 +65,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   const initialInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
   const [description, setDescription] = useState('')
   const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [purchaseAmount, setPurchaseAmount] = useState(inputAmountFromCents(initialInstallment * 2n))
+  const [purchaseAmount, setPurchaseAmount] = useState(inputAmountFromCents(remainingCents))
   const [currentAmount, setCurrentAmount] = useState(inputAmountFromCents(initialInstallment))
   const [installmentsCount, setInstallmentsCount] = useState('2')
   const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState('1')
@@ -161,25 +161,20 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           </div>
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
           {kind === 'INSTALLMENT' ? <>
-            <label>Valor da prestação nesta fatura (€)<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => {
-              const value = event.target.value
-              setCurrentAmount(value)
-              const parsed = cents(value)
-              if (parsed !== null) setPurchaseAmount(inputAmountFromCents(parsed * BigInt(Math.max(2, Number(installmentsCount) || 2))))
-            }} required /></label>
+            <label>Valor total da compra (€)<input type="text" inputMode="decimal" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} required /></label>
+            <label>Valor da prestação nesta fatura (€)<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
             <div className="cards-registration-days">
               <label>Prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
                 const value = event.target.value
                 setInstallmentsCount(value)
                 if (Number.isInteger(Number(value)) && Number(value) >= 2) {
-                  setPurchaseAmount(inputAmountFromCents((cents(currentAmount) ?? 0n) * BigInt(Number(value))))
                   setCurrentInstallmentNumber((current) => String(Math.min(Math.max(1, Number(current) || 1), Number(value))))
                 }
               }} required /></label>
               <label>N.º nesta fatura<input type="number" min="1" max={count} step="1" value={currentInstallmentNumber} onChange={(event) => setCurrentInstallmentNumber(event.target.value)} required /></label>
             </div>
             <p className="cards-payment-note">O calendário é distribuído pelas prestações restantes. A soma deve corresponder ao valor total da compra.</p>
-          </> : <label>Valor da compra (€)<input type="text" inputMode="decimal" value={purchaseAmount} onChange={(event) => { setPurchaseAmount(event.target.value); setCurrentAmount(event.target.value) }} required /></label>}
+          </> : <label>Valor da compra (€)<input type="text" inputMode="decimal" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} required /></label>}
           {kind === 'INSTALLMENT' ? <div className="cards-reconstruction-create-schedule">
             <strong>Distribuição calculada</strong>
             {schedule.map((item) => <div key={item.number}><span>Prestação {item.number}{item.number === currentNumber ? ' · nesta fatura' : ''}</span><strong>{money(cents(item.amount) ?? 0n)}</strong></div>)}
