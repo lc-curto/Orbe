@@ -276,7 +276,7 @@ test('user can identify part of an existing opening balance after card registrat
 test('invoice residual identify action opens the reconstruction form with its selected card and invoice', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(movementRow, /onIdentifyOpeningBalance\?/)
-  assert.match(movementRow, />Identificar valor<\\/button>/)
+  assert.ok(movementRow.includes('>Identificar valor</button>'))
   assert.match(page, /setReconstructionTarget\(\{ card: selectedCard, invoice: selectedInvoice \}\)/)
   assert.match(page, /reconstructionTarget \? <CardOpeningBalanceReconstructionForm/)
   assert.match(page, /card=\{reconstructionTarget\.card\}/)
