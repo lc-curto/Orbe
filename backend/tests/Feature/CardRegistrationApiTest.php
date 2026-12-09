@@ -794,10 +794,8 @@ final class CardRegistrationApiTest extends TestCase
 
         $this->getJson('/api/cards')
             ->assertOk()
-            ->assertJsonFragment([
-                'current_amount' => '100.0000',
-                'open_amount' => '60.0000',
-            ]);
+            ->assertJsonPath('data.0.opening_balance.current_amount', '100.0000')
+            ->assertJsonPath('data.0.invoices.0.summary.open_amount', '60.0000');
     }
 
     #[Test]
