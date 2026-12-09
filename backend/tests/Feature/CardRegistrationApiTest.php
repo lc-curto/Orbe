@@ -757,6 +757,50 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
+    public function opening_balance_distribution_cannot_be_reduced_below_net_payments_already_made(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com pagamento parcial',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $invoice = CardInvoice::query()->where('card_id', $cardId)->firstOrFail();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Conta para pagamento parcial',
+            'account_type' => 'BANK',
+            'status' => 'ACTIVE',
+        ]);
+
+        $this->postJson('/api/invoices/'.$invoice->id.'/payments', [
+            'account_id' => $account->id,
+            'amount' => '40.00',
+            'paid_at' => '2026-12-08',
+            'idempotency_key' => 'opening-balance-paid-floor',
+        ])->assertCreated();
+
+        $this->patchJson('/api/cards/'.$cardId.'/opening-balance', [
+            'declared_amount' => '30.00',
+            'distributions' => [['invoice_id' => $invoice->id, 'amount' => '30.00']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment([
+                'current_amount' => '100.0000',
+                'open_amount' => '60.0000',
+            ]);
+    }
+
+    #[Test]
     public function opening_balance_distribution_cannot_be_reduced_below_an_identified_installment(): void
     {
         $user = User::factory()->create();
