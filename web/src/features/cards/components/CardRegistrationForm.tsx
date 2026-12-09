@@ -409,6 +409,14 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
+    if ((hasOpeningBalance || Boolean(card?.opening_balance)) && !exactDistribution) {
+      setError('A soma das distribuições deve corresponder ao saldo total e respeitar os mínimos protegidos.')
+      return
+    }
+    if (hasOpeningBalance && reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))) {
+      setError('As compras identificadas ultrapassam o valor distribuído numa das faturas.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -420,7 +428,6 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           due_day: Number(dueDay),
         })
         if (hasOpeningBalance) {
-          if (!exactDistribution) throw new Error('A soma das distribuições deve corresponder ao saldo total e respeitar os mínimos protegidos.')
           const balancePayload = {
             declared_amount: declared.toFixed(2),
             distributions: distributions
