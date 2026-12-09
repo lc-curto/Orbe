@@ -400,14 +400,11 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             <div className="cards-registration-days">
               <label>Total de prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
                 const nextCount = event.target.value
-                const currentValue = cents(currentScheduleAmount)
                 setInstallmentsCount(nextCount)
-                if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2 && currentValue > 0) {
+                if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2) {
                   const parsedCount = Number(nextCount)
-                  const nextTotal = (currentValue * parsedCount / 100).toFixed(2)
                   setCurrentInstallment((current) => String(Math.min(Math.max(1, Number(current) || 1), parsedCount)))
-                  setPurchaseAmount(nextTotal)
-                  setSchedule(buildSchedule(nextTotal, parsedCount))
+                  setSchedule(buildSchedule(purchaseAmount, parsedCount))
                 } else {
                   setSchedule([])
                 }
