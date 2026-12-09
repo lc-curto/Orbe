@@ -657,6 +657,7 @@ final class CardRegistrationApiTest extends TestCase
             'card_id' => $cardId,
             'period_end' => '2026-12-20',
             'period_start' => '2026-11-21',
+            'due_date' => '2027-01-10',
         ]);
     }
 
@@ -1022,7 +1023,7 @@ final class CardRegistrationApiTest extends TestCase
                 'card_id' => $cardId,
                 'period_start' => '2026-11-21',
                 'period_end' => '2026-12-20',
-                'due_date' => '2027-01-05',
+                'due_date' => '2027-01-10',
             ]);
         } finally {
             \Carbon\CarbonImmutable::setTestNow();
