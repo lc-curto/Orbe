@@ -898,3 +898,112 @@
   .cards-registration-invoice-actions > input, .cards-registration-invoice-actions > button { min-height: 35px; }
   .cards-registration-invoice-actions > button { padding-inline: 9px; }
 }
+
+
+/* Compact reconstruction modal — approved reference layout. */
+.cards-reconstruction-modal {
+  width: min(100%, 660px);
+  max-height: min(92dvh, 820px);
+  gap: 0;
+  border-radius: 20px;
+}
+.cards-reconstruction-modal > header {
+  align-items: center;
+  padding: 16px 18px 10px;
+  border-bottom: 0;
+}
+.cards-reconstruction-modal > header h2 { font-size: 15px; }
+.cards-reconstruction-modal > header p { margin-top: 2px; font-size: 11px; }
+.cards-reconstruction-body {
+  gap: 13px;
+  padding: 8px 18px 14px;
+}
+.cards-reconstruction-summary { display: grid; gap: 5px; padding: 0 12px; }
+.cards-reconstruction-balance {
+  align-items: center;
+  padding: 0;
+  background: transparent;
+}
+.cards-reconstruction-balance span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.cards-reconstruction-balance strong { font-size: 19px; }
+.cards-reconstruction-progress { height: 5px; overflow: hidden; border-radius: 99px; background: var(--orbe-border); }
+.cards-reconstruction-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--orbe-primary); transition: width .18s ease; }
+.cards-reconstruction-summary > p { margin: 0; color: var(--orbe-muted); font-size: 10px; }
+.cards-reconstruction-items { gap: 6px; }
+.cards-reconstruction-items > strong {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  font-size: 13px;
+}
+.cards-reconstruction-items > strong > span { color: var(--orbe-muted); font-size: 11px; font-weight: 500; }
+.cards-reconstruction-items > article { padding: 8px 10px; }
+.cards-reconstruction-items > article > div { gap: 2px; }
+.cards-reconstruction-items > article > div strong,
+.cards-reconstruction-items > article > strong { font-size: 12px; }
+.cards-reconstruction-add-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-top: 12px;
+  border-top: 1px solid var(--orbe-border);
+}
+.cards-reconstruction-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cards-reconstruction-section-heading > strong { font-size: 13px; }
+.cards-reconstruction-section-heading .cards-reconstruction-kind {
+  width: min(210px, 55%);
+  gap: 3px;
+  padding: 3px;
+}
+.cards-reconstruction-section-heading .cards-reconstruction-kind button { min-height: 30px; font-size: 11px; }
+.cards-reconstruction-section-heading .cards-reconstruction-kind button.is-selected { background: var(--orbe-surface); color: var(--orbe-text); }
+.cards-reconstruction-add-section > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--orbe-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.cards-reconstruction-add-section input { min-height: 38px; padding: 7px 11px; }
+.cards-reconstruction-add-section .cards-registration-days { gap: 8px; }
+.cards-reconstruction-add-section .cards-registration-days label { display: flex; min-width: 0; flex-direction: column; gap: 4px; font-size: 11px; font-weight: 600; }
+.cards-reconstruction-hint { font-size: 10px; }
+.cards-reconstruction-add-button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--orbe-bg);
+  color: var(--orbe-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cards-reconstruction-add-button:disabled { opacity: .5; cursor: not-allowed; }
+.cards-reconstruction-modal > footer.cards-reconstruction-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 11px 18px 16px;
+  border-top: 1px solid var(--orbe-border);
+}
+.cards-reconstruction-totals { display: flex; flex-direction: column; gap: 8px; }
+.cards-reconstruction-totals > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cards-reconstruction-totals span { color: var(--orbe-muted); font-size: 11px; }
+.cards-reconstruction-totals strong { color: var(--orbe-text); font-size: 12px; font-variant-numeric: tabular-nums; }
+.cards-reconstruction-footer .cards-advance-payment { min-height: 40px; }
+@media (max-width: 600px) {
+  .cards-reconstruction-backdrop { align-items: center; padding: 12px; }
+  .cards-reconstruction-modal { width: 100%; max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); border-radius: 18px; }
+  .cards-reconstruction-modal > header { padding: 13px 14px 8px; }
+  .cards-reconstruction-body { gap: 11px; padding: 7px 14px 11px; }
+  .cards-reconstruction-modal > footer.cards-reconstruction-footer { gap: 10px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
+  .cards-reconstruction-add-section { gap: 8px; }
+}
