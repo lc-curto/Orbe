@@ -33,9 +33,6 @@ final class CardOpeningBalanceReconstructionService
                 ->lockForUpdate()
                 ->first();
 
-            $effectiveDistributionAmount = $currentDistribution === null
-                ? '0.0000'
-                : $this->effectiveDistributionAmount($openingBalance, (int) $invoice->id);
 
             if ($currentDistribution === null) {
                 throw new FinancialInvariantViolation('A fatura não pertence à distribuição do saldo inicial.');
