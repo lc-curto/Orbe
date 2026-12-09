@@ -247,7 +247,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     const scheduleValid = scheduleCents.every((value) => value !== null && value > 0n)
       && purchaseCents !== null
       && scheduleCents.reduce<bigint>((total, value) => total + (value ?? 0n), 0n) === purchaseCents
-    if (!editingOpeningReconstruction.description.trim() || amountCents === null || amountCents <= 0n
+    if (!editingOpeningReconstruction.description.trim() || amount === null || amountCents === null || amountCents <= 0n
       || plannedCurrentCents === null || amountCents > plannedCurrentCents || !scheduleValid) {
       setOpeningReconstructionError('Confirma a descrição, o valor da prestação atual e um plano futuro válido. O total original da compra deve manter-se.')
       return
