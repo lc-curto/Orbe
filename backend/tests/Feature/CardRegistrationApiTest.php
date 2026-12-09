@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\Card;
+use App\Models\CardInvoice;
 use App\Models\CardOpeningBalance;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
@@ -79,7 +80,9 @@ final class CardRegistrationApiTest extends TestCase
             'due_day' => 5,
             'opening_balance' => '150.00',
             'distributions' => [
-                ['invoice_month' => '2026-12', 'amount' => '150.00'],
+                ['invoice_month' => '2026-12', 'amount' => '50.00'],
+                ['invoice_month' => '2027-01', 'amount' => '50.00'],
+                ['invoice_month' => '2027-02', 'amount' => '50.00'],
             ],
             'reconstructions' => [
                 [
@@ -111,15 +114,20 @@ final class CardRegistrationApiTest extends TestCase
 
         // The reconstruction is metadata over the existing opening-balance obligation.
         // It must not create another financial entry or duplicate the invoice amount.
-        $this->assertDatabaseCount('financial_entries', 1);
-        $invoiceId = (int) $response->json('data.invoices.0.id');
+        $this->assertDatabaseCount('financial_entries', 3);
+        $this->assertDatabaseCount('card_opening_balance_reconstruction_installments', 3);
+        $decemberInvoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2026-12-20')->firstOrFail();
+        $januaryInvoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-01-20')->firstOrFail();
+        $februaryInvoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-02-20')->firstOrFail();
+        $invoiceId = (int) $decemberInvoice->id;
         $this->getJson('/api/invoices')
             ->assertOk()
-            ->assertJsonFragment([
-                'description' => 'Ténis',
-                'current_installment_number' => 2,
-                'current_amount' => '50.0000',
-            ]);
+            ->assertJsonFragment(['description' => 'Ténis', 'current_installment_number' => 2, 'current_amount' => '50.0000'])
+            ->assertJsonFragment(['description' => 'Ténis', 'current_installment_number' => 3, 'current_amount' => '50.0000'])
+            ->assertJsonFragment(['description' => 'Ténis', 'current_installment_number' => 4, 'current_amount' => '50.0000']);
+
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', ['invoice_id' => $januaryInvoice->id, 'installment_number' => 3, 'amount' => '50.0000']);
+        $this->assertDatabaseHas('card_opening_balance_reconstruction_installments', ['invoice_id' => $februaryInvoice->id, 'installment_number' => 4, 'amount' => '50.0000']);
 
         $this->assertDatabaseHas('opening_balance_distributions', [
             'invoice_id' => $invoiceId,
