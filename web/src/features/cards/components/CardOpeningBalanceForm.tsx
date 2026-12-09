@@ -32,7 +32,7 @@ function formatCents(value: bigint): string {
 
 function displayAmount(value: string | number): string {
   const parsed = cents(String(value))
-  return parsed === null ? String(value) : amountFromCents(parsed)
+  return parsed === null ? String(value) : amountFromCents(parsed).replace('.', ',')
 }
 
 function distributionRowsForCard(card: Card): DistributionRow[] {
