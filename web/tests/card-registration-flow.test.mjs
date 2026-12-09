@@ -93,7 +93,7 @@ test('invoice distribution uses a compact accordion and opens reconstruction in 
   assert.match(form, /Mínimo protegido:/)
   assert.match(form, /openReconstruction\(item\.period\)/)
   assert.match(form, /Ver reconstruções|Reconstruir fatura/)
-  assert.match(form, /activeMonth \? createPortal\(/)
+  assert.match(form, /activeMonth \? <CardOpeningBalanceReconstructionForm/)
   assert.match(styles, /\.cards-registration-invoice-header/)
   assert.match(styles, /\.cards-registration-invoice-toggle span\.is-open/)
   assert.match(styles, /\.cards-registration-invoice-body/)
