@@ -192,7 +192,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [editingOpeningBalanceCard, setEditingOpeningBalanceCard] = useState<Card | null>(null)
-  const [reconstructionTargetInvoice, setReconstructionTargetInvoice] = useState<CardInvoice | null>(null)
+  const [reconstructionTarget, setReconstructionTarget] = useState<{ card: Card; invoice: CardInvoice } | null>(null)
   const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
@@ -824,16 +824,26 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </div>
           </section>)}
         </div>
-        {Number(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? 0) > 0 ? <div className="cards-opening-balance-residual">
-          <div>
-            <strong>Saldo por identificar</strong>
-            <span>Parte do saldo inicial ainda não associada a uma compra.</span>
-          </div>
-          <div className="cards-opening-balance-residual-actions">
-            <strong>{money(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? '0', symbol)}</strong>
-            <button type="button" onClick={() => setReconstructionTargetInvoice(selectedInvoice)}>Identificar valor</button>
-          </div>
-        </div> : null}
+        {selectedCard && selectedInvoice && Number(selectedInvoice.opening_balance_summary?.unidentified_amount ?? 0) > 0 ? <MovementRow
+          key={`opening-balance-residual-${selectedInvoice.id}`}
+          operation={{
+            id: selectedInvoice.id,
+            operation_type: 'PURCHASE',
+            state: 'REALIZED',
+            amount: selectedInvoice.opening_balance_summary?.unidentified_amount ?? '0',
+            description: 'Saldo por identificar',
+            installments_count: 1,
+          }}
+          amountOverride={selectedInvoice.opening_balance_summary?.unidentified_amount ?? '0'}
+          showDate={false}
+          showMoreActions
+          showPurchaseCardBadge={false}
+          openingBalanceResidual
+          onIdentifyOpeningBalance={() => {
+            setOpenMenuId(null)
+            setReconstructionTarget({ card: selectedCard, invoice: selectedInvoice })
+          }}
+        /> : null}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
@@ -1031,12 +1041,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         onClose={() => setEditingOpeningBalanceCard(null)}
         onSaved={() => { setEditingOpeningBalanceCard(null); onPaymentComplete?.() }}
       /> : null}
-      {reconstructionTargetInvoice && selectedCard ? <CardOpeningBalanceReconstructionForm
-        card={selectedCard}
-        invoice={reconstructionTargetInvoice}
-        remainingAmount={reconstructionTargetInvoice.opening_balance_summary?.unidentified_amount ?? '0'}
-        onClose={() => setReconstructionTargetInvoice(null)}
-        onCreated={() => { setReconstructionTargetInvoice(null); onPaymentComplete?.() }}
+      {reconstructionTarget ? <CardOpeningBalanceReconstructionForm
+        card={reconstructionTarget.card}
+        invoice={reconstructionTarget.invoice}
+        remainingAmount={reconstructionTarget.invoice.opening_balance_summary?.unidentified_amount ?? '0'}
+        onClose={() => setReconstructionTarget(null)}
+        onCreated={() => { setReconstructionTarget(null); onPaymentComplete?.() }}
       /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
