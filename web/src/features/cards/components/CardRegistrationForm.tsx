@@ -242,7 +242,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const currentIndex = Number(currentInstallment)
   const count = purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentScheduleAmount = purchaseKind === 'SINGLE' ? purchaseAmount : schedule.find((item) => item.number === currentIndex)?.amount ?? '0'
-  const futureScheduleFits = !card || purchaseKind === 'SINGLE' || !activeMonth || schedule.every((installment) => {
+  const futureScheduleFits = purchaseKind === 'SINGLE' || !activeMonth || schedule.every((installment) => {
     if (installment.number <= currentIndex) return true
     const period = addMonthsToPeriod(activeMonth, installment.number - currentIndex)
     const distribution = distributions.find((item) => item.period === period)
@@ -372,31 +372,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
       if (!existing) return [...items, { invoice_month: activeMonth, items: [item] }]
       return items.map((entry) => entry.invoice_month === activeMonth ? { ...entry, items: [...entry.items, item] } : entry)
     })
-    if (!card && purchaseKind === 'INSTALLMENT' && currentIndex < count) {
-      setDistributions((items) => {
-        const next = [...items]
-        for (let installmentNumber = currentIndex + 1; installmentNumber <= count; installmentNumber++) {
-          const period = addMonthsToPeriod(activeMonth, installmentNumber - currentIndex)
-          const installmentAmount = item.schedule.find((entry) => entry.number === installmentNumber)?.amount ?? '0'
-          const existingIndex = next.findIndex((entry) => entry.period === period)
-          if (existingIndex < 0) {
-            next.push({ period, amount: installmentAmount, generatedReconstructionAmounts: { [item.id]: installmentAmount } })
-          } else if (!next[existingIndex].manuallyEdited) {
-            const generatedAmounts = { ...(next[existingIndex].generatedReconstructionAmounts ?? {}) }
-            generatedAmounts[item.id] = installmentAmount
-            const generatedTotal = Object.values(generatedAmounts).reduce((sum, value) => sum + cents(value), 0)
-            if (next[existingIndex].generatedReconstructionAmounts || cents(next[existingIndex].amount) === 0) {
-              next[existingIndex] = {
-                ...next[existingIndex],
-                amount: (generatedTotal / 100).toFixed(2),
-                generatedReconstructionAmounts: generatedAmounts,
-              }
-            }
-          }
-        }
-        return next.sort((left, right) => left.period.localeCompare(right.period))
-      })
-    }
+
     setDescription('')
     const nextAvailable = availableToIdentify - cents(amount)
     const defaultCount = 2
@@ -479,7 +455,14 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           const distribution = distributions.find((item) => item.period === entry.invoice_month)
           const invoiceId = invoice?.id ?? distribution?.invoiceId
           if (!invoiceId) throw new Error(`Não foi possível identificar a fatura ${entry.invoice_month} para guardar a reconstrução.`)
-          await createCardOpeningBalanceReconstruction(card.id, invoiceId, newItems.map(({ id: _id, ...item }) => item))
+          await createCardOpeningBalanceReconstruction(card.id, invoiceId, newItems.map((item) => ({
+            description: item.description,
+            purchase_amount: item.purchase_amount,
+            installments_count: item.installments_count,
+            current_installment_number: item.current_installment_number,
+            current_amount: item.current_amount,
+            schedule: item.schedule,
+          })))
         }
       } else {
         const payload: CreateCardInput = {
