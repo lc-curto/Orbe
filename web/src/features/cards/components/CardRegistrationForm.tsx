@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { createCard, updateCard, type CreateCardInput } from '../../../api/finance'
+import { cancelOpeningBalanceReconstruction, createCard, createCardOpeningBalance, createCardOpeningBalanceReconstruction, updateCard, updateCardOpeningBalance, type CreateCardInput } from '../../../api/finance'
 import type { Card } from '../../../api/types'
 
 type Props = { onClose: () => void; onCreated: () => void; card?: Card }
-type Distribution = { period: string; amount: string; closedPaidConfirmed?: boolean; generatedReconstructionAmounts?: Record<string, string>; manuallyEdited?: boolean }
+type Distribution = { period: string; amount: string; invoiceId?: number; minimumAmount?: string; locked?: boolean; closedPaidConfirmed?: boolean; generatedReconstructionAmounts?: Record<string, string>; manuallyEdited?: boolean }
 type ScheduleItem = { number: number; amount: string }
 type ReconstructionItem = {
   id: string
@@ -16,6 +16,45 @@ type ReconstructionItem = {
   schedule: ScheduleItem[]
 }
 type Reconstruction = { invoice_month: string; items: ReconstructionItem[] }
+
+function protectedMinimum(paid: string, identified: string): string {
+  return (Math.max(cents(paid), cents(identified)) / 100).toFixed(2)
+}
+
+function initialDistributions(card?: Card): Distribution[] {
+  if (card?.opening_balance) {
+    return card.opening_balance.distributions.map((item) => ({
+      period: item.invoice_month ?? '',
+      amount: item.current_amount,
+      invoiceId: item.invoice_id,
+      minimumAmount: protectedMinimum(item.paid_amount, item.identified_amount),
+      locked: Number(item.obligation_amount) > 0 && Number(item.open_amount) <= 0,
+      closedPaidConfirmed: true,
+    })).sort((left, right) => left.period.localeCompare(right.period))
+  }
+  if (card) {
+    return (card.invoices ?? [])
+      .filter((invoice) => invoice.cycle_state.toUpperCase() !== 'CANCELLED'
+        && !(Number(invoice.summary.obligation_amount) > 0 && Number(invoice.summary.open_amount) <= 0))
+      .sort((left, right) => left.period_end.localeCompare(right.period_end))
+      .map((invoice) => ({
+        period: invoice.period_end.slice(0, 7), amount: '0.00', invoiceId: invoice.id,
+        minimumAmount: '0.00', locked: false, closedPaidConfirmed: true,
+      }))
+  }
+  return [{ period: currentInvoiceMonth(), amount: '' }]
+}
+
+function initialReconstructions(card?: Card): Reconstruction[] {
+  return (card?.invoices ?? []).flatMap((invoice) => {
+    const items = (invoice.opening_balance_reconstructions ?? []).map((item) => ({
+      id: `persisted-${item.id}`, description: item.description, purchase_amount: item.purchase_amount,
+      installments_count: item.installments_count, current_installment_number: item.current_installment_number,
+      current_amount: item.current_amount, schedule: item.installment_schedule,
+    }))
+    return items.length ? [{ invoice_month: invoice.period_end.slice(0, 7), items }] : []
+  })
+}
 
 function reconstructedItemsForPeriod(period: string, reconstructions: Reconstruction[]) {
   const [year, month] = period.split('-').map(Number)
@@ -170,9 +209,9 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [creditLimit, setCreditLimit] = useState(card?.credit_limit ?? '')
   const [closingDay, setClosingDay] = useState(String(card?.closing_day ?? 20))
   const [dueDay, setDueDay] = useState(String(card?.due_day ?? 5))
-  const [openingBalance, setOpeningBalance] = useState('0.00')
-  const [distributions, setDistributions] = useState<Distribution[]>([{ period: currentInvoiceMonth(), amount: '' }])
-  const [reconstructions, setReconstructions] = useState<Reconstruction[]>([])
+  const [openingBalance, setOpeningBalance] = useState(card?.opening_balance?.current_amount ?? card?.opening_balance?.declared_amount ?? '0.00')
+  const [distributions, setDistributions] = useState<Distribution[]>(() => initialDistributions(card))
+  const [reconstructions, setReconstructions] = useState<Reconstruction[]>(() => initialReconstructions(card))
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
   const [closedInvoiceConfirmation, setClosedInvoiceConfirmation] = useState<{ index: number; period: string; amount: string } | null>(null)
   const [description, setDescription] = useState('')
@@ -190,7 +229,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const declared = cents(openingBalance)
   const hasOpeningBalance = declared > 0
   const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
-  const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && cents(item.amount) > 0 && (invoiceStatus(item.period, closingDay) !== 'CLOSED' || item.closedPaidConfirmed === true))
+  const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && (card ? cents(item.amount) >= cents(item.minimumAmount ?? '0') : cents(item.amount) > 0) && (card || invoiceStatus(item.period, closingDay) !== 'CLOSED' || item.closedPaidConfirmed === true))
   const activeDistribution = distributions.find((item) => item.period === activeMonth)
   const activeItems = useMemo(
     () => activeMonth ? reconstructedItemsForPeriod(activeMonth, reconstructions) : [],
@@ -203,8 +242,18 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const currentIndex = Number(currentInstallment)
   const count = purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentScheduleAmount = purchaseKind === 'SINGLE' ? purchaseAmount : schedule.find((item) => item.number === currentIndex)?.amount ?? '0'
+  const futureScheduleFits = !card || purchaseKind === 'SINGLE' || !activeMonth || schedule.every((installment) => {
+    if (installment.number <= currentIndex) return true
+    const period = addMonthsToPeriod(activeMonth, installment.number - currentIndex)
+    const distribution = distributions.find((item) => item.period === period)
+    if (!distribution) return false
+    const identified = reconstructedItemsForPeriod(period, reconstructions).reduce((sum, item) => sum + cents(item.current_amount), 0)
+    return cents(installment.amount) <= Math.max(0, cents(distribution.amount) - identified)
+  })
   const isDraftValid = description.trim().length > 0 && cents(purchaseAmount) > 0 &&
-    (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentInstallmentAmount) > 0 && cents(currentInstallmentAmount) <= availableToIdentify))
+    (purchaseKind === 'SINGLE'
+      ? cents(purchaseAmount) <= availableToIdentify
+      : Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentInstallmentAmount) > 0 && cents(currentInstallmentAmount) <= availableToIdentify && futureScheduleFits)
 
   useEffect(() => {
     if (!closedInvoiceConfirmation) return
@@ -310,7 +359,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
       return
     }
     const item: ReconstructionItem = {
-      id: `reconstruction-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `draft-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       description: description.trim(),
       purchase_amount: purchaseAmount,
       installments_count: count,
@@ -323,7 +372,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
       if (!existing) return [...items, { invoice_month: activeMonth, items: [item] }]
       return items.map((entry) => entry.invoice_month === activeMonth ? { ...entry, items: [...entry.items, item] } : entry)
     })
-    if (purchaseKind === 'INSTALLMENT' && currentIndex < count) {
+    if (!card && purchaseKind === 'INSTALLMENT' && currentIndex < count) {
       setDistributions((items) => {
         const next = [...items]
         for (let installmentNumber = currentIndex + 1; installmentNumber <= count; installmentNumber++) {
@@ -396,6 +445,40 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           closing_day: Number(closingDay),
           due_day: Number(dueDay),
         })
+        if (hasOpeningBalance) {
+          if (!exactDistribution) throw new Error('A soma das distribuições deve corresponder ao saldo total e respeitar os mínimos protegidos.')
+          const balancePayload = {
+            declared_amount: declared.toFixed(2),
+            distributions: distributions.map((item) => {
+              if (!item.invoiceId) throw new Error(`Não foi possível identificar a fatura ${item.period}.`)
+              return { invoice_id: item.invoiceId, amount: cents(item.amount).toFixed(2) }
+            }),
+          }
+          if (card.opening_balance) await updateCardOpeningBalance(card.id, balancePayload)
+          else await createCardOpeningBalance(card.id, balancePayload)
+        } else if (card.opening_balance) {
+          await updateCardOpeningBalance(card.id, {
+            declared_amount: '0.00',
+            distributions: distributions.map((item) => ({ invoice_id: item.invoiceId!, amount: '0.00' })),
+          })
+        }
+
+        const originalIds = new Set((card.invoices ?? []).flatMap((invoice) => (invoice.opening_balance_reconstructions ?? []).map((item) => item.id)))
+        const currentPersistedIds = new Set(reconstructions.flatMap((entry) => entry.items
+          .filter((item) => item.id.startsWith('persisted-'))
+          .map((item) => Number(item.id.slice('persisted-'.length)))))
+        for (const id of originalIds) {
+          if (!currentPersistedIds.has(id)) await cancelOpeningBalanceReconstruction(id)
+        }
+        for (const entry of reconstructions) {
+          const newItems = entry.items.filter((item) => item.id.startsWith('draft-'))
+          if (!newItems.length) continue
+          const invoice = card.invoices?.find((item) => item.period_end.slice(0, 7) === entry.invoice_month)
+          const distribution = distributions.find((item) => item.period === entry.invoice_month)
+          const invoiceId = invoice?.id ?? distribution?.invoiceId
+          if (!invoiceId) throw new Error(`Não foi possível identificar a fatura ${entry.invoice_month} para guardar a reconstrução.`)
+          await createCardOpeningBalanceReconstruction(card.id, invoiceId, newItems.map(({ id: _id, ...item }) => item))
+        }
       } else {
         const payload: CreateCardInput = {
           name: name.trim(),
@@ -431,7 +514,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
             <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
           {card && card.can_change_closing_day === false ? <p className="cards-payment-note">O dia de fecho fica bloqueado depois de existirem movimentos ou saldo inicial. Os ciclos históricos são preservados.</p> : null}
-          {!card ? <>
+          <>
           <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
           {hasOpeningBalance ? <>
             <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
@@ -445,9 +528,9 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
               const hasPartialReconstruction = detailsTotal > 0 && !isReconstructed
               return <section className="cards-registration-invoice" key={index}>
                 <div className="cards-registration-invoice-heading">
-                  <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />
+                  {card ? <span className="cards-registration-invoice-month">{new Date(`${item.period}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })}</span> : <InvoiceMonthPicker value={item.period} maxMonth={currentInvoiceMonth(closingDay)} onChange={(period) => updateDistribution(index, { period })} />}
                   <span className={isReconstructed ? 'cards-registration-status is-reconstructed' : hasPartialReconstruction ? 'cards-registration-status is-partial' : 'cards-registration-status'}>{isReconstructed ? 'Reconstruída' : hasPartialReconstruction ? 'Em curso' : closed && item.closedPaidConfirmed ? 'Saldo confirmado' : 'Por reconstruir'}</span>
-                  <button
+                  {!card ? <button
                     type="button"
                     className="cards-registration-remove-invoice"
                     aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
@@ -458,10 +541,11 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                       setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))
                     }}
                     disabled={distributions.length === 1 || detailsTotal > 0}
-                  >×</button>
+                  >×</button> : null}
                 </div>
+                {card && item.minimumAmount ? <small className="cards-payment-note">Mínimo protegido: {money(cents(item.minimumAmount))}</small> : null}
                 <div className="cards-registration-invoice-actions">
-                  <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min="0.01" step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} required />
+                  <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => requestClosedInvoiceConfirmation(index)} disabled={Boolean(card && item.locked)} required />
                   <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
                 </div>
                 <div className="cards-registration-progress" role="progressbar" aria-label={`Reconstrução da fatura ${item.period}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
@@ -470,7 +554,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                 {detailsTotal > invoiceTotal ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
               </section>
             })}
-            <button
+            {!card ? <button
               type="button"
               className="cards-registration-add"
               onClick={() => {
@@ -479,16 +563,16 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
               }}
               disabled={distributed >= declared}
               title={distributed >= declared ? 'Todo o saldo em dívida já foi distribuído.' : undefined}
-            >Adicionar próxima fatura</button>
+            >Adicionar próxima fatura</button> : null}
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
           </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
-          </> : null}
+          </>
           {error && !activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || (!card && hasOpeningBalance && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</button>
+            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || (hasOpeningBalance && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</button>
           </footer>
         </div>
       </form>
@@ -575,6 +659,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
             </> : <label>Valor nesta fatura<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} /></label>}
             {purchaseKind === 'INSTALLMENT' ? <p className="cards-reconstruction-estimated-total">Total estimado da compra <strong>{money(cents(purchaseAmount))}</strong></p> : null}
             {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+            {!futureScheduleFits ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras ultrapassam o saldo distribuído nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
             <button type="button" className="cards-reconstruction-add-button" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>＋ Adicionar compra</button>
           </section> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}        </div>
         <footer className="cards-reconstruction-footer">
