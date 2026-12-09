@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createCardOpeningBalanceReconstruction } from '../../../api/finance'
 import type { Card, CardInvoice } from '../../../api/types'
 
@@ -69,6 +69,14 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState('1')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !saving) onClose()
+    }
+    document.addEventListener('keydown', closeOnEscape)
+    return () => document.removeEventListener('keydown', closeOnEscape)
+  }, [onClose, saving])
 
   const count = kind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentNumber = kind === 'SINGLE' ? 1 : Number(currentInstallmentNumber)
