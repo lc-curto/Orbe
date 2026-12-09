@@ -191,6 +191,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
             </article>)}
             {draftItems.length === 0 ? <p>Nenhuma compra identificada.</p> : null}
           </section> : null}
+          {remainingCents > 0n ? <>
           <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
             <button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
               setKind('SINGLE')
@@ -230,9 +231,10 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           {!futureInvoicesValid ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras não têm saldo distribuído suficiente nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
           {currentCents !== null && currentCents > remainingCents ? <p className="cards-payment-error" role="alert">A prestação atual ultrapassa o saldo por identificar desta fatura.</p> : null}
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
+          </> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>{draftMode ? 'Concluir' : 'Cancelar'}</button>
-            <button className="cards-advance-payment" type="submit" disabled={saving || !valid}>{saving ? 'A guardar…' : draftMode ? 'Adicionar compra' : 'Guardar identificação'}</button>
+            {remainingCents > 0n ? <button className="cards-advance-payment" type="submit" disabled={saving || !valid}>{saving ? 'A guardar…' : draftMode ? 'Adicionar compra' : 'Guardar identificação'}</button> : null}
           </footer>
         </div>
       </form>
