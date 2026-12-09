@@ -188,6 +188,7 @@ export type CardOpeningBalanceDistribution = {
   current_amount: string
   obligation_amount: string
   paid_amount: string
+  identified_amount: string
   open_amount: string
 }
 
