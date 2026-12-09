@@ -591,5 +591,4 @@ final class ReadController extends Controller
 
         return $result;
     }
-
 }
