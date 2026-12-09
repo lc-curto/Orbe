@@ -196,7 +196,11 @@ final class FinancialController extends Controller
 
     public function cancelOpeningBalanceReconstruction(Request $request, CardOpeningBalanceReconstruction $reconstruction, CardOpeningBalanceReconstructionService $service): JsonResponse
     {
-        $service->cancel((int) $request->user()->id, $reconstruction);
+        try {
+            $service->cancel((int) $request->user()->id, $reconstruction);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
 
         return response()->json(['data' => ['id' => $reconstruction->id, 'cancelled' => true]]);
     }
