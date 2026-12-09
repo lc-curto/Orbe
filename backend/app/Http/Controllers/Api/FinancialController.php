@@ -88,7 +88,6 @@ final class FinancialController extends Controller
         }
     }
 
-
     public function updateOpeningBalanceReconstruction(Request $request, CardOpeningBalanceReconstruction $reconstruction, CardOpeningBalanceReconstructionService $service): JsonResponse
     {
         $data = $request->validate([
