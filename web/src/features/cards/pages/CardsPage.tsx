@@ -118,7 +118,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [editingOpeningReconstructionId, setEditingOpeningReconstructionId] = useState<number | null>(null)
   useEffect(() => {
     if (!initialPurchaseNavigation) return
     const targetCard = cards.find((card) => card.id === initialPurchaseNavigation.cardId)
@@ -564,9 +563,8 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       card={reconstructionTarget.card}
       invoice={reconstructionTarget.invoice}
       remainingAmount={reconstructionTarget.invoice.opening_balance_summary?.unidentified_amount ?? '0'}
-      initialEditingReconstructionId={editingOpeningReconstructionId}
-      onClose={() => { setReconstructionTarget(null); setEditingOpeningReconstructionId(null) }}
-      onCreated={() => { setReconstructionTarget(null); setEditingOpeningReconstructionId(null); onPaymentComplete?.() }}
+      onClose={() => setReconstructionTarget(null)}
+      onCreated={() => { setReconstructionTarget(null); onPaymentComplete?.() }}
     /> : null}
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
@@ -703,10 +701,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     dateOverride={invoicePeriodEnd || null}
                     showPurchaseCardBadge={false}
                     openingReconstruction
-                    onEditOpeningReconstruction={() => {
-                      setEditingOpeningReconstructionId(reconstruction.id)
-                      setReconstructionTarget({ card: selectedCard!, invoice: selectedInvoice! })
-                    }}
                     onCancelOpeningReconstruction={() => cancelOpeningReconstruction(reconstruction.id)}
                   />
                 }
