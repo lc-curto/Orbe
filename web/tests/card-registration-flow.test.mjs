@@ -134,3 +134,13 @@ test('adding purchases hides the add form at full reconstruction and removing on
   assert.match(form, /setReconstructions\(\(items\) => items/)
   assert.match(form, /entry\.items\.filter\(\(_, itemIndex\) => itemIndex !== index\)/)
 })
+
+
+test('reconstructed installment plans are previewed in subsequent invoice months', () => {
+  assert.match(form, /const activeItems = useMemo\(\(\) =>/)
+  assert.match(form, /const monthOffset = activeIndex - \(sourceYear \* 12 \+ sourceMonthNumber - 1\)/)
+  assert.match(form, /const installmentNumber = item\.current_installment_number \+ monthOffset/)
+  assert.match(form, /item\.schedule\.find\(\(installment\) => installment\.number === installmentNumber\)/)
+  assert.match(form, /source_invoice_month: reconstruction\.invoice_month/)
+  assert.match(form, /removeReconstruction\(item\.source_invoice_month, item\.source_item_index\)/)
+})
