@@ -1206,3 +1206,46 @@
 .cards-reconstruction-create-schedule > div > strong { color: var(--orbe-text); font-variant-numeric: tabular-nums; }
 .cards-reconstruction-create-schedule > .is-total { margin-top: 3px; padding-top: 8px; border-top: 1px solid var(--orbe-border); color: var(--orbe-text); font-weight: 700; }
 .cards-reconstruction-create-modal .cards-payment-error { margin: 0; }
+
+
+/* Accordion compacto de distribuição por fatura; a reconstrução continua num modal independente. */
+.cards-registration-invoice {
+  display: block; padding: 0; overflow: hidden; border: 1px solid var(--orbe-border);
+  border-radius: 12px; background: var(--orbe-surface);
+}
+.cards-registration-invoice + .cards-registration-invoice { margin-top: 10px; }
+.cards-registration-invoice-header {
+  display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px;
+}
+.cards-registration-invoice-title { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cards-registration-invoice-month { color: var(--orbe-text); font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.cards-registration-invoice-title .cards-month-picker-trigger { min-height: 24px; padding: 0; border: 0; background: transparent; font-size: 13px; font-weight: 700; }
+.cards-registration-invoice-title .cards-registration-status { padding: 3px 7px; }
+.cards-registration-invoice-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
+.cards-registration-invoice-header-actions > strong { color: var(--orbe-text); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cards-registration-invoice-toggle {
+  display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; cursor: pointer;
+}
+.cards-registration-invoice-toggle span {
+  width: 7px; height: 7px; border-right: 1.5px solid var(--orbe-muted); border-bottom: 1.5px solid var(--orbe-muted);
+  transform: rotate(45deg) translate(-1px, -1px); transition: transform .15s ease;
+}
+.cards-registration-invoice-toggle span.is-open { transform: rotate(225deg) translate(-1px, -1px); }
+.cards-registration-invoice-body { display: grid; gap: 10px; padding: 17px 12px 12px; border-top: 1px solid var(--orbe-border); }
+.cards-registration-invoice-value-label { display: grid; gap: 8px; color: var(--orbe-text); font-size: 12px; font-weight: 700; }
+.cards-registration-invoice-input { display: flex; min-width: 0; align-items: stretch; gap: 7px; padding: 4px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-bg); }
+.cards-registration-invoice-input > input { width: 100%; min-width: 0; min-height: 37px; padding: 7px 9px; border: 1px solid var(--orbe-border); border-radius: 8px; background: var(--orbe-surface); color: var(--orbe-text); font: inherit; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.cards-registration-invoice-input > span { display: grid; min-width: 34px; place-items: center; border-radius: 7px; background: var(--orbe-surface); color: var(--orbe-text); font-size: 13px; font-weight: 700; }
+.cards-registration-minimum { color: var(--orbe-muted); font-size: 11px; font-weight: 400; }
+.cards-registration-minimum.is-invalid { color: var(--orbe-danger, #c44); }
+.cards-registration-invoice-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
+.cards-registration-invoice-footer > span { color: var(--orbe-muted); font-size: 11px; }
+.cards-registration-invoice-footer > button { padding: 3px 0; border: 0; background: transparent; color: var(--orbe-primary); font: inherit; font-size: 11px; font-weight: 650; text-decoration: underline; cursor: pointer; }
+.cards-registration-invoice-footer > button:disabled { opacity: .45; cursor: not-allowed; }
+.cards-registration-invoice-toggle:focus-visible, .cards-registration-invoice-footer > button:focus-visible,
+.cards-registration-invoice-input > input:focus-visible { outline: 2px solid var(--orbe-primary); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .cards-registration-invoice-header { min-height: 72px; padding: 10px; }
+  .cards-registration-invoice-body { padding: 15px 10px 11px; }
+}
