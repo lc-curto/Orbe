@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Card;
 use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
