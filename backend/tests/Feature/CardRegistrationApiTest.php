@@ -663,4 +663,37 @@ final class CardRegistrationApiTest extends TestCase
         $this->assertDatabaseCount('financial_entries', 1);
     }
 
+
+    #[Test]
+    public function closing_day_can_be_changed_before_financial_activity_and_empty_cycles_are_recalculated(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão sem atividade',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '0.00',
+            'distributions' => [],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $this->patchJson('/api/cards/'.$cardId, [
+            'name' => 'Cartão sem atividade',
+            'credit_limit' => '1000.00',
+            'closing_day' => 25,
+            'due_day' => 10,
+        ])->assertOk()->assertJsonPath('data.closing_day', 25);
+
+        $this->assertDatabaseHas('card_invoices', [
+            'card_id' => $cardId,
+            'period_start' => '2026-11-26',
+            'period_end' => '2026-12-25',
+            'due_date' => '2027-01-10',
+            'cycle_state' => 'OPEN',
+        ]);
+    }
+
 }
