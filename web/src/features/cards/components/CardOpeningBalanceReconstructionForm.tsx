@@ -102,15 +102,6 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [onClose, saving])
 
-  useEffect(() => {
-    if (remainingCents <= 0n) return
-    const nextInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
-    setPurchaseAmount(inputAmountFromCents(remainingCents))
-    setCurrentAmount(inputAmountFromCents(nextInstallment))
-    setKind('INSTALLMENT')
-    setInstallmentsCount('2')
-    setCurrentInstallmentNumber('1')
-  }, [remainingCents])
 
   const count = kind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentNumber = kind === 'SINGLE' ? 1 : Number(currentInstallmentNumber)
