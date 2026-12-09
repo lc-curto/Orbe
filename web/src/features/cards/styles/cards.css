@@ -1007,3 +1007,25 @@
   .cards-reconstruction-modal > footer.cards-reconstruction-footer { gap: 10px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); }
   .cards-reconstruction-add-section { gap: 8px; }
 }
+
+.cards-reconstruction-adjust-total {
+  align-self: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--orbe-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cards-reconstruction-complete {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--orbe-bg);
+  color: var(--orbe-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
