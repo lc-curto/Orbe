@@ -11,7 +11,6 @@ use App\Http\Controllers\Api\InstallmentPlanController;
 use App\Http\Controllers\Api\ReadController;
 use App\Http\Controllers\Api\RecurrenceController;
 use App\Http\Controllers\Api\TransferController;
-use App\Models\CardOpeningBalanceReconstruction;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:auth')->post('/auth/login', [AuthController::class, 'login']);
