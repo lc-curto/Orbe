@@ -430,6 +430,7 @@ final class ReadController extends Controller
             ->sortBy('installment_number')
             ->map(function ($allocation): array {
                 $item = $allocation->reconstruction;
+
                 return [
                     'id' => $item->id,
                     'description' => $item->description,
