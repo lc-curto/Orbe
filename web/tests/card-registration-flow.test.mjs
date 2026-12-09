@@ -46,7 +46,7 @@ test('reconstruction modal is compact and keeps the invoice amount as its hard c
 })
 
 test('invoice month picker permits future months and adds the next invoice month', () => {
-  assert.match(form, /onClick={() => setYear((current) => current + 1)}/)
+  assert.ok(form.includes('aria-label="Ano seguinte" onClick={() => setYear((current) => current + 1)'))
   assert.match(form, /const disabled = false/)
   assert.match(form, /function nextInvoiceMonth\(periods: Distribution\[\]\): string/)
   assert.match(form, /Adicionar próxima fatura/)
