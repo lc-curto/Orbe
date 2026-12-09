@@ -14,16 +14,24 @@ type DistributionRow = {
   amount: string
 }
 
-function cents(value: string): number | null {
+function cents(value: string): bigint | null {
   const normalized = value.trim().replace(',', '.')
-  if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(normalized)) return null
+  if (!/^\d{1,15}(?:\.\d{1,2})?$/.test(normalized)) return null
   const [whole, fraction = ''] = normalized.split('.')
-  return Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  return BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'))
+}
+
+function amountFromCents(value: bigint): string {
+  return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0')
+}
+
+function formatCents(value: bigint): string {
+  return new Intl.NumberFormat('pt-PT').format(value / 100n) + ',' + (value % 100n).toString().padStart(2, '0') + ' €'
 }
 
 function displayAmount(value: string | number): string {
   const parsed = cents(String(value))
-  return parsed === null ? String(value) : (parsed / 100).toFixed(2)
+  return parsed === null ? String(value) : amountFromCents(parsed)
 }
 
 function invoiceLabel(period: string): string {
@@ -59,10 +67,10 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
 
   const declaredCents = cents(declaredAmount)
   const distributedCents = useMemo(
-    () => rows.reduce<number | null>((total, row) => {
+    () => rows.reduce<bigint | null>((total, row) => {
       const amount = cents(row.amount)
       return total === null || amount === null ? null : total + amount
-    }, 0),
+    }, 0n),
     [rows],
   )
   const distributionValid = declaredCents !== null && distributedCents !== null && declaredCents === distributedCents
@@ -79,10 +87,10 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
     setError('')
     try {
       await updateCardOpeningBalance(card.id, {
-        declared_amount: (declaredCents / 100).toFixed(2),
+        declared_amount: amountFromCents(declaredCents),
         distributions: rows.map((row) => ({
           invoice_id: row.invoice_id,
-          amount: ((cents(row.amount) ?? 0) / 100).toFixed(2),
+          amount: amountFromCents(cents(row.amount) ?? 0n),
         })),
       })
       onSaved()
@@ -131,9 +139,9 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
             {rows.length === 0 ? <p className="cards-payment-note">Não existem faturas disponíveis para distribuir o saldo.</p> : null}
           </div>
           <p className={'cards-registration-total' + (distributionValid ? ' is-valid' : '')} aria-live="polite">
-            Distribuído: {distributedCents === null ? '—' : (distributedCents / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+            Distribuído: {distributedCents === null ? '—' : formatCents(distributedCents)}
             {' · '}
-            Saldo: {declaredCents === null ? '—' : (declaredCents / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}
+            Saldo: {declaredCents === null ? '—' : formatCents(declaredCents)}
           </p>
           {!distributionValid ? <p className="cards-payment-error" role="alert">A soma das distribuições deve corresponder exatamente ao saldo total e os valores devem ter até duas casas decimais.</p> : null}
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
