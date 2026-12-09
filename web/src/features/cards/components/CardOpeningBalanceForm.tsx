@@ -109,10 +109,12 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }
     try {
       const payload = {
         declared_amount: amountFromCents(declaredCents),
-        distributions: rows.map((row) => ({
-          invoice_id: row.invoice_id,
-          amount: amountFromCents(cents(row.amount) ?? 0n),
-        })),
+        distributions: rows
+          .filter((row) => mode === 'edit' || (cents(row.amount) ?? 0n) > 0n)
+          .map((row) => ({
+            invoice_id: row.invoice_id,
+            amount: amountFromCents(cents(row.amount) ?? 0n),
+          })),
       }
       if (mode === 'create') {
         await createCardOpeningBalance(card.id, payload)
