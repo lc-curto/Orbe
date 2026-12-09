@@ -253,6 +253,18 @@ test('card invoice movement rows omit the redundant credit-card badge', () => {
 })
 
 
+test('unidentified opening balance is rendered as a movement with an identify action that opens the reconstruction form', () => {
+  assert.match(cardsPage, /<MovementRow[\\s\\S]*?openingBalanceResidual[\\s\\S]*?onIdentifyOpeningBalance=/)
+  assert.match(cardsPage, /setReconstructionTarget\\(\\{ card: selectedCard, invoice: selectedInvoice \\}\\)/)
+  assert.match(cardsPage, /reconstructionTarget \\? <CardOpeningBalanceReconstructionForm/)
+  assert.match(cardsPage, /card=\\{reconstructionTarget\\.card\\}/)
+  assert.match(cardsPage, /invoice=\\{reconstructionTarget\\.invoice\\}/)
+  assert.doesNotMatch(cardsPage, /cards-opening-balance-residual/)
+  assert.match(movementRow, /openingBalanceResidual\\?: boolean/)
+  assert.match(movementRow, /onIdentifyOpeningBalance\\?: \\(\\) => void/)
+  assert.match(movementRow, />Identificar valor<\\/button>/)
+})
+
 test('opening balance reconstructions expose dedicated edit and cancel actions', () => {
   assert.match(movementRow, /openingReconstruction\?: boolean/)
   assert.match(movementRow, />Editar<\/button>/)
