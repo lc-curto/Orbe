@@ -259,9 +259,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
     setOpeningReconstructionSaving(true)
     setOpeningReconstructionError('')
     try {
+      const currentAmountChanged = normalizeReconstructionAmount(amount)
+        !== normalizeReconstructionAmount(editingOpeningReconstruction.initialAmount)
       await updateOpeningBalanceReconstruction(editingOpeningReconstruction.id, {
         description: editingOpeningReconstruction.description.trim(),
-        current_amount: amount,
+        ...(currentAmountChanged ? { current_amount: amount } : {}),
         ...(scheduleChanged ? {
           schedule: editingOpeningReconstruction.schedule.map((item) => ({
             number: item.number,
