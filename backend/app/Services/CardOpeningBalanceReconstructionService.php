@@ -193,6 +193,7 @@ final class CardOpeningBalanceReconstructionService
             $opening = CardOpeningBalance::query()
                 ->whereKey($record->opening_balance_id)
                 ->where('user_id', $userId)
+                ->lockForUpdate()
                 ->firstOrFail();
 
             $allocations = $record->installments()
@@ -374,6 +375,7 @@ final class CardOpeningBalanceReconstructionService
             $opening = CardOpeningBalance::query()
                 ->whereKey($record->opening_balance_id)
                 ->where('user_id', $userId)
+                ->lockForUpdate()
                 ->firstOrFail();
 
             $allocations = $record->installments()
