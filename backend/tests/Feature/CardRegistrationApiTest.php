@@ -657,7 +657,7 @@ final class CardRegistrationApiTest extends TestCase
             'card_id' => $cardId,
             'period_end' => '2026-12-20',
             'period_start' => '2026-11-21',
-            'due_date' => '2027-01-10',
+            'due_date' => '2027-01-05',
         ]);
     }
 
