@@ -40,7 +40,7 @@ final class ReadController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['invoices' => fn ($query) => $query->with('openingBalanceReconstructions')->orderByDesc('period_start')])
+            ->with(['invoices' => fn ($query) => $query->with(['openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
             ->orderBy('name')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($cards->flatMap(fn (Card $card) => $card->invoices->pluck('id'))->all());
@@ -65,7 +65,7 @@ final class ReadController extends Controller
     {
         $invoices = CardInvoice::query()
             ->where('user_id', $request->user()->id)
-            ->with(['card', 'openingBalanceReconstructions'])
+            ->with(['card', 'openingBalanceReconstructions', 'openingBalanceReconstructionInstallments.reconstruction'])
             ->orderByDesc('period_start')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($invoices->pluck('id')->all());
@@ -425,16 +425,36 @@ final class ReadController extends Controller
     private function invoicePayload(CardInvoice $invoice, ?array $summary): array
     {
         $payload = $invoice->toArray();
-        $payload['opening_balance_reconstructions'] = $invoice->openingBalanceReconstructions->map(fn ($item): array => [
-            'id' => $item->id,
-            'description' => $item->description,
-            'purchase_amount' => $item->purchase_amount,
-            'installments_count' => $item->installments_count,
-            'current_installment_number' => $item->current_installment_number,
-            'current_amount' => $item->current_amount,
-            'first_installment_month' => $item->first_installment_month?->format('Y-m'),
-            'installment_schedule' => $item->installment_schedule,
-        ])->values()->all();
+        $installmentRows = $invoice->openingBalanceReconstructionInstallments
+            ->sortBy('installment_number')
+            ->map(function ($allocation): array {
+                $item = $allocation->reconstruction;
+                return [
+                    'id' => $item->id,
+                    'description' => $item->description,
+                    'purchase_amount' => $item->purchase_amount,
+                    'installments_count' => $item->installments_count,
+                    'current_installment_number' => $allocation->installment_number,
+                    'current_amount' => $allocation->amount,
+                    'first_installment_month' => $item->first_installment_month?->format('Y-m'),
+                    'installment_schedule' => $item->installment_schedule,
+                ];
+            })->values();
+
+        // Keep legacy records readable while new reconstructions expose each
+        // installment in the invoice to which it belongs.
+        $payload['opening_balance_reconstructions'] = $installmentRows->isNotEmpty()
+            ? $installmentRows->all()
+            : $invoice->openingBalanceReconstructions->map(fn ($item): array => [
+                'id' => $item->id,
+                'description' => $item->description,
+                'purchase_amount' => $item->purchase_amount,
+                'installments_count' => $item->installments_count,
+                'current_installment_number' => $item->current_installment_number,
+                'current_amount' => $item->current_amount,
+                'first_installment_month' => $item->first_installment_month?->format('Y-m'),
+                'installment_schedule' => $item->installment_schedule,
+            ])->values()->all();
         $payload['summary'] = $summary ?? [
             'obligation_amount' => '0.0000',
             'paid_amount' => '0.0000',
