@@ -124,7 +124,7 @@ test('shared reconstruction form prioritizes the current installment and derives
 })
 
 test('adding purchases hides the add form at full reconstruction and removing one restores it', () => {
-  assert.match(reconstructionForm, /remainingCents > 0n \|\| editingReconstruction \? <>/)
+  assert.match(reconstructionForm, /remainingCents > 0n \? <>/)
   assert.match(reconstructionForm, /Saldo totalmente reconstruído\./)
   assert.match(form, /function removeReconstruction\(/)
   assert.match(form, /setReconstructions\(\(items\) => items/)
