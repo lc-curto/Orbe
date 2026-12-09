@@ -254,10 +254,12 @@ test('card invoice movement rows omit the redundant credit-card badge', () => {
 
 
 test('unidentified opening balance is rendered as a movement with an identify action that opens the reconstruction form', () => {
+  assert.ok(cardsPage.includes("kind: 'opening-balance-residual'"))
   assert.ok(cardsPage.includes('openingBalanceResidual'))
-  assert.ok(cardsPage.includes('onIdentifyOpeningBalance='))
-  assert.ok(cardsPage.includes('setReconstructionTarget({ card: selectedCard, invoice: selectedInvoice })'))
+  assert.ok(cardsPage.includes('onIdentifyOpeningBalance'))
+  assert.ok(cardsPage.includes('setReconstructionTarget({ card: selectedCard!, invoice: selectedInvoice! })'))
   assert.ok(cardsPage.includes('reconstructionTarget ? <CardOpeningBalanceReconstructionForm'))
+  assert.ok(cardsPage.indexOf('reconstructionTarget ? <CardOpeningBalanceReconstructionForm') < cardsPage.indexOf('{selectedCard && selectedInvoice ? <>'))
   assert.ok(cardsPage.includes('card={reconstructionTarget.card}'))
   assert.ok(cardsPage.includes('invoice={reconstructionTarget.invoice}'))
   assert.doesNotMatch(cardsPage, /cards-opening-balance-residual/)
