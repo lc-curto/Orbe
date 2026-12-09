@@ -113,15 +113,20 @@ function nextInvoiceMonth(periods: Distribution[]): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
-function buildSchedule(total: string, count: number): ScheduleItem[] {
-  const totalCents = cents(total)
-  if (count < 1 || totalCents < count) return []
-  const base = Math.floor(totalCents / count)
-  const remainder = totalCents % count
-  return Array.from({ length: count }, (_, index) => ({
-    number: index + 1,
-    amount: ((base + (index < remainder ? 1 : 0)) / 100).toFixed(2),
-  }))
+function buildSchedule(total: string, count: number, currentNumber: number, currentAmount: string): ScheduleItem[] {
+  const totalCents = cents(total), currentCents = cents(currentAmount)
+  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(currentNumber) || currentNumber < 1 || currentNumber > count || currentCents <= 0) return []
+  if (count === 1) return totalCents === currentCents ? [{ number: 1, amount: currentAmount }] : []
+  const remainingCount = count - 1, remainingCents = totalCents - currentCents
+  if (remainingCents < remainingCount) return []
+  const base = Math.floor(remainingCents / remainingCount), remainder = remainingCents % remainingCount
+  let otherIndex = 0
+  return Array.from({ length: count }, (_, index) => {
+    if (index + 1 === currentNumber) return { number: index + 1, amount: (currentCents / 100).toFixed(2) }
+    const amount = base + (otherIndex < remainder ? 1 : 0)
+    otherIndex += 1
+    return { number: index + 1, amount: (amount / 100).toFixed(2) }
+  })
 }
 
 export function CardRegistrationForm({ onClose, onCreated }: Props) {
@@ -136,10 +141,12 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [closedInvoiceConfirmation, setClosedInvoiceConfirmation] = useState<{ index: number; period: string; amount: string } | null>(null)
   const [description, setDescription] = useState('')
   const [purchaseAmount, setPurchaseAmount] = useState('200.00')
+  const [currentInstallmentAmount, setCurrentInstallmentAmount] = useState('100.00')
+  const [adjustTotal, setAdjustTotal] = useState(false)
   const [purchaseKind, setPurchaseKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
   const [installmentsCount, setInstallmentsCount] = useState('2')
   const [currentInstallment, setCurrentInstallment] = useState('1')
-  const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 2))
+  const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 2, 1, '100.00'))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -158,7 +165,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const count = purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentScheduleAmount = purchaseKind === 'SINGLE' ? purchaseAmount : schedule.find((item) => item.number === currentIndex)?.amount ?? '0'
   const isDraftValid = description.trim().length > 0 && cents(purchaseAmount) > 0 &&
-    (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentScheduleAmount) > 0))
+    (purchaseKind === 'SINGLE' || (Number.isInteger(count) && count >= 2 && Number.isInteger(currentIndex) && currentIndex >= 1 && currentIndex <= count && scheduleValid && cents(currentInstallmentAmount) > 0 && cents(currentInstallmentAmount) <= availableToIdentify))
 
   useEffect(() => {
     if (!closedInvoiceConfirmation) return
@@ -242,12 +249,15 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setActiveMonth(period)
     setDescription('')
     const defaultCount = 2
-    const defaultTotal = (availableToIdentify * defaultCount / 100).toFixed(2)
+    const defaultInstallment = (Math.floor(availableToIdentify / defaultCount) / 100).toFixed(2)
+    const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
+    setCurrentInstallmentAmount(defaultInstallment)
     setPurchaseAmount(defaultTotal)
+    setAdjustTotal(false)
     setPurchaseKind('INSTALLMENT')
     setInstallmentsCount(String(defaultCount))
     setCurrentInstallment('1')
-    setSchedule(buildSchedule(defaultTotal, defaultCount))
+    setSchedule(buildSchedule(defaultTotal, defaultCount, 1, defaultInstallment))
     setError('')
   }
 
@@ -274,12 +284,15 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setDescription('')
     const nextAvailable = availableToIdentify - cents(amount)
     const defaultCount = 2
-    const defaultTotal = Math.max(0, nextAvailable * defaultCount / 100).toFixed(2)
+    const defaultInstallment = (Math.floor(nextAvailable / defaultCount) / 100).toFixed(2)
+    const defaultTotal = (cents(defaultInstallment) * defaultCount / 100).toFixed(2)
+    setCurrentInstallmentAmount(defaultInstallment)
     setPurchaseAmount(defaultTotal)
+    setAdjustTotal(false)
     setInstallmentsCount(String(defaultCount))
     setCurrentInstallment('1')
     setPurchaseKind('INSTALLMENT')
-    setSchedule(buildSchedule(defaultTotal, defaultCount))
+    setSchedule(buildSchedule(defaultTotal, defaultCount, 1, defaultInstallment))
     setError('')
   }
 
