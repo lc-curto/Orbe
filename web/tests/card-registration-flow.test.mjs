@@ -243,7 +243,7 @@ test('opening balance editor keeps total and invoice distributions in sync befor
   assert.match(openingBalanceForm, /declared_amount:/)
   assert.match(openingBalanceForm, /distributions: rows\.map/)
   assert.match(openingBalanceForm, /declaredCents === distributedCents/)
-  assert.match(openingBalanceForm, /Os pagamentos realizados e as prestações identificadas ficam protegidos/)
+  assert.match(openingBalanceForm, /Pagamentos, prestações identificadas e ciclos históricos são preservados/)
 })
 
 test('card details expose opening balance management separately from card settings', async () => {
