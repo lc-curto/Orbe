@@ -169,4 +169,72 @@ final class CardOpeningBalanceReconstructionService
             return array_values($createdByItem);
         });
     }
+
+    public function update(int $userId, CardOpeningBalanceReconstruction $reconstruction, array $data): CardOpeningBalanceReconstruction
+    {
+        return DB::transaction(function () use ($userId, $reconstruction, $data): CardOpeningBalanceReconstruction {
+            $record = CardOpeningBalanceReconstruction::query()
+                ->whereKey($reconstruction->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            $opening = CardOpeningBalance::query()
+                ->whereKey($record->opening_balance_id)
+                ->where('user_id', $userId)
+                ->firstOrFail();
+            $currentInvoice = CardInvoice::query()
+                ->whereKey($record->invoice_id)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $amount = (string) ($data['current_amount'] ?? $record->current_amount);
+            $schedule = $record->installment_schedule;
+            $expected = collect($schedule)->firstWhere('number', $record->current_installment_number);
+            if ($expected === null || bccomp($amount, '0', 4) <= 0
+                || bccomp($amount, (string) $expected['amount'], 4) > 0) {
+                throw new FinancialInvariantViolation('O valor da prestação atual deve ser positivo e não pode exceder o valor previsto no plano.');
+            }
+
+            $distribution = $opening->distributions()->where('invoice_id', $currentInvoice->id)->lockForUpdate()->firstOrFail();
+            $otherIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
+                ->where('invoice_id', $currentInvoice->id)
+                ->where('reconstruction_id', '!=', $record->id)
+                ->whereHas('reconstruction', fn ($query) => $query->where('opening_balance_id', $opening->id))
+                ->sum('amount');
+            if (bccomp(bcadd($otherIdentified, $amount, 4), (string) $distribution->amount, 4) > 0) {
+                throw new FinancialInvariantViolation('O valor atualizado ultrapassa o saldo distribuído nesta fatura.');
+            }
+
+            $record->description = trim((string) ($data['description'] ?? $record->description));
+            $record->current_amount = $amount;
+            $record->save();
+
+            $record->installments()
+                ->where('invoice_id', $currentInvoice->id)
+                ->where('installment_number', $record->current_installment_number)
+                ->update(['amount' => $amount]);
+
+            return $record->fresh('installments');
+        });
+    }
+
+    public function cancel(int $userId, CardOpeningBalanceReconstruction $reconstruction): void
+    {
+        DB::transaction(function () use ($userId, $reconstruction): void {
+            $record = CardOpeningBalanceReconstruction::query()
+                ->whereKey($reconstruction->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            CardOpeningBalance::query()
+                ->whereKey($record->opening_balance_id)
+                ->where('user_id', $userId)
+                ->firstOrFail();
+
+            // Deleting only the reconstruction metadata/associations returns its
+            // distributed amount to the invoice's generic, unidentified balance.
+            // The original opening-balance financial entry is intentionally kept.
+            $record->delete();
+        });
+    }
+
 }
