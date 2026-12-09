@@ -25,7 +25,7 @@ function initialDistributions(card?: Card): Distribution[] {
   if (card?.opening_balance) {
     return card.opening_balance.distributions.map((item) => ({
       period: item.invoice_month ?? '',
-      amount: item.current_amount,
+      amount: normalizeMoneyInput(item.current_amount),
       invoiceId: item.invoice_id,
       minimumAmount: protectedMinimum(item.paid_amount, item.identified_amount),
       locked: Number(item.obligation_amount) > 0 && Number(item.open_amount) <= 0,
@@ -179,6 +179,12 @@ function invoiceStatus(period: string, closingDay: string): 'CLOSED' | 'OPEN' | 
   return 'FUTURE'
 }
 
+function normalizeMoneyInput(value: string | number | null | undefined): string {
+  if (value === null || value === undefined || value === '') return ''
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed.toFixed(2) : ''
+}
+
 function money(cents: number): string {
   return (cents / 100).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })
 }
@@ -220,10 +226,10 @@ function buildSchedule(total: string, count: number, currentNumber: number, curr
 
 export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [name, setName] = useState(card?.name ?? '')
-  const [creditLimit, setCreditLimit] = useState(card?.credit_limit ?? '')
+  const [creditLimit, setCreditLimit] = useState(() => normalizeMoneyInput(card?.credit_limit ?? ''))
   const [closingDay, setClosingDay] = useState(String(card?.closing_day ?? 20))
   const [dueDay, setDueDay] = useState(String(card?.due_day ?? 5))
-  const [openingBalance, setOpeningBalance] = useState(card?.opening_balance?.current_amount ?? card?.opening_balance?.declared_amount ?? '0.00')
+  const [openingBalance, setOpeningBalance] = useState(() => normalizeMoneyInput(card?.opening_balance?.current_amount ?? card?.opening_balance?.declared_amount ?? '0.00'))
   const [distributions, setDistributions] = useState<Distribution[]>(() => initialDistributions(card))
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>(() => initialReconstructions(card))
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
@@ -518,7 +524,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
               const hasPartialReconstruction = detailsTotal > 0 && !isReconstructed
               const expanded = expandedInvoice === index
               const monthLabel = item.period
-                ? new Date(`${item.period}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })
+                ? new Date(`${item.period}-01T12:00:00`).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' }).replace(/^./, (letter) => letter.toLocaleUpperCase('pt-PT'))
                 : 'Selecionar fatura'
               return <section className={`cards-registration-invoice${expanded ? ' is-expanded' : ''}`} key={item.invoiceId ?? item.period ?? index}>
                 <div className="cards-registration-invoice-header">
@@ -573,7 +579,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
               title={distributed >= declared ? 'Todo o saldo em dívida já foi distribuído.' : undefined}
             >Adicionar próxima fatura</button> : null}
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
-            <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
+            <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · {distributed > declared ? `Excesso: ${money(distributed - declared)}` : `Por distribuir: ${money(declared - distributed)}`}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
           </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
           </>
