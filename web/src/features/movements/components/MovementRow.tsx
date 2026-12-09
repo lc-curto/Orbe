@@ -64,6 +64,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
   const [cancelOpeningReconstructionOpen, setCancelOpeningReconstructionOpen] = useState(false)
+  const [openingReconstructionActionError, setOpeningReconstructionActionError] = useState('')
   const [cancelRefundOpen, setCancelRefundOpen] = useState(false)
   const [refundPurchaseOpen, setRefundPurchaseOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -179,7 +180,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                 {onViewDetails ? <button type="button" role="menuitem" onClick={() => { onViewDetails(operation); setMenuOpen(false) }}>Ver detalhes</button> : null}
                 {openingReconstruction ? <>
                   {onEditOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { onEditOpeningReconstruction(); setMenuOpen(false) }}>Editar</button> : null}
-                  {onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : null}
+                  {onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setOpeningReconstructionActionError(''); setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : null}
                 </> : canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
@@ -241,7 +242,22 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
       </div>
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
-      {cancelOpeningReconstructionOpen && onCancelOpeningReconstruction ? <ConfirmDialog open title="Eliminar identificação" description="A identificação será eliminada e os valores voltarão a ficar por identificar. A dívida total da fatura não será alterada." confirmLabel="Eliminar" danger onCancel={() => setCancelOpeningReconstructionOpen(false)} onConfirm={() => { setSubmitting(true); void onCancelOpeningReconstruction().then(() => setCancelOpeningReconstructionOpen(false)).catch(() => undefined).finally(() => setSubmitting(false)) }} /> : null}
+      {cancelOpeningReconstructionOpen && onCancelOpeningReconstruction ? <ConfirmDialog
+        open
+        title="Eliminar identificação"
+        description={openingReconstructionActionError || 'A identificação será eliminada e os valores voltarão a ficar por identificar. A dívida total da fatura não será alterada.'}
+        confirmLabel={submitting ? 'A eliminar…' : 'Eliminar'}
+        danger
+        onCancel={() => { if (!submitting) setCancelOpeningReconstructionOpen(false) }}
+        onConfirm={() => {
+          if (submitting) return
+          setSubmitting(true)
+          void onCancelOpeningReconstruction()
+            .then(() => setCancelOpeningReconstructionOpen(false))
+            .catch((cause) => setOpeningReconstructionActionError(cause instanceof Error ? cause.message : 'Não foi possível eliminar esta identificação.'))
+            .finally(() => setSubmitting(false))
+        }}
+      /> : null}
       {canCancelRefund && onCancelRefund ? <ConfirmDialog open={cancelRefundOpen} title="Anular devolução" description="O crédito será desfeito e a compra original será mantida. A devolução deixará de aparecer nos movimentos." confirmLabel="Anular devolução" danger onCancel={() => setCancelRefundOpen(false)} onConfirm={() => { setSubmitting(true); void onCancelRefund(operation.id).then(() => setCancelRefundOpen(false)).catch(() => undefined).finally(() => setSubmitting(false)) }} /> : null}
       {canCancelPurchase && onCancelPurchase ? <PurchaseCancellationDialog open={cancelPurchaseOpen} purchaseId={operation.id} purchase={operation} onClose={() => setCancelPurchaseOpen(false)} onConfirm={onCancelPurchase} /> : null}
       {refundPurchaseOpen && canRefundPurchase && onRefundPurchase ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}
