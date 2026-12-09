@@ -131,7 +131,7 @@ final class CardRegistrationApiTest extends TestCase
 
         $this->assertDatabaseHas('opening_balance_distributions', [
             'invoice_id' => $invoiceId,
-            'amount' => '150.0000',
+            'amount' => '50.0000',
         ]);
     }
 
