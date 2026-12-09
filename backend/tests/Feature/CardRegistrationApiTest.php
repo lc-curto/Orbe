@@ -1005,4 +1005,71 @@ final class CardRegistrationApiTest extends TestCase
             ]);
     }
 
+
+    #[Test]
+    public function invoice_unidentified_opening_balance_matches_the_installments_rendered_in_invoice_activity(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com saldo parcialmente identificado',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [
+                    [
+                        'description' => 'Zara',
+                        'purchase_amount' => '90.00',
+                        'installments_count' => 3,
+                        'current_installment_number' => 2,
+                        'current_amount' => '30.00',
+                        'schedule' => [
+                            ['number' => 1, 'amount' => '30.00'],
+                            ['number' => 2, 'amount' => '30.00'],
+                            ['number' => 3, 'amount' => '30.00'],
+                        ],
+                    ],
+                    [
+                        'description' => 'Telemóvel',
+                        'purchase_amount' => '250.00',
+                        'installments_count' => 5,
+                        'current_installment_number' => 3,
+                        'current_amount' => '50.00',
+                        'schedule' => [
+                            ['number' => 1, 'amount' => '50.00'],
+                            ['number' => 2, 'amount' => '50.00'],
+                            ['number' => 3, 'amount' => '50.00'],
+                            ['number' => 4, 'amount' => '50.00'],
+                            ['number' => 5, 'amount' => '50.00'],
+                        ],
+                    ],
+                ],
+            ]],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $invoiceId = (int) CardInvoice::query()->where('card_id', $cardId)->firstOrFail()->id;
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonPath('data.0.invoices.0.opening_balance_summary.distributed_amount', '100.0000')
+            ->assertJsonPath('data.0.invoices.0.opening_balance_summary.identified_amount', '80.0000')
+            ->assertJsonPath('data.0.invoices.0.opening_balance_summary.unidentified_amount', '20.0000')
+            ->assertJsonPath('data.0.invoices.0.opening_balance_reconstructions.0.current_amount', '30.0000')
+            ->assertJsonPath('data.0.invoices.0.opening_balance_reconstructions.1.current_amount', '50.0000');
+
+        $this->getJson('/api/invoices')
+            ->assertOk()
+            ->assertJsonFragment([
+                'distributed_amount' => '100.0000',
+                'identified_amount' => '80.0000',
+                'unidentified_amount' => '20.0000',
+            ]);
+    }
+
 }
