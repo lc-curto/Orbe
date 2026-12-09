@@ -118,8 +118,8 @@ test('shared reconstruction form prioritizes the current installment and derives
 })
 
 test('adding purchases hides the add form at full reconstruction and removing one restores it', () => {
-  assert.match(form, /availableToIdentify > 0 \? <section className="cards-reconstruction-add-section">/)
-  assert.match(form, /Saldo totalmente reconstruído\./)
+  assert.match(reconstructionForm, /remainingCents > 0n \? <>/)
+  assert.match(reconstructionForm, /Saldo totalmente reconstruído\./)
   assert.match(form, /function removeReconstruction\(/)
   assert.match(form, /setReconstructions\(\(items\) => items/)
   assert.match(form, /entry\.items\.filter\(\(_, itemIndex\) => itemIndex !== sourceIndex\)/)
