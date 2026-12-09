@@ -263,3 +263,18 @@ test('opening balance reconstructions expose dedicated edit and cancel actions',
   assert.match(cardsPage, /Guardar alterações/)
   assert.match(cardsPage, /openingReconstructionSaving/)
 })
+
+
+test('opening reconstruction edit form uses locale-aware euro precision and valid submit semantics', () => {
+  assert.match(cardsPage, /function formatReconstructionAmountInput\(/)
+  assert.match(cardsPage, /function normalizeReconstructionAmount\(/)
+  assert.match(cardsPage, /return \^?/)
+  assert.match(cardsPage, /inputMode="decimal"/)
+  assert.match(cardsPage, /aria-describedby="opening-reconstruction-amount-help"/)
+  assert.match(cardsPage, /onSubmit=\{\(event\) => \{ event\.preventDefault\(\); void saveOpeningReconstruction\(\) \}\}/)
+  assert.match(cardsPage, /current_amount: amount/)
+  assert.match(cardsPage, /initialAmount/)
+  assert.match(cardsPage, /normalizeReconstructionAmount\(editingOpeningReconstruction\.current_amount\) === null/)
+  assert.match(cardsStyles, /\.cards-reconstruction-edit-form > footer/)
+  assert.match(cardsStyles, /\.cards-reconstruction-edit-cancel/)
+})
