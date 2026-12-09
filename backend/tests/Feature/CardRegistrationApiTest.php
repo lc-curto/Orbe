@@ -322,3 +322,151 @@ final class CardRegistrationApiTest extends TestCase
         ]);
     }
 }
+
+
+    #[Test]
+    public function user_can_update_card_settings_without_recreating_its_opening_balance(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão original',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+
+        $this->patchJson('/api/cards/'.$cardId, [
+            'name' => 'Cartão atualizado',
+            'credit_limit' => '500.00',
+            'closing_day' => 20,
+            'due_day' => 10,
+        ])->assertOk()->assertJsonPath('data.name', 'Cartão atualizado');
+
+        $this->assertDatabaseHas('cards', [
+            'id' => $cardId,
+            'name' => 'Cartão atualizado',
+            'credit_limit' => '500.0000',
+            'closing_day' => 20,
+            'due_day' => 10,
+        ]);
+        $this->assertDatabaseHas('card_opening_balances', [
+            'card_id' => $cardId,
+            'declared_amount' => '100.0000',
+        ]);
+        $this->assertDatabaseCount('operations', 1);
+        $this->assertDatabaseCount('financial_entries', 1);
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonPath('data.0.summary.available_amount', '400.0000')
+            ->assertJsonPath('data.0.summary.over_limit_amount', '0.0000');
+    }
+
+    #[Test]
+    public function card_credit_limit_can_be_lower_than_current_usage_and_reports_the_over_limit_amount(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão acima do limite',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '500.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '500.00']],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+
+        $this->patchJson('/api/cards/'.$cardId, [
+            'name' => 'Cartão acima do limite',
+            'credit_limit' => '400.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+        ])->assertOk();
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonPath('data.0.summary.used_amount', '500.0000')
+            ->assertJsonPath('data.0.summary.available_amount', '0.0000')
+            ->assertJsonPath('data.0.summary.over_limit_amount', '100.0000');
+    }
+
+    #[Test]
+    public function closing_day_cannot_be_changed_after_financial_activity_exists(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com dívida',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+
+        $this->patchJson('/api/cards/'.$cardId, [
+            'name' => 'Cartão com dívida',
+            'credit_limit' => '1000.00',
+            'closing_day' => 25,
+            'due_day' => 5,
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseHas('cards', ['id' => $cardId, 'closing_day' => 20]);
+    }
+
+    #[Test]
+    public function unidentified_opening_balance_is_exposed_in_invoice_read_models(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão com residual',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Compra identificada',
+                    'purchase_amount' => '80.00',
+                    'installments_count' => 1,
+                    'current_installment_number' => 1,
+                    'current_amount' => '80.00',
+                    'schedule' => [['number' => 1, 'amount' => '80.00']],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $invoiceId = (int) $created->json('data.invoices.0.id');
+
+        $this->getJson('/api/invoices')
+            ->assertOk()
+            ->assertJsonFragment([
+                'distributed_amount' => '100.0000',
+                'identified_amount' => '80.0000',
+                'unidentified_amount' => '20.0000',
+            ]);
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment([
+                'distributed_amount' => '100.0000',
+                'identified_amount' => '80.0000',
+                'unidentified_amount' => '20.0000',
+            ]);
+    }
