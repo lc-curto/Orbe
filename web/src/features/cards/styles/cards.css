@@ -901,8 +901,7 @@
   background: color-mix(in srgb, var(--orbe-primary) 10%, var(--orbe-surface));
 }
 .cards-month-picker-value { display: inline-flex; min-width: 0; align-items: center; gap: 7px; }
-.cards-month-picker-icon { width: 13px; height: 13px; flex: 0 0 auto; color: var(--orbe-muted); }
-.cards-month-picker-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; }
+.cards-month-picker-label { min-width: 62px; font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
 .cards-month-picker-chevron {
   width: 6px;
   height: 6px;
