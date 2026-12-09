@@ -296,6 +296,10 @@ final class CardOpeningBalanceReconstructionService
                         throw new FinancialInvariantViolation('Não é possível alterar prestações futuras de uma fatura totalmente paga.');
                     }
 
+                    $opening->distributions()
+                        ->where('invoice_id', $invoice->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
                     $otherIdentified = (string) CardOpeningBalanceReconstructionInstallment::query()
                         ->where('invoice_id', $invoice->id)
                         ->where('reconstruction_id', '!=', $record->id)
