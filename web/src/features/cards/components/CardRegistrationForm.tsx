@@ -46,14 +46,28 @@ function initialDistributions(card?: Card): Distribution[] {
 }
 
 function initialReconstructions(card?: Card): Reconstruction[] {
-  return (card?.invoices ?? []).flatMap((invoice) => {
-    const items = (invoice.opening_balance_reconstructions ?? []).map((item) => ({
-      id: `persisted-${item.id}`, description: item.description, purchase_amount: item.purchase_amount,
-      installments_count: item.installments_count, current_installment_number: item.current_installment_number,
-      current_amount: item.current_amount, schedule: item.installment_schedule,
-    }))
-    return items.length ? [{ invoice_month: invoice.period_end.slice(0, 7), items }] : []
-  })
+  const byId = new Map<number, { invoice_month: string; item: ReconstructionItem }>()
+  for (const invoice of card?.invoices ?? []) {
+    for (const item of invoice.opening_balance_reconstructions ?? []) {
+      const current = byId.get(item.id)
+      if (current && current.item.current_installment_number <= item.current_installment_number) continue
+      byId.set(item.id, {
+        invoice_month: invoice.period_end.slice(0, 7),
+        item: {
+          id: `persisted-${item.id}`, description: item.description, purchase_amount: item.purchase_amount,
+          installments_count: item.installments_count, current_installment_number: item.current_installment_number,
+          current_amount: item.current_amount, schedule: item.installment_schedule,
+        },
+      })
+    }
+  }
+  const grouped = new Map<string, ReconstructionItem[]>()
+  for (const reconstruction of byId.values()) {
+    const items = grouped.get(reconstruction.invoice_month) ?? []
+    items.push(reconstruction.item)
+    grouped.set(reconstruction.invoice_month, items)
+  }
+  return Array.from(grouped, ([invoice_month, items]) => ({ invoice_month, items }))
 }
 
 function reconstructedItemsForPeriod(period: string, reconstructions: Reconstruction[]) {
