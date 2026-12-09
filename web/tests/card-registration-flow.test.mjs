@@ -290,3 +290,23 @@ test('invoice residual identify action opens the reconstruction form with its se
   assert.match(page, /card=\{reconstructionTarget\.card\}/)
   assert.match(page, /invoice=\{reconstructionTarget\.invoice\}/)
 })
+
+test('card editing normalizes API monetary precision to two decimals before validation', () => {
+  assert.match(form, /function normalizeMoneyInput\(value: string \| number \| null \| undefined\): string/)
+  assert.match(form, /useState\(\(\) => normalizeMoneyInput\(card\?\.credit_limit \?\? ''\)\)/)
+  assert.match(form, /useState\(\(\) => normalizeMoneyInput\(card\?\.opening_balance\?\.current_amount/)
+  assert.match(form, /amount: normalizeMoneyInput\(item\.current_amount\)/)
+  assert.match(form, /!\/\^\\d\+\(\?:\[.,\]\\d\{1,2\}\)\?\$\//)
+})
+
+test('expanded invoice cards keep their full content inside the modal scroll area', () => {
+  assert.match(styles, /\.cards-registration-invoice \{[^}]*flex: 0 0 auto;[^}]*overflow: hidden;/s)
+  assert.match(styles, /\.cards-payment-modal-scroll \{[^}]*overflow-y: auto;/s)
+})
+
+test('invoice month labels capitalize only the first word and distribution shows the remaining amount', () => {
+  assert.match(form, /toLocaleDateString\('pt-PT', \{ month: 'long', year: 'numeric' \}\)\.replace\(\/\^\.\//)
+  assert.match(styles, /\.cards-registration-invoice-month \{[^}]*text-transform: none;/s)
+  assert.match(form, /Por distribuir: \$\{money\(declared - distributed\)\}/)
+  assert.match(form, /Excesso: \$\{money\(distributed - declared\)\}/)
+})
