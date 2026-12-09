@@ -132,7 +132,7 @@ test('adding purchases hides the add form at full reconstruction and removing on
   assert.match(form, /Saldo totalmente reconstruído\./)
   assert.match(form, /function removeReconstruction\(/)
   assert.match(form, /setReconstructions\(\(items\) => items/)
-  assert.match(form, /entry\.items\.filter\(\(_, itemIndex\) => itemIndex !== index\)/)
+  assert.match(form, /entry\.items\.filter\(\(_, itemIndex\) => itemIndex !== sourceIndex\)/)
 })
 
 
@@ -166,8 +166,8 @@ test('adding an installment reconstruction automatically creates missing future 
   assert.match(addBlock, /amount: installmentAmount/)
   assert.match(addBlock, /generatedAmounts\[item\.id\] = installmentAmount/)
   assert.match(addBlock, /Object\.values\(generatedAmounts\)\.reduce/)
-  assert.match(addBlock, /return \[\.\.\.items, \.\.\.generated\]\.sort\(\(left, right\) => left\.period\.localeCompare\(right\.period\)\)/)
-  assert.match(addBlock, /if \(!existingMonths\.has\(period\)\)/)
+  assert.match(addBlock, /return next\.sort\(\(left, right\) => left\.period\.localeCompare\(right\.period\)\)/)
+  assert.match(addBlock, /generatedReconstructionAmounts: \{ \[item\.id\]: installmentAmount \}/)
 })
 
 
