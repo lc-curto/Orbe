@@ -82,6 +82,7 @@ export default function App() {
   const [activeKey, setActiveKey] = useState('Início')
   const [cardRegistrationOpen, setCardRegistrationOpen] = useState(false)
   const [cardsListView, setCardsListView] = useState(true)
+  const [addMenuOpen, setAddMenuOpen] = useState(false)
   const handleCardsListViewChange = useCallback((isListView: boolean) => {
     setCardsListView(isListView)
     if (!isListView) setAddMenuOpen(false)
@@ -123,7 +124,6 @@ export default function App() {
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
   const installmentRequestKeys = useRef(new Map<string, string>())
   const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
-  const [addMenuOpen, setAddMenuOpen] = useState(false)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
   const [cardListNavigationRequest, setCardListNavigationRequest] = useState(0)
   const [cardPurchaseNavigation, setCardPurchaseNavigation] = useState<{ cardId: number; invoiceId: number; purchaseId: number } | null>(null)
