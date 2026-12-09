@@ -61,7 +61,7 @@ final class CardOpeningBalanceService
 
             foreach ($distributions as $item) {
                 $invoice = CardInvoice::query()->lockForUpdate()->findOrFail($item['invoice_id']);
-                if ($invoice->user_id !== $userId || $invoice->card_id !== $card->id) {
+                if ((int) $invoice->user_id !== $userId || (int) $invoice->card_id !== (int) $card->id) {
                     throw new FinancialInvariantViolation('A fatura não pertence ao cartão/utilizador.');
                 }
 
