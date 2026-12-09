@@ -200,6 +200,10 @@ final class CardOpeningBalanceReconstructionService
                 ->lockForUpdate()
                 ->get();
             $invoiceIds = $allocations->pluck('invoice_id')->unique()->map(fn ($id) => (int) $id)->all();
+            if (! in_array((int) $record->invoice_id, $invoiceIds, true)) {
+                $invoiceIds[] = (int) $record->invoice_id;
+                sort($invoiceIds);
+            }
             $invoices = CardInvoice::query()
                 ->where('user_id', $userId)
                 ->whereIn('id', $invoiceIds)
@@ -274,7 +278,7 @@ final class CardOpeningBalanceReconstructionService
                     }
                     $allocation = $invoiceByInstallment->get($number);
                     if ($allocation === null) {
-                        throw new FinancialInvariantViolation('Não foi encontrada a fatura associada a uma prestação futura.');
+                        throw new FinancialInvariantViolation('O plano futuro desta identificação antiga não pode ser alterado. A descrição e a prestação atual continuam disponíveis.');
                     }
                     $previousItem = collect($record->installment_schedule)->firstWhere('number', $number);
                     if ($previousItem !== null
@@ -372,6 +376,10 @@ final class CardOpeningBalanceReconstructionService
                 ->lockForUpdate()
                 ->get();
             $invoiceIds = $allocations->pluck('invoice_id')->unique()->map(fn ($id) => (int) $id)->all();
+            if (! in_array((int) $record->invoice_id, $invoiceIds, true)) {
+                $invoiceIds[] = (int) $record->invoice_id;
+                sort($invoiceIds);
+            }
             $invoices = CardInvoice::query()
                 ->where('user_id', $userId)
                 ->whereIn('id', $invoiceIds)
