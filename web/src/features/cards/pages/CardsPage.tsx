@@ -2,7 +2,7 @@ import { PageHeader } from '../../../shared/components/PageHeader'
 import { CardRegistrationForm } from '../components/CardRegistrationForm'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
-import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, updateOpeningBalanceReconstruction, cancelOpeningBalanceReconstruction, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -117,6 +117,9 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
+  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string } | null>(null)
+  const [openingReconstructionSaving, setOpeningReconstructionSaving] = useState(false)
+  const [openingReconstructionError, setOpeningReconstructionError] = useState('')
   useEffect(() => {
     if (!initialPurchaseNavigation) return
     const targetCard = cards.find((card) => card.id === initialPurchaseNavigation.cardId)
@@ -180,6 +183,29 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
   const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
+  async function saveOpeningReconstruction() {
+    if (!editingOpeningReconstruction) return
+    setOpeningReconstructionSaving(true)
+    setOpeningReconstructionError('')
+    try {
+      await updateOpeningBalanceReconstruction(editingOpeningReconstruction.id, {
+        description: editingOpeningReconstruction.description.trim(),
+        current_amount: editingOpeningReconstruction.current_amount,
+      })
+      setEditingOpeningReconstruction(null)
+      onPaymentComplete?.()
+    } catch (cause) {
+      setOpeningReconstructionError(cause instanceof Error ? cause.message : 'Não foi possível atualizar a reconstrução.')
+    } finally {
+      setOpeningReconstructionSaving(false)
+    }
+  }
+
+  async function cancelOpeningReconstruction(id: number) {
+    await cancelOpeningBalanceReconstruction(id)
+    onPaymentComplete?.()
+  }
+
   async function loadInvoiceInstallmentPage(page: number) {
     const invoiceId = selectedInvoiceId
     if (!invoiceId || invoiceInstallments.loading || page < 1 || page > invoiceInstallments.lastPage || page === invoiceInstallments.page) return
@@ -664,6 +690,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     showMoreActions={false}
                     dateOverride={invoicePeriodEnd || null}
                     showPurchaseCardBadge={false}
+                    openingReconstruction
+                    onEditOpeningReconstruction={() => {
+                      setEditingOpeningReconstruction({ id: reconstruction.id, description: reconstruction.description, current_amount: reconstruction.current_amount })
+                      setOpeningReconstructionError('')
+                    }}
+                    onCancelOpeningReconstruction={() => cancelOpeningReconstruction(reconstruction.id)}
                   />
                 }
                 if (item.kind === 'refund') {
@@ -706,6 +738,16 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         </nav> : null}
       </div>
       </div>
+      {editingOpeningReconstruction ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !openingReconstructionSaving) setEditingOpeningReconstruction(null) }}>
+        <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="opening-reconstruction-edit-title">
+          <header><h2 id="opening-reconstruction-edit-title">Editar reconstrução</h2><button type="button" aria-label="Fechar" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>×</button></header>
+          <label>Descrição<input maxLength={180} value={editingOpeningReconstruction.description} onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, description: event.target.value } : current)} required /></label>
+          <label>Valor da prestação nesta fatura (€)<input type="number" min="0.01" step="0.01" value={editingOpeningReconstruction.current_amount} onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, current_amount: event.target.value } : current)} required /></label>
+          <p className="cards-payment-note">O valor não pode ultrapassar o valor previsto no plano nem o saldo disponível da fatura. As restantes prestações mantêm-se.</p>
+          {openingReconstructionError ? <p className="cards-payment-error" role="alert">{openingReconstructionError}</p> : null}
+          <footer><button type="button" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>Cancelar</button><button type="button" className="cards-advance-payment" onClick={() => void saveOpeningReconstruction()} disabled={openingReconstructionSaving || !editingOpeningReconstruction.description.trim() || !/^\\d+(?:\\.\\d{1,2})?$/.test(editingOpeningReconstruction.current_amount) || Number(editingOpeningReconstruction.current_amount) <= 0}>{openingReconstructionSaving ? 'A guardar…' : 'Guardar alterações'}</button></footer>
+        </section>
+      </div> : null}
       {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
           <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="cards-payment-modal-title">
             <header><h2 id="cards-payment-modal-title">{paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction}</h2><button type="button" aria-label="Fechar" onClick={() => setPaymentModalOpen(false)} disabled={paymentSaving}>×</button></header>
