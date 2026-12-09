@@ -64,8 +64,8 @@ test('closed invoice confirmation accepts a remaining balance, including a parti
 
 
 test('shared reconstruction form defaults to two installments with the first in the current invoice', () => {
-  assert.match(reconstructionForm, /useState\('2'\)/)
-  assert.match(reconstructionForm, /useState\('1'\)/)
+  assert.match(reconstructionForm, /String\(initialReconstruction\?\.installments_count \?\? 2\)/)
+  assert.match(reconstructionForm, /String\(initialReconstruction\?\.current_installment_number \?\? 1\)/)
   assert.match(reconstructionForm, /const initialInstallment = remainingCents \/ 2n/)
   assert.match(reconstructionForm, /Valor da prestação nesta fatura/)
   assert.match(reconstructionForm, /Total estimado da compra/)
