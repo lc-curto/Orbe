@@ -321,8 +321,6 @@ final class CardRegistrationApiTest extends TestCase
             'amount' => '50.0000',
         ]);
     }
-}
-
 
     #[Test]
     public function user_can_update_card_settings_without_recreating_its_opening_balance(): void
@@ -559,3 +557,4 @@ final class CardRegistrationApiTest extends TestCase
             'declared_amount' => '100.0000',
         ]);
     }
+}
