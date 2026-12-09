@@ -168,7 +168,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
     }
   }
 
-  return <>
+  return createPortal(
     <div className="cards-payment-modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget && !saving) onClose()
     }}>
@@ -236,6 +236,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           </footer>
         </div>
       </form>
-    </div>
-  </>
+    </div>,
+    document.body,
+  )
 }
