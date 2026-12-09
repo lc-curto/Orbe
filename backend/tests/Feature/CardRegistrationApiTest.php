@@ -294,7 +294,7 @@ final class CardRegistrationApiTest extends TestCase
 
         $reconstruction = CardOpeningBalanceReconstruction::query()->firstOrFail();
         $invoiceId = (int) $reconstruction->invoice_id;
-        $financialEntriesBefore = \\App\\Models\\FinancialEntry::query()->count();
+        $financialEntriesBefore = \App\Models\FinancialEntry::query()->count();
 
         $this->patchJson('/api/opening-balance-reconstructions/'.$reconstruction->id, [
             'description' => 'Telemóvel atualizado',
