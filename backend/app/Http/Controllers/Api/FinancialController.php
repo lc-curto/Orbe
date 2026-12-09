@@ -115,6 +115,31 @@ final class FinancialController extends Controller
         }
     }
 
+    public function updateCardOpeningBalance(Request $request, Card $card, CardOpeningBalanceService $service): JsonResponse
+    {
+        Gate::authorize('update', $card);
+
+        $data = $request->validate([
+            'declared_amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'distributions' => ['required', 'array'],
+            'distributions.*.invoice_id' => ['required', 'integer', 'distinct'],
+            'distributions.*.amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+        ]);
+
+        try {
+            $opening = $service->update(
+                (int) $request->user()->id,
+                $card,
+                (string) $data['declared_amount'],
+                $data['distributions'],
+            );
+
+            return response()->json(['data' => $opening->load('distributions.invoice')]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function updateOpeningBalanceReconstruction(Request $request, CardOpeningBalanceReconstruction $reconstruction, CardOpeningBalanceReconstructionService $service): JsonResponse
     {
         $data = $request->validate([
