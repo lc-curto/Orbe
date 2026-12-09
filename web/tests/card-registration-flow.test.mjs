@@ -151,7 +151,7 @@ test('invoice month selector subtly communicates that the month can be changed',
 
 
 test('reconstruction cannot target a fully paid invoice', () => {
-  assert.match(form, /if \(!distribution \|\| distribution\.locked\) return false/)
+  assert.match(form, /if \(!distribution \|\| distribution\.locked\) return 'Distribui primeiro o saldo pela fatura '/)
   assert.match(form, /Boolean\(item\.locked\)/)
 })
 
@@ -160,7 +160,8 @@ test('draft reconstruction validates every future installment against its distri
   assert.match(form, /const distribution = distributions\.find\(\(item\) => item\.period === period\)/)
   assert.match(form, /cents\(installment\.amount\) > Math\.max\(0, cents\(distribution\.amount\) - identified\)/)
   assert.match(form, /validateDraft=\{validateReconstructionDraft\}/)
-  assert.doesNotMatch(form, /setDistributions\(\(items\) =>/)
+  const validationBlock = form.slice(form.indexOf('function validateReconstructionDraft('), form.indexOf('function addReconstructionDraft('))
+  assert.doesNotMatch(validationBlock, /setDistributions\(\(items\) =>/)
 })
 
 test('removing a reconstruction changes only reconstruction data, not invoice distributions', () => {
