@@ -162,23 +162,38 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
-    public function opening_balance_cannot_be_distributed_to_a_future_invoice(): void
+    public function opening_balance_can_be_distributed_to_future_invoices_without_equal_monthly_splitting(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
 
-        $this->postJson('/api/cards', [
-            'name' => 'Cartão com fatura futura',
+        $response = $this->postJson('/api/cards', [
+            'name' => 'Cartão com faturas futuras',
             'credit_limit' => '1000.00',
             'closing_day' => 20,
             'due_day' => 5,
-            'opening_balance' => '50.00',
+            'opening_balance' => '350.00',
             'distributions' => [
+                ['invoice_month' => '2026-11', 'amount' => '100.00'],
+                ['invoice_month' => '2026-12', 'amount' => '175.00'],
                 ['invoice_month' => '2027-01', 'amount' => '50.00'],
+                ['invoice_month' => '2027-02', 'amount' => '25.00'],
             ],
-        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+        ])->assertCreated();
 
-        $this->assertDatabaseCount('cards', 0);
+        $cardId = (int) $response->json('data.id');
+        $this->assertDatabaseCount('cards', 1);
+        $this->assertDatabaseHas('card_invoices', [
+            'card_id' => $cardId,
+            'period_end' => '2027-01-20',
+            'cycle_state' => 'PLANNED',
+        ]);
+        $this->assertDatabaseHas('card_invoices', [
+            'card_id' => $cardId,
+            'period_end' => '2027-02-20',
+            'cycle_state' => 'PLANNED',
+        ]);
+        $this->assertDatabaseCount('opening_balance_distributions', 4);
     }
 
     #[Test]
