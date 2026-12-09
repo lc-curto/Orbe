@@ -39,6 +39,12 @@ function displayAmount(value: string | number): string {
   return parsed === null ? String(value) : amountFromCents(parsed).replace('.', ',')
 }
 
+function minimumProtectedAmount(paidAmount: string, identifiedAmount: string): string {
+  const paid = cents(displayAmount(paidAmount)) ?? 0n
+  const identified = cents(displayAmount(identifiedAmount)) ?? 0n
+  return amountFromCents(paid > identified ? paid : identified).replace('.', ',')
+}
+
 function distributionRowsForCard(card: Card, mode: 'create' | 'edit'): DistributionRow[] {
   if (mode === 'edit') {
     return (card.opening_balance?.distributions ?? [])
@@ -46,7 +52,7 @@ function distributionRowsForCard(card: Card, mode: 'create' | 'edit'): Distribut
         invoice_id: distribution.invoice_id,
         invoice_month: distribution.invoice_month ?? '',
         amount: displayAmount(distribution.current_amount),
-        minimum_amount: displayAmount(distribution.paid_amount),
+        minimum_amount: minimumProtectedAmount(distribution.paid_amount, distribution.identified_amount),
         locked: Number(distribution.obligation_amount) > 0 && Number(distribution.open_amount) <= 0,
       }))
       .sort((left, right) => left.invoice_month.localeCompare(right.invoice_month))
@@ -167,7 +173,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }
             {rows.map((row) => <label key={row.invoice_id}>
               <span>
                 {invoiceLabel(row.invoice_month)}
-                {row.locked ? <small>Fatura paga · protegida</small> : cents(row.minimum_amount) !== null && cents(row.minimum_amount)! > 0n ? <small>Mínimo já pago: {formatCents(cents(row.minimum_amount)!)}</small> : null}
+                {row.locked ? <small>Fatura paga · protegida</small> : cents(row.minimum_amount) !== null && cents(row.minimum_amount)! > 0n ? <small>Mínimo protegido: {formatCents(cents(row.minimum_amount) ?? 0n)}</small> : null}
               </span>
               <input
                 type="text"
@@ -185,7 +191,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }
             {' · '}
             Saldo: {declaredCents === null ? '—' : formatCents(declaredCents)}
           </p>
-          {!distributionValid ? <p className="cards-payment-error" role="alert">{belowPaidMinimum ? 'Uma distribuição não pode ficar abaixo dos pagamentos líquidos já realizados.' : 'A soma das distribuições deve corresponder exatamente ao saldo total e os valores devem ter até duas casas decimais.'}</p> : null}
+          {!distributionValid ? <p className="cards-payment-error" role="alert">{belowPaidMinimum ? 'Uma distribuição não pode ficar abaixo dos pagamentos realizados ou das prestações já identificadas.' : 'A soma das distribuições deve corresponder exatamente ao saldo total e os valores devem ter até duas casas decimais.'}</p> : null}
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
