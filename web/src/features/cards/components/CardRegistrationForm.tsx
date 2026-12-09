@@ -507,10 +507,10 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           <label>Nome do cartão<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
           <label>Limite de crédito (€)<input type="number" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
           <div className="cards-registration-days">
-            <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} disabled={Boolean(card && card.can_change_closing_day === false)} required /></label>
+            <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
             <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
-          {card && card.can_change_closing_day === false ? <p className="cards-payment-note">O dia de fecho fica bloqueado depois de existirem movimentos ou saldo inicial. Os ciclos históricos são preservados.</p> : null}
+          {card ? <p className="cards-payment-note">A alteração do dia de fecho aplica-se depois do ciclo atual. Os movimentos e ciclos já existentes são preservados.</p> : null}
           <>
           <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
           {hasOpeningBalance ? <>
