@@ -39,8 +39,10 @@ test('reconstruction list shows only the current installment position and curren
 })
 
 test('reconstruction modal is compact and keeps the invoice amount as its hard ceiling', () => {
-  assert.match(form, /Valor ainda não identificado/)
-  assert.match(form, /Compras reconstruídas \(/)
+  assert.match(form, /POR IDENTIFICAR/)
+  assert.match(form, /Compras identificadas/)
+  assert.match(form, /Saldo identificado/)
+  assert.match(form, /Saldo por identificar/)
   assert.match(form, /availableToIdentify = Math\.max\(0, cents\(activeDistribution\?\.amount \?\? '0'\) - alreadyIdentified\)/)
   assert.match(form, /disabled=\{!isDraftValid \|\| cents\(currentScheduleAmount\) > availableToIdentify\}/)
 })
@@ -95,4 +97,14 @@ test('invoice distribution uses a compact two-row layout with status in the mont
   assert.doesNotMatch(invoiceBlock, /cards-registration-saved-item/)
   assert.match(styles, /\.cards-registration-invoice-heading\s*\{/)
   assert.match(styles, /\.cards-registration-invoice-actions\s*\{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/)
+})
+
+
+test('reconstruction keeps the modal open while adding items and exposes a single save action in the footer', () => {
+  const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
+  assert.match(addBlock, /setDescription\(''\)/)
+  assert.doesNotMatch(addBlock, /setActiveMonth\(null\)/)
+  assert.match(form, /cards-reconstruction-footer/)
+  assert.match(form, /Guardar reconstrução/)
+  assert.match(styles, /\.cards-reconstruction-totals/)
 })
