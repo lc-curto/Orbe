@@ -240,7 +240,7 @@ test('card edit action is enabled and opens the shared form with the selected ca
 test('card invoices display unidentified opening balance using the shared movement row', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /opening_balance_summary\?\.unidentified_amount/)
-  assert.match(page, /description: 'Saldo por identificar'/)
+  assert.match(page, /description: 'Saldo inicial restante'/)
   assert.match(page, /openingBalanceResidual/)
   assert.match(page, /onIdentifyOpeningBalance=/)
   assert.match(movementRow, /openingBalanceResidual\?: boolean/)
