@@ -257,10 +257,8 @@ final class CardRegistrationApiTest extends TestCase
         $this->assertDatabaseCount('card_opening_balances', 0);
         $this->assertDatabaseCount('operations', 0);
     }
-}
 
-
-    #[Test]
+#[Test]
     public function opening_balance_reconstruction_can_be_edited_and_cancelled_without_changing_the_invoice_debt(): void
     {
         $user = User::factory()->create();
@@ -323,3 +321,4 @@ final class CardRegistrationApiTest extends TestCase
             'amount' => '50.0000',
         ]);
     }
+}
