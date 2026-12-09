@@ -117,18 +117,14 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   }, [onClose, saving])
 
 
-  const count = editingReconstruction?.installments_count ?? (kind === 'SINGLE' ? 1 : Number(installmentsCount))
-  const currentNumber = editingReconstruction?.current_installment_number ?? (kind === 'SINGLE' ? 1 : Number(currentInstallmentNumber))
+  const count = kind === 'SINGLE' ? 1 : Number(installmentsCount)
+  const currentNumber = kind === 'SINGLE' ? 1 : Number(currentInstallmentNumber)
   const currentCents = cents(currentAmount)
-  const purchaseCents = editingReconstruction
-    ? cents(editingReconstruction.purchase_amount)
-    : currentCents !== null && Number.isInteger(count) && count > 0 ? currentCents * BigInt(count) : null
+  const purchaseCents = currentCents !== null && Number.isInteger(count) && count > 0 ? currentCents * BigInt(count) : null
   const purchaseAmount = purchaseCents === null ? '' : amountFromCents(purchaseCents)
   const schedule = useMemo(
-    () => editingReconstruction
-      ? editingReconstruction.installment_schedule
-      : purchaseCents === null ? [] : buildSchedule(purchaseAmount, count, currentNumber, currentAmount),
-    [editingReconstruction, purchaseAmount, purchaseCents, count, currentNumber, currentAmount],
+    () => purchaseCents === null ? [] : buildSchedule(purchaseAmount, count, currentNumber, currentAmount),
+    [purchaseAmount, purchaseCents, count, currentNumber, currentAmount],
   )
   const identifiedCents = draftMode
     ? draftItems.reduce((total, item) => total + (cents(item.current_amount) ?? 0n), 0n)
@@ -151,7 +147,6 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
     && purchaseCents !== null && purchaseCents > 0n
     && currentCents !== null && currentCents > 0n
     && currentCents <= (editingReconstruction ? remainingCents + (cents(editingReconstruction.current_amount) ?? 0n) : remainingCents)
-    && (!editingReconstruction || currentCents <= (cents(editingReconstruction.installment_schedule.find((item) => item.number === currentNumber)?.amount ?? '0') ?? 0n))
     && schedule.length === count
     && schedule.every((item) => (cents(item.amount) ?? 0n) > 0n)
     && (editingReconstruction || futureInvoicesValid)
@@ -188,7 +183,11 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
       if (editingReconstruction) {
         await updateOpeningBalanceReconstruction(editingReconstruction.id, {
           description: draft.description,
+          purchase_amount: draft.purchase_amount,
+          installments_count: draft.installments_count,
+          current_installment_number: draft.current_installment_number,
           current_amount: draft.current_amount,
+          schedule: draft.schedule,
         })
       } else {
         await createCardOpeningBalanceReconstruction(card.id, invoice.id, [draft])
@@ -268,7 +267,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
             {(draftMode ? draftItems.length : invoice?.opening_balance_reconstructions?.length ?? 0) === 0 ? <p>Nenhuma compra identificada.</p> : null}
           </section>
           {remainingCents > 0n || editingReconstruction ? <>
-          {!editingReconstruction ? <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
+          <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
             <button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
               setKind('SINGLE')
               setInstallmentsCount('1')
@@ -279,10 +278,10 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
               setInstallmentsCount('2')
               setCurrentInstallmentNumber('1')
             }}>Parcelada</button>
-          </div> : <div className="cards-reconstruction-editing-note"><span>A editar identificação existente. O número de prestações e as prestações anteriores ficam preservados.</span><button type="button" onClick={() => { setEditingReconstruction(null); setDescription(''); setCurrentAmount(inputAmountFromCents(remainingCents)); setError('') }}>Cancelar edição</button></div>}
+          </div>
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
           <label>{kind === 'SINGLE' ? 'Valor da compra (€)' : 'Valor da prestação nesta fatura (€)'}<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
-          {!editingReconstruction && kind === 'INSTALLMENT' ? <>
+          {kind === 'INSTALLMENT' ? <>
             <div className="cards-registration-days">
               <label>Prestações<input type="number" min="1" step="1" value={installmentsCount} onChange={(event) => {
                 const value = event.target.value
@@ -299,7 +298,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
             </div>
           </> : null}
           <div className="cards-reconstruction-estimated-total">
-            <span>{editingReconstruction ? 'Total original da compra' : 'Total estimado da compra'}</span>
+            <span>{editingReconstruction ? 'Novo total estimado da compra' : 'Total estimado da compra'}</span>
             <strong>{purchaseCents === null ? '—' : money(purchaseCents)}</strong>
           </div>
           {!futureInvoicesValid ? <p className="cards-payment-error" role="alert">Uma ou mais prestações futuras não têm saldo distribuído suficiente nas respetivas faturas. Ajusta primeiro a distribuição do saldo inicial.</p> : null}
