@@ -80,3 +80,19 @@ test('card dialogs stay vertically centered on mobile instead of becoming bottom
   assert.match(mobileDialogRules, /\.cards-payment-modal-backdrop\s*\{[^}]*align-items: center;[^}]*justify-content: center;/s)
   assert.match(mobileDialogRules, /\.cards-payment-modal\s*\{[^}]*max-height: calc\(100dvh - 32px - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\);/s)
 })
+
+
+test('invoice distribution uses a compact two-row layout with status in the month heading', () => {
+  const start = form.indexOf('const isReconstructed = details.length > 0')
+  const end = form.indexOf('            })}', start)
+  const invoiceBlock = form.slice(start, end)
+  assert.match(invoiceBlock, /cards-registration-invoice-heading/)
+  assert.match(invoiceBlock, /<InvoiceMonthPicker/)
+  assert.match(invoiceBlock, /cards-registration-status/)
+  assert.match(invoiceBlock, /cards-registration-invoice-actions/)
+  assert.match(invoiceBlock, /Ver \/ editar/)
+  assert.match(invoiceBlock, /Reconstruir/)
+  assert.doesNotMatch(invoiceBlock, /cards-registration-saved-item/)
+  assert.match(styles, /\.cards-registration-invoice-heading\s*\{/)
+  assert.match(styles, /\.cards-registration-invoice-actions\s*\{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/)
+})
