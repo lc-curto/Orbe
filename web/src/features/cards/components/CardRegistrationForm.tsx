@@ -155,7 +155,31 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const hasUniqueMonths = new Set(distributions.map((item) => item.period).filter(Boolean)).size === distributions.length
   const exactDistribution = hasOpeningBalance && distributed === declared && hasUniqueMonths && distributions.every((item) => item.period && cents(item.amount) > 0 && (invoiceStatus(item.period, closingDay) !== 'CLOSED' || item.closedPaidConfirmed === true))
   const activeDistribution = distributions.find((item) => item.period === activeMonth)
-  const activeItems = reconstructions.find((item) => item.invoice_month === activeMonth)?.items ?? []
+  const activeItems = useMemo(() => {
+    if (!activeMonth) return []
+    const [activeYear, activeMonthNumber] = activeMonth.split('-').map(Number)
+    const activeIndex = activeYear * 12 + activeMonthNumber - 1
+    return reconstructions.flatMap((reconstruction) => {
+      const [sourceYear, sourceMonthNumber] = reconstruction.invoice_month.split('-').map(Number)
+      const monthOffset = activeIndex - (sourceYear * 12 + sourceMonthNumber - 1)
+      if (monthOffset < 0) return []
+      return reconstruction.items.flatMap((item, sourceItemIndex) => {
+        const installmentNumber = item.current_installment_number + monthOffset
+        if (installmentNumber > item.installments_count) return []
+        const amount = monthOffset === 0
+          ? item.current_amount
+          : item.schedule.find((installment) => installment.number === installmentNumber)?.amount
+        if (!amount || cents(amount) <= 0) return []
+        return [{
+          ...item,
+          current_installment_number: installmentNumber,
+          current_amount: amount,
+          source_invoice_month: reconstruction.invoice_month,
+          source_item_index: sourceItemIndex,
+        }]
+      })
+    })
+  }, [activeMonth, reconstructions])
   const alreadyIdentified = activeItems.reduce((sum, item) => sum + cents(item.current_amount), 0)
   const availableToIdentify = Math.max(0, cents(activeDistribution?.amount ?? '0') - alreadyIdentified)
   const scheduleTotal = schedule.reduce((sum, item) => sum + cents(item.amount), 0)
@@ -296,9 +320,9 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setError('')
   }
 
-  function removeReconstruction(period: string, index: number) {
+  function removeReconstruction(sourcePeriod: string, sourceIndex: number) {
     setReconstructions((items) => items
-      .map((entry) => entry.invoice_month === period ? { ...entry, items: entry.items.filter((_, itemIndex) => itemIndex !== index) } : entry)
+      .map((entry) => entry.invoice_month === sourcePeriod ? { ...entry, items: entry.items.filter((_, itemIndex) => itemIndex !== sourceIndex) } : entry)
       .filter((entry) => entry.items.length > 0))
   }
 
@@ -413,7 +437,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             {activeItems.map((item, index) => <article key={`${item.description}-${index}`}>
               <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `${item.current_installment_number}/${item.installments_count} prestações` : 'Compra única'}</span></div>
               <strong>{money(cents(item.current_amount))}</strong>
-              <button type="button" aria-label={`Remover ${item.description}`} onClick={() => removeReconstruction(activeMonth, index)}>×</button>
+              <button type="button" aria-label={`Remover ${item.description}`} onClick={() => removeReconstruction(item.source_invoice_month, item.source_item_index)}>×</button>
             </article>)}
             {activeItems.length === 0 ? <p>Nenhuma compra identificada.</p> : null}
           </section>
