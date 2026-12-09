@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { updateCardOpeningBalance } from '../../../api/finance'
+import { createCardOpeningBalance, updateCardOpeningBalance } from '../../../api/finance'
 import type { Card } from '../../../api/types'
 
 type Props = {
   card: Card
   onClose: () => void
   onSaved: () => void
+  mode?: 'create' | 'edit'
 }
 
 type DistributionRow = {
@@ -35,15 +36,27 @@ function displayAmount(value: string | number): string {
   return parsed === null ? String(value) : amountFromCents(parsed).replace('.', ',')
 }
 
-function distributionRowsForCard(card: Card): DistributionRow[] {
-  return (card.opening_balance?.distributions ?? [])
-    .map((distribution) => ({
-      invoice_id: distribution.invoice_id,
-      invoice_month: distribution.invoice_month ?? '',
-      amount: displayAmount(distribution.current_amount),
-      locked: Number(distribution.open_amount) <= 0 && Number(distribution.paid_amount) > 0 && Number(distribution.current_amount) > 0,
+function distributionRowsForCard(card: Card, mode: 'create' | 'edit'): DistributionRow[] {
+  if (mode === 'edit') {
+    return (card.opening_balance?.distributions ?? [])
+      .map((distribution) => ({
+        invoice_id: distribution.invoice_id,
+        invoice_month: distribution.invoice_month ?? '',
+        amount: displayAmount(distribution.current_amount),
+        locked: Number(distribution.open_amount) <= 0 && Number(distribution.paid_amount) > 0 && Number(distribution.current_amount) > 0,
+      }))
+      .sort((left, right) => left.invoice_month.localeCompare(right.invoice_month))
+  }
+
+  return (card.invoices ?? [])
+    .filter((invoice) => invoice.cycle_state.toUpperCase() !== 'CLOSED' && invoice.cycle_state.toUpperCase() !== 'CANCELLED' || Number(invoice.summary.open_amount) > 0)
+    .sort((left, right) => left.period_end.localeCompare(right.period_end))
+    .map((invoice) => ({
+      invoice_id: invoice.id,
+      invoice_month: invoice.period_end.slice(0, 7),
+      amount: '0,00',
+      locked: false,
     }))
-    .sort((left, right) => left.invoice_month.localeCompare(right.invoice_month))
 }
 
 function invoiceLabel(period: string): string {
@@ -53,9 +66,9 @@ function invoiceLabel(period: string): string {
     : new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(parsed)
 }
 
-export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
-  const [declaredAmount, setDeclaredAmount] = useState(displayAmount(card.opening_balance?.current_amount ?? card.opening_balance?.declared_amount ?? '0'))
-  const [rows, setRows] = useState<DistributionRow[]>(() => distributionRowsForCard(card))
+export function CardOpeningBalanceForm({ card, onClose, onSaved, mode = 'edit' }: Props) {
+  const [declaredAmount, setDeclaredAmount] = useState(displayAmount(mode === 'edit' ? card.opening_balance?.current_amount ?? card.opening_balance?.declared_amount ?? '0' : '0'))
+  const [rows, setRows] = useState<DistributionRow[]>(() => distributionRowsForCard(card, mode))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -89,13 +102,18 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
     setSaving(true)
     setError('')
     try {
-      await updateCardOpeningBalance(card.id, {
+      const payload = {
         declared_amount: amountFromCents(declaredCents),
         distributions: rows.map((row) => ({
           invoice_id: row.invoice_id,
           amount: amountFromCents(cents(row.amount) ?? 0n),
         })),
-      })
+      }
+      if (mode === 'create') {
+        await createCardOpeningBalance(card.id, payload)
+      } else {
+        await updateCardOpeningBalance(card.id, payload)
+      }
       onSaved()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar o saldo inicial.')
@@ -110,7 +128,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
     }}>
       <form className="cards-payment-modal cards-opening-balance-modal" role="dialog" aria-modal="true" aria-labelledby="cards-opening-balance-title" onSubmit={(event) => void submit(event)}>
         <header>
-          <h2 id="cards-opening-balance-title">Editar saldo inicial</h2>
+          <h2 id="cards-opening-balance-title">{mode === 'create' ? 'Registar saldo inicial' : 'Editar saldo inicial'}</h2>
           <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
         </header>
         <div className="cards-payment-modal-scroll">
@@ -126,7 +144,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
             required
           />
           <p className="cards-payment-note" id="cards-opening-balance-help">
-            Ajusta o total e redistribui apenas entre as faturas incluídas no saldo inicial original. Pagamentos, prestações identificadas e ciclos históricos são preservados.
+            {mode === 'create' ? 'Distribui o saldo pelas faturas existentes ainda elegíveis. Não são criadas faturas históricas.' : 'Ajusta o total e redistribui apenas entre as faturas incluídas no saldo inicial original. Pagamentos, prestações identificadas e ciclos históricos são preservados.'}
           </p>
           <div className="cards-opening-balance-distributions">
             <strong>Distribuição por fatura</strong>
@@ -152,8 +170,8 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className="cards-advance-payment" type="submit" disabled={saving || !distributionValid}>
-              {saving ? 'A guardar…' : 'Guardar alterações'}
+            <button className="cards-advance-payment" type="submit" disabled={saving || !distributionValid || (mode === 'create' && (declaredCents === null || declaredCents <= 0n))}>
+              {saving ? 'A guardar…' : mode === 'create' ? 'Registar saldo inicial' : 'Guardar alterações'}
             </button>
           </footer>
         </div>
