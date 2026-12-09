@@ -35,6 +35,12 @@ export async function createCard(input: CreateCardInput): Promise<Card> {
   return apiRequest<Card>('/cards', { method: 'POST', body: JSON.stringify(input) })
 }
 
+export type UpdateCardInput = Pick<CreateCardInput, 'name' | 'credit_limit' | 'closing_day' | 'due_day'>
+
+export async function updateCard(cardId: number, input: UpdateCardInput): Promise<Card> {
+  return apiRequest<Card>(`/cards/${cardId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
 }
