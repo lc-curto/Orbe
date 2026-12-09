@@ -152,3 +152,15 @@ test('invoice month selector clearly communicates that the month can be changed'
   assert.match(form, /cards-month-picker-action/)
   assert.match(form, /aria-expanded=\{open\}/)
 })
+
+
+test('adding an installment reconstruction automatically creates missing future invoice months as pending distributions', () => {
+  const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
+  assert.match(form, /function addMonthsToPeriod\(period: string, offset: number\): string/)
+  assert.match(addBlock, /if \(purchaseKind === 'INSTALLMENT' && currentIndex < count\)/)
+  assert.match(addBlock, /for \(let installmentNumber = currentIndex \+ 1; installmentNumber <= count; installmentNumber\+\+\)/)
+  assert.match(addBlock, /const period = addMonthsToPeriod\(activeMonth, installmentNumber - currentIndex\)/)
+  assert.match(addBlock, /generated\.push\(\{ period, amount: '' \}\)/)
+  assert.match(addBlock, /return \[\.\.\.items, \.\.\.generated\]\.sort\(\(left, right\) => left\.period\.localeCompare\(right\.period\)\)/)
+  assert.match(addBlock, /if \(!existingMonths\.has\(period\)\)/)
+})
