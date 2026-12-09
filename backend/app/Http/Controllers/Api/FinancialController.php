@@ -7,9 +7,11 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\FinancialInvariantViolation;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
+use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Services\CardOpeningBalanceService;
+use App\Services\CardOpeningBalanceReconstructionService;
 use App\Services\CardRegistrationService;
 use App\Services\PaymentAllocationService;
 use App\Services\PaymentReversalService;
@@ -84,6 +86,28 @@ final class FinancialController extends Controller
         } catch (FinancialInvariantViolation $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
+    }
+
+
+    public function updateOpeningBalanceReconstruction(Request $request, CardOpeningBalanceReconstruction $reconstruction, CardOpeningBalanceReconstructionService $service): JsonResponse
+    {
+        $data = $request->validate([
+            'description' => ['sometimes', 'required', 'string', 'max:180'],
+            'current_amount' => ['sometimes', 'required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+        ]);
+
+        try {
+            return response()->json(['data' => $service->update((int) $request->user()->id, $reconstruction, $data)]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function cancelOpeningBalanceReconstruction(Request $request, CardOpeningBalanceReconstruction $reconstruction, CardOpeningBalanceReconstructionService $service): JsonResponse
+    {
+        $service->cancel((int) $request->user()->id, $reconstruction);
+
+        return response()->json(['data' => ['id' => $reconstruction->id, 'cancelled' => true]]);
     }
 
     public function purchase(Request $request, PurchaseService $service): JsonResponse
