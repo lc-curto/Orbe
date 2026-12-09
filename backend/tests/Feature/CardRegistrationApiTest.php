@@ -115,7 +115,17 @@ final class CardRegistrationApiTest extends TestCase
         // The reconstruction is metadata over the existing opening-balance obligation.
         // It must not create another financial entry or duplicate the invoice amount.
         $this->assertDatabaseCount('financial_entries', 3);
+        // Only the current installment and future installments are associated.
+        // Historical installments do not create associations or historical invoices.
         $this->assertDatabaseCount('card_opening_balance_reconstruction_installments', 3);
+        $this->assertDatabaseCount('card_invoices', 3);
+        $this->assertDatabaseMissing('card_opening_balance_reconstruction_installments', [
+            'installment_number' => 1,
+        ]);
+        $this->assertDatabaseMissing('card_invoices', [
+            'card_id' => $cardId,
+            'period_end' => '2026-11-20',
+        ]);
         $decemberInvoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2026-12-20')->firstOrFail();
         $januaryInvoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-01-20')->firstOrFail();
         $februaryInvoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-02-20')->firstOrFail();
