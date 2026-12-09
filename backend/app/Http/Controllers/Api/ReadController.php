@@ -425,6 +425,7 @@ final class ReadController extends Controller
     private function invoicePayload(CardInvoice $invoice, ?array $summary): array
     {
         $payload = $invoice->toArray();
+        unset($payload['opening_balance_reconstruction_installments']);
         $installmentRows = $invoice->openingBalanceReconstructionInstallments
             ->sortBy('installment_number')
             ->map(function ($allocation): array {
