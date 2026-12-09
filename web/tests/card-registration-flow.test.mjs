@@ -217,7 +217,7 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /if \(card\) \{\s*await updateCard\(card\.id/)
   assert.match(form, /card\.can_change_closing_day === false/)
   assert.match(form, /ciclos históricos são preservados/)
-  assert.match(form, /useState\(card\?\.opening_balance\?\.current_amount/)
+  assert.match(form, /useState\(\(\) => normalizeMoneyInput\(card\?\.opening_balance\?\.current_amount/)
   assert.match(form, /initialDistributions\(card\)/)
   assert.match(form, /initialReconstructions\(card\)/)
   assert.match(form, /updateCardOpeningBalance\(card\.id, balancePayload\)/)
