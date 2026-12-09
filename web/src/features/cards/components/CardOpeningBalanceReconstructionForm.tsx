@@ -115,7 +115,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
   )
   const identifiedCents = draftMode
     ? draftItems.reduce((total, item) => total + (cents(item.current_amount) ?? 0n), 0n)
-    : cents(invoice?.opening_balance_summary?.identified_amount ?? '0') ?? 0n
+    : cents(invoice?.opening_balance_summary?.identified_amount ?? '') ?? (invoice?.opening_balance_reconstructions ?? []).reduce((total, item) => total + (cents(item.current_amount) ?? 0n), 0n)
   const distributedCents = draftMode
     ? remainingCents + identifiedCents
     : cents(invoice?.opening_balance_summary?.distributed_amount ?? '') ?? (remainingCents + identifiedCents)
