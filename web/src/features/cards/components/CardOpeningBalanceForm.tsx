@@ -115,7 +115,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
             required
           />
           <p className="cards-payment-note" id="cards-opening-balance-help">
-            Ajusta o total e a distribuição pelas faturas existentes. Os pagamentos realizados e as prestações identificadas ficam protegidos.
+            Ajusta o total e redistribui apenas entre as faturas incluídas no saldo inicial original. Pagamentos, prestações identificadas e ciclos históricos são preservados.
           </p>
           <div className="cards-opening-balance-distributions">
             <strong>Distribuição por fatura</strong>
