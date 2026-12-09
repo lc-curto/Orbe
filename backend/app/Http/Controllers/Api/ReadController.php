@@ -557,7 +557,10 @@ final class ReadController extends Controller
         }
         $distributionAmount = bcadd($distributionAmount, $openingBalanceCorrection, 4);
 
-        $identifiedAmount = $this->identifiedAmountForInvoice($invoice);
+        $identifiedAmount = '0.0000';
+        foreach ($payload['opening_balance_reconstructions'] as $reconstruction) {
+            $identifiedAmount = bcadd($identifiedAmount, (string) $reconstruction['current_amount'], 4);
+        }
 
         $payload['opening_balance_summary'] = [
             'distributed_amount' => $distributionAmount,
