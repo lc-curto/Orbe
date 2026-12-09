@@ -280,3 +280,24 @@ test('opening reconstruction edit form uses locale-aware euro precision and vali
   assert.match(cardsStyles, /\.cards-reconstruction-edit-form > footer/)
   assert.match(cardsStyles, /\.cards-reconstruction-edit-cancel/)
 })
+
+
+test('opening balance reconstruction editor can redistribute future installments without changing paid installments or purchase total', async () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  const service = (await readFile(new URL('../../backend/app/Services/CardOpeningBalanceReconstructionService.php', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(page, /Prestações futuras/)
+  assert.match(page, /As prestações anteriores e a atual ficam preservadas/)
+  assert.match(page, /reconstructionEditScheduleValid/)
+  assert.match(page, /schedule: editingOpeningReconstruction\.schedule\.map/)
+  assert.match(service, /Só é possível ajustar prestações futuras/)
+  assert.match(service, /A soma das prestações deve manter o valor original da compra/)
+  assert.match(service, /effectiveDistributionAmount/)
+})
+
+test('reconstruction deletion is protected when an associated invoice is fully paid and errors remain visible', async () => {
+  const service = (await readFile(new URL('../../backend/app/Services/CardOpeningBalanceReconstructionService.php', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  const row = (await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(service, /Não é possível eliminar uma identificação que inclui prestações de faturas totalmente pagas/)
+  assert.match(row, /openingReconstructionActionError/)
+  assert.match(row, /Não foi possível eliminar esta identificação/)
+})
