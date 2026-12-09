@@ -204,3 +204,11 @@ test('invoice removal is blocked when direct or propagated reconstruction amount
   assert.match(form, /Não é possível remover: esta fatura contém compras ou prestações reconstruídas\./)
   assert.match(form, /const details = reconstructedItemsForPeriod\(item\.period, reconstructions\)/)
 })
+
+
+test('cannot add another invoice month when the declared opening balance is fully distributed', () => {
+  const addButton = form.slice(form.indexOf('className="cards-registration-add"'), form.indexOf('!hasUniqueMonths'))
+  assert.match(addButton, /if \(distributed >= declared\) return/)
+  assert.match(addButton, /disabled=\{distributed >= declared\}/)
+  assert.match(addButton, /Todo o saldo em dívida já foi distribuído\./)
+})
