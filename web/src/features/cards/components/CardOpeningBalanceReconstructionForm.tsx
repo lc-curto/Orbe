@@ -108,7 +108,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
     setKind('INSTALLMENT')
     setInstallmentsCount('2')
     setCurrentInstallmentNumber('1')
-  }, [remainingAmount])
+  }, [remainingCents])
 
   const count = kind === 'SINGLE' ? 1 : Number(installmentsCount)
   const currentNumber = kind === 'SINGLE' ? 1 : Number(currentInstallmentNumber)
