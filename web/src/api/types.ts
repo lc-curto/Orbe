@@ -164,7 +164,7 @@ export type CardInvoice = {
   }
   opening_balance_summary?: {
     distributed_amount: string
-    identified_amount: string
+    identified_amount?: string
     unidentified_amount: string
   }
   opening_balance_reconstructions?: Array<{
