@@ -41,7 +41,7 @@ final class ReadController extends Controller
     {
         $cards = Card::query()
             ->where('user_id', $request->user()->id)
-            ->with(['openingBalance.distributions.invoice', 'invoices' => fn ($query) => $query->with(['openingBalanceDistributions', 'openingBalanceReconstructions.installments', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
+            ->with(['openingBalance.distributions.invoice.openingBalanceReconstructionInstallments', 'openingBalance.distributions.invoice.openingBalanceReconstructions.installments', 'invoices' => fn ($query) => $query->with(['openingBalanceDistributions', 'openingBalanceReconstructions.installments', 'openingBalanceReconstructionInstallments.reconstruction'])->orderByDesc('period_start')])
             ->orderBy('name')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($cards->flatMap(fn (Card $card) => $card->invoices->pluck('id'))->all());
@@ -465,6 +465,9 @@ final class ReadController extends Controller
                     'current_amount' => $currentAmount,
                     'obligation_amount' => $invoiceSummary['obligation_amount'],
                     'paid_amount' => $invoiceSummary['paid_amount'],
+                    'identified_amount' => $distribution->invoice === null
+                        ? '0.0000'
+                        : $this->identifiedAmountForInvoice($distribution->invoice),
                     'open_amount' => $invoiceSummary['open_amount'],
                 ];
             })->values()->all();
@@ -487,6 +490,21 @@ final class ReadController extends Controller
             'can_change_closing_day' => ! $hasFinancialActivity,
             'invoices' => $invoices->values()->all(),
         ]);
+    }
+
+    private function identifiedAmountForInvoice(CardInvoice $invoice): string
+    {
+        $identifiedAmount = '0.0000';
+        foreach ($invoice->openingBalanceReconstructionInstallments as $allocation) {
+            $identifiedAmount = bcadd($identifiedAmount, (string) $allocation->amount, 4);
+        }
+        foreach ($invoice->openingBalanceReconstructions as $reconstruction) {
+            if (! $reconstruction->installments->contains('invoice_id', $invoice->id)) {
+                $identifiedAmount = bcadd($identifiedAmount, (string) $reconstruction->current_amount, 4);
+            }
+        }
+
+        return $identifiedAmount;
     }
 
     /** @param array{obligation_amount:string,paid_amount:string,open_amount:string}|null $summary
@@ -539,13 +557,7 @@ final class ReadController extends Controller
         }
         $distributionAmount = bcadd($distributionAmount, $openingBalanceCorrection, 4);
 
-        $identifiedAmount = '0.0000';
-        foreach ($invoice->openingBalanceReconstructionInstallments as $allocation) {
-            $identifiedAmount = bcadd($identifiedAmount, (string) $allocation->amount, 4);
-        }
-        foreach ($legacyReconstructions as $reconstruction) {
-            $identifiedAmount = bcadd($identifiedAmount, (string) $reconstruction['current_amount'], 4);
-        }
+        $identifiedAmount = $this->identifiedAmountForInvoice($invoice);
 
         $payload['opening_balance_summary'] = [
             'distributed_amount' => $distributionAmount,
