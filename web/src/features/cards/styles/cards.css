@@ -1210,7 +1210,7 @@
 
 /* Accordion compacto de distribuição por fatura; a reconstrução continua num modal independente. */
 .cards-registration-invoice {
-  display: block; padding: 0; overflow: hidden; border: 1px solid var(--orbe-border);
+  display: block; flex: 0 0 auto; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--orbe-border);
   border-radius: 12px; background: var(--orbe-surface);
 }
 .cards-registration-invoice + .cards-registration-invoice { margin-top: 10px; }
@@ -1218,7 +1218,7 @@
   display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px;
 }
 .cards-registration-invoice-title { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 6px; }
-.cards-registration-invoice-month { color: var(--orbe-text); font-size: 13px; font-weight: 700; text-transform: capitalize; }
+.cards-registration-invoice-month { color: var(--orbe-text); font-size: 13px; font-weight: 700; text-transform: none; }
 .cards-registration-invoice-title .cards-month-picker-trigger { min-height: 24px; padding: 0; border: 0; background: transparent; font-size: 13px; font-weight: 700; }
 .cards-registration-invoice-title .cards-registration-status { padding: 3px 7px; }
 .cards-registration-invoice-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; }
