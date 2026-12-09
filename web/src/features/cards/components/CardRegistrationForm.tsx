@@ -22,7 +22,6 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
   const triggerRef = useRef<HTMLButtonElement>(null)
   const monthNames = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
   const [selectedYear, selectedMonth] = value.split('-').map(Number)
-  const [maxYear] = maxMonth.split('-').map(Number)
   const label = value ? new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric' }).format(new Date(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, 1)) : 'Selecionar mês'
 
   const updatePosition = () => {
@@ -67,13 +66,13 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
       <header>
         <button type="button" aria-label="Ano anterior" onClick={() => setYear((current) => current - 1)}>‹</button>
         <strong>{year}</strong>
-        <button type="button" aria-label="Ano seguinte" disabled={year >= maxYear} onClick={() => setYear((current) => Math.min(maxYear, current + 1))}>›</button>
+        <button type="button" aria-label="Ano seguinte" onClick={() => setYear((current) => current + 1)}>›</button>
       </header>
       <div className="cards-month-picker-grid">
         {monthNames.map((month, index) => {
           const number = index + 1
           const key = `${year}-${String(number).padStart(2, '0')}`
-          const disabled = key > maxMonth
+          const disabled = false
           const selected = year === selectedYear && number === selectedMonth
           return <button key={key} type="button" disabled={disabled} aria-pressed={selected} className={selected ? 'is-selected' : ''} onClick={() => { onChange(key); setOpen(false) }}>{month}</button>
         })}
@@ -106,11 +105,11 @@ function cents(value: string): number {
   return Number.isFinite(parsed) ? Math.round(parsed * 100) : 0
 }
 
-function previousInvoiceMonth(periods: Distribution[]): string {
+function nextInvoiceMonth(periods: Distribution[]): string {
   const valid = periods.map((item) => item.period).filter(Boolean).sort()
-  const anchor = valid[0] ?? currentInvoiceMonth()
+  const anchor = valid[valid.length - 1] ?? currentInvoiceMonth()
   const [year, month] = anchor.split('-').map(Number)
-  const date = new Date(Date.UTC(year, month - 2, 1))
+  const date = new Date(Date.UTC(year, month, 1))
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
@@ -344,7 +343,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
                 {detailsTotal > cents(item.amount) ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
               </section>
             })}
-            <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: previousInvoiceMonth(items), amount: '' }])}>Adicionar fatura anterior</button>
+            <button type="button" className="cards-registration-add" onClick={() => setDistributions((items) => [...items, { period: nextInvoiceMonth(items), amount: '' }])}>Adicionar próxima fatura</button>
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
@@ -361,9 +360,9 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     {closedInvoiceConfirmation ? createPortal(<div className="cards-closed-invoice-backdrop" role="presentation">
       <section className="cards-closed-invoice-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cards-closed-invoice-title" aria-describedby="cards-closed-invoice-description">
         <header><span aria-hidden="true">ⓘ</span><h2 id="cards-closed-invoice-title">Esta fatura já está fechada.</h2></header>
-        <p id="cards-closed-invoice-description">Confirmas que estes <strong>{money(cents(closedInvoiceConfirmation.amount))}</strong> ainda não foram pagos?</p>
+        <p id="cards-closed-invoice-description">Confirmas que <strong>{money(cents(closedInvoiceConfirmation.amount))}</strong> é o saldo que ainda falta pagar nesta fatura?</p>
         <footer>
-          <button type="button" className="cards-closed-invoice-confirm" onClick={confirmClosedInvoiceUnpaid}>Sim, este valor ainda não foi pago</button>
+          <button type="button" className="cards-closed-invoice-confirm" onClick={confirmClosedInvoiceUnpaid}>Sim, manter este saldo em dívida</button>
           <button type="button" className="cards-closed-invoice-paid" onClick={excludeClosedInvoiceAsPaid}>Não, este valor já foi pago</button>
         </footer>
       </section>
