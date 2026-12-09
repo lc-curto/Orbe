@@ -614,4 +614,46 @@ final class CardRegistrationApiTest extends TestCase
             'declared_amount' => '100.0000',
         ]);
     }
+
+    #[Test]
+    public function user_can_add_a_reconstruction_after_card_registration_using_unidentified_balance(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão para identificar depois',
+            'credit_limit' => '1000.00',
+            'closing_day' => 20,
+            'due_day' => 5,
+            'opening_balance' => '100.00',
+            'distributions' => [['invoice_month' => '2026-12', 'amount' => '100.00']],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $invoice = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2026-12-20')->firstOrFail();
+
+        $this->postJson('/api/cards/'.$cardId.'/opening-balance/reconstructions', [
+            'invoice_id' => $invoice->id,
+            'items' => [[
+                'description' => 'Compra identificada posteriormente',
+                'purchase_amount' => '80.00',
+                'installments_count' => 1,
+                'current_installment_number' => 1,
+                'current_amount' => '80.00',
+                'schedule' => [['number' => 1, 'amount' => '80.00']],
+            ]],
+        ])->assertCreated();
+
+        $this->getJson('/api/cards')
+            ->assertOk()
+            ->assertJsonFragment([
+                'distributed_amount' => '100.0000',
+                'identified_amount' => '80.0000',
+                'unidentified_amount' => '20.0000',
+            ]);
+
+        $this->assertDatabaseCount('financial_entries', 1);
+    }
+
 }
