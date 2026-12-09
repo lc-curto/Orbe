@@ -653,6 +653,7 @@ final class CardRegistrationApiTest extends TestCase
         ])->assertOk()->assertJsonPath('data.closing_day', 25);
 
         $this->assertDatabaseHas('cards', ['id' => $cardId, 'closing_day' => 25]);
+        $this->getJson('/api/cards')->assertOk()->assertJsonPath('data.0.can_change_closing_day', true);
         $this->assertDatabaseHas('card_invoices', [
             'card_id' => $cardId,
             'period_end' => '2026-12-20',
