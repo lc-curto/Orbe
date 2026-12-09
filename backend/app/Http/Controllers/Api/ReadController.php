@@ -463,6 +463,7 @@ final class ReadController extends Controller
                     'invoice_month' => $distribution->invoice?->period_end?->format('Y-m'),
                     'amount' => $distribution->amount,
                     'current_amount' => $currentAmount,
+                    'obligation_amount' => $invoiceSummary['obligation_amount'],
                     'paid_amount' => $invoiceSummary['paid_amount'],
                     'open_amount' => $invoiceSummary['open_amount'],
                 ];
