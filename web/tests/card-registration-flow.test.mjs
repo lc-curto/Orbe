@@ -42,7 +42,7 @@ test('card editor and invoice page share the same reconstruction form component'
   assert.match(form, /activeMonth \? <CardOpeningBalanceReconstructionForm/)
   assert.match(form, /draftMode/)
   assert.match(form, /remainingAmount=\{\(availableToIdentify \/ 100\)\.toFixed\(2\)\}/)
-  assert.match(reconstructionForm, /Saldo disponível para reconstrução/)
+  assert.match(reconstructionForm, /Por identificar/)
   assert.match(reconstructionForm, /Compras já reconstruídas/)
   assert.match(reconstructionForm, /onDraftAdd/)
   assert.match(reconstructionForm, /validateDraft/)
@@ -67,7 +67,7 @@ test('shared reconstruction form defaults to two installments with the first in 
   assert.match(reconstructionForm, /useState\('1'\)/)
   assert.match(reconstructionForm, /const initialInstallment = remainingCents \/ 2n/)
   assert.match(reconstructionForm, /Valor da prestação nesta fatura/)
-  assert.match(reconstructionForm, /Total da compra/)
+  assert.match(reconstructionForm, /Total estimado da compra/)
 })
 
 test('shared reconstruction form recalculates the schedule when installment count changes', () => {
