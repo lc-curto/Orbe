@@ -52,7 +52,9 @@ Payload:
 - `invoice_month` identifica o mês de fecho da fatura (`YYYY-MM`). O backend calcula o período real, a data de fecho e o vencimento; o cliente não envia IDs de fatura nem datas calculadas.
 - `opening_balance` aceita zero ou um valor positivo com até duas casas decimais. Zero não cria operação de saldo inicial e exige distribuição vazia.
 - Quando o saldo é positivo, cada mês pode aparecer uma única vez, cada distribuição tem valor positivo e a soma em cêntimos tem de ser **exatamente igual** ao saldo declarado. Distribuições inferiores ou superiores são rejeitadas.
-- A distribuição pode abranger faturas anteriores, a fatura atual e faturas futuras que contenham prestações já contraídas e ainda por vencer. Os valores são informados individualmente por fatura, sem rateio igualitário; a soma deve corresponder exatamente ao saldo inicial declarado.
+- A distribuição pode abranger apenas faturas fechadas ainda não pagas, a fatura aberta e faturas futuras que contenham prestações ainda em dívida. Faturas fechadas totalmente pagas são excluídas.
+- A reconstrução associa apenas a prestação atual ainda em dívida e as prestações futuras. Prestações anteriores à atual não são materializadas como movimentos nem provocam a criação de faturas históricas. A associação atual/futura é metadado sobre a distribuição existente e não cria obrigações adicionais.
+- Os valores são informados individualmente por fatura, sem rateio igualitário; a soma deve corresponder exatamente ao saldo inicial declarado.
 - Na interface, a classificação de cada mês usa a data atual e o dia de fecho do cartão. Quando o utilizador seleciona uma fatura fechada e informa um valor, a confirmação é obrigatória: se confirmar que o valor continua por pagar, a linha é elegível; se indicar que já foi pago, a linha é removida da distribuição. O valor pago nunca é enviado no payload.
 - A confirmação é um diálogo bloqueante, renderizado sobre o formulário; não pode ser ignorada por clique no fundo nem por Escape. A confirmação só é solicitada quando existe um valor positivo numa fatura fechada. Faturas abertas não exigem esta confirmação.
 
