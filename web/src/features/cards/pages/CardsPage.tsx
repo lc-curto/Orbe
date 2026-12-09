@@ -155,7 +155,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string; initialDescription: string; initialAmount: string; purchase_amount: string; current_installment_number: number; installments_count: number; schedule: Array<{ number: number; amount: string }>; initialSchedule: Array<{ number: number; amount: string }> } | null>(null)
+  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string; initialDescription: string; initialAmount: string; purchase_amount: string; current_installment_number: number; installments_count: number; can_edit_future_schedule: boolean; schedule: Array<{ number: number; amount: string }>; initialSchedule: Array<{ number: number; amount: string }> } | null>(null)
   const [openingReconstructionSaving, setOpeningReconstructionSaving] = useState(false)
   const [openingReconstructionError, setOpeningReconstructionError] = useState('')
   useEffect(() => {
@@ -784,6 +784,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                         purchase_amount: formatReconstructionAmountInput(reconstruction.purchase_amount),
                         current_installment_number: reconstruction.current_installment_number,
                         installments_count: reconstruction.installments_count,
+                        can_edit_future_schedule: reconstruction.can_edit_future_schedule !== false,
                         schedule,
                         initialSchedule: schedule,
                       })
@@ -877,7 +878,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
               />
               <span aria-hidden="true">€</span>
             </div>
-            {editingOpeningReconstruction.installments_count > editingOpeningReconstruction.current_installment_number ? <section className="cards-reconstruction-future-plan" aria-labelledby="opening-reconstruction-future-title">
+            {editingOpeningReconstruction.installments_count > editingOpeningReconstruction.current_installment_number && editingOpeningReconstruction.can_edit_future_schedule ? <section className="cards-reconstruction-future-plan" aria-labelledby="opening-reconstruction-future-title">
               <strong id="opening-reconstruction-future-title">Prestações futuras</strong>
               <p>As prestações anteriores e a atual ficam preservadas. Podes redistribuir os valores futuros, mantendo o total original da compra.</p>
               {editingOpeningReconstruction.schedule.filter((item) => item.number > editingOpeningReconstruction.current_installment_number).map((item) => (
@@ -901,7 +902,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                   </div>
                 </label>
               ))}
-            </section> : null}
+            </section> : editingOpeningReconstruction.installments_count > editingOpeningReconstruction.current_installment_number ? <p className="cards-reconstruction-edit-help">O plano futuro desta identificação antiga não pode ser alterado. Podes continuar a corrigir a descrição e a prestação atual.</p> : null}
             <p className={reconstructionEditScheduleValid ? 'cards-reconstruction-plan-total is-valid' : 'cards-reconstruction-plan-total'} aria-live="polite">
               Total do plano: {formatReconstructionCents(reconstructionEditScheduleTotal)}
               {' · '}
