@@ -150,7 +150,7 @@ test('invoice month selector subtly communicates that the month can be changed',
   assert.match(form, /aria-label=\{\x60Alterar mês da fatura:/)
   assert.match(form, /cards-month-picker-chevron/)
   assert.match(form, /const monthNumbers = Array\.from\(\{ length: 12 \}/)
-  assert.match(form, /String\(selectedMonth\)\.padStart\(2, '0'\)\}\/$\{selectedYear\}/)
+  assert.match(form, /const label = value \? `\$\{String\(selectedMonth\)\.padStart\(2, '0'\)\}\/\$\{selectedYear\}` : '--\/----'/)
   assert.match(form, /String\(index \+ 1\)\.padStart\(2, '0'\)/)
   assert.doesNotMatch(form, /monthNames|DateTimeFormat\('pt-PT', \{ month: 'long'/)
   assert.doesNotMatch(form, /cards-month-picker-action|>Alterar mês</)
