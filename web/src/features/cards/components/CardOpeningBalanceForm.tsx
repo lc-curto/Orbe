@@ -12,6 +12,7 @@ type DistributionRow = {
   invoice_id: number
   invoice_month: string
   amount: string
+  locked: boolean
 }
 
 function cents(value: string): bigint | null {
@@ -40,6 +41,7 @@ function distributionRowsForCard(card: Card): DistributionRow[] {
       invoice_id: distribution.invoice_id,
       invoice_month: distribution.invoice_month ?? '',
       amount: displayAmount(distribution.current_amount),
+      locked: Number(distribution.open_amount) <= 0 && Number(distribution.paid_amount) > 0 && Number(distribution.current_amount) > 0,
     }))
     .sort((left, right) => left.invoice_month.localeCompare(right.invoice_month))
 }
@@ -69,7 +71,7 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
   const distributionValid = declaredCents !== null && distributedCents !== null && declaredCents === distributedCents
 
   function updateRow(invoiceId: number, amount: string) {
-    setRows((current) => current.map((row) => row.invoice_id === invoiceId ? { ...row, amount } : row))
+    setRows((current) => current.map((row) => row.invoice_id === invoiceId && !row.locked ? { ...row, amount } : row))
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -120,13 +122,14 @@ export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
           <div className="cards-opening-balance-distributions">
             <strong>Distribuição por fatura</strong>
             {rows.map((row) => <label key={row.invoice_id}>
-              <span>{invoiceLabel(row.invoice_month)}</span>
+              <span>{invoiceLabel(row.invoice_month)}{row.locked ? <small>Fatura paga · protegida</small> : null}</span>
               <input
                 type="text"
                 inputMode="decimal"
                 aria-label={'Valor distribuído em ' + invoiceLabel(row.invoice_month)}
                 value={row.amount}
                 onChange={(event) => updateRow(row.invoice_id, event.target.value)}
+                disabled={row.locked}
               />
             </label>)}
             {rows.length === 0 ? <p className="cards-payment-note">Não existem faturas disponíveis para distribuir o saldo.</p> : null}
