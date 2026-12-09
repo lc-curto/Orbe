@@ -67,11 +67,10 @@ test('installment reconstruction defaults to two installments with the first due
   assert.match(form, /const defaultTotal = \(availableToIdentify \* defaultCount \/ 100\)\.toFixed\(2\)/)
 })
 
-test('changing installment count recalculates purchase total from the current installment amount', () => {
-  assert.match(form, /const currentValue = cents\(currentScheduleAmount\)/)
-  assert.match(form, /const nextTotal = \(currentValue \* parsedCount \/ 100\)\.toFixed\(2\)/)
-  assert.match(form, /setPurchaseAmount\(nextTotal\)/)
-  assert.match(form, /setSchedule\(buildSchedule\(nextTotal, parsedCount\)\)/)
+test('changing installment count recalculates installment values without changing the purchase total', () => {
+  assert.match(form, /setSchedule\(buildSchedule\(purchaseAmount, parsedCount\)\)/)
+  assert.doesNotMatch(form, /const nextTotal = \(currentValue \* parsedCount \/ 100\)\.toFixed\(2\)/)
+  assert.doesNotMatch(form, /setPurchaseAmount\(nextTotal\)/)
   assert.match(form, /Math\.min\(Math\.max\(1, Number\(current\) \|\| 1\), parsedCount\)/)
 })
 
