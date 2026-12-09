@@ -4,7 +4,6 @@ import test from 'node:test'
 
 const form = (await readFile(new URL('../src/features/cards/components/CardRegistrationForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
-const openingBalanceForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const reconstructionForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const movementRow = (await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 
@@ -257,16 +256,14 @@ test('card invoices display unidentified opening balance using the shared moveme
   assert.doesNotMatch(page, /cards-opening-balance-residual/)
 })
 
-test('opening balance editor keeps total and invoice distributions in sync before submitting', () => {
-  assert.match(openingBalanceForm, /updateCardOpeningBalance\(card\.id/)
-  assert.match(openingBalanceForm, /createCardOpeningBalance\(card\.id/)
-  assert.match(openingBalanceForm, /mode === 'create'/)
-  assert.match(openingBalanceForm, /filter\(\(row\) => mode === 'edit' \|\| \(cents\(row\.amount\) \?\? 0n\) > 0n\)/)
-  assert.match(openingBalanceForm, /disabled=\{row\.locked\}/)
-  assert.match(openingBalanceForm, /declared_amount:/)
-  assert.match(openingBalanceForm, /distributions: rows\s*\.filter/)
-  assert.match(openingBalanceForm, /declaredCents === distributedCents/)
-  assert.match(openingBalanceForm, /Pagamentos, prestações identificadas e ciclos históricos são preservados/)
+test('shared card form edits opening balance with protected minimums and exact distribution', () => {
+  assert.match(form, /updateCardOpeningBalance\(card\.id, balancePayload\)/)
+  assert.match(form, /createCardOpeningBalance\(card\.id, balancePayload\)/)
+  assert.match(form, /minimumAmount: protectedMinimum\(item\.paid_amount, item\.identified_amount\)/)
+  assert.match(form, /locked: Number\(item\.obligation_amount\) > 0 && Number\(item\.open_amount\) <= 0/)
+  assert.match(form, /distributed === declared/)
+  assert.match(form, /cents\(item\.amount\) >= cents\(item\.minimumAmount \?\? '0'\)/)
+  assert.match(form, /A soma das distribuições deve corresponder ao saldo total e respeitar os mínimos protegidos/)
 })
 
 test('card edit uses one registration modal for card details, opening balance and reconstructions', async () => {
