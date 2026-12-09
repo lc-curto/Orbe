@@ -563,30 +563,6 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
               </section>
             })}
             {!card ? <button
-                    type="button"
-                    className="cards-registration-remove-invoice"
-                    aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
-                    title={detailsTotal > 0 ? 'Não é possível remover: esta fatura contém compras ou prestações reconstruídas.' : 'Remover fatura'}
-                    onClick={() => {
-                      if (detailsTotal > 0 || distributions.length === 1) return
-                      setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index))
-                      setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))
-                    }}
-                    disabled={distributions.length === 1 || detailsTotal > 0}
-                  >×</button> : null}
-                </div>
-                {card && item.minimumAmount ? <small className="cards-payment-note">Mínimo protegido: {money(cents(item.minimumAmount))}</small> : null}
-                <div className="cards-registration-invoice-actions">
-                  <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => { if (!card) requestClosedInvoiceConfirmation(index) }} disabled={Boolean(card && item.locked)} required />
-                  <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || Boolean(item.locked) || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver / editar' : 'Reconstruir'}</button>
-                </div>
-                <div className="cards-registration-progress" role="progressbar" aria-label={`Reconstrução da fatura ${item.period}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-                  <span className={progress >= 100 ? 'is-complete' : progress > 0 ? 'is-partial' : ''} style={{ width: `${progress}%` }} />
-                </div>
-                {detailsTotal > invoiceTotal ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
-              </section>
-            })}
-            {!card ? <button
               type="button"
               className="cards-registration-add"
               onClick={() => {
