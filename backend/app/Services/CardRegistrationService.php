@@ -15,7 +15,6 @@ final class CardRegistrationService
     public function __construct(
         private readonly CardOpeningBalanceService $openingBalances,
         private readonly CardOpeningBalanceReconstructionService $reconstructions,
-        private readonly CardInvoiceSummaryService $invoiceSummaries,
     ) {
     }
 
