@@ -13,7 +13,7 @@ test('closed invoice confirmation is a blocking portal dialog and cannot be dism
   assert.match(form, /cards-closed-invoice-backdrop/)
   assert.match(form, /if \(closedInvoiceConfirmation\) return/)
   assert.match(form, /trapFocus/)
-  assert.doesNotMatch(form.slice(form.indexOf('closedInvoiceConfirmation ? createPortal('), form.indexOf('{activeMonth ? createPortal(')), /onMouseDown=/)
+  assert.doesNotMatch(form.slice(form.indexOf('closedInvoiceConfirmation ? createPortal('), form.indexOf('{activeMonth ? <CardOpeningBalanceReconstructionForm')), /onMouseDown=/)
   assert.match(styles, /\.cards-closed-invoice-backdrop \{\s*position: fixed;\s*z-index: 2147483647;\s*inset: 0;/)
 })
 
@@ -30,23 +30,22 @@ test('paid closed invoice is excluded from distribution and requires a replaceme
   assert.match(form, /Não, este valor já foi pago/)
 })
 
-test('reconstruction list shows only the current installment position and current amount', () => {
-  assert.match(form, /item\.installments_count > 1 \? `\$\{item\.current_installment_number\}\/\$\{item\.installments_count\} prestações` : 'Compra única'/)
-  assert.match(form, /money\(cents\(item\.current_amount\)\)/)
-  assert.match(form, /current_amount: amount/)
-  assert.match(form, /schedule: purchaseKind === 'SINGLE' \? \[\{ number: 1, amount: purchaseAmount \}\] : schedule/)
-  assert.match(form, /cents\(amount\) > availableToIdentify/)
-  assert.doesNotMatch(form, /Calendário da compra/)
+test('reconstruction list shows the current installment and amount in the shared reconstruction form', () => {
+  assert.match(reconstructionForm, /item\.installments_count > 1 \? item\.current_installment_number \+ '\/' \+ item\.installments_count \+ ' prestações' : 'Compra única'/)
+  assert.match(reconstructionForm, /money\(cents\(item\.current_amount\) \?\? 0n\)/)
+  assert.match(form, /current_amount: item\.current_amount/)
+  assert.match(reconstructionForm, /draftItems\.map/)
 })
 
-test('reconstruction modal is compact and keeps the invoice amount as its hard ceiling', () => {
-  assert.match(form, /POR IDENTIFICAR/)
-  assert.match(form, /Compras identificadas/)
-  assert.match(form, /POR IDENTIFICAR/)
-  assert.match(form, /Identificado: \{money\(alreadyIdentified\)\} de/)
-  assert.doesNotMatch(form.slice(form.indexOf('cards-reconstruction-footer'), form.indexOf('</section>', form.indexOf('cards-reconstruction-footer'))), /Saldo identificado|Saldo por identificar/)
-  assert.match(form, /availableToIdentify = Math\.max\(0, cents\(activeDistribution\?\.amount \?\? '0'\) - alreadyIdentified\)/)
-  assert.match(form, /disabled=\{!isDraftValid \|\| cents\(currentScheduleAmount\) > availableToIdentify\}/)
+test('card editor and invoice page share the same reconstruction form component', () => {
+  assert.match(form, /CardOpeningBalanceReconstructionForm, type CardReconstructionDraft/)
+  assert.match(form, /activeMonth \? <CardOpeningBalanceReconstructionForm/)
+  assert.match(form, /draftMode/)
+  assert.match(form, /remainingAmount=\{\(availableToIdentify \/ 100\)\.toFixed\(2\)\}/)
+  assert.match(reconstructionForm, /Saldo disponível para reconstrução/)
+  assert.match(reconstructionForm, /Compras já reconstruídas/)
+  assert.match(reconstructionForm, /onDraftAdd/)
+  assert.match(reconstructionForm, /validateDraft/)
 })
 
 test('invoice month picker permits future months and adds the next invoice month', () => {
@@ -63,23 +62,19 @@ test('closed invoice confirmation accepts a remaining balance, including a parti
 })
 
 
-test('installment reconstruction defaults to two installments with the first due in this invoice', () => {
-  assert.match(form, /const \[installmentsCount, setInstallmentsCount\] = useState\('2'\)/)
-  assert.match(form, /const \[currentInstallment, setCurrentInstallment\] = useState\('1'\)/)
-  assert.match(form, /const defaultCount = 2/)
-  assert.match(form, /setCurrentInstallment\('1'\)/)
-  assert.match(form, /const defaultInstallment = \(Math\.floor\(remaining \/ defaultCount\) \/ 100\)\.toFixed\(2\)/)
-  assert.match(form, /Valor da prestação nesta fatura/)
-  assert.match(form, /Total estimado da compra/)
+test('shared reconstruction form defaults to two installments with the first in the current invoice', () => {
+  assert.match(reconstructionForm, /useState\('2'\)/)
+  assert.match(reconstructionForm, /useState\('1'\)/)
+  assert.match(reconstructionForm, /const initialInstallment = remainingCents \/ 2n/)
+  assert.match(reconstructionForm, /Valor da prestação nesta fatura/)
+  assert.match(reconstructionForm, /Total da compra/)
 })
 
-test('changing installment count recalculates installment values without changing the purchase total', () => {
-  assert.match(form, /setSchedule\(buildSchedule\(nextTotal, parsedCount, nextPosition, currentInstallmentAmount\)\)/)
-  assert.match(form, /const nextTotal = \(cents\(currentInstallmentAmount\) \* parsedCount \/ 100\)\.toFixed\(2\)/)
-  assert.match(form, /setPurchaseAmount\(nextTotal\)/)
-  assert.match(form, /Math\.min\(Math\.max\(1, Number\(currentInstallment\) \|\| 1\), parsedCount\)/)
+test('shared reconstruction form recalculates the schedule when installment count changes', () => {
+  assert.match(reconstructionForm, /setInstallmentsCount\(value\)/)
+  assert.match(reconstructionForm, /buildSchedule\(purchaseAmount, count, currentNumber, currentAmount\)/)
+  assert.match(reconstructionForm, /scheduleTotal === purchaseCents/)
 })
-
 
 test('card dialogs stay vertically centered on mobile instead of becoming bottom sheets', () => {
   const mobileDialogRules = styles.slice(styles.lastIndexOf('/* All card/payment dialogs remain centered'))
@@ -104,28 +99,22 @@ test('invoice distribution uses a compact accordion and opens reconstruction in 
   assert.match(styles, /\.cards-registration-invoice-body/)
 })
 
-test('reconstruction keeps the modal open while adding items and exposes a single save action in the footer', () => {
-  const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
-  assert.match(addBlock, /setDescription\(''\)/)
-  assert.doesNotMatch(addBlock, /setActiveMonth\(null\)/)
-  assert.match(form, /cards-reconstruction-footer/)
-  assert.match(form, /Guardar reconstrução/)
-  assert.doesNotMatch(form, /Saldo identificado|Saldo por identificar/)
-  assert.match(form, /cards-reconstruction-estimated-total/)
-  assert.match(styles, /\.cards-reconstruction-estimated-total/)
-  assert.match(styles, /\.cards-reconstruction-modal > footer\.cards-reconstruction-footer \{\s*flex: 0 0 auto;/)
+test('draft reconstruction stays open while adding purchases and can be concluded separately', () => {
+  assert.match(reconstructionForm, /if \(draftMode && onDraftAdd\)/)
+  assert.match(reconstructionForm, /onDraftAdd\(draft\)/)
+  assert.match(reconstructionForm, /setDescription\(''\)/)
+  assert.match(reconstructionForm, /draftMode \? 'Concluir' : 'Cancelar'/)
+  assert.match(reconstructionForm, /draftMode \? 'Adicionar compra' : 'Guardar identificação'/)
+  assert.match(reconstructionForm, /cards-reconstruction-create-schedule/)
 })
 
-
-test('installment reconstruction prioritizes the current invoice installment and derives the total automatically', () => {
-  assert.match(form, /currentInstallmentAmount/)
-  assert.match(form, /Valor da prestação nesta fatura/)
-  assert.match(form, /setPurchaseAmount\(nextTotal\)/)
-  assert.match(form, /Total estimado da compra/)
-  assert.match(form, /money\(cents\(purchaseAmount\)\)/)
-  assert.doesNotMatch(form, /Ajustar valor total|adjustTotal/)
-  assert.match(form, /function buildSchedule\(total: string, count: number, currentNumber: number, currentAmount: string\)/)
-  assert.match(form, /current_amount: amount/)
+test('shared reconstruction form prioritizes the current installment and derives the purchase total', () => {
+  assert.match(reconstructionForm, /currentAmount/)
+  assert.match(reconstructionForm, /Valor da prestação nesta fatura/)
+  assert.match(reconstructionForm, /scheduleTotal === purchaseCents/)
+  assert.match(reconstructionForm, /money\(purchaseCents\)/)
+  assert.match(reconstructionForm, /function buildSchedule\(totalAmount: string, count: number, currentNumber: number, currentAmount: string\)/)
+  assert.match(reconstructionForm, /current_installment_number: currentNumber/)
 })
 
 test('adding purchases hides the add form at full reconstruction and removing one restores it', () => {
@@ -166,16 +155,13 @@ test('reconstruction cannot target a fully paid invoice', () => {
   assert.match(form, /Boolean\(item\.locked\)/)
 })
 
-test('installment reconstruction respects the amount already distributed to every future invoice', () => {
-  const addBlock = form.slice(form.indexOf('function addReconstruction()'), form.indexOf('function removeReconstruction('))
-  assert.match(form, /const futureScheduleFits = purchaseKind === 'SINGLE' \|\| !activeMonth \|\| schedule\.every/)
+test('draft reconstruction validates every future installment against its distribution', () => {
+  assert.match(form, /function validateReconstructionDraft\(draft: CardReconstructionDraft\): string \| null/)
   assert.match(form, /const distribution = distributions\.find\(\(item\) => item\.period === period\)/)
-  assert.match(form, /return cents\(installment\.amount\) <= Math\.max\(0, cents\(distribution\.amount\) - identified\)/)
-  assert.match(form, /&& futureScheduleFits/)
-  assert.doesNotMatch(addBlock, /setDistributions\(\(items\) =>/)
-  assert.doesNotMatch(addBlock, /generatedReconstructionAmounts/)
+  assert.match(form, /cents\(installment\.amount\) > Math\.max\(0, cents\(distribution\.amount\) - identified\)/)
+  assert.match(form, /validateDraft=\{validateReconstructionDraft\}/)
+  assert.doesNotMatch(form, /setDistributions\(\(items\) =>/)
 })
-
 
 test('removing a reconstruction changes only reconstruction data, not invoice distributions', () => {
   const removeBlock = form.slice(form.indexOf('function removeReconstruction('), form.indexOf('async function submit('))
@@ -215,15 +201,15 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /card\?: Card/)
   assert.match(form, /export function CardRegistrationForm\(\{ onClose, onCreated, card \}: Props\)/)
   assert.match(form, /if \(card\) \{\s*await updateCard\(card\.id/)
-  assert.match(form, /card\.can_change_closing_day === false/)
-  assert.match(form, /ciclos históricos são preservados/)
+  assert.doesNotMatch(form, /disabled=\{Boolean\(card && card\.can_change_closing_day === false\)\}/)
+  assert.match(form, /A alteração do dia de fecho aplica-se depois do ciclo atual/)
   assert.match(form, /useState\(\(\) => normalizeMoneyInput\(card\?\.opening_balance\?\.current_amount/)
   assert.match(form, /initialDistributions\(card\)/)
   assert.match(form, /initialReconstructions\(card\)/)
   assert.match(form, /updateCardOpeningBalance\(card\.id, balancePayload\)/)
   assert.match(form, /createCardOpeningBalance\(card\.id, balancePayload\)/)
   assert.match(form, /Mínimo protegido/)
-  assert.match(form, /futureScheduleFits/)
+  assert.match(form, /validateReconstructionDraft/)
   assert.match(form, /createCardOpeningBalanceReconstruction\(card\.id, invoiceId/)
   assert.match(form, /cancelOpeningBalanceReconstruction\(id\)/)
   assert.match(form, /card \? 'Guardar alterações' : 'Registar cartão'/)
