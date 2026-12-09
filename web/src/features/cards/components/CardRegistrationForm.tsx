@@ -398,35 +398,52 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             </article>)}
             {activeItems.length === 0 ? <p>Nenhuma compra identificada.</p> : null}
           </section>
-          <section className="cards-reconstruction-add-section">
+          {availableToIdentify > 0 ? <section className="cards-reconstruction-add-section">
             <div className="cards-reconstruction-section-heading">
               <strong>Adicionar compra</strong>
               <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
-                <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('SINGLE');setSchedule(buildSchedule(purchaseAmount, 1))}}>Única</button>
-                <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => {setPurchaseKind('INSTALLMENT');setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount)))}}>Parcelada</button>
+                <button type="button" className={purchaseKind === 'SINGLE' ? 'is-selected' : ''} onClick={() => setPurchaseKind('SINGLE')}>Única</button>
+                <button type="button" className={purchaseKind === 'INSTALLMENT' ? 'is-selected' : ''} onClick={() => setPurchaseKind('INSTALLMENT')}>Parcelada</button>
               </div>
             </div>
             <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" /></label>
-            <label>Valor total da compra<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {setPurchaseAmount(event.target.value);setSchedule(buildSchedule(event.target.value, purchaseKind === 'SINGLE' ? 1 : Number(installmentsCount)))}} /></label>
             {purchaseKind === 'INSTALLMENT' ? <>
+              <label>Valor da prestação nesta fatura<input type="number" min="0.01" step="0.01" value={currentInstallmentAmount} onChange={(event) => {
+                const nextAmount = event.target.value
+                setCurrentInstallmentAmount(nextAmount)
+                const nextTotal = adjustTotal ? purchaseAmount : (cents(nextAmount) * Math.max(2, Number(installmentsCount) || 2) / 100).toFixed(2)
+                if (!adjustTotal) setPurchaseAmount(nextTotal)
+                setSchedule(buildSchedule(nextTotal, Number(installmentsCount), Number(currentInstallment), nextAmount))
+              }} /></label>
               <div className="cards-registration-days">
                 <label>Prestações<input type="number" min="2" step="1" value={installmentsCount} onChange={(event) => {
                   const nextCount = event.target.value
                   setInstallmentsCount(nextCount)
                   if (nextCount && Number.isInteger(Number(nextCount)) && Number(nextCount) >= 2) {
                     const parsedCount = Number(nextCount)
-                    setCurrentInstallment((current) => String(Math.min(Math.max(1, Number(current) || 1), parsedCount)))
-                    setSchedule(buildSchedule(purchaseAmount, parsedCount))
+                    const nextPosition = Math.min(Math.max(1, Number(currentInstallment) || 1), parsedCount)
+                    setCurrentInstallment(String(nextPosition))
+                    const nextTotal = adjustTotal ? purchaseAmount : (cents(currentInstallmentAmount) * parsedCount / 100).toFixed(2)
+                    if (!adjustTotal) setPurchaseAmount(nextTotal)
+                    setSchedule(buildSchedule(nextTotal, parsedCount, nextPosition, currentInstallmentAmount))
                   } else setSchedule([])
                 }} /></label>
-                <label>N.º nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => setCurrentInstallment(event.target.value)} /></label>
+                <label>N.º nesta fatura<input type="number" min="1" step="1" max={installmentsCount} value={currentInstallment} onChange={(event) => {
+                  const nextPosition = event.target.value
+                  setCurrentInstallment(nextPosition)
+                  setSchedule(buildSchedule(purchaseAmount, Number(installmentsCount), Number(nextPosition), currentInstallmentAmount))
+                }} /></label>
               </div>
-              <p className="cards-reconstruction-hint">Prestação nesta fatura: <strong>{money(cents(currentScheduleAmount))}</strong> · {currentIndex}/{count}</p>
-            </> : <p className="cards-reconstruction-hint">O valor integral será associado a esta fatura.</p>}
+              <p className="cards-reconstruction-hint">Total estimado da compra: <strong>{money(cents(purchaseAmount))}</strong> · {currentIndex}/{count}</p>
+              <button type="button" className="cards-reconstruction-adjust-total" aria-expanded={adjustTotal} onClick={() => setAdjustTotal((value) => !value)}>{adjustTotal ? 'Ocultar ajuste do total' : 'Ajustar valor total'}</button>
+              {adjustTotal ? <label>Valor total da compra<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => {
+                setPurchaseAmount(event.target.value)
+                setSchedule(buildSchedule(event.target.value, Number(installmentsCount), Number(currentInstallment), currentInstallmentAmount))
+              }} /></label> : null}
+            </> : <label>Valor nesta fatura<input type="number" min="0.01" step="0.01" value={purchaseAmount} onChange={(event) => setPurchaseAmount(event.target.value)} /></label>}
             {error && activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
             <button type="button" className="cards-reconstruction-add-button" disabled={!isDraftValid || cents(currentScheduleAmount) > availableToIdentify} onClick={addReconstruction}>＋ Adicionar compra</button>
-          </section>
-        </div>
+          </section> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}        </div>
         <footer className="cards-reconstruction-footer">
           <div className="cards-reconstruction-totals">
             <div><span>Saldo identificado</span><strong>{money(alreadyIdentified)}</strong></div>
