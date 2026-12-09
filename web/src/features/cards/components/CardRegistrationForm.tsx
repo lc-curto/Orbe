@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { createCard, type CreateCardInput } from '../../../api/finance'
+import { createCard, updateCard, type CreateCardInput } from '../../../api/finance'
+import type { Card } from '../../../api/types'
 
-type Props = { onClose: () => void; onCreated: () => void }
+type Props = { onClose: () => void; onCreated: () => void; card?: Card }
 type Distribution = { period: string; amount: string; closedPaidConfirmed?: boolean; generatedReconstructionAmounts?: Record<string, string>; manuallyEdited?: boolean }
 type ScheduleItem = { number: number; amount: string }
 type ReconstructionItem = {
@@ -164,7 +165,7 @@ function buildSchedule(total: string, count: number, currentNumber: number, curr
   })
 }
 
-export function CardRegistrationForm({ onClose, onCreated }: Props) {
+export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [name, setName] = useState('')
   const [creditLimit, setCreditLimit] = useState('')
   const [closingDay, setClosingDay] = useState('20')
@@ -183,6 +184,14 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
   const [schedule, setSchedule] = useState<ScheduleItem[]>(buildSchedule('200.00', 2, 1, '100.00'))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!card) return
+    setName(card.name)
+    setCreditLimit(card.credit_limit)
+    setClosingDay(String(card.closing_day ?? 20))
+    setDueDay(String(card.due_day ?? 5))
+  }, [card])
 
   const distributed = useMemo(() => distributions.reduce((sum, item) => sum + (invoiceStatus(item.period, closingDay) === 'CLOSED' && !item.closedPaidConfirmed ? 0 : cents(item.amount)), 0), [distributions, closingDay])
   const declared = cents(openingBalance)
@@ -387,19 +396,28 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     setSaving(true)
     setError('')
     try {
-      const payload: CreateCardInput = {
-        name: name.trim(),
-        credit_limit: creditLimit,
-        closing_day: Number(closingDay),
-        due_day: Number(dueDay),
-        opening_balance: openingBalance || '0.00',
-        distributions: hasOpeningBalance ? distributions.map((item) => ({ invoice_month: item.period, amount: item.amount })) : [],
-        reconstructions: hasOpeningBalance ? reconstructions : [],
+      if (card) {
+        await updateCard(card.id, {
+          name: name.trim(),
+          credit_limit: creditLimit,
+          closing_day: Number(closingDay),
+          due_day: Number(dueDay),
+        })
+      } else {
+        const payload: CreateCardInput = {
+          name: name.trim(),
+          credit_limit: creditLimit,
+          closing_day: Number(closingDay),
+          due_day: Number(dueDay),
+          opening_balance: openingBalance || '0.00',
+          distributions: hasOpeningBalance ? distributions.map((item) => ({ invoice_month: item.period, amount: item.amount })) : [],
+          reconstructions: hasOpeningBalance ? reconstructions : [],
+        }
+        await createCard(payload)
       }
-      await createCard(payload)
       onCreated()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível registar o cartão.')
+      setError(cause instanceof Error ? cause.message : 'Não foi possível guardar o cartão.')
     } finally {
       setSaving(false)
     }
@@ -409,7 +427,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
     <div className="cards-payment-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving && !activeMonth) onClose() }}>
       <form className="cards-payment-modal" role="dialog" aria-modal="true" onSubmit={(event) => void submit(event)} aria-labelledby="card-registration-title">
         <header>
-          <h2 id="card-registration-title">Novo cartão</h2>
+          <h2 id="card-registration-title">{card ? 'Editar cartão' : 'Novo cartão'}</h2>
           <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
         </header>
         <div className="cards-payment-modal-scroll">
@@ -419,6 +437,7 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
             <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
+          {!card ? <>
           <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
           {hasOpeningBalance ? <>
             <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
@@ -471,10 +490,11 @@ export function CardRegistrationForm({ onClose, onCreated }: Props) {
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · Saldo: {money(declared)}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
           </> : <p>Sem saldo inicial. O cartão ficará pronto para registar novas compras.</p>}
+          </> : null}
           {error && !activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
             <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || Number(creditLimit) <= 0 || (hasOpeningBalance && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : 'Registar cartão'}</button>
+            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || (!card && hasOpeningBalance && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</button>
           </footer>
         </div>
       </form>
