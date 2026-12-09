@@ -183,3 +183,16 @@ test('manually editing an auto-generated invoice amount makes it user-managed', 
   assert.match(removeBlock, /delete remainingGenerated\[source\.id\]/)
   assert.match(removeBlock, /if \(distribution\.manuallyEdited\)/)
 })
+
+
+test('each invoice shows reconstruction progress including propagated installments', () => {
+  assert.match(form, /function reconstructedItemsForPeriod\(period: string, reconstructions: Reconstruction\[\]\)/)
+  assert.match(form, /const details = reconstructedItemsForPeriod\(item\.period, reconstructions\)/)
+  assert.match(form, /const detailsTotal = details\.reduce\(\(sum, entry\) => sum \+ cents\(entry\.current_amount\), 0\)/)
+  assert.match(form, /const progress = invoiceTotal > 0 \? Math\.min\(100, Math\.round\(\(detailsTotal \/ invoiceTotal\) \* 100\)\) : 0/)
+  assert.match(form, /role="progressbar"/)
+  assert.match(form, /aria-valuenow=\{progress\}/)
+  assert.match(styles, /\.cards-registration-progress \{[\s\S]*?height: 3px/)
+  assert.match(styles, /\.cards-registration-progress > span\.is-partial/)
+  assert.match(styles, /\.cards-registration-progress > span\.is-complete/)
+})
