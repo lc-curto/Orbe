@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { updateCardOpeningBalance } from '../../../api/finance'
 import type { Card } from '../../../api/types'
 
@@ -34,6 +34,23 @@ function displayAmount(value: string | number): string {
   return parsed === null ? String(value) : amountFromCents(parsed)
 }
 
+function distributionRowsForCard(card: Card): DistributionRow[] {
+  const current = new Map((card.opening_balance?.distributions ?? []).map((item) => [item.invoice_id, item]))
+  return (card.invoices ?? [])
+    .filter((invoice) => {
+      const existing = current.has(invoice.id)
+      const state = invoice.cycle_state.toUpperCase()
+      const hasOpenBalance = Number(invoice.summary.open_amount) > 0
+      return existing || (state !== 'CLOSED' && state !== 'CANCELLED') || hasOpenBalance
+    })
+    .sort((left, right) => left.period_end.localeCompare(right.period_end))
+    .map((invoice) => ({
+      invoice_id: invoice.id,
+      invoice_month: invoice.period_end.slice(0, 7),
+      amount: displayAmount(current.get(invoice.id)?.amount ?? '0'),
+    }))
+}
+
 function invoiceLabel(period: string): string {
   const parsed = new Date(period + '-01T12:00:00')
   return Number.isNaN(parsed.getTime())
@@ -43,27 +60,10 @@ function invoiceLabel(period: string): string {
 
 export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
   const [declaredAmount, setDeclaredAmount] = useState(displayAmount(card.opening_balance?.declared_amount ?? '0'))
-  const [rows, setRows] = useState<DistributionRow[]>([])
+  const [rows, setRows] = useState<DistributionRow[]>(() => distributionRowsForCard(card))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    const current = new Map((card.opening_balance?.distributions ?? []).map((item) => [item.invoice_id, item]))
-    const invoices = (card.invoices ?? [])
-      .filter((invoice) => {
-        const existing = current.has(invoice.id)
-        const state = invoice.cycle_state.toUpperCase()
-        const hasOpenBalance = Number(invoice.summary.open_amount) > 0
-        return existing || (state !== 'CLOSED' && state !== 'CANCELLED') || hasOpenBalance
-      })
-      .sort((left, right) => left.period_end.localeCompare(right.period_end))
-
-    setRows(invoices.map((invoice) => ({
-      invoice_id: invoice.id,
-      invoice_month: invoice.period_end.slice(0, 7),
-      amount: displayAmount(current.get(invoice.id)?.amount ?? '0'),
-    })))
-  }, [card])
 
   const declaredCents = cents(declaredAmount)
   const distributedCents = useMemo(
