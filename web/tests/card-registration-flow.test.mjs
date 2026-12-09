@@ -301,3 +301,21 @@ test('invoice month labels capitalize only the first word and distribution shows
   assert.match(form, /Por distribuir: \$\{money\(declared - distributed\)\}/)
   assert.match(form, /Excesso: \$\{money\(distributed - declared\)\}/)
 })
+
+
+test('invoice identification lists persisted reconstructions and allows editing and cancellation', async () => {
+  assert.match(reconstructionForm, /invoice\?\.opening_balance_reconstructions\?\.map/)
+  assert.match(reconstructionForm, /setEditingReconstruction\(item\)/)
+  assert.match(reconstructionForm, /updateOpeningBalanceReconstruction\(editingReconstruction\.id/)
+  assert.match(reconstructionForm, /cancelOpeningBalanceReconstruction\(item\.id\)/)
+  assert.match(reconstructionForm, /Guardar alterações/)
+  assert.match(reconstructionForm, /Cancelar edição/)
+  assert.match(reconstructionForm, /remainingCents \+ \(cents\(editingReconstruction\.current_amount\)/)
+})
+
+test('persisted reconstruction editing preserves installment count and original purchase total', () => {
+  assert.match(reconstructionForm, /editingReconstruction\?\.installments_count/)
+  assert.match(reconstructionForm, /editingReconstruction\?\.current_installment_number/)
+  assert.match(reconstructionForm, /cents\(editingReconstruction\.purchase_amount\)/)
+  assert.match(reconstructionForm, /currentCents <= \(cents\(editingReconstruction\.installment_schedule/)
+})
