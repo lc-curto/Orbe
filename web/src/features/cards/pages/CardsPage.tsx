@@ -52,12 +52,6 @@ function invoiceActivityDayLabel(value: string): string {
     : new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' }).format(parsed)
 }
 
-function reconstructedInstallmentMonth(firstMonth: string, installmentNumber: number): string {
-  const [year, month] = firstMonth.split('-').map(Number)
-  const date = new Date(Date.UTC(year, month - 1 + installmentNumber - 1, 1))
-  return new Intl.DateTimeFormat('pt-PT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(date)
-}
-
 function invoiceMonth(value: string): string {
   if (!value) return 'Fatura'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
