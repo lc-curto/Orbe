@@ -1185,3 +1185,13 @@
 .cards-over-limit-value {
   color: var(--orbe-danger, #dc6b78);
 }
+
+.cards-row-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cards-row-edit-actions .cards-row-edit { margin-top: 13px; }
+.cards-opening-balance-distributions { display: grid; gap: 9px; }
+.cards-opening-balance-distributions > strong { font-size: 13px; }
+.cards-opening-balance-distributions > label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 42%); align-items: center; gap: 10px; }
+.cards-opening-balance-distributions > label > span { min-width: 0; color: var(--orbe-text); font-size: 12px; text-transform: capitalize; }
+.cards-opening-balance-distributions > label > input { min-width: 0; font-variant-numeric: tabular-nums; }
+.cards-opening-balance-modal .cards-registration-total { margin: 0; }
+.cards-opening-balance-modal .cards-payment-error { margin: 0; }
