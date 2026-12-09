@@ -18,6 +18,8 @@ use InvalidArgumentException;
 
 final class CardOpeningBalanceService
 {
+    public function __construct(private readonly CardInvoiceSummaryService $invoiceSummaries) {}
+
     /** @param array<int, array{invoice_id:int, amount:numeric}> $distributions */
     public function create(int $userId, Card $card, string $declaredAmount, array $distributions): CardOpeningBalance
     {
@@ -180,6 +182,13 @@ final class CardOpeningBalanceService
                 }
 
                 if ($distribution === null) {
+                    $invoiceSummary = $this->invoiceSummaries->forInvoice($invoiceId);
+                    if ($invoices[$invoiceId]->cycle_state === 'CLOSED'
+                        && bccomp($invoiceSummary['obligation_amount'], '0.0000', 4) > 0
+                        && bccomp($invoiceSummary['open_amount'], '0.0000', 4) <= 0) {
+                        throw new FinancialInvariantViolation('Não é possível adicionar dívida a uma fatura histórica totalmente paga.');
+                    }
+
                     $entry = FinancialEntry::query()->create([
                         'user_id' => $userId,
                         'operation_id' => $opening->operation_id,
