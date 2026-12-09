@@ -61,6 +61,17 @@ function isPositiveReconstructionAmount(value: string): boolean {
   return normalized !== null && /[1-9]/.test(normalized)
 }
 
+function reconstructionAmountCents(value: string | number): bigint | null {
+  const normalized = String(value).trim().replace(',', '.')
+  const match = /^(\d{1,15})(?:\.(\d{1,2}))?$/.exec(normalized)
+  if (!match) return null
+  return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))
+}
+
+function reconstructionAmountFromCents(value: bigint): string {
+  return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0')
+}
+
 function date(value: string): string {
   if (!value) return '—'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
@@ -140,7 +151,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string; initialDescription: string; initialAmount: string } | null>(null)
+  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string; initialDescription: string; initialAmount: string; purchase_amount: string; current_installment_number: number; installments_count: number; schedule: Array<{ number: number; amount: string }>; initialSchedule: Array<{ number: number; amount: string }> } | null>(null)
   const [openingReconstructionSaving, setOpeningReconstructionSaving] = useState(false)
   const [openingReconstructionError, setOpeningReconstructionError] = useState('')
   useEffect(() => {
@@ -212,17 +223,35 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   async function saveOpeningReconstruction() {
     if (!editingOpeningReconstruction) return
     const amount = normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)
-    if (!editingOpeningReconstruction.description.trim() || amount === null || !isPositiveReconstructionAmount(amount)) {
-      setOpeningReconstructionError('Indica uma descrição e um valor válido, com no máximo duas casas decimais.')
+    const plannedCurrent = editingOpeningReconstruction.schedule.find((item) => item.number === editingOpeningReconstruction?.current_installment_number)?.amount
+    const amountCents = amount === null ? null : reconstructionAmountCents(amount)
+    const plannedCurrentCents = plannedCurrent ? reconstructionAmountCents(plannedCurrent) : null
+    const scheduleCents = editingOpeningReconstruction.schedule.map((item) => reconstructionAmountCents(item.amount))
+    const purchaseCents = reconstructionAmountCents(editingOpeningReconstruction.purchase_amount)
+    const scheduleValid = scheduleCents.every((value) => value !== null && value > 0n)
+      && purchaseCents !== null
+      && scheduleCents.reduce<bigint>((total, value) => total + (value ?? 0n), 0n) === purchaseCents
+    if (!editingOpeningReconstruction.description.trim() || amountCents === null || amountCents <= 0n
+      || plannedCurrentCents === null || amountCents > plannedCurrentCents || !scheduleValid) {
+      setOpeningReconstructionError('Confirma a descrição, o valor da prestação atual e um plano futuro válido. O total original da compra deve manter-se.')
       return
     }
 
+    const scheduleChanged = editingOpeningReconstruction.schedule.some((item, index) =>
+      item.amount !== editingOpeningReconstruction.initialSchedule[index]?.amount,
+    )
     setOpeningReconstructionSaving(true)
     setOpeningReconstructionError('')
     try {
       await updateOpeningBalanceReconstruction(editingOpeningReconstruction.id, {
         description: editingOpeningReconstruction.description.trim(),
         current_amount: amount,
+        ...(scheduleChanged ? {
+          schedule: editingOpeningReconstruction.schedule.map((item) => ({
+            number: item.number,
+            amount: reconstructionAmountFromCents(reconstructionAmountCents(item.amount)!),
+          })),
+        } : {}),
       })
       setEditingOpeningReconstruction(null)
       onPaymentComplete?.()
@@ -724,12 +753,21 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     showPurchaseCardBadge={false}
                     openingReconstruction
                     onEditOpeningReconstruction={() => {
+                      const schedule = reconstruction.installment_schedule.map((item) => ({
+                        number: item.number,
+                        amount: formatReconstructionAmountInput(item.amount),
+                      }))
                       setEditingOpeningReconstruction({
                         id: reconstruction.id,
                         description: reconstruction.description,
                         current_amount: formatReconstructionAmountInput(reconstruction.current_amount),
                         initialDescription: reconstruction.description,
                         initialAmount: formatReconstructionAmountInput(reconstruction.current_amount),
+                        purchase_amount: reconstruction.purchase_amount,
+                        current_installment_number: reconstruction.current_installment_number,
+                        installments_count: reconstruction.installments_count,
+                        schedule,
+                        initialSchedule: schedule,
                       })
                       setOpeningReconstructionError('')
                     }}
@@ -821,6 +859,31 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
               />
               <span aria-hidden="true">€</span>
             </div>
+            {editingOpeningReconstruction.installments_count > editingOpeningReconstruction.current_installment_number ? <section className="cards-reconstruction-future-plan" aria-labelledby="opening-reconstruction-future-title">
+              <strong id="opening-reconstruction-future-title">Prestações futuras</strong>
+              <p>As prestações anteriores e a atual ficam preservadas. Podes redistribuir os valores futuros, mantendo o total original da compra.</p>
+              {editingOpeningReconstruction.schedule.filter((item) => item.number > editingOpeningReconstruction.current_installment_number).map((item) => (
+                <label key={item.number} htmlFor={\`opening-reconstruction-installment-\${item.number}\`}>
+                  Prestação {item.number}
+                  <div className="cards-reconstruction-edit-amount">
+                    <input
+                      id={\`opening-reconstruction-installment-\${item.number}\`}
+                      type="text"
+                      inputMode="decimal"
+                      value={item.amount}
+                      onChange={(event) => setEditingOpeningReconstruction((current) => current ? {
+                        ...current,
+                        schedule: current.schedule.map((entry) => entry.number === item.number
+                          ? { ...entry, amount: event.target.value.replace('.', ',') }
+                          : entry),
+                      } : current)}
+                      aria-label={\`Valor da prestação \${item.number}\`}
+                    />
+                    <span aria-hidden="true">€</span>
+                  </div>
+                </label>
+              ))}
+            </section> : null}
             <p className="cards-reconstruction-edit-help" id="opening-reconstruction-amount-help">
               O valor não pode ultrapassar o previsto no plano nem o saldo disponível da fatura. As restantes prestações mantêm-se.
             </p>
@@ -835,9 +898,21 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                   || !editingOpeningReconstruction.description.trim()
                   || normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === null
                   || !isPositiveReconstructionAmount(editingOpeningReconstruction.current_amount)
+                  || (() => {
+                    const planned = editingOpeningReconstruction.schedule.find((item) => item.number === editingOpeningReconstruction.current_installment_number)
+                    const current = reconstructionAmountCents(editingOpeningReconstruction.current_amount)
+                    const plannedCents = planned ? reconstructionAmountCents(planned.amount) : null
+                    const scheduleValues = editingOpeningReconstruction.schedule.map((item) => reconstructionAmountCents(item.amount))
+                    const total = reconstructionAmountCents(editingOpeningReconstruction.purchase_amount)
+                    return current === null || plannedCents === null || current > plannedCents
+                      || total === null
+                      || scheduleValues.some((value) => value === null || value <= 0n)
+                      || scheduleValues.reduce<bigint>((sum, value) => sum + (value ?? 0n), 0n) !== total
+                  })()
                   || (
                     editingOpeningReconstruction.description.trim() === editingOpeningReconstruction.initialDescription.trim()
                     && normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === normalizeReconstructionAmount(editingOpeningReconstruction.initialAmount)
+                    && editingOpeningReconstruction.schedule.every((item, index) => item.amount === editingOpeningReconstruction.initialSchedule[index]?.amount)
                   )
                 }
               >
