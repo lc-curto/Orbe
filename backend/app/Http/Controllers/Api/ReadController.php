@@ -70,11 +70,21 @@ final class ReadController extends Controller
             ->orderByDesc('period_start')
             ->get();
         $summaries = $invoiceSummaries->forInvoices($invoices->pluck('id')->all());
+        $openingOperationIds = $invoices
+            ->map(fn (CardInvoice $invoice) => $invoice->card?->openingBalance?->operation_id)
+            ->filter()
+            ->unique()
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
+        $correctionsByOperation = $this->openingBalanceCorrectionAmountsForOperations($openingOperationIds);
 
         return response()->json([
-            'data' => $invoices->map(function (CardInvoice $invoice) use ($summaries): array {
+            'data' => $invoices->map(function (CardInvoice $invoice) use ($summaries, $correctionsByOperation): array {
                 $operationId = $invoice->card?->openingBalance?->operation_id;
-                $correction = $operationId === null ? '0.0000' : ($this->openingBalanceCorrectionAmounts((int) $operationId)[$invoice->id] ?? '0.0000');
+                $correction = $operationId === null
+                    ? '0.0000'
+                    : ($correctionsByOperation[(int) $operationId][$invoice->id] ?? '0.0000');
 
                 return $this->invoicePayload($invoice, $summaries[$invoice->id] ?? null, $correction);
             })->values()->all(),
@@ -546,18 +556,37 @@ final class ReadController extends Controller
     }
 
     /** @return array<int, string> */
+    /** @return array<int, string> */
     private function openingBalanceCorrectionAmounts(int $openingOperationId): array
     {
-        return DB::table('financial_entries')
+        return $this->openingBalanceCorrectionAmountsForOperations([$openingOperationId])[$openingOperationId] ?? [];
+    }
+
+    /**
+     * @param array<int, int> $openingOperationIds
+     * @return array<int, array<int, string>>
+     */
+    private function openingBalanceCorrectionAmountsForOperations(array $openingOperationIds): array
+    {
+        if ($openingOperationIds === []) {
+            return [];
+        }
+
+        $rows = DB::table('financial_entries')
             ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
-            ->where('operations.source_operation_id', $openingOperationId)
+            ->whereIn('operations.source_operation_id', $openingOperationIds)
             ->where('operations.operation_type', 'CARD_OPENING_BALANCE_ADJUSTMENT')
-            ->select('financial_entries.invoice_id')
+            ->select('operations.source_operation_id', 'financial_entries.invoice_id')
             ->selectRaw("SUM(CASE WHEN financial_entries.effect = 'DECREASE' THEN financial_entries.amount ELSE -financial_entries.amount END) as amount")
-            ->groupBy('financial_entries.invoice_id')
-            ->pluck('amount', 'invoice_id')
-            ->map(fn ($amount): string => bcadd((string) $amount, '0.0000', 4))
-            ->all();
+            ->groupBy('operations.source_operation_id', 'financial_entries.invoice_id')
+            ->get();
+
+        $result = [];
+        foreach ($rows as $row) {
+            $result[(int) $row->source_operation_id][(int) $row->invoice_id] = bcadd((string) $row->amount, '0.0000', 4);
+        }
+
+        return $result;
     }
 
 }
