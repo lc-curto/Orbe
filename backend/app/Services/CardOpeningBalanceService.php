@@ -160,7 +160,7 @@ final class CardOpeningBalanceService
                 if (bccomp($amount, $paid, 4) < 0) {
                     throw new FinancialInvariantViolation('O valor de uma fatura não pode ficar abaixo dos pagamentos líquidos já realizados.');
                 }
-                if (bccomp($paid, $oldAmount, 4) >= 0 && bccomp($amount, $oldAmount, 4) !== 0) {
+                if (bccomp($oldAmount, '0.0000', 4) > 0 && bccomp($paid, $oldAmount, 4) >= 0 && bccomp($amount, $oldAmount, 4) !== 0) {
                     throw new FinancialInvariantViolation('Uma fatura totalmente paga não pode ter a sua distribuição alterada.');
                 }
 
