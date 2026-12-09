@@ -30,7 +30,7 @@ test('paid closed invoice is excluded from distribution and requires a replaceme
 })
 
 test('reconstruction list shows only the current installment position and current amount', () => {
-  assert.match(form, /Parcelada · \$\{item\.current_installment_number\}\/\$\{item\.installments_count\}/)
+  assert.match(form, /item\.installments_count > 1 \? `\$\{item\.current_installment_number\}\/\$\{item\.installments_count\} prestações` : 'Compra única'/)
   assert.match(form, /money\(cents\(item\.current_amount\)\)/)
   assert.match(form, /current_amount: amount/)
   assert.match(form, /schedule: purchaseKind === 'SINGLE' \? \[\{ number: 1, amount: purchaseAmount \}\] : schedule/)
@@ -66,14 +66,14 @@ test('installment reconstruction defaults to two installments with the first due
   assert.match(form, /const \[currentInstallment, setCurrentInstallment\] = useState\('1'\)/)
   assert.match(form, /const defaultCount = 2/)
   assert.match(form, /setCurrentInstallment\('1'\)/)
-  assert.match(form, /const defaultInstallment = \(Math\.floor\(availableToIdentify \/ defaultCount\) \/ 100\)\.toFixed\(2\)/)
+  assert.match(form, /const defaultInstallment = \(Math\.floor\(remaining \/ defaultCount\) \/ 100\)\.toFixed\(2\)/)
   assert.match(form, /Valor da prestação nesta fatura/)
   assert.match(form, /Total estimado da compra/)
 })
 
 test('changing installment count recalculates installment values without changing the purchase total', () => {
   assert.match(form, /setSchedule\(buildSchedule\(nextTotal, parsedCount, nextPosition, currentInstallmentAmount\)\)/)
-  assert.match(form, /const nextTotal = adjustTotal \? purchaseAmount : \(cents\(currentInstallmentAmount\) \* parsedCount \/ 100\)\.toFixed\(2\)/)
+  assert.match(form, /const nextTotal = \(cents\(currentInstallmentAmount\) \* parsedCount \/ 100\)\.toFixed\(2\)/)
   assert.match(form, /setPurchaseAmount\(nextTotal\)/)
   assert.match(form, /Math\.min\(Math\.max\(1, Number\(currentInstallment\) \|\| 1\), parsedCount\)/)
 })
@@ -108,7 +108,10 @@ test('reconstruction keeps the modal open while adding items and exposes a singl
   assert.doesNotMatch(addBlock, /setActiveMonth\(null\)/)
   assert.match(form, /cards-reconstruction-footer/)
   assert.match(form, /Guardar reconstrução/)
-  assert.match(styles, /\.cards-reconstruction-totals/)
+  assert.doesNotMatch(form, /Saldo identificado|Saldo por identificar/)
+  assert.match(form, /cards-reconstruction-estimated-total/)
+  assert.match(styles, /\.cards-reconstruction-estimated-total/)
+  assert.match(styles, /\.cards-reconstruction-modal > footer\.cards-reconstruction-footer \{\s*flex: 0 0 auto;/)
 })
 
 
@@ -116,7 +119,9 @@ test('installment reconstruction prioritizes the current invoice installment and
   assert.match(form, /currentInstallmentAmount/)
   assert.match(form, /Valor da prestação nesta fatura/)
   assert.match(form, /setPurchaseAmount\(nextTotal\)/)
-  assert.doesNotMatch(form, /Ajustar valor total|Total estimado da compra|adjustTotal/)
+  assert.match(form, /Total estimado da compra/)
+  assert.match(form, /money\(cents\(purchaseAmount\)\)/)
+  assert.doesNotMatch(form, /Ajustar valor total|adjustTotal/)
   assert.match(form, /function buildSchedule\(total: string, count: number, currentNumber: number, currentAmount: string\)/)
   assert.match(form, /current_amount: amount/)
 })
