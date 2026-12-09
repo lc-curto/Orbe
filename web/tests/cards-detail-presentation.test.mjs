@@ -267,47 +267,32 @@ test('unidentified opening balance is rendered as a movement with an identify ac
   assert.ok(movementRow.includes('onIdentifyOpeningBalance?: () => void'))
   assert.ok(movementRow.includes('>Identificar valor</button>'))
 })
-test('opening balance reconstructions expose dedicated edit and cancel actions', () => {
-  assert.match(movementRow, /openingReconstruction\?: boolean/)
-  assert.match(movementRow, />Editar<\/button>/)
-  assert.match(movementRow, />Eliminar<\/button>/)
-  assert.match(movementRow, /Eliminar identificação/)
-  assert.match(movementRow, /A identificação será eliminada e os valores voltarão a ficar por identificar/)
-  assert.match(cardsPage, /updateOpeningBalanceReconstruction/)
-  assert.match(cardsPage, /cancelOpeningBalanceReconstruction/)
-  assert.match(cardsPage, /Guardar alterações/)
-  assert.match(cardsPage, /openingReconstructionSaving/)
-})
-
-
-test('opening reconstruction edit form uses locale-aware euro precision and valid submit semantics', () => {
-  assert.match(cardsPage, /function formatReconstructionAmountInput\(/)
-  assert.match(cardsPage, /function normalizeReconstructionAmount\(/)
-  assert.match(cardsPage, /function isPositiveReconstructionAmount\(/)
-  assert.doesNotMatch(cardsPage, /Number\(normalizeReconstructionAmount/)
-  assert.match(cardsPage, /inputMode="decimal"/)
-  assert.match(cardsPage, /aria-describedby="opening-reconstruction-amount-help"/)
-  assert.match(cardsPage, /onSubmit=\{\(event\) => \{ event\.preventDefault\(\); void saveOpeningReconstruction\(\) \}\}/)
-  assert.match(cardsPage, /current_amount: amount/)
-  assert.match(cardsPage, /initialAmount/)
-  assert.match(cardsPage, /normalizeReconstructionAmount\(editingOpeningReconstruction\.current_amount\) === null/)
-  assert.match(cardsStyles, /\.cards-reconstruction-edit-form > footer/)
-  assert.match(cardsStyles, /\.cards-reconstruction-edit-cancel/)
-})
-
-
-test('opening balance reconstruction editor can redistribute future installments without changing paid installments or purchase total', async () => {
+test('opening balance reconstruction actions use the shared reconstruction form', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(movementRow, /openingReconstruction\?: boolean/)
+  assert.match(page, /setEditingOpeningReconstructionId\(reconstruction\.id\)/)
+  assert.match(page, /initialEditingReconstructionId=\{editingOpeningReconstructionId\}/)
+  assert.match(page, /reconstructionTarget \? <CardOpeningBalanceReconstructionForm/)
+  assert.doesNotMatch(page, /cards-reconstruction-edit-modal/)
+  assert.match(shared, /confirmingCancellation/)
+})
+
+
+test('reconstruction editor is the shared locale-aware euro form', async () => {
+  const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(shared, /inputMode="decimal"/)
+  assert.match(shared, /purchase_amount: draft\.purchase_amount/)
+  assert.match(shared, /installments_count: draft\.installments_count/)
+  assert.match(shared, /current_installment_number: draft\.current_installment_number/)
+})
+
+
+test('reconstruction plan corrections are blocked after Orbe payments and update allocations atomically', async () => {
   const service = (await readFile(new URL('../../backend/app/Services/CardOpeningBalanceReconstructionService.php', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
-  assert.match(page, /Prestações futuras/)
-  assert.match(page, /can_edit_future_schedule: reconstruction\.can_edit_future_schedule !== false/)
-  assert.match(page, /O plano futuro desta identificação antiga não pode ser alterado/)
-  assert.match(page, /As prestações anteriores e a atual ficam preservadas/)
-  assert.match(page, /reconstructionEditScheduleValid/)
-  assert.match(page, /schedule: editingOpeningReconstruction\.schedule\.map/)
-  assert.match(service, /Só é possível ajustar prestações futuras/)
-  assert.match(service, /A soma das prestações deve manter o valor original da compra/)
-  assert.match(service, /effectiveDistributionAmount/)
+  assert.match(service, /Não é possível corrigir o plano: pelo menos uma prestação já foi paga através do Orbe/)
+  assert.match(service, /O total da compra deve corresponder à soma das prestações/)
+  assert.match(service, /installments\(\)->delete\(\)/)
 })
 
 test('reconstruction deletion is protected when an associated invoice is fully paid and errors remain visible', async () => {
