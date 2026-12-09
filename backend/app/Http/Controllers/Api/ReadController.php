@@ -234,6 +234,7 @@ final class ReadController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
             ->where('operation_type', '!=', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+            ->where('operation_type', '!=', 'CARD_OPENING_BALANCE')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
             ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'purchaseAllocations.invoice', 'purchaseAllocations.entries.paymentAllocations.reversals', 'purchaseAllocations.planAdjustmentItems.adjustment.refund', 'planAdjustment', 'transferLegs.account', 'source.purchaseAllocations.invoice'])
             ->withSum(['purchaseRefunds as refunded_amount' => fn ($refundQuery) => $refundQuery->where('state', 'REALIZED')], 'amount')
@@ -268,6 +269,7 @@ final class ReadController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('state', '!=', 'SUPERSEDED')
             ->where('operation_type', '!=', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+            ->where('operation_type', '!=', 'CARD_OPENING_BALANCE')
             ->where(fn ($query) => $query->where('operation_type', '!=', 'PURCHASE_REFUND')->orWhere('state', '!=', 'CANCELLED'))
             // Cancellation/reversal records are internal compensation entries.
             // A reversed purchase is retained in the database, but omitted from
@@ -320,7 +322,7 @@ final class ReadController extends Controller
                 'EXPENSE' => $query->where('operation_type', 'EXPENSE')->whereDoesntHave('installment'),
                 'INCOME' => $query->where('operation_type', 'INCOME'),
                 'TRANSFER' => $query->where('operation_type', 'TRANSFER'),
-                'CARD' => $query->whereIn('operation_type', ['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'INVOICE_PAYMENT', 'PAYMENT_REVERSAL', 'CARD_OPENING_BALANCE']),
+                'CARD' => $query->whereIn('operation_type', ['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'INVOICE_PAYMENT', 'PAYMENT_REVERSAL']),
                 'INSTALLMENT' => $query->where('operation_type', 'EXPENSE')->whereHas('installment'),
                 default => $query->where('operation_type', $filters['type']),
             };
