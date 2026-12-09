@@ -449,10 +449,12 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           if (!exactDistribution) throw new Error('A soma das distribuições deve corresponder ao saldo total e respeitar os mínimos protegidos.')
           const balancePayload = {
             declared_amount: declared.toFixed(2),
-            distributions: distributions.map((item) => {
-              if (!item.invoiceId) throw new Error(`Não foi possível identificar a fatura ${item.period}.`)
-              return { invoice_id: item.invoiceId, amount: cents(item.amount).toFixed(2) }
-            }),
+            distributions: distributions
+              .filter((item) => card.opening_balance || cents(item.amount) > 0)
+              .map((item) => {
+                if (!item.invoiceId) throw new Error(`Não foi possível identificar a fatura ${item.period}.`)
+                return { invoice_id: item.invoiceId, amount: cents(item.amount).toFixed(2) }
+              }),
           }
           if (card.opening_balance) await updateCardOpeningBalance(card.id, balancePayload)
           else await createCardOpeningBalance(card.id, balancePayload)
