@@ -166,12 +166,10 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
     setSaving(true)
     setError('')
     try {
-else {
-        await createCardOpeningBalanceReconstruction(card.id, invoice.id, [draft])
-      }
+      await createCardOpeningBalanceReconstruction(card.id, invoice.id, [draft])
       onCreated?.()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : editingReconstruction ? 'Não foi possível atualizar a compra identificada.' : 'Não foi possível identificar este valor.')
+      setError(cause instanceof Error ? cause.message : 'Não foi possível identificar este valor.')
     } finally {
       setSaving(false)
     }
@@ -187,7 +185,7 @@ else {
           <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
         </header>
         <div className="cards-payment-modal-scroll">
-          {<section className="cards-reconstruction-progress" aria-label="Progresso da reconstrução">
+          <section className="cards-reconstruction-progress" aria-label="Progresso da reconstrução">
             <div className="cards-reconstruction-create-balance">
               <span>{draftMode ? 'Por identificar' : 'Por identificar nesta fatura'}</span>
               <strong>{money(remainingCents)}</strong>
@@ -196,8 +194,8 @@ else {
               <span style={{ width: progressPercent + '%' }} />
             </div>
             <p>Identificado: {money(identifiedCents)} de {money(distributedCents)}</p>
-          </section>}
-          {<section className="cards-reconstruction-items" aria-label="Compras já reconstruídas">
+          </section>
+          <section className="cards-reconstruction-items" aria-label="Compras já reconstruídas">
             <strong>Compras identificadas <span>{draftMode ? draftItems.length : invoice?.opening_balance_reconstructions?.length ?? 0}</span></strong>
             {draftMode ? draftItems.map((item, index) => <article key={String(item.source_invoice_month ?? 'draft') + '-' + String(item.source_item_index ?? index) + '-' + item.description}>
               <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? item.current_installment_number + '/' + item.installments_count + ' prestações' : 'Compra única'}</span></div>
@@ -206,7 +204,7 @@ else {
             </article>) : (invoice?.opening_balance_reconstructions ?? []).map((item) => <article key={item.id} >
               <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? item.current_installment_number + '/' + item.installments_count + ' prestações' : 'Compra única'}</span></div>
               <strong>{money(cents(item.current_amount) ?? 0n)}</strong>
-              <button type="button" aria-label={'Cancelar identificação de ' + item.description} onClick={() => setConfirmingCancellation(item)} disabled={saving}>×</button>        </div>
+              <button type="button" aria-label={'Cancelar identificação de ' + item.description} onClick={() => setConfirmingCancellation(item)} disabled={saving}>×</button>
             </article>)}
             {confirmingCancellation ? <div className="cards-reconstruction-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cards-reconstruction-confirm-title">
               <strong id="cards-reconstruction-confirm-title">Cancelar identificação?</strong>
@@ -229,9 +227,9 @@ else {
               </div>
             </div> : null}
             {(draftMode ? draftItems.length : invoice?.opening_balance_reconstructions?.length ?? 0) === 0 ? <p>Nenhuma compra identificada.</p> : null}
-          </section>}
+          </section>
           {remainingCents > 0n ? <>
-          {<div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
+          <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
             <button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
               setKind('SINGLE')
               setInstallmentsCount('1')
@@ -242,7 +240,7 @@ else {
               setInstallmentsCount('2')
               setCurrentInstallmentNumber('1')
             }}>Parcelada</button>
-          </div>}
+          </div>
           <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
           <label>{kind === 'SINGLE' ? 'Valor da compra (€)' : 'Valor da prestação nesta fatura (€)'}<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
           {kind === 'INSTALLMENT' ? <>
