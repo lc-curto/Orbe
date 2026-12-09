@@ -1114,3 +1114,20 @@
     max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   }
 }
+
+.cards-registration-progress {
+  height: 3px;
+  margin: -2px 2px 1px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--orbe-muted) 16%, transparent);
+}
+.cards-registration-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--orbe-primary);
+  transition: width .2s ease, background-color .2s ease;
+}
+.cards-registration-progress > span.is-partial { background: var(--orbe-warning, #d99a36); }
+.cards-registration-progress > span.is-complete { background: var(--orbe-success, #20a36b); }
