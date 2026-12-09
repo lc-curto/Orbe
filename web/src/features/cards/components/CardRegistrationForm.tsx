@@ -209,21 +209,6 @@ function addMonthsToPeriod(period: string, offset: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`
 }
 
-function buildSchedule(total: string, count: number, currentNumber: number, currentAmount: string): ScheduleItem[] {
-  const totalCents = cents(total), currentCents = cents(currentAmount)
-  if (!Number.isInteger(count) || count < 1 || !Number.isInteger(currentNumber) || currentNumber < 1 || currentNumber > count || currentCents <= 0) return []
-  if (count === 1) return totalCents === currentCents ? [{ number: 1, amount: currentAmount }] : []
-  const remainingCount = count - 1, remainingCents = totalCents - currentCents
-  if (remainingCents < remainingCount) return []
-  const base = Math.floor(remainingCents / remainingCount), remainder = remainingCents % remainingCount
-  let otherIndex = 0
-  return Array.from({ length: count }, (_, index) => {
-    if (index + 1 === currentNumber) return { number: index + 1, amount: (currentCents / 100).toFixed(2) }
-    const amount = base + (otherIndex < remainder ? 1 : 0)
-    otherIndex += 1
-    return { number: index + 1, amount: (amount / 100).toFixed(2) }
-  })
-}
 
 export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [name, setName] = useState(card?.name ?? '')
