@@ -291,6 +291,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       && (!refund.plan_adjustment || refund.plan_adjustment.action === 'KEEP'))
     : []
   const invoiceActivityItems = [
+    ...(selectedInvoice?.opening_balance_reconstructions ?? []).map((item) => ({
+      kind: 'opening-reconstruction' as const,
+      date: selectedInvoice.period_end,
+      key: `opening-reconstruction-${item.id}`,
+      reconstruction: item,
+    })),
     ...selectedInvoiceInstallments.flatMap((installment) => {
       const operation = installment.operation
       if (!operation) return []
@@ -633,20 +639,10 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         </div> : null}
         {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
         {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
-        {selectedInvoice?.opening_balance_reconstructions?.length ? <section className="cards-opening-reconstruction-list" aria-label="Compras reconstruídas do saldo inicial">
-          <h3>Compras identificadas no saldo inicial</h3>
-          {selectedInvoice.opening_balance_reconstructions.map((item) => <article key={item.id}>
-            <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? `Prestação ${item.current_installment_number}/${item.installments_count}` : 'Compra única'}</span>
-              {item.installment_schedule.map((installment) => <span key={installment.number}> {installment.number}/{item.installments_count} · {reconstructedInstallmentMonth(item.first_installment_month, installment.number)} · {installment.number < item.current_installment_number ? 'Histórico' : installment.number === item.current_installment_number ? 'Atual' : 'Futura'} · {Number(installment.amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</span>)}
-            </div>
-            <strong>{Number(item.current_amount).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</strong>
-          </article>)}
-          <p>Calendário informativo da dívida preexistente. As prestações históricas não geram lançamentos e o calendário não duplica obrigações.</p>
-        </section> : null}
         <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
         {invoiceInstallments.loading && selectedInvoiceInstallments.length === 0 ? <div className="accounts-state" role="status">A carregar movimentos da fatura…</div> : null}
         {invoiceInstallments.error ? <div className="accounts-state" role="alert">{invoiceInstallments.error}</div> : null}
-        {!invoiceInstallments.loading && !invoiceInstallments.error && selectedInvoiceInstallments.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
+        {!invoiceInstallments.loading && !invoiceInstallments.error && selectedInvoiceInstallments.length === 0 && !selectedInvoice?.opening_balance_reconstructions?.length ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
         <div className="movement-day-list cards-invoice-day-list">
           {invoiceActivityGroups.map((group) => <section className="movement-day-group cards-invoice-day-group" key={group.date}>
             <header className="movement-day-heading">
@@ -655,6 +651,25 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </header>
             <div className="movement-day-items">
               {group.items.map((item) => {
+                if (item.kind === 'opening-reconstruction') {
+                  const reconstruction = item.reconstruction
+                  return <MovementRow
+                    key={item.key}
+                    operation={{
+                      id: reconstruction.id,
+                      operation_type: 'PURCHASE',
+                      state: 'REALIZED',
+                      amount: reconstruction.purchase_amount,
+                      description: reconstruction.description,
+                      installments_count: reconstruction.installments_count,
+                    }}
+                    amountOverride={reconstruction.current_amount}
+                    installmentLabel={reconstruction.installments_count > 1 ? `${reconstruction.current_installment_number}/${reconstruction.installments_count}` : null}
+                    showDate={false}
+                    showMoreActions={false}
+                    dateOverride={selectedInvoice?.period_end ?? null}
+                  />
+                }
                 if (item.kind === 'refund') {
                   return <MovementRow key={item.key} operation={item.refund} showDate={false} showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
                 }
