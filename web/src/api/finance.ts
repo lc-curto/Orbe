@@ -21,6 +21,16 @@ export type CreateCardInput = {
   }>
 }
 
+export type OpeningBalanceReconstructionUpdate = { description?: string; current_amount?: string }
+
+export async function updateOpeningBalanceReconstruction(id: number, input: OpeningBalanceReconstructionUpdate): Promise<void> {
+  await apiRequest(`/opening-balance-reconstructions/${id}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export async function cancelOpeningBalanceReconstruction(id: number): Promise<void> {
+  await apiRequest(`/opening-balance-reconstructions/${id}`, { method: 'DELETE' })
+}
+
 export async function createCard(input: CreateCardInput): Promise<Card> {
   return apiRequest<Card>('/cards', { method: 'POST', body: JSON.stringify(input) })
 }
