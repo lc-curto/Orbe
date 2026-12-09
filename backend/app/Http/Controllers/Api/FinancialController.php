@@ -31,24 +31,24 @@ final class FinancialController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'credit_limit' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'credit_limit' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'closing_day' => ['required', 'integer', 'between:1,31'],
             'due_day' => ['required', 'integer', 'between:1,31'],
-            'opening_balance' => ['required', 'numeric', 'gte:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'opening_balance' => ['required', 'numeric', 'gte:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'distributions' => ['sometimes', 'array'],
             'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
-            'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'reconstructions' => ['sometimes', 'array'],
             'reconstructions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
             'reconstructions.*.items' => ['required', 'array', 'min:1'],
             'reconstructions.*.items.*.description' => ['required', 'string', 'max:180'],
-            'reconstructions.*.items.*.purchase_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'reconstructions.*.items.*.purchase_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'reconstructions.*.items.*.installments_count' => ['required', 'integer', 'min:1'],
             'reconstructions.*.items.*.current_installment_number' => ['required', 'integer', 'min:1'],
-            'reconstructions.*.items.*.current_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'reconstructions.*.items.*.current_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'reconstructions.*.items.*.schedule' => ['required', 'array', 'min:1'],
             'reconstructions.*.items.*.schedule.*.number' => ['required', 'integer', 'min:1'],
-            'reconstructions.*.items.*.schedule.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'reconstructions.*.items.*.schedule.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
@@ -75,7 +75,7 @@ final class FinancialController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'credit_limit' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'credit_limit' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
             'closing_day' => ['required', 'integer', 'between:1,31'],
             'due_day' => ['required', 'integer', 'between:1,31'],
         ]);
@@ -101,10 +101,10 @@ final class FinancialController extends Controller
         $user = $request->user();
         Gate::authorize('update', $card);
         $data = $request->validate([
-            'declared_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'declared_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'distributions' => ['required', 'array', 'min:1'],
             'distributions.*.invoice_id' => ['required', 'integer', 'distinct'],
-            'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
@@ -121,10 +121,10 @@ final class FinancialController extends Controller
         Gate::authorize('update', $card);
 
         $data = $request->validate([
-            'declared_amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'declared_amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
             'distributions' => ['required', 'array'],
             'distributions.*.invoice_id' => ['required', 'integer', 'distinct'],
-            'distributions.*.amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'distributions.*.amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
@@ -149,13 +149,13 @@ final class FinancialController extends Controller
             'invoice_id' => ['required', 'integer', 'min:1'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.description' => ['required', 'string', 'max:180'],
-            'items.*.purchase_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'items.*.purchase_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
             'items.*.installments_count' => ['required', 'integer', 'min:1'],
             'items.*.current_installment_number' => ['required', 'integer', 'min:1'],
-            'items.*.current_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'items.*.current_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
             'items.*.schedule' => ['required', 'array', 'min:1'],
             'items.*.schedule.*.number' => ['required', 'integer', 'min:1'],
-            'items.*.schedule.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2})?$/'],
+            'items.*.schedule.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
@@ -181,7 +181,7 @@ final class FinancialController extends Controller
     {
         $data = $request->validate([
             'description' => ['sometimes', 'required', 'string', 'max:180'],
-            'current_amount' => ['sometimes', 'required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'current_amount' => ['sometimes', 'required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
@@ -204,7 +204,7 @@ final class FinancialController extends Controller
         abort_unless($user !== null, 401);
         $data = $request->validate([
             'card_id' => ['required', 'integer', 'min:1'],
-            'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'purchased_at' => ['required', 'date_format:Y-m-d'],
             'installments_count' => ['required', 'integer', 'min:1'],
             'category_id' => ['required', 'integer', 'min:1'],
@@ -276,7 +276,7 @@ final class FinancialController extends Controller
         Gate::authorize('update', $purchase);
 
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2})?$/'],
+            'amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'destination_type' => ['required', 'in:INVOICE,ACCOUNT'],
             'destination_id' => ['required', 'integer', 'min:1'],
             'refunded_at' => ['required', 'date_format:Y-m-d'],
