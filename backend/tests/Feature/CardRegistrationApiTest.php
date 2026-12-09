@@ -452,8 +452,6 @@ final class CardRegistrationApiTest extends TestCase
             ]],
         ])->assertCreated();
 
-        $invoiceId = (int) $created->json('data.invoices.0.id');
-
         $this->getJson('/api/invoices')
             ->assertOk()
             ->assertJsonFragment([
