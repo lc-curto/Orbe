@@ -1020,8 +1020,11 @@
   letter-spacing: .02em;
 }
 .cards-reconstruction-balance strong { font-size: 19px; }
-.cards-reconstruction-progress { height: 5px; overflow: hidden; border-radius: 99px; background: var(--orbe-border); }
-.cards-reconstruction-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--orbe-primary); transition: width .18s ease; }
+.cards-reconstruction-progress { display: grid; gap: 7px; }
+.cards-reconstruction-progress .cards-reconstruction-create-balance { padding: 0; border: 0; background: transparent; }
+.cards-reconstruction-progress-track { height: 5px; overflow: hidden; border-radius: 99px; background: var(--orbe-border); }
+.cards-reconstruction-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--orbe-primary); transition: width .18s ease; }
+.cards-reconstruction-progress > p { margin: 0; color: var(--orbe-muted); font-size: 11px; }
 .cards-reconstruction-summary > p { margin: 0; color: var(--orbe-muted); font-size: 10px; }
 .cards-reconstruction-items { gap: 6px; }
 .cards-reconstruction-items > strong {
