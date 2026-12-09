@@ -21,7 +21,7 @@ export type CreateCardInput = {
   }>
 }
 
-export type OpeningBalanceReconstructionUpdate = { description?: string; current_amount?: string }
+export type OpeningBalanceReconstructionUpdate = { description?: string; current_amount?: string; schedule?: Array<{ number: number; amount: string }> }
 
 export type OpeningBalanceReconstructionCreateInput = {
   description: string
