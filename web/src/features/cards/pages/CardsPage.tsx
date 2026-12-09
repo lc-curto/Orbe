@@ -72,6 +72,10 @@ function reconstructionAmountFromCents(value: bigint): string {
   return (value / 100n).toString() + '.' + (value % 100n).toString().padStart(2, '0')
 }
 
+function formatReconstructionCents(value: bigint): string {
+  return reconstructionAmountFromCents(value).replace('.', ',') + ' €'
+}
+
 function date(value: string): string {
   if (!value) return '—'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
@@ -220,6 +224,18 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const paymentsLoading = selectedInvoiceId !== null && (paymentHistory.invoiceId !== selectedInvoiceId || paymentHistory.loading)
   const paymentsError = paymentHistory.invoiceId === selectedInvoiceId ? paymentHistory.error : ''
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
+  const reconstructionEditScheduleTotal = editingOpeningReconstruction
+    ? editingOpeningReconstruction.schedule.reduce((total, item) => total + (reconstructionAmountCents(item.amount) ?? 0n), 0n)
+    : 0n
+  const reconstructionEditPurchaseTotal = editingOpeningReconstruction
+    ? reconstructionAmountCents(editingOpeningReconstruction.purchase_amount)
+    : null
+  const reconstructionEditScheduleValid = reconstructionEditPurchaseTotal !== null
+    && editingOpeningReconstruction?.schedule.every((item) => {
+      const amount = reconstructionAmountCents(item.amount)
+      return amount !== null && amount > 0n
+    }) === true
+    && reconstructionEditScheduleTotal === reconstructionEditPurchaseTotal
   async function saveOpeningReconstruction() {
     if (!editingOpeningReconstruction) return
     const amount = normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)
@@ -884,6 +900,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                 </label>
               ))}
             </section> : null}
+            <p className={reconstructionEditScheduleValid ? 'cards-reconstruction-plan-total is-valid' : 'cards-reconstruction-plan-total'} aria-live="polite">
+              Total do plano: {formatReconstructionCents(reconstructionEditScheduleTotal)}
+              {' · '}
+              Original: {editingOpeningReconstruction.purchase_amount.replace('.', ',')} €
+            </p>
+            {!reconstructionEditScheduleValid ? <p className="cards-payment-error" role="alert">A soma das prestações deve manter o valor original da compra.</p> : null}
             <p className="cards-reconstruction-edit-help" id="opening-reconstruction-amount-help">
               O valor não pode ultrapassar o previsto no plano nem o saldo disponível da fatura. As restantes prestações mantêm-se.
             </p>
@@ -902,12 +924,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     const planned = editingOpeningReconstruction.schedule.find((item) => item.number === editingOpeningReconstruction.current_installment_number)
                     const current = reconstructionAmountCents(editingOpeningReconstruction.current_amount)
                     const plannedCents = planned ? reconstructionAmountCents(planned.amount) : null
-                    const scheduleValues = editingOpeningReconstruction.schedule.map((item) => reconstructionAmountCents(item.amount))
-                    const total = reconstructionAmountCents(editingOpeningReconstruction.purchase_amount)
-                    return current === null || plannedCents === null || current > plannedCents
-                      || total === null
-                      || scheduleValues.some((value) => value === null || value <= 0n)
-                      || scheduleValues.reduce<bigint>((sum, value) => sum + (value ?? 0n), 0n) !== total
+                    return current === null || plannedCents === null || current > plannedCents || !reconstructionEditScheduleValid
                   })()
                   || (
                     editingOpeningReconstruction.description.trim() === editingOpeningReconstruction.initialDescription.trim()
