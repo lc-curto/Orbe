@@ -39,9 +39,9 @@ function displayAmount(value: string | number): string {
   return parsed === null ? String(value) : amountFromCents(parsed).replace('.', ',')
 }
 
-function minimumProtectedAmount(paidAmount: string, identifiedAmount: string): string {
+function minimumProtectedAmount(paidAmount: string, identifiedAmount?: string): string {
   const paid = cents(displayAmount(paidAmount)) ?? 0n
-  const identified = cents(displayAmount(identifiedAmount)) ?? 0n
+  const identified = cents(displayAmount(identifiedAmount ?? '0')) ?? 0n
   return amountFromCents(paid > identified ? paid : identified).replace('.', ',')
 }
 
