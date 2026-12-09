@@ -86,27 +86,18 @@ function buildSchedule(totalAmount: string, count: number, currentNumber: number
 export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingAmount, draftMode = false, draftItems = [], onDraftAdd, onDraftRemove, validateDraft, onClose, onCreated, initialEditingReconstructionId = null }: Props) {
   const remainingCents = cents(remainingAmount) ?? 0n
   const initialInstallment = remainingCents / 2n > 0n ? remainingCents / 2n : remainingCents
-  const [description, setDescription] = useState('')
-  const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>('INSTALLMENT')
-  const [currentAmount, setCurrentAmount] = useState(inputAmountFromCents(initialInstallment))
-  const [installmentsCount, setInstallmentsCount] = useState('2')
-  const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState('1')
+  const initialReconstruction = initialEditingReconstructionId
+    ? invoice?.opening_balance_reconstructions?.find((item) => item.id === initialEditingReconstructionId) ?? null
+    : null
+  const [description, setDescription] = useState(() => initialReconstruction?.description ?? '')
+  const [kind, setKind] = useState<'SINGLE' | 'INSTALLMENT'>(() => initialReconstruction?.installments_count === 1 ? 'SINGLE' : 'INSTALLMENT')
+  const [currentAmount, setCurrentAmount] = useState(() => initialReconstruction?.current_amount.replace('.', ',') ?? inputAmountFromCents(initialInstallment))
+  const [installmentsCount, setInstallmentsCount] = useState(() => String(initialReconstruction?.installments_count ?? 2))
+  const [currentInstallmentNumber, setCurrentInstallmentNumber] = useState(() => String(initialReconstruction?.current_installment_number ?? 1))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [editingReconstruction, setEditingReconstruction] = useState<NonNullable<CardInvoice['opening_balance_reconstructions']>[number] | null>(null)
+  const [editingReconstruction, setEditingReconstruction] = useState<NonNullable<CardInvoice['opening_balance_reconstructions']>[number] | null>(() => initialReconstruction)
   const [confirmingCancellation, setConfirmingCancellation] = useState<NonNullable<CardInvoice['opening_balance_reconstructions']>[number] | null>(null)
-
-  useEffect(() => {
-    if (!initialEditingReconstructionId || !invoice) return
-    const item = invoice.opening_balance_reconstructions?.find((entry) => entry.id === initialEditingReconstructionId)
-    if (!item) return
-    setEditingReconstruction(item)
-    setDescription(item.description)
-    setCurrentAmount(item.current_amount.replace('.', ','))
-    setInstallmentsCount(String(item.installments_count))
-    setCurrentInstallmentNumber(String(item.current_installment_number))
-    setKind(item.installments_count > 1 ? 'INSTALLMENT' : 'SINGLE')
-  }, [initialEditingReconstructionId, invoice])
 
   useEffect(() => {
     function closeOnEscape(event: KeyboardEvent) {
