@@ -550,6 +550,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
     </div>, document.body) : null}
 
     {activeMonth ? <CardOpeningBalanceReconstructionForm
+      key={activeMonth + ':' + availableToIdentify}
       draftMode
       remainingAmount={(availableToIdentify / 100).toFixed(2)}
       draftItems={activeItems.map((item) => ({
