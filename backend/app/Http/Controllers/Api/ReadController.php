@@ -566,7 +566,7 @@ final class ReadController extends Controller
     }
 
     /**
-     * @param array<int, int> $openingOperationIds
+     * @param  array<int, int>  $openingOperationIds
      * @return array<int, array<int, string>>
      */
     private function openingBalanceCorrectionAmountsForOperations(array $openingOperationIds): array
