@@ -15,6 +15,7 @@ final class CardRegistrationService
     public function __construct(
         private readonly CardOpeningBalanceService $openingBalances,
         private readonly CardOpeningBalanceReconstructionService $reconstructions,
+        private readonly CardInvoiceSummaryService $invoiceSummaries,
     ) {
     }
 
@@ -206,8 +207,19 @@ final class CardRegistrationService
                 ->first();
 
             if ($currentInvoice !== null && ($closingDayChanged || $dueDayChanged)) {
-                // Keep the cycle already in progress exactly as it is. The new
-                // calendar starts with the first cycle after its existing end date.
+                // Keep the current cycle boundaries and all historical activity.
+                // A new closing day starts on the cycle after the one in progress.
+                if ($dueDayChanged) {
+                    $currentSummary = $this->invoiceSummaries->forInvoice((int) $currentInvoice->id);
+                    if (bccomp($currentSummary['obligation_amount'], '0.0000', 4) === 0
+                        || bccomp($currentSummary['open_amount'], '0.0000', 4) > 0) {
+                        $currentMonth = CarbonImmutable::parse($currentInvoice->period_end)->startOfMonth();
+                        $currentInvoice->update([
+                            'due_date' => $this->dueDateForCycle($currentMonth, (int) $lockedCard->closing_day, $dueDay)->toDateString(),
+                        ]);
+                    }
+                }
+
                 $futureInvoices = CardInvoice::query()
                     ->where('card_id', $lockedCard->id)
                     ->whereDate('period_end', '>', CarbonImmutable::parse($currentInvoice->period_end)->toDateString())
@@ -215,27 +227,27 @@ final class CardRegistrationService
                     ->lockForUpdate()
                     ->get();
 
-                if ($closingDayChanged) {
-                    $previousPeriodEnd = CarbonImmutable::parse($currentInvoice->period_end);
-                    $nextCycleMonth = $previousPeriodEnd->startOfMonth()->addMonthNoOverflow();
+                $previousPeriodEnd = CarbonImmutable::parse($currentInvoice->period_end);
+                $nextCycleMonth = $previousPeriodEnd->startOfMonth()->addMonthNoOverflow();
 
-                    foreach ($futureInvoices as $invoice) {
-                        $periodEnd = $this->dateForDay($nextCycleMonth, $closingDay);
-                        $periodStart = $previousPeriodEnd->addDay();
-                        $invoice->update([
-                            'period_start' => $periodStart->toDateString(),
-                            'period_end' => $periodEnd->toDateString(),
-                            'due_date' => $this->dueDateForCycle($nextCycleMonth, $closingDay, $dueDay)->toDateString(),
-                        ]);
+                foreach ($futureInvoices as $invoice) {
+                    $periodMonth = $closingDayChanged
+                        ? $nextCycleMonth
+                        : CarbonImmutable::parse($invoice->period_end)->startOfMonth();
+                    $periodEnd = $closingDayChanged
+                        ? $this->dateForDay($periodMonth, $closingDay)
+                        : CarbonImmutable::parse($invoice->period_end);
+                    $periodStart = $closingDayChanged ? $previousPeriodEnd->addDay() : CarbonImmutable::parse($invoice->period_start);
+
+                    $invoice->update([
+                        'period_start' => $periodStart->toDateString(),
+                        'period_end' => $periodEnd->toDateString(),
+                        'due_date' => $this->dueDateForCycle($periodMonth, $closingDay, $dueDay)->toDateString(),
+                    ]);
+
+                    if ($closingDayChanged) {
                         $previousPeriodEnd = $periodEnd;
                         $nextCycleMonth = $nextCycleMonth->addMonthNoOverflow();
-                    }
-                } elseif ($dueDayChanged) {
-                    foreach ($futureInvoices as $invoice) {
-                        $periodMonth = CarbonImmutable::parse($invoice->period_end)->startOfMonth();
-                        $invoice->update([
-                            'due_date' => $this->dueDateForCycle($periodMonth, $closingDay, $dueDay)->toDateString(),
-                        ]);
                     }
                 }
             }
