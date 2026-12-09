@@ -38,6 +38,22 @@ function money(value: string | number, symbol: CurrencySymbol = '€'): string {
   return formatCurrency(value, symbol)
 }
 
+function formatReconstructionAmountInput(value: string | number): string {
+  const normalized = String(value).trim().replace(',', '.')
+  const [whole, fraction = ''] = normalized.split('.')
+  const significantFraction = fraction.replace(/0+$/, '')
+  const displayFraction = significantFraction.length > 2
+    ? significantFraction
+    : significantFraction.padEnd(2, '0')
+
+  return whole + ',' + displayFraction
+}
+
+function normalizeReconstructionAmount(value: string): string | null {
+  const normalized = value.trim().replace(',', '.')
+  return /^\d{1,15}(?:\.\d{1,2})?$/.test(normalized) ? normalized : null
+}
+
 function date(value: string): string {
   if (!value) return '—'
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value)
@@ -117,7 +133,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
-  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string } | null>(null)
+  const [editingOpeningReconstruction, setEditingOpeningReconstruction] = useState<{ id: number; description: string; current_amount: string; initialDescription: string; initialAmount: string } | null>(null)
   const [openingReconstructionSaving, setOpeningReconstructionSaving] = useState(false)
   const [openingReconstructionError, setOpeningReconstructionError] = useState('')
   useEffect(() => {
@@ -185,12 +201,18 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const paymentAction = selectedInvoice ? invoicePaymentAction(selectedInvoice) : null
   async function saveOpeningReconstruction() {
     if (!editingOpeningReconstruction) return
+    const amount = normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)
+    if (!editingOpeningReconstruction.description.trim() || amount === null || Number(amount) <= 0) {
+      setOpeningReconstructionError('Indica uma descrição e um valor válido, com no máximo duas casas decimais.')
+      return
+    }
+
     setOpeningReconstructionSaving(true)
     setOpeningReconstructionError('')
     try {
       await updateOpeningBalanceReconstruction(editingOpeningReconstruction.id, {
         description: editingOpeningReconstruction.description.trim(),
-        current_amount: editingOpeningReconstruction.current_amount,
+        current_amount: amount,
       })
       setEditingOpeningReconstruction(null)
       onPaymentComplete?.()
@@ -692,7 +714,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     showPurchaseCardBadge={false}
                     openingReconstruction
                     onEditOpeningReconstruction={() => {
-                      setEditingOpeningReconstruction({ id: reconstruction.id, description: reconstruction.description, current_amount: reconstruction.current_amount })
+                      setEditingOpeningReconstruction({
+                        id: reconstruction.id,
+                        description: reconstruction.description,
+                        current_amount: formatReconstructionAmountInput(reconstruction.current_amount),
+                        initialDescription: reconstruction.description,
+                        initialAmount: formatReconstructionAmountInput(reconstruction.current_amount),
+                      })
                       setOpeningReconstructionError('')
                     }}
                     onCancelOpeningReconstruction={() => cancelOpeningReconstruction(reconstruction.id)}
@@ -739,13 +767,64 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       </div>
       </div>
       {editingOpeningReconstruction ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !openingReconstructionSaving) setEditingOpeningReconstruction(null) }}>
-        <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="opening-reconstruction-edit-title">
-          <header><h2 id="opening-reconstruction-edit-title">Editar reconstrução</h2><button type="button" aria-label="Fechar" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>×</button></header>
-          <label>Descrição<input maxLength={180} value={editingOpeningReconstruction.description} onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, description: event.target.value } : current)} required /></label>
-          <label>Valor da prestação nesta fatura (€)<input type="number" min="0.01" step="0.01" value={editingOpeningReconstruction.current_amount} onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, current_amount: event.target.value } : current)} required /></label>
-          <p className="cards-payment-note">O valor não pode ultrapassar o valor previsto no plano nem o saldo disponível da fatura. As restantes prestações mantêm-se.</p>
-          {openingReconstructionError ? <p className="cards-payment-error" role="alert">{openingReconstructionError}</p> : null}
-          <footer><button type="button" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>Cancelar</button><button type="button" className="cards-advance-payment" onClick={() => void saveOpeningReconstruction()} disabled={openingReconstructionSaving || !editingOpeningReconstruction.description.trim() || !/^\\d+(?:\\.\\d{1,2})?$/.test(editingOpeningReconstruction.current_amount) || Number(editingOpeningReconstruction.current_amount) <= 0}>{openingReconstructionSaving ? 'A guardar…' : 'Guardar alterações'}</button></footer>
+        <section className="cards-payment-modal cards-reconstruction-edit-modal" role="dialog" aria-modal="true" aria-labelledby="opening-reconstruction-edit-title">
+          <header>
+            <h2 id="opening-reconstruction-edit-title">Editar reconstrução</h2>
+            <button type="button" aria-label="Fechar edição" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>×</button>
+          </header>
+          <form className="cards-reconstruction-edit-form" onSubmit={(event) => { event.preventDefault(); void saveOpeningReconstruction() }}>
+            <label htmlFor="opening-reconstruction-description">Descrição</label>
+            <input
+              id="opening-reconstruction-description"
+              name="description"
+              type="text"
+              autoComplete="off"
+              maxLength={180}
+              value={editingOpeningReconstruction.description}
+              onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, description: event.target.value } : current)}
+              required
+            />
+            <label htmlFor="opening-reconstruction-amount">Valor da prestação nesta fatura</label>
+            <div className="cards-reconstruction-edit-amount">
+              <input
+                id="opening-reconstruction-amount"
+                name="current_amount"
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                maxLength={20}
+                value={editingOpeningReconstruction.current_amount}
+                onChange={(event) => setEditingOpeningReconstruction((current) => current ? { ...current, current_amount: event.target.value.replace('.', ',') } : current)}
+                aria-describedby="opening-reconstruction-amount-help"
+                aria-invalid={normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === null}
+                required
+              />
+              <span aria-hidden="true">€</span>
+            </div>
+            <p className="cards-reconstruction-edit-help" id="opening-reconstruction-amount-help">
+              O valor não pode ultrapassar o previsto no plano nem o saldo disponível da fatura. As restantes prestações mantêm-se.
+            </p>
+            {openingReconstructionError ? <p className="cards-payment-error" role="alert">{openingReconstructionError}</p> : null}
+            <footer>
+              <button type="button" className="cards-reconstruction-edit-cancel" onClick={() => setEditingOpeningReconstruction(null)} disabled={openingReconstructionSaving}>Cancelar</button>
+              <button
+                type="submit"
+                className="cards-advance-payment"
+                disabled={
+                  openingReconstructionSaving
+                  || !editingOpeningReconstruction.description.trim()
+                  || normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === null
+                  || Number(normalizeReconstructionAmount(editingOpeningReconstruction.current_amount)) <= 0
+                  || (
+                    editingOpeningReconstruction.description.trim() === editingOpeningReconstruction.initialDescription.trim()
+                    && normalizeReconstructionAmount(editingOpeningReconstruction.current_amount) === normalizeReconstructionAmount(editingOpeningReconstruction.initialAmount)
+                  )
+                }
+              >
+                {openingReconstructionSaving ? 'A guardar…' : 'Guardar alterações'}
+              </button>
+            </footer>
+          </form>
         </section>
       </div> : null}
       {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
