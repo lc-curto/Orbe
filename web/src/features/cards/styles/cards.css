@@ -1195,6 +1195,13 @@
 .cards-row-edit-actions .cards-row-edit { margin-top: 13px; }
 
 .cards-reconstruction-create-balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-surface); }
+.cards-reconstruction-progress { display: grid; gap: 7px; }
+.cards-reconstruction-progress .cards-reconstruction-create-balance { padding: 0; border: 0; background: transparent; }
+.cards-reconstruction-progress-track { height: 5px; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--orbe-muted) 20%, transparent); }
+.cards-reconstruction-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--orbe-primary); transition: width .2s ease; }
+.cards-reconstruction-progress > p { margin: 0; color: var(--orbe-muted); font-size: 11px; }
+.cards-reconstruction-estimated-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 3px; color: var(--orbe-muted); font-size: 12px; }
+.cards-reconstruction-estimated-total strong { color: var(--orbe-text); font-variant-numeric: tabular-nums; }
 .cards-reconstruction-create-balance > span { color: var(--orbe-muted); font-size: 12px; }
 .cards-reconstruction-create-balance > strong { color: var(--orbe-text); font-size: 15px; font-variant-numeric: tabular-nums; }
 .cards-reconstruction-kind { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
