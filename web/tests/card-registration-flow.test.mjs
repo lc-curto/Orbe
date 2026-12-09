@@ -6,6 +6,7 @@ const form = (await readFile(new URL('../src/features/cards/components/CardRegis
 const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const openingBalanceForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 const reconstructionForm = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+const movementRow = (await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
 
 test('closed invoice confirmation is a blocking portal dialog and cannot be dismissed by clicking the backdrop', () => {
   assert.match(form, /closedInvoiceConfirmation \? createPortal\(/)
@@ -232,12 +233,14 @@ test('card edit action is enabled and opens the shared form with the selected ca
   assert.doesNotMatch(page, /cards-row-edit" type="button" disabled/)
 })
 
-test('card invoices expose and display the remaining unidentified opening balance', async () => {
+test('card invoices display unidentified opening balance using the shared movement row', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
   assert.match(page, /opening_balance_summary\?\.unidentified_amount/)
-  assert.match(page, /Saldo por identificar/)
-  assert.match(page, /cards-opening-balance-residual/)
-  assert.match(styles, /\.cards-opening-balance-residual/)
+  assert.match(page, /description: 'Saldo por identificar'/)
+  assert.match(page, /openingBalanceResidual/)
+  assert.match(page, /onIdentifyOpeningBalance=/)
+  assert.match(movementRow, /openingBalanceResidual\?: boolean/)
+  assert.doesNotMatch(page, /cards-opening-balance-residual/)
 })
 
 test('opening balance editor keeps total and invoice distributions in sync before submitting', () => {
@@ -270,8 +273,12 @@ test('user can identify part of an existing opening balance after card registrat
   assert.match(reconstructionForm, /Parcelada/)
 })
 
-test('invoice residual exposes the action to identify the remaining amount', async () => {
+test('invoice residual identify action opens the reconstruction form with its selected card and invoice', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
-  assert.match(page, /Identificar valor/)
-  assert.match(page, /CardOpeningBalanceReconstructionForm/)
+  assert.match(movementRow, /onIdentifyOpeningBalance\?/)
+  assert.match(movementRow, />Identificar valor<\\/button>/)
+  assert.match(page, /setReconstructionTarget\(\{ card: selectedCard, invoice: selectedInvoice \}\)/)
+  assert.match(page, /reconstructionTarget \? <CardOpeningBalanceReconstructionForm/)
+  assert.match(page, /card=\{reconstructionTarget\.card\}/)
+  assert.match(page, /invoice=\{reconstructionTarget\.invoice\}/)
 })
