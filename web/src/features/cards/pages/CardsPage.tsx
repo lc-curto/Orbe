@@ -173,6 +173,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
+  const [editingCard, setEditingCard] = useState<Card | null>(null)
   const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
@@ -762,6 +763,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </div>
           </section>)}
         </div>
+        {Number(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? 0) > 0 ? <div className="cards-opening-balance-residual" role="note">
+          <div>
+            <strong>Saldo por identificar</strong>
+            <span>Parte do saldo inicial ainda não associada a uma compra.</span>
+          </div>
+          <strong>{money(selectedInvoice?.opening_balance_summary?.unidentified_amount ?? '0', symbol)}</strong>
+        </div> : null}
         {invoiceRefunds.loading ? <div className="accounts-state" role="status">A carregar devoluções…</div> : null}
         {invoiceRefunds.error ? <div className="accounts-state" role="alert">{invoiceRefunds.error}</div> : null}
         {invoiceInstallments.lastPage > 1 ? <nav className="cards-invoice-pagination" aria-label="Paginação dos movimentos da fatura">
@@ -914,6 +922,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         <h2 className="accounts-section-title">Os meus cartões</h2>
       </div>
       {registrationOpen ? <CardRegistrationForm onClose={() => onRegistrationClose?.()} onCreated={() => { onRegistrationClose?.(); onPaymentComplete?.() }} /> : null}
+      {editingCard ? <CardRegistrationForm card={editingCard} onClose={() => setEditingCard(null)} onCreated={() => { setEditingCard(null); onPaymentComplete?.() }} /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os cartões. {error}</div> : null}
@@ -939,8 +948,8 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             {expandedCardId !== card.id ? <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={false}>Detalhes ⌄</button> : null}
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
               <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Detalhes ⌃</button></div>
-              <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
-              <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
+              <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div>{Number(card.summary.over_limit_amount ?? 0) > 0 ? <div><span>Excesso de utilização</span><strong className="cards-over-limit-value">{money(card.summary.over_limit_amount ?? '0', symbol)}</strong></div> : null}<div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
+              <button className="cards-row-edit" type="button" onClick={() => setEditingCard(card)}>Editar cartão</button>
             </div> : null}
             <div className="accounts-row-actions">
               <button className="accounts-menu-button" type="button" aria-label={`Ações do cartão ${card.name}`} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setOpenMenuId(menuOpen ? null : card.id)}>⋮</button>
