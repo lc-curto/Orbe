@@ -629,7 +629,7 @@ final class CardRegistrationApiTest extends TestCase
     }
 
     #[Test]
-    public function closing_day_cannot_be_changed_after_financial_activity_exists(): void
+    public function closing_day_can_be_changed_after_activity_without_rewriting_the_current_cycle(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -650,9 +650,14 @@ final class CardRegistrationApiTest extends TestCase
             'credit_limit' => '1000.00',
             'closing_day' => 25,
             'due_day' => 5,
-        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+        ])->assertOk()->assertJsonPath('data.closing_day', 25);
 
-        $this->assertDatabaseHas('cards', ['id' => $cardId, 'closing_day' => 20]);
+        $this->assertDatabaseHas('cards', ['id' => $cardId, 'closing_day' => 25]);
+        $this->assertDatabaseHas('card_invoices', [
+            'card_id' => $cardId,
+            'period_end' => '2026-12-20',
+            'period_start' => '2026-11-21',
+        ]);
     }
 
     #[Test]
@@ -937,6 +942,57 @@ final class CardRegistrationApiTest extends TestCase
     }
 
 
+
+    #[Test]
+    public function changing_closing_day_reschedules_future_cycles_but_keeps_current_invoice_and_entries(): void
+    {
+        \Carbon\CarbonImmutable::setTestNow('2026-12-09 12:00:00');
+        try {
+            $user = User::factory()->create();
+            Sanctum::actingAs($user);
+
+            $created = $this->postJson('/api/cards', [
+                'name' => 'Cartão com ciclos futuros',
+                'credit_limit' => '1000.00',
+                'closing_day' => 20,
+                'due_day' => 5,
+                'opening_balance' => '200.00',
+                'distributions' => [
+                    ['invoice_month' => '2026-12', 'amount' => '100.00'],
+                    ['invoice_month' => '2027-01', 'amount' => '100.00'],
+                ],
+            ])->assertCreated();
+
+            $cardId = (int) $created->json('data.id');
+            $current = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2026-12-20')->firstOrFail();
+            $future = CardInvoice::query()->where('card_id', $cardId)->whereDate('period_end', '2027-01-20')->firstOrFail();
+            $futureEntryIds = $future->financialEntries()->pluck('id')->all();
+
+            $this->patchJson('/api/cards/'.$cardId, [
+                'name' => 'Cartão com ciclos futuros',
+                'credit_limit' => '1000.00',
+                'closing_day' => 25,
+                'due_day' => 10,
+            ])->assertOk()->assertJsonPath('data.closing_day', 25);
+
+            $this->assertDatabaseHas('card_invoices', [
+                'id' => $current->id,
+                'period_start' => '2026-11-21',
+                'period_end' => '2026-12-20',
+                'due_date' => '2027-01-05',
+            ]);
+            $this->assertDatabaseHas('card_invoices', [
+                'id' => $future->id,
+                'period_start' => '2026-12-21',
+                'period_end' => '2027-01-25',
+                'due_date' => '2027-02-10',
+            ]);
+            self::assertSame($futureEntryIds, $future->fresh()->financialEntries()->pluck('id')->all());
+        } finally {
+            \Carbon\CarbonImmutable::setTestNow();
+        }
+    }
+
     #[Test]
     public function closing_day_can_be_changed_before_financial_activity_and_empty_cycles_are_recalculated(): void
     {
@@ -964,9 +1020,9 @@ final class CardRegistrationApiTest extends TestCase
 
             $this->assertDatabaseHas('card_invoices', [
                 'card_id' => $cardId,
-                'period_start' => '2026-11-26',
-                'period_end' => '2026-12-25',
-                'due_date' => '2027-01-10',
+                'period_start' => '2026-11-21',
+                'period_end' => '2026-12-20',
+                'due_date' => '2027-01-05',
             ]);
         } finally {
             \Carbon\CarbonImmutable::setTestNow();
