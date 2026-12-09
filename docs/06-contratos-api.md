@@ -72,6 +72,102 @@ Payload:
 
 O endpoint legado `POST /api/cards/{card}/opening-balance` permanece disponível para cartões existentes, mas também exige distribuição integral exata.
 
+
+## Gestão do cartão, correções do saldo inicial e reconstruções
+
+### Editar dados do cartão
+
+PATCH /api/cards/{card}
+
+Payload:
+
+~~~json
+{
+  "name": "Cartão principal",
+  "credit_limit": "2500.00",
+  "closing_day": 20,
+  "due_day": 5
+}
+~~~
+
+- Reutiliza os campos do formulário de criação; o modo de edição não recebe nem recria saldo inicial, distribuições ou reconstruções.
+- O limite pode ficar abaixo da dívida utilizada. Nesse caso, available_amount é zero e over_limit_amount expõe o excesso; a dívida não é reduzida.
+- Alterar due_day atualiza apenas vencimentos de faturas futuras. Vencimentos históricos são preservados.
+- Alterar closing_day só é permitido antes de existir qualquer lançamento financeiro nas faturas do cartão. Nesse caso, os ciclos vazios podem ser recalculados. Depois de existir atividade financeira ou saldo inicial, a alteração é rejeitada para não reescrever períodos históricos.
+- A operação é transacional e respeita o proprietário do cartão.
+
+### Corrigir o saldo inicial e redistribuir
+
+PATCH /api/cards/{card}/opening-balance
+
+Payload:
+
+~~~json
+{
+  "declared_amount": "120.00",
+  "distributions": [
+    { "invoice_id": 42, "amount": "70.00" },
+    { "invoice_id": 43, "amount": "50.00" }
+  ]
+}
+~~~
+
+- declared_amount representa o total atual pretendido; a soma dos valores enviados deve corresponder exatamente a esse total.
+- A edição atua apenas sobre as faturas incluídas na distribuição original. Não cria faturas históricas nem altera a identidade dos ciclos.
+- As distribuições e a operação original são imutáveis. A diferença é registada por operações CARD_OPENING_BALANCE_ADJUSTMENT, ligadas à operação original por source_operation_id.
+- Uma redistribuição entre faturas cria uma redução na origem (financial_entries.effect = INCREASE) e um aumento no destino (effect = DECREASE), ligados por opening_balance_adjustments.
+- Uma correção do total cria o efeito de aumento ou redução necessário, sem alterar a operação original.
+- Pagamentos líquidos e prestações reconstruídas são protegidos: a nova distribuição não pode ficar abaixo de qualquer um desses valores. Faturas totalmente pagas não podem ser alteradas.
+- A soma das distribuições efetivas é devolvida como opening_balance.current_amount; cada distribuição inclui amount original e current_amount efetivo.
+- A resposta de erro de regra financeira é 422, no campo financial.
+
+### Criar reconstrução depois do registo
+
+POST /api/cards/{card}/opening-balance/reconstructions
+
+Payload:
+
+~~~json
+{
+  "invoice_id": 42,
+  "items": [
+    {
+      "description": "Telemóvel",
+      "purchase_amount": "240.00",
+      "installments_count": 4,
+      "current_installment_number": 2,
+      "current_amount": "60.00",
+      "schedule": [
+        { "number": 1, "amount": "60.00" },
+        { "number": 2, "amount": "60.00" },
+        { "number": 3, "amount": "60.00" },
+        { "number": 4, "amount": "60.00" }
+      ]
+    }
+  ]
+}
+~~~
+
+- A criação adiciona uma identificação à parte do saldo ainda não identificada, sem criar operação ou obrigação financeira adicional.
+- O valor da prestação atual não pode exceder o saldo residual da fatura.
+- Cada prestação futura exige distribuição efetiva suficiente na fatura correspondente.
+- A soma das identificações por fatura não pode ultrapassar a distribuição efetiva, incluindo correções já registadas.
+- A operação é atómica e mantém o isolamento por utilizador.
+
+### Leitura dos saldos por identificar
+
+GET /api/cards e GET /api/invoices incluem opening_balance_summary por fatura:
+
+~~~json
+{
+  "distributed_amount": "100.0000",
+  "identified_amount": "80.0000",
+  "unidentified_amount": "20.0000"
+}
+~~~
+
+unidentified_amount é calculado no backend a partir da distribuição efetiva menos as prestações reconstruídas. Não é persistido nem inferido a partir da página de movimentos carregada pelo frontend.
+
 ## Leitura de saldo de contas (read model)
 
 `GET /api/accounts` devolve as contas do utilizador e os campos derivados:
