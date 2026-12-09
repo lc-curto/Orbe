@@ -667,7 +667,9 @@ final class CardRegistrationApiTest extends TestCase
     #[Test]
     public function closing_day_can_be_changed_before_financial_activity_and_empty_cycles_are_recalculated(): void
     {
-        $user = User::factory()->create();
+        \\Carbon\\CarbonImmutable::setTestNow('2026-12-09 12:00:00');
+        try {
+            $user = User::factory()->create();
         Sanctum::actingAs($user);
 
         $created = $this->postJson('/api/cards', [
@@ -694,6 +696,9 @@ final class CardRegistrationApiTest extends TestCase
             'due_date' => '2027-01-10',
             'cycle_state' => 'OPEN',
         ]);
+        } finally {
+            \\Carbon\\CarbonImmutable::setTestNow();
+        }
     }
 
 
