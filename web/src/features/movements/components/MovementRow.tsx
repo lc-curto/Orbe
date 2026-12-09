@@ -197,7 +197,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               {isPurchase ? (openingBalanceResidual ? <em className="state-badge partial">Saldo inicial</em> : showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
               {isPurchase
                 ? openingBalanceResidual
-                  ? <span className="movement-meta">Parte do saldo inicial ainda não associada a uma compra</span>
+                  ? null
                   : <>
                     <span className="movement-meta movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
                     {installmentLabel ? <span className="movement-meta movement-installment">Prestação {installmentLabel}</span> : null}
