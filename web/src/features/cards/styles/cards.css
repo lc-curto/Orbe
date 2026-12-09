@@ -1150,3 +1150,38 @@
 }
 .cards-registration-progress > span.is-partial { background: var(--orbe-warning, #d99a36); }
 .cards-registration-progress > span.is-complete { background: var(--orbe-success, #20a36b); }
+
+.cards-opening-balance-residual {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px dashed var(--orbe-border);
+  border-radius: 12px;
+  background: var(--orbe-surface-subtle);
+}
+.cards-opening-balance-residual > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cards-opening-balance-residual > div > strong {
+  color: var(--orbe-text);
+  font-size: 13px;
+}
+.cards-opening-balance-residual > div > span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cards-opening-balance-residual > strong {
+  flex: 0 0 auto;
+  color: var(--orbe-text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.cards-over-limit-value {
+  color: var(--orbe-danger, #dc6b78);
+}
