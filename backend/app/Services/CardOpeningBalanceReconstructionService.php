@@ -202,7 +202,7 @@ final class CardOpeningBalanceReconstructionService
                 || $currentNumber !== (int) $record->current_installment_number
                 || bccomp($purchaseAmount, (string) $record->purchase_amount, 4) !== 0
                 || bccomp($currentAmount, (string) $record->current_amount, 4) !== 0
-                || json_encode($schedule) !== json_encode($record->installment_schedule ?? []);
+                || ! $this->sameSchedule($schedule, $record->installment_schedule ?? []);
 
             if ($count < 1 || $currentNumber < 1 || $currentNumber > $count) {
                 throw new FinancialInvariantViolation('O número de prestações e a prestação atual não são válidos.');
@@ -368,6 +368,28 @@ final class CardOpeningBalanceReconstructionService
             // The original opening-balance obligation and all payment records remain unchanged.
             $record->delete();
         });
+    }
+
+    private function sameSchedule(array $left, array $right): bool
+    {
+        if (count($left) !== count($right)) {
+            return false;
+        }
+
+        $leftByNumber = collect($left)->keyBy(fn ($item) => (int) $item['number']);
+        $rightByNumber = collect($right)->keyBy(fn ($item) => (int) $item['number']);
+        if ($leftByNumber->keys()->sort()->values()->all() !== $rightByNumber->keys()->sort()->values()->all()) {
+            return false;
+        }
+
+        foreach ($leftByNumber as $number => $item) {
+            $other = $rightByNumber->get($number);
+            if ($other === null || bccomp((string) $item['amount'], (string) $other['amount'], 4) !== 0) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function effectiveDistributionAmount(CardOpeningBalance $openingBalance, int $invoiceId): string
