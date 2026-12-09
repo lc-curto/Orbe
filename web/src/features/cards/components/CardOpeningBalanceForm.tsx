@@ -35,20 +35,13 @@ function displayAmount(value: string | number): string {
 }
 
 function distributionRowsForCard(card: Card): DistributionRow[] {
-  const current = new Map((card.opening_balance?.distributions ?? []).map((item) => [item.invoice_id, item]))
-  return (card.invoices ?? [])
-    .filter((invoice) => {
-      const existing = current.has(invoice.id)
-      const state = invoice.cycle_state.toUpperCase()
-      const hasOpenBalance = Number(invoice.summary.open_amount) > 0
-      return existing || (state !== 'CLOSED' && state !== 'CANCELLED') || hasOpenBalance
-    })
-    .sort((left, right) => left.period_end.localeCompare(right.period_end))
-    .map((invoice) => ({
-      invoice_id: invoice.id,
-      invoice_month: invoice.period_end.slice(0, 7),
-      amount: displayAmount(current.get(invoice.id)?.amount ?? '0'),
+  return (card.opening_balance?.distributions ?? [])
+    .map((distribution) => ({
+      invoice_id: distribution.invoice_id,
+      invoice_month: distribution.invoice_month ?? '',
+      amount: displayAmount(distribution.current_amount),
     }))
+    .sort((left, right) => left.invoice_month.localeCompare(right.invoice_month))
 }
 
 function invoiceLabel(period: string): string {
@@ -59,7 +52,7 @@ function invoiceLabel(period: string): string {
 }
 
 export function CardOpeningBalanceForm({ card, onClose, onSaved }: Props) {
-  const [declaredAmount, setDeclaredAmount] = useState(displayAmount(card.opening_balance?.declared_amount ?? '0'))
+  const [declaredAmount, setDeclaredAmount] = useState(displayAmount(card.opening_balance?.current_amount ?? card.opening_balance?.declared_amount ?? '0'))
   const [rows, setRows] = useState<DistributionRow[]>(() => distributionRowsForCard(card))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
