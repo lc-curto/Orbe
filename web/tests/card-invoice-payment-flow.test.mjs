@@ -34,7 +34,8 @@ test('invoice payment is submitted with account, amount, date and idempotency ke
 test('payment history exposes reversal and payment movement is classified as cash outflow', () => {
   assert.match(cardsPage, /Histórico de pagamentos/)
   assert.match(cardsPage, /Reverter pagamento\?/)
-  assert.match(cardsPage, /role="alertdialog"/)
+  assert.match(cardsPage, /<CardPaymentDialog[\s\S]*?variant="danger"/)
+  assert.match(paymentDialog, /role=\{variant === 'danger' \? 'alertdialog' : 'dialog'\}/)
   assert.doesNotMatch(cardsPage, /window\.confirm\(/)
   assert.match(cardsPage, /cards-payment-history-inline-trigger/)
   assert.match(cardsPage, /cards-payment-balance-header/)
@@ -79,10 +80,13 @@ test('invoice detail uses clear financial status and a single newest-first movem
 
 test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
   assert.match(cardsPage, /money\(allocated, symbol\)/)
-  assert.match(cardsPage, /fullyReversed \? 'Revertido integralmente: ' : 'Reversão parcial: '/)
+  assert.match(cardsPage, /Revertido integralmente/)
+  assert.match(cardsPage, /Revertido parcialmente/)
+  assert.match(cardsPage, /Original: \{money\(allocated, symbol\)\}/)
   assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
   assert.match(cardsPage, /money\(reversed, symbol\)/)
-  assert.match(cardsPage, /Reverter saldo de pagamento/)
+  assert.match(cardsPage, /Reverter pagamento<\/button>/)
+  assert.match(cardsPage, /money\(netPaid, symbol\)/)
 })
 
 
@@ -163,7 +167,7 @@ test('bottom navigation uses native click targets and only prompts for unsaved f
 
 
 test('invoice payment modal keeps review and confirmation actions reachable on short mobile screens', () => {
-  assert.match(cardsPage, /cards-payment-modal-scroll/)
+  assert.match(paymentDialog, /cards-payment-modal-scroll/)
   assert.match(cardsStyles, /\.cards-payment-modal-backdrop \{ position: fixed; inset: 0; z-index: 2147483647;/)
   assert.match(cardsStyles, /\.cards-payment-modal-scroll \{ display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; overflow-y: auto;/)
   assert.match(cardsStyles, /\.cards-payment-modal-scroll > footer \{ position: sticky; bottom: 0;/)
