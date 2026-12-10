@@ -20,7 +20,6 @@ use App\Services\PurchaseCancellationService;
 use App\Services\PurchaseRefundCancellationService;
 use App\Services\PurchaseRefundService;
 use App\Services\PurchaseService;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -114,7 +113,7 @@ final class FinancialController extends Controller
                 if (! empty($item['invoice_id'])) {
                     return $item;
                 }
-                $period = Carbon\CarbonImmutable::createFromFormat('!Y-m', (string) $item['invoice_month']);
+                $period = \Carbon\CarbonImmutable::createFromFormat('!Y-m', (string) $item['invoice_month']);
                 $invoice = CardInvoice::query()
                     ->where('user_id', $user->id)
                     ->where('card_id', $card->id)
