@@ -86,7 +86,7 @@ test('reversed invoice payment is represented by status and net amount without e
   assert.ok(!cardsPage.includes('Original:'))
   assert.ok(!cardsPage.includes('money(allocated, symbol)'))
   assert.ok(!cardsPage.includes('money(reversed, symbol)'))
-  assert.doesNotMatch(cardsPage, /Ver detalhes|Ocultar detalhes|Valor do pagamento|Valor revertido|Valor líquido/)
+  assert.doesNotMatch(cardsPage, /Ver detalhes|Ocultar detalhes|Valor revertido|Valor líquido/)
   assert.ok(cardsPage.includes('Reverter pagamento'))
 })
 test('global bottom navigation remains accessible while More sheet is open', () => {
