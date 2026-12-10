@@ -629,12 +629,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             const menuOpen = openPaymentMenuId === Number(paymentId)
             const fullyReversed = allocated > 0 && reversed >= allocated
             const netPaid = Math.max(0, allocated - reversed)
-            const paymentStatus = reversed > 0 ? `${fullyReversed ? 'Revertido integralmente' : 'Revertido parcialmente'} · ${money(reversed, symbol)} revertidos` : 'Concluído'
+            const paymentStatus = fullyReversed ? 'Revertido' : reversed > 0 ? 'Revertido parcialmente' : 'Concluído'
             return <article className="cards-payment-history-row" key={paymentId}>
               <div className="cards-payment-history-main">
                 <div className="cards-payment-history-primary">
                   <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
-                  <strong className="cards-payment-history-net">{money(netPaid, symbol)}</strong>
+                  {!fullyReversed ? <strong className="cards-payment-history-net">{money(netPaid, symbol)}</strong> : null}
                 </div>
                 <div className="cards-payment-history-meta">
                   <span>{payment.account ?? 'Conta'}</span>
