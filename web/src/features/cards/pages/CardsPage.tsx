@@ -668,11 +668,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </div>
           }) : null}
         </div> : null}
-                </> : null}
-              </div>
-            </article>
-          }) : null}
-        </div> : null}
         {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
         {activePaymentAccounts.length === 0 && paymentAction ? <p className="cards-payment-note" role="status">Adicione uma conta ativa para registar o pagamento.</p> : null}
         <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
