@@ -340,11 +340,17 @@ final class CardOpeningBalanceService
                 if (bccomp($increase['amount'], '0.0000', 4) <= 0) {
                     continue;
                 }
-                if ($increase['is_new']) {
-                    throw new FinancialInvariantViolation('A nova fatura tem de receber valor através da redistribuição de uma fatura existente.');
-                }
                 $operation = $this->createCorrectionOperation($userId, $opening, $increase['amount']);
-                $this->createCorrectionEntry($userId, $operation, $increase['invoice_id'], $increase['amount'], 'DECREASE');
+                $entry = $this->createCorrectionEntry($userId, $operation, $increase['invoice_id'], $increase['amount'], 'DECREASE');
+
+                if ($increase['is_new']) {
+                    OpeningBalanceDistribution::query()->create([
+                        'opening_balance_id' => $opening->id,
+                        'invoice_id' => $increase['invoice_id'],
+                        'obligation_entry_id' => $entry->id,
+                        'amount' => $increase['amount'],
+                    ]);
+                }
             }
 
             return $opening->fresh(['distributions.invoice']);
