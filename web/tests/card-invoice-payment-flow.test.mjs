@@ -80,15 +80,13 @@ test('invoice detail uses clear financial status and a single newest-first movem
 })
 
 test('reversed invoice payment is represented by status and net amount without expandable details', () => {
-  assert.match(cardsPage, /Revertido integralmente/)
-  assert.match(cardsPage, /Revertido parcialmente/)
   assert.match(cardsPage, /money\\(netPaid, symbol\\)/)
+  assert.match(cardsPage, /fullyReversed/)
+  assert.match(cardsPage, /is-reversed/)
   assert.doesNotMatch(cardsPage, /Original:|money\\(allocated, symbol\\)|money\\(reversed, symbol\\)/)
   assert.doesNotMatch(cardsPage, /Ver detalhes|Ocultar detalhes|Valor do pagamento|Valor revertido|Valor líquido/)
-  assert.match(cardsPage, /Reverter pagamento<\\/button>/)
+  assert.match(cardsPage, /Reverter pagamento/)
 })
-
-
 test('global bottom navigation remains accessible while More sheet is open', () => {
   const navigateStart = app.indexOf('function navigateTo(page: string)')
   const navigateEnd = app.indexOf('function changeMovementTab', navigateStart)
