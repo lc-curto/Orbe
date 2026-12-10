@@ -8,6 +8,7 @@ use App\Models\Card;
 use App\Models\CardInvoice;
 use App\Models\CardOpeningBalance;
 use App\Models\CardOpeningBalanceReconstruction;
+use App\Models\Operation;
 use App\Models\FinancialAccount;
 use App\Models\User;
 use App\Services\CardInvoiceSummaryService;
@@ -67,6 +68,61 @@ final class CardRegistrationApiTest extends TestCase
         );
         self::assertEqualsCanonicalizing(['0.0000', '300.0000', '200.0000'], array_column($summaries, 'obligation_amount'));
         $this->getJson('/api/cards')->assertOk()->assertJsonFragment(['obligation_amount' => '300.0000'])->assertJsonFragment(['obligation_amount' => '200.0000']);
+    }
+
+    #[Test]
+    public function reconstructed_installments_are_included_in_monthly_movements_without_creating_operations(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/cards', [
+            'name' => 'Cartão QA',
+            'credit_limit' => '2000.00',
+            'closing_day' => 25,
+            'due_day' => 5,
+            'opening_balance' => '300.00',
+            'distributions' => [
+                ['invoice_month' => '2026-12', 'amount' => '150.00'],
+                ['invoice_month' => '2027-01', 'amount' => '150.00'],
+            ],
+            'reconstructions' => [[
+                'invoice_month' => '2026-12',
+                'items' => [[
+                    'description' => 'Compra QA parcelada',
+                    'purchase_amount' => '300.00',
+                    'installments_count' => 2,
+                    'current_installment_number' => 1,
+                    'current_amount' => '150.00',
+                    'schedule' => [
+                        ['number' => 1, 'amount' => '150.00'],
+                        ['number' => 2, 'amount' => '150.00'],
+                    ],
+                ]],
+            ]],
+        ])->assertCreated();
+
+        $cardId = (int) $created->json('data.id');
+        $operationsBefore = Operation::query()->where('user_id', $user->id)->count();
+
+        $december = $this->getJson('/api/operations/page?month=2026-12')
+            ->assertOk()
+            ->assertJsonPath('data.reconstructed_items.0.description', 'Compra QA parcelada')
+            ->assertJsonPath('data.reconstructed_items.0.amount', '150.0000')
+            ->assertJsonPath('data.reconstructed_items.0.installment_number', 1)
+            ->assertJsonPath('data.reconstructed_items.0.invoice_period', '2026-12');
+        self::assertSame([], $december->json('data.items'));
+
+        $this->getJson('/api/operations/page?month=2027-01')
+            ->assertOk()
+            ->assertJsonPath('data.reconstructed_items.0.description', 'Compra QA parcelada')
+            ->assertJsonPath('data.reconstructed_items.0.amount', '150.0000')
+            ->assertJsonPath('data.reconstructed_items.0.installment_number', 2)
+            ->assertJsonPath('data.reconstructed_items.0.invoice_period', '2027-01');
+
+        self::assertSame($operationsBefore, Operation::query()->where('user_id', $user->id)->count());
+        $this->assertDatabaseCount('financial_entries', 2);
+        self::assertSame(1, Card::query()->whereKey($cardId)->count());
     }
 
     #[Test]
