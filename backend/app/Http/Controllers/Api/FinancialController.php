@@ -36,8 +36,7 @@ final class FinancialController extends Controller
             'due_day' => ['required', 'integer', 'between:1,31'],
             'opening_balance' => ['required', 'numeric', 'gte:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'distributions' => ['sometimes', 'array'],
-            'distributions.*.invoice_id' => ['nullable', 'integer'],
-            'distributions.*.invoice_month' => ['nullable', 'date_format:Y-m'],
+            'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
             'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'reconstructions' => ['sometimes', 'array'],
             'reconstructions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
@@ -124,7 +123,8 @@ final class FinancialController extends Controller
         $data = $request->validate([
             'declared_amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
             'distributions' => ['required', 'array'],
-            'distributions.*.invoice_id' => ['required', 'integer', 'distinct'],
+            'distributions.*.invoice_id' => ['nullable', 'integer'],
+            'distributions.*.invoice_month' => ['nullable', 'date_format:Y-m'],
             'distributions.*.amount' => ['required', 'numeric', 'gte:0', 'regex:/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/'],
         ]);
 
