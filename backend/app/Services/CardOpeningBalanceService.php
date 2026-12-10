@@ -340,17 +340,27 @@ final class CardOpeningBalanceService
                 if (bccomp($increase['amount'], '0.0000', 4) <= 0) {
                     continue;
                 }
-                $operation = $this->createCorrectionOperation($userId, $opening, $increase['amount']);
-                $entry = $this->createCorrectionEntry($userId, $operation, $increase['invoice_id'], $increase['amount'], 'DECREASE');
-
                 if ($increase['is_new']) {
+                    $entry = FinancialEntry::query()->create([
+                        'user_id' => $userId,
+                        'operation_id' => $opening->operation_id,
+                        'invoice_id' => $increase['invoice_id'],
+                        'amount' => $increase['amount'],
+                        'effect' => 'DECREASE',
+                        'state' => 'REALIZED',
+                    ]);
                     OpeningBalanceDistribution::query()->create([
                         'opening_balance_id' => $opening->id,
                         'invoice_id' => $increase['invoice_id'],
                         'obligation_entry_id' => $entry->id,
                         'amount' => $increase['amount'],
                     ]);
+
+                    continue;
                 }
+
+                $operation = $this->createCorrectionOperation($userId, $opening, $increase['amount']);
+                $this->createCorrectionEntry($userId, $operation, $increase['invoice_id'], $increase['amount'], 'DECREASE');
             }
 
             return $opening->fresh(['distributions.invoice']);
