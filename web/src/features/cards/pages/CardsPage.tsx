@@ -624,29 +624,50 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           }, {})).sort(([, left], [, right]) => (right[0].payment.paid_at ?? '').localeCompare(left[0].payment.paid_at ?? '')).map(([paymentId, allocations]) => {
             const payment = allocations[0].payment
             const allocated = allocations.reduce((sum, item) => sum + Number(item.amount), 0)
-            const reversed = allocations.reduce((sum, item) => sum + Number(item.reversed_amount), 0)
             const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
+            const reversals = Object.values(allocations.flatMap((item) => item.reversals ?? []).reduce<Record<number, { operationId: number; amount: number; effectiveAt: string | null }>>((groups, reversal) => {
+              const current = groups[reversal.operation_id] ?? { operationId: reversal.operation_id, amount: 0, effectiveAt: reversal.effective_at }
+              current.amount += Number(reversal.amount)
+              groups[reversal.operation_id] = current
+              return groups
+            }, {})).sort((left, right) => (right.effectiveAt ?? '').localeCompare(left.effectiveAt ?? ''))
             const menuOpen = openPaymentMenuId === Number(paymentId)
-            const fullyReversed = allocated > 0 && reversed >= allocated
-            const netPaid = Math.max(0, allocated - reversed)
-            const paymentStatus = fullyReversed ? 'Revertido' : reversed > 0 ? 'Revertido parcialmente' : 'Concluído'
-            return <article className="cards-payment-history-row" key={paymentId}>
-              <div className="cards-payment-history-main">
-                <div className="cards-payment-history-primary">
-                  <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
-                  {!fullyReversed ? <strong className="cards-payment-history-net">{money(netPaid, symbol)}</strong> : null}
+            return <div className="cards-payment-history-entry" key={paymentId}>
+              <article className="cards-payment-history-row">
+                <div className="cards-payment-history-main">
+                  <div className="cards-payment-history-primary">
+                    <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
+                    <strong className="cards-payment-history-net">{money(allocated, symbol)}</strong>
+                  </div>
+                  <div className="cards-payment-history-meta">
+                    <span>{payment.account ?? 'Conta'}</span>
+                    <span>Pagamento</span>
+                  </div>
                 </div>
-                <div className="cards-payment-history-meta">
-                  <span>{payment.account ?? 'Conta'}</span>
-                  <span className={fullyReversed ? 'is-reversed' : reversed > 0 ? 'is-partial' : 'is-complete'}>{paymentStatus}</span>
+                <div className="cards-payment-history-actions">
+                  {reversible > 0 ? <>
+                    <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
+                    {menuOpen ? <div className="cards-payment-history-menu" role="menu">
+                      <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter pagamento</button>
+                    </div> : null}
+                  </> : null}
                 </div>
-              </div>
-              <div className="cards-payment-history-actions">
-                {reversible > 0 ? <>
-                  <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
-                  {menuOpen ? <div className="cards-payment-history-menu" role="menu">
-                    <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter pagamento</button>
-                  </div> : null}
+              </article>
+              {reversals.map((reversal) => <article className="cards-payment-history-row is-reversal" key={reversal.operationId}>
+                <div className="cards-payment-history-main">
+                  <div className="cards-payment-history-primary">
+                    <strong>{reversal.effectiveAt ? date(reversal.effectiveAt) : 'Reversão'}</strong>
+                    <strong className="cards-payment-history-net">−{money(reversal.amount, symbol)}</strong>
+                  </div>
+                  <div className="cards-payment-history-meta">
+                    <span>{payment.account ?? 'Conta'}</span>
+                    <span className="is-reversed">Reversão</span>
+                  </div>
+                </div>
+              </article>)}
+            </div>
+          }) : null}
+        </div> : null}
                 </> : null}
               </div>
             </article>
