@@ -59,7 +59,7 @@ export async function updateCard(cardId: number, input: UpdateCardInput): Promis
 
 export type UpdateCardOpeningBalanceInput = {
   declared_amount: string
-  distributions: Array<{ invoice_id: number; amount: string }>
+  distributions: Array<{ invoice_month: string; amount: string }>
 }
 
 export async function createCardOpeningBalance(cardId: number, input: UpdateCardOpeningBalanceInput): Promise<void> {
