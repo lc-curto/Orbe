@@ -396,10 +396,10 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
         let updatedCard = card
         if (hasOpeningBalance) {
           const balancePayload = {
-            declared_amount: declared.toFixed(2),
+            declared_amount: (declared / 100).toFixed(2),
             distributions: distributions
               .filter((item) => item.invoiceId || cents(item.amount) > 0)
-              .map((item) => ({ invoice_month: item.period, amount: cents(item.amount).toFixed(2) })),
+              .map((item) => ({ invoice_month: item.period, amount: (cents(item.amount) / 100).toFixed(2) })),
           }
           if (card.opening_balance) {
             await updateCardOpeningBalance(card.id, balancePayload)
