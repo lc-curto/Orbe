@@ -103,12 +103,26 @@ final class FinancialController extends Controller
         $data = $request->validate([
             'declared_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'distributions' => ['required', 'array', 'min:1'],
-            'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
+            'distributions.*.invoice_id' => ['nullable', 'integer'],
+            'distributions.*.invoice_month' => ['nullable', 'date_format:Y-m'],
             'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
         ]);
 
         try {
-            $opening = $service->create((int) $user->id, $card, (string) $data['declared_amount'], $data['distributions']);
+            $distributions = array_map(function (array $item) use ($card, $user): array {
+                if (! empty($item['invoice_id'])) {
+                    return $item;
+                }
+                $period = Carbon\\CarbonImmutable::createFromFormat('!Y-m', (string) $item['invoice_month']);
+                $invoice = CardInvoice::query()
+                    ->where('user_id', $user->id)
+                    ->where('card_id', $card->id)
+                    ->whereYear('period_end', $period->year)
+                    ->whereMonth('period_end', $period->month)
+                    ->firstOrFail();
+                return ['invoice_id' => $invoice->id, 'amount' => $item['amount']];
+            }, $data['distributions']);
+            $opening = $service->create((int) $user->id, $card, (string) $data['declared_amount'], $distributions);
 
             return response()->json(['data' => $opening->load('distributions')], 201);
         } catch (FinancialInvariantViolation $exception) {
