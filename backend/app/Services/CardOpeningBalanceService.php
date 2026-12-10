@@ -13,6 +13,7 @@ use App\Models\Operation;
 use App\Models\OpeningBalanceDistribution;
 use App\Models\OpeningBalanceAdjustment;
 use Illuminate\Support\Str;
+use Carbon\CarbonImmutable;
 use App\Models\CardOpeningBalanceReconstruction;
 use App\Models\CardOpeningBalanceReconstructionInstallment;
 use Illuminate\Support\Facades\DB;
@@ -88,10 +89,10 @@ final class CardOpeningBalanceService
     }
 
     /**
-     * Apply corrections to the effective opening balance across the original invoice set.
-     * The original operation, distributions, payments and reconstructions remain immutable.
+     * Redistribute the effective opening balance across eligible invoice cycles.
+     * Existing allocations and payments remain immutable; changes are recorded as correction operations.
      *
-     * @param array<int, array{invoice_id:int, amount:string}> $distributions
+     * @param array<int, array{invoice_month:string, amount:string}> $distributions
      */
     public function update(int $userId, Card $card, string $declaredAmount, array $distributions): CardOpeningBalance
     {
@@ -113,19 +114,27 @@ final class CardOpeningBalanceService
 
             $requested = [];
             $total = '0.0000';
+            $periods = [];
             foreach ($distributions as $item) {
-                $invoiceId = (int) $item['invoice_id'];
+                $periodKey = (string) ($item['invoice_month'] ?? '');
+                $period = CarbonImmutable::createFromFormat('!Y-m', $periodKey);
                 $amount = (string) $item['amount'];
-                if (isset($requested[$invoiceId]) || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)) {
+                if ($period === false || isset($periods[$periodKey])
+                    || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)) {
                     throw new FinancialInvariantViolation('A distribuição contém faturas repetidas ou valores inválidos.');
+                }
+                $periods[$periodKey] = true;
+                $invoice = $this->findOrCreateInvoiceForPeriod($userId, $lockedCard, $period);
+                $invoiceId = (int) $invoice->id;
+                if (isset($requested[$invoiceId])) {
+                    throw new FinancialInvariantViolation('Cada fatura só pode aparecer uma vez na distribuição.');
                 }
                 $requested[$invoiceId] = $amount;
                 $total = bcadd($total, $amount, 4);
             }
 
-            if (array_diff(array_keys($existing->all()), array_keys($requested)) !== []
-                || array_diff(array_keys($requested), array_keys($existing->all())) !== []) {
-                throw new FinancialInvariantViolation('A edição só pode redistribuir entre as faturas incluídas no saldo inicial original.');
+            if (array_diff(array_keys($existing->all()), array_keys($requested)) !== []) {
+                throw new FinancialInvariantViolation('As distribuições existentes devem ser mantidas; redistribui os valores sem remover os ciclos já registados.');
             }
             if (bccomp($total, $declaredAmount, 4) !== 0) {
                 throw new FinancialInvariantViolation('A soma das distribuições deve ser exatamente igual ao saldo total informado.');
@@ -160,10 +169,11 @@ final class CardOpeningBalanceService
 
             foreach ($invoiceIds as $invoiceId) {
                 $distribution = $existing->get($invoiceId);
+                $isNewDistribution = $distribution === null;
                 if ($invoices->get($invoiceId)->cycle_state === 'CANCELLED') {
-                    throw new FinancialInvariantViolation('Não é possível alterar a distribuição de uma fatura cancelada.');
+                    throw new FinancialInvariantViolation('Não é possível distribuir dívida numa fatura cancelada.');
                 }
-                $baseAmount = (string) $distribution->amount;
+                $baseAmount = $distribution ? (string) $distribution->amount : '0.0000';
                 $correctionAmount = bcadd((string) ($corrections[$invoiceId] ?? '0.0000'), '0.0000', 4);
                 $currentAmount = bcadd($baseAmount, $correctionAmount, 4);
                 $targetAmount = (string) $requested[$invoiceId];
@@ -211,7 +221,7 @@ final class CardOpeningBalanceService
                 if (bccomp($targetAmount, $identified, 4) < 0) {
                     throw new FinancialInvariantViolation('A distribuição não pode ficar abaixo das prestações identificadas. Ajusta primeiro as reconstruções.');
                 }
-                if (bccomp($currentAmount, '0.0000', 4) > 0
+                if (! $isNewDistribution && bccomp($currentAmount, '0.0000', 4) > 0
                     && bccomp($paid, $currentAmount, 4) >= 0
                     && bccomp($delta, '0.0000', 4) !== 0) {
                     throw new FinancialInvariantViolation('Uma fatura totalmente paga não pode ter a sua distribuição alterada.');
@@ -226,9 +236,12 @@ final class CardOpeningBalanceService
                 }
 
                 if (bccomp($delta, '0.0000', 4) < 0) {
+                    if ($isNewDistribution) {
+                        throw new FinancialInvariantViolation('Não é possível reduzir uma fatura que ainda não recebeu distribuição.');
+                    }
                     $reductions[] = ['invoice_id' => $invoiceId, 'distribution_id' => $distribution->id, 'amount' => bcmul($delta, '-1', 4)];
                 } elseif (bccomp($delta, '0.0000', 4) > 0) {
-                    $increases[] = ['invoice_id' => $invoiceId, 'amount' => $delta];
+                    $increases[] = ['invoice_id' => $invoiceId, 'distribution_id' => $distribution?->id, 'is_new' => $isNewDistribution, 'amount' => $delta];
                 }
             }
 
@@ -244,6 +257,17 @@ final class CardOpeningBalanceService
                 $operation = $this->createCorrectionOperation($userId, $opening, $amount);
                 $sourceEntry = $this->createCorrectionEntry($userId, $operation, $source['invoice_id'], $amount, 'INCREASE');
                 $destinationEntry = $this->createCorrectionEntry($userId, $operation, $destination['invoice_id'], $amount, 'DECREASE');
+
+                if ($destination['is_new'] && $destination['distribution_id'] === null) {
+                    $newDistribution = OpeningBalanceDistribution::query()->create([
+                        'opening_balance_id' => $opening->id,
+                        'invoice_id' => $destination['invoice_id'],
+                        'obligation_entry_id' => $destinationEntry->id,
+                        'amount' => '0.0000',
+                    ]);
+                    $destination['distribution_id'] = $newDistribution->id;
+                    $existing->put($destination['invoice_id'], $newDistribution);
+                }
 
                 OpeningBalanceAdjustment::query()->create([
                     'source_distribution_id' => $source['distribution_id'],
@@ -277,12 +301,66 @@ final class CardOpeningBalanceService
                 if (bccomp($increase['amount'], '0.0000', 4) <= 0) {
                     continue;
                 }
+                if ($increase['is_new']) {
+                    throw new FinancialInvariantViolation('A nova fatura tem de receber valor através da redistribuição de uma fatura existente.');
+                }
                 $operation = $this->createCorrectionOperation($userId, $opening, $increase['amount']);
                 $this->createCorrectionEntry($userId, $operation, $increase['invoice_id'], $increase['amount'], 'DECREASE');
             }
 
             return $opening->fresh(['distributions.invoice']);
         });
+    }
+
+    private function findOrCreateInvoiceForPeriod(int $userId, Card $card, CarbonImmutable $period): CardInvoice
+    {
+        $closingDay = (int) $card->closing_day;
+        $dueDay = (int) $card->due_day;
+        $periodEnd = $this->dateForDay($period, $closingDay);
+        $periodStart = $this->dateForDay($period->subMonthNoOverflow(), $closingDay)->addDay();
+
+        $invoice = CardInvoice::query()
+            ->where('user_id', $userId)
+            ->where('card_id', $card->id)
+            ->whereDate('period_start', $periodStart->toDateString())
+            ->whereDate('period_end', $periodEnd->toDateString())
+            ->first();
+        if ($invoice) {
+            return $invoice;
+        }
+
+        $today = CarbonImmutable::today();
+        $currentCycleMonth = $today->startOfMonth();
+        if ($today->day > $closingDay) {
+            $currentCycleMonth = $currentCycleMonth->addMonthNoOverflow();
+        }
+        if ($period->startOfMonth()->lessThan($currentCycleMonth)) {
+            throw new FinancialInvariantViolation('Só é possível adicionar faturas a partir do ciclo atual ou de ciclos futuros.');
+        }
+
+        $dueMonth = $dueDay > $closingDay ? $period : $period->addMonthNoOverflow();
+        $dueDate = $this->dateForDay($dueMonth, $dueDay);
+        if ($dueDate->lessThanOrEqualTo($periodEnd)) {
+            $dueDate = $this->dateForDay($dueMonth->addMonthNoOverflow(), $dueDay);
+        }
+        $currentEnd = $this->dateForDay($currentCycleMonth, $closingDay);
+        $cycleState = $periodEnd->lessThan($today)
+            ? 'CLOSED'
+            : ($periodEnd->toDateString() === $currentEnd->toDateString() ? 'OPEN' : 'PLANNED');
+
+        return CardInvoice::query()->create([
+            'user_id' => $userId,
+            'card_id' => $card->id,
+            'period_start' => $periodStart->toDateString(),
+            'period_end' => $periodEnd->toDateString(),
+            'due_date' => $dueDate->toDateString(),
+            'cycle_state' => $cycleState,
+        ]);
+    }
+
+    private function dateForDay(CarbonImmutable $month, int $day): CarbonImmutable
+    {
+        return $month->startOfMonth()->day(min($day, $month->daysInMonth));
     }
 
     private function createCorrectionOperation(int $userId, CardOpeningBalance $opening, string $amount): Operation
