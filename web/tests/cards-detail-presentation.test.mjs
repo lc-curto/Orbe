@@ -325,13 +325,15 @@ test('invoice payment and reversal reuse the same accessible dialog shell', asyn
   assert.match(dialog, /aria-modal="true"/)
 })
 
-test('payment history keeps reversals compact in a single row', async () => {
+test('payment history renders original payment and each reversal as offsetting rows', async () => {
   const page = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
   const styles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
-  assert.match(page, /fullyReversed \? 'Revertido'/)
-  assert.match(page, /!fullyReversed \? <strong className=/)
-  assert.doesNotMatch(page, /money\(reversed, symbol\).*revertidos/)
-  assert.match(page, /is-reversed/)
-  assert.match(styles, /cards-payment-history-meta/)
-  assert.match(styles, /cards-payment-history-primary/)
+  const controller = await readFile(new URL('../../backend/app/Http/Controllers/Api/CardInvoicePaymentController.php', import.meta.url), 'utf8')
+  assert.match(page, /cards-payment-history-entry/)
+  assert.match(page, /money\(allocated, symbol\)/)
+  assert.match(page, /money\(reversal.amount, symbol\)/)
+  assert.match(page, /is-reversal/)
+  assert.match(controller, /'reversals' => \$allocation->reversals->map/)
+  assert.match(controller, /'effective_at' => \$reversal->reversalOperation\?->effective_at/)
+  assert.match(styles, /cards-payment-history-row\.is-reversal/)
 })
