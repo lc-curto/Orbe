@@ -78,8 +78,26 @@ export type Operation = {
   installment?: Installment
 }
 
+export type ReconstructedMovement = {
+  id: number
+  operation_type: 'OPENING_BALANCE_RECONSTRUCTION'
+  state: 'REALIZED'
+  amount: string
+  description: string
+  transaction_at: string
+  effective_at: string
+  is_opening_balance_reconstruction: true
+  installment_number: number
+  installments_count: number
+  purchase_amount: string
+  card_name: string | null
+  invoice_id: number
+  invoice_period: string
+}
+
 export type OperationPage = {
   items: Operation[]
+  reconstructed_items?: ReconstructedMovement[]
   meta: {
     current_page: number
     last_page: number
