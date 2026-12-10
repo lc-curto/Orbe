@@ -116,15 +116,28 @@ final class CardOpeningBalanceService
             $total = '0.0000';
             $periods = [];
             foreach ($distributions as $item) {
-                $periodKey = (string) ($item['invoice_month'] ?? '');
-                $period = CarbonImmutable::createFromFormat('!Y-m', $periodKey);
                 $amount = (string) $item['amount'];
-                if ($period === false || isset($periods[$periodKey])
-                    || ! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)) {
-                    throw new FinancialInvariantViolation('A distribuição contém faturas repetidas ou valores inválidos.');
+                if (! preg_match('/^\d{1,15}(?:\.\d{1,2}0{0,2})?$/', $amount)) {
+                    throw new FinancialInvariantViolation('A distribuição contém valores inválidos.');
+                }
+                if (! empty($item['invoice_id'])) {
+                    $invoice = CardInvoice::query()
+                        ->where('user_id', $userId)
+                        ->where('card_id', $lockedCard->id)
+                        ->findOrFail((int) $item['invoice_id']);
+                    $periodKey = CarbonImmutable::parse($invoice->period_end)->format('Y-m');
+                } else {
+                    $periodKey = (string) ($item['invoice_month'] ?? '');
+                    $period = CarbonImmutable::createFromFormat('!Y-m', $periodKey);
+                    if ($period === false) {
+                        throw new FinancialInvariantViolation('Indica um mês de fatura válido.');
+                    }
+                    $invoice = $this->findOrCreateInvoiceForPeriod($userId, $lockedCard, $period);
+                }
+                if (isset($periods[$periodKey])) {
+                    throw new FinancialInvariantViolation('A distribuição contém faturas repetidas.');
                 }
                 $periods[$periodKey] = true;
-                $invoice = $this->findOrCreateInvoiceForPeriod($userId, $lockedCard, $period);
                 $invoiceId = (int) $invoice->id;
                 if (isset($requested[$invoiceId])) {
                     throw new FinancialInvariantViolation('Cada fatura só pode aparecer uma vez na distribuição.');
