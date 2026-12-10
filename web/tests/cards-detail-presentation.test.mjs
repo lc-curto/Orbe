@@ -330,6 +330,7 @@ test('payment history renders original payment and each reversal as offsetting r
   const styles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
   const controller = await readFile(new URL('../../backend/app/Http/Controllers/Api/CardInvoicePaymentController.php', import.meta.url), 'utf8')
   assert.match(page, /cards-payment-history-entry/)
+  assert.match(page, /reversals\.length > 0 \? ' is-reversed-payment'/)
   assert.match(page, /money\(allocated, symbol\)/)
   assert.match(page, /money\(reversal.amount, symbol\)/)
   assert.match(page, /is-reversal/)
