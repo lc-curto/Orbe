@@ -8,6 +8,7 @@ use App\Exceptions\FinancialInvariantViolation;
 use App\Http\Controllers\Controller;
 use App\Models\CardInvoice;
 use App\Models\PaymentAllocation;
+use App\Models\PaymentReversalAllocation;
 use App\Services\CardInvoicePaymentService;
 use App\Services\CardInvoicePaymentReversalService;
 use Illuminate\Http\JsonResponse;
