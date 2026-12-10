@@ -633,7 +633,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             }, {})).sort((left, right) => (right.effectiveAt ?? '').localeCompare(left.effectiveAt ?? ''))
             const menuOpen = openPaymentMenuId === Number(paymentId)
             return <div className="cards-payment-history-entry" key={paymentId}>
-              <article className="cards-payment-history-row">
+              <article className={`cards-payment-history-row${reversals.length > 0 ? ' is-reversed-payment' : ''}`}>
                 <div className="cards-payment-history-main">
                   <div className="cards-payment-history-primary">
                     <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
