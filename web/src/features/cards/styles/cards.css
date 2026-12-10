@@ -1274,3 +1274,7 @@
 
 /* Required fields in card creation/editing forms. */
 .cards-payment-modal-scroll .cards-required-indicator { color: var(--orbe-danger, #c2415d); font-weight: 700; }
+
+/* Keep the required marker inline with the field name inside grid labels. */
+.cards-payment-modal-scroll .cards-field-label { display: inline-flex; align-items: baseline; gap: 3px; width: fit-content; }
+.cards-payment-modal-scroll .cards-field-label .cards-required-indicator { display: inline; line-height: 1; }
