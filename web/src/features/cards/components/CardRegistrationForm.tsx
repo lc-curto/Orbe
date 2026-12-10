@@ -318,6 +318,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   }
 
   function addNextDistribution() {
+    if (declared <= distributed) return
     const period = nextInvoiceMonth(distributions)
     const invoice = card?.invoices?.find((item) => item.period_end.slice(0, 7) === period)
     if (invoice?.cycle_state.toUpperCase() === 'CANCELLED'
@@ -526,7 +527,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                 </div> : null}
               </section>
             })}
-            <button type="button" className="cards-registration-add" onClick={addNextDistribution}>Adicionar próxima fatura</button>
+            {declared > distributed ? <button type="button" className="cards-registration-add" onClick={addNextDistribution}>Adicionar próxima fatura</button> : null}
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · {distributed > declared ? `Excesso: ${money(distributed - declared)}` : `Por distribuir: ${money(declared - distributed)}`}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
