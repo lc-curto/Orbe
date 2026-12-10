@@ -310,3 +310,26 @@ test('unified card editor protects paid and identified opening balance amounts',
   assert.match(form, /cents\(item\.amount\) >= cents\(item\.minimumAmount \?\? '0'\)/)
   assert.match(form, /disabled=\{Boolean\(card && item\.locked\)\}/)
 })
+
+
+test('invoice payment and reversal reuse the same accessible dialog shell', async () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
+  const dialog = (await readFile(new URL('../src/features/cards/components/CardPaymentDialog.tsx', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
+  assert.equal((page.match(/<CardPaymentDialog/g) ?? []).length, 2)
+  assert.match(page, /title="Reverter pagamento\?"/)
+  assert.match(page, /<dt>Cartão<\\/dt><dd>\\{selectedCard\\?\\.name/)
+  assert.match(page, /<dt>Fatura<\\/dt><dd>\\{invoiceMonth/)
+  assert.match(page, /<dt>Conta<\\/dt><dd>\\{reversalPayment\\.account/)
+  assert.match(page, /Reverter pagamento<\\/button>/)
+  assert.match(dialog, /cards-payment-modal-scroll/)
+  assert.match(dialog, /aria-modal="true"/)
+})
+
+test('payment reversal dialog uses compact structured details and a clear action label', async () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
+  const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
+  assert.match(page, /cards-payment-details/)
+  assert.match(page, /Reverter pagamento<\\/button>/)
+  assert.doesNotMatch(page, /Reverter saldo de pagamento/)
+  assert.match(styles, /\\.cards-payment-details \\{[^}]*grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\)/s)
+})
