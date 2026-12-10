@@ -190,18 +190,19 @@ test('invoice reconstruction status includes installments propagated from earlie
 
 
 test('invoice removal is blocked when direct or propagated reconstruction amounts exist', () => {
-  assert.match(form, /if \(detailsTotal > 0 \|\| distributions\.length === 1\) return/)
-  assert.match(form, /disabled=\{distributions\.length === 1 \|\| detailsTotal > 0\}/)
+  assert.match(form, /if \(detailsTotal > 0 \|\| \(!card && distributions\.length === 1\) \|\| \(card && item\.invoiceId\)\) return/)
+  assert.match(form, /disabled=\{\(!card && distributions\.length === 1\) \|\| Boolean\(card && item\.invoiceId\) \|\| detailsTotal > 0\}/)
   assert.match(form, /Não é possível remover: esta fatura contém compras ou prestações reconstruídas\./)
   assert.match(form, /const details = reconstructedItemsForPeriod\(item\.period, reconstructions\)/)
 })
 
 
-test('cannot add another invoice month when the declared opening balance is fully distributed', () => {
-  const addButton = form.slice(form.indexOf('className="cards-registration-add"'), form.indexOf('!hasUniqueMonths'))
-  assert.match(addButton, /if \(distributed >= declared\) return/)
-  assert.match(addButton, /disabled=\{distributed >= declared\}/)
-  assert.match(addButton, /Todo o saldo em dívida já foi distribuído\./)
+test('can add a future invoice while redistributing an already fully allocated opening balance', () => {
+  assert.match(form, /function addNextDistribution\(\)/)
+  assert.match(form, /const period = nextInvoiceMonth\(distributions\)/)
+  assert.match(form, /amount: '0\.00'/)
+  assert.match(form, /className="cards-registration-add" onClick=\{addNextDistribution\}>Adicionar próxima fatura/)
+  assert.doesNotMatch(form, /disabled=\{distributed >= declared\}/)
 })
 
 test('card registration form is reused for editing without resetting opening balance data', () => {
