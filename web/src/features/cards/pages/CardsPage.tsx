@@ -146,6 +146,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
   const [reversalError, setReversalError] = useState('')
   const [expandedPaymentHistoryInvoiceId, setExpandedPaymentHistoryInvoiceId] = useState<number | null>(null)
+  const [expandedPaymentDetailsId, setExpandedPaymentDetailsId] = useState<number | null>(null)
   const reversalTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
@@ -628,14 +629,31 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
             const menuOpen = openPaymentMenuId === Number(paymentId)
             const fullyReversed = allocated > 0 && reversed >= allocated
+            const netPaid = Math.max(0, allocated - reversed)
+            const detailsOpen = expandedPaymentDetailsId === Number(paymentId)
+            const paymentStatus = fullyReversed ? 'Revertido integralmente' : reversed > 0 ? 'Revertido parcialmente' : 'Concluído'
             return <article className="cards-payment-history-row" key={paymentId}>
               <div className="cards-payment-history-main">
                 <div className="cards-payment-history-primary">
                   <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
-                  <span>{money(allocated, symbol)}</span>
+                  <strong className="cards-payment-history-net">{money(netPaid, symbol)}</strong>
                 </div>
-                <span className="cards-payment-history-account">{payment.account ?? 'Conta'}</span>
-                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente: ' : 'Reversão parcial: '}{money(reversed, symbol)}</span> : null}
+                <div className="cards-payment-history-meta">
+                  <span>{payment.account ?? 'Conta'}</span>
+                  <span className={fullyReversed ? 'is-reversed' : reversed > 0 ? 'is-partial' : 'is-complete'}>{paymentStatus}</span>
+                </div>
+                {reversed > 0 ? <div className="cards-payment-history-detail">
+                  <span>Original: {money(allocated, symbol)}</span>
+                  <span>Revertido: {money(reversed, symbol)}</span>
+                  <button type="button" aria-expanded={detailsOpen} onClick={() => setExpandedPaymentDetailsId(detailsOpen ? null : Number(paymentId))}>
+                    {detailsOpen ? 'Ocultar detalhes' : 'Ver detalhes'}
+                  </button>
+                </div> : null}
+                {detailsOpen && reversed > 0 ? <div className="cards-payment-history-breakdown">
+                  <div><span>Valor do pagamento</span><strong>{money(allocated, symbol)}</strong></div>
+                  <div><span>Valor revertido</span><strong className="is-reversed">{money(reversed, symbol)}</strong></div>
+                  <div><span>Valor líquido</span><strong>{money(netPaid, symbol)}</strong></div>
+                </div> : null}
               </div>
               <div className="cards-payment-history-actions">
                 {reversible > 0 ? <>
