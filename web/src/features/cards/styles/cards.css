@@ -1442,3 +1442,10 @@
 .cards-payment-history-entry { display: grid; gap: 5px; }
 .cards-payment-history-row.is-reversal { margin-left: 18px; border-style: dashed; background: var(--orbe-bg); }
 .cards-payment-history-row.is-reversal .cards-payment-history-net { color: var(--orbe-danger, #c2415d); }
+
+/* A reversão mantém o pagamento original no histórico, mas risca toda a sua informação. */
+.cards-payment-history-row.is-reversed-payment .cards-payment-history-main,
+.cards-payment-history-row.is-reversed-payment .cards-payment-history-main * {
+  color: var(--orbe-muted);
+  text-decoration: line-through;
+}
