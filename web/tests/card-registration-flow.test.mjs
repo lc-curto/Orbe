@@ -210,7 +210,7 @@ test('card registration form is reused for editing without resetting opening bal
   assert.match(form, /if \(card\) \{\s*await updateCard\(card\.id/)
   assert.doesNotMatch(form, /disabled=\{Boolean\(card && card\.can_change_closing_day === false\)\}/)
   assert.match(form, /A alteração do dia de fecho aplica-se depois do ciclo atual/)
-  assert.match(form, /useState(() => card ? normalizeMoneyInput(card.opening_balance?.current_amount/)
+  assert.match(form, /useState\(\(\) => card \? normalizeMoneyInput\(card\.opening_balance\?\.current_amount/)
   assert.match(form, /initialDistributions\(card\)/)
   assert.match(form, /initialReconstructions\(card\)/)
   assert.match(form, /updateCardOpeningBalance\(card\.id, balancePayload\)/)
@@ -287,7 +287,7 @@ test('invoice residual identify action opens the reconstruction form with its se
 test('card editing normalizes API monetary precision to two decimals before validation', () => {
   assert.match(form, /function normalizeMoneyInput\(value: string \| number \| null \| undefined\): string/)
   assert.match(form, /useState\(\(\) => normalizeMoneyInput\(card\?\.credit_limit \?\? ''\)\)/)
-  assert.match(form, /useState(() => card ? normalizeMoneyInput(card.opening_balance?.current_amount/)
+  assert.match(form, /useState\(\(\) => card \? normalizeMoneyInput\(card\.opening_balance\?\.current_amount/)
   assert.match(form, /amount: normalizeMoneyInput\(item\.current_amount\)/)
   assert.match(form, /!\/\^\\d\+\(\?:\[.,\]\\d\{1,2\}\)\?\$\//)
 })
