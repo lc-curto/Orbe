@@ -103,7 +103,7 @@ final class FinancialController extends Controller
         $data = $request->validate([
             'declared_amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
             'distributions' => ['required', 'array', 'min:1'],
-            'distributions.*.invoice_id' => ['required', 'integer', 'distinct'],
+            'distributions.*.invoice_month' => ['required', 'date_format:Y-m', 'distinct'],
             'distributions.*.amount' => ['required', 'numeric', 'gt:0', 'regex:/^\\d{1,15}(?:\\.\\d{1,2}0{0,2})?$/'],
         ]);
 
