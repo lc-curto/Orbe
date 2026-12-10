@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatFullDate } from '../src/features/financial-route/projection.ts'
+import { formatFullDate, formatInvoicePeriod } from '../src/features/financial-route/projection.ts'
 
 test('formata datas de vencimento ISO sem duplicar o segmento de hora', () => {
   assert.equal(formatFullDate('2027-02-05'), 'sexta-feira, 5 de fevereiro de 2027')
@@ -11,4 +11,10 @@ test('não quebra os detalhes da Rota Financeira com uma data inválida', () => 
   assert.equal(formatFullDate('not-a-date'), 'Data indisponível')
   assert.equal(formatFullDate('2027-02-30'), 'Data indisponível')
   assert.equal(formatFullDate(null), 'Data indisponível')
+})
+
+test('identifica a fatura pelo mês e ano do período, sem texto redundante', () => {
+  assert.equal(formatInvoicePeriod('2027-02-01'), 'Fev/2027')
+  assert.equal(formatInvoicePeriod('2026-01-01T00:00:00Z'), 'Jan/2026')
+  assert.equal(formatInvoicePeriod('invalid'), 'Período indisponível')
 })
