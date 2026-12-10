@@ -325,10 +325,11 @@ test('invoice payment and reversal reuse the same accessible dialog shell', asyn
   assert.match(dialog, /aria-modal="true"/)
 })
 
-test('payment reversal dialog uses compact structured details and a clear action label', async () => {
+test('payment history keeps reversals compact in a single row', async () => {
   const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
   const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
-  assert.match(page, /cards-payment-details/)
-  assert.match(page, /Reverter pagamento<\/button>/)
-  assert.match(styles, /\.cards-payment-details \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/s)
+  assert.match(page, /Revertido integralmente/)
+  assert.doesNotMatch(page, /Ver detalhes|Ocultar detalhes|Valor do pagamento|Valor revertido|Valor líquido/)
+  assert.match(styles, /\.cards-payment-history-meta \{ display: contents; \}/)
+  assert.match(styles, /\.cards-payment-history-primary > \.cards-payment-history-net \{ margin-left: auto;/)
 })
