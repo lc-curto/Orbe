@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
-import { formatFullDate } from '../utils'
+import { formatFullDate } from '../projection'
 import { formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
 
