@@ -331,5 +331,4 @@ test('payment reversal dialog uses compact structured details and a clear action
   assert.match(page, /cards-payment-details/)
   assert.match(page, /Reverter pagamento<\/button>/)
   assert.match(styles, /\.cards-payment-details \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/s)
-  assert.match(styles, /\\.cards-payment-details \\{[^}]*grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\)/s)
 })
