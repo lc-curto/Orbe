@@ -474,12 +474,16 @@
 .cards-invoice-status.is-forecast { color: var(--orbe-primary); background: color-mix(in srgb, var(--orbe-primary) 10%, var(--orbe-surface)); }
 .cards-invoice-status.is-paid { color: #087f70; background: #e7f4ef; }
 .cards-payment-history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding: 7px 0; }
-.cards-payment-history-main { gap: 2px; }
-.cards-payment-history-primary { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
-.cards-payment-history-primary > strong { font-size: 12px; font-weight: 600; }
-.cards-payment-history-primary > span { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cards-payment-history-account { color: var(--orbe-muted); font-size: 10px; }
-.cards-payment-history-main .cards-payment-reversal-detail { font-size: 10px; line-height: 1.25; }
+.cards-payment-history-main { display: block; min-width: 0; }
+.cards-payment-history-primary { display: flex; align-items: center; flex-wrap: nowrap; gap: 8px; min-width: 0; }
+.cards-payment-history-primary > strong:first-child { color: var(--orbe-text); font-size: 12px; font-weight: 650; white-space: nowrap; }
+.cards-payment-history-meta { display: contents; }
+.cards-payment-history-meta > span { color: var(--orbe-muted); font-size: 11px; line-height: 1.4; white-space: nowrap; }
+.cards-payment-history-meta > span + span { padding-left: 8px; border-left: 1px solid var(--orbe-border); }
+.cards-payment-history-meta .is-reversed { color: var(--orbe-danger, #c2415d); font-weight: 600; }
+.cards-payment-history-meta .is-partial { color: var(--orbe-warning, #9a6700); font-weight: 600; }
+.cards-payment-history-meta .is-complete { color: var(--orbe-success, #087f70); font-weight: 600; }
+.cards-payment-history-primary > .cards-payment-history-net { margin-left: auto; color: var(--orbe-text); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cards-payment-history-actions { align-self: center; }
 @media (max-width: 600px) {
   .cards-invoice-status-group { max-width: 60%; gap: 3px; }
