@@ -328,7 +328,9 @@ test('invoice payment and reversal reuse the same accessible dialog shell', asyn
 test('payment history keeps reversals compact in a single row', async () => {
   const page = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
   const styles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
-  assert.match(page, /fullyReversed/)
+  assert.match(page, /fullyReversed \? 'Revertido'/)
+  assert.match(page, /!fullyReversed \? <strong className=/)
+  assert.doesNotMatch(page, /money\(reversed, symbol\).*revertidos/)
   assert.match(page, /is-reversed/)
   assert.match(styles, /cards-payment-history-meta/)
   assert.match(styles, /cards-payment-history-primary/)
