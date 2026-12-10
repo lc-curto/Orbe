@@ -13,7 +13,7 @@
 :root[data-color-theme] .mobile-dashboard,
 :root[data-color-theme] .mobile-dashboard-content { color: var(--orbe-text); }
 :root[data-color-theme] .main-content [class*="Card"]:not(.mobile-balance-card):not(.orbe-financial-highlight-card),
-:root[data-color-theme] .main-content [class*="-card"]:not(.mobile-balance-card):not(.orbe-financial-highlight-card):not(.dashboard-card-view-all):not(.dashboard-shared-card-title):not(.dashboard-shared-card-subtitle),
+:root[data-color-theme] .main-content [class*="-card"]:not([class*="dashboard-"]):not(.mobile-balance-card):not(.orbe-financial-highlight-card):not(.dashboard-card-view-all):not(.dashboard-shared-card-title):not(.dashboard-shared-card-subtitle),
 :root[data-color-theme] .main-content .movement-kpi,
 :root[data-color-theme] .main-content .movement-list,
 :root[data-color-theme] .main-content .schedule-list,
@@ -25,6 +25,13 @@
 :root[data-color-theme] .main-content .route-month-card,
 :root[data-color-theme] .main-content .route-table-wrap {
   border-color: var(--orbe-border); border-radius: var(--orbe-radius-card); box-shadow: var(--orbe-shadow-card);
+}
+/* Dashboard: style only the outer section cards. Inner summary rows and labels
+   are content, not independent cards; keep their surfaces flat and borderless. */
+:root[data-color-theme] .main-content .dashboard-shared-card {
+  border-color: var(--orbe-border);
+  border-radius: var(--orbe-radius-card);
+  box-shadow: var(--orbe-shadow-card);
 }
 :root[data-color-theme] .desktop-sidebar,
 :root[data-color-theme] .mobile-dashboard-nav,
