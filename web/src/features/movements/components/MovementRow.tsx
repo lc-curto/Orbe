@@ -90,6 +90,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
+  const isOpeningReconstruction = operation.operation_type === 'OPENING_BALANCE_RECONSTRUCTION'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isAccountInstallment = Boolean(operation.installment)
   const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
@@ -99,7 +100,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isIncome = operation.operation_type === 'INCOME'
   const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
   const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isAccountRefund)
-  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPurchaseRefund) || isInvoicePayment
+  const isOutgoing = isExpense || isPurchase || isOpeningReconstruction || (isPurchaseCredit && !isAccountRefund && !isPurchaseRefund) || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state) && !isAccountInstallment
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome) && !isAccountInstallment
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
@@ -124,7 +125,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
-  const defaultStateText = operation.state === 'REALIZED'
+  const defaultStateText = isOpeningReconstruction ? 'Saldo inicial reconstruído' : operation.state === 'REALIZED'
     ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? (operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura') : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
      : operation.state === 'PENDING'
       ? 'Pendente'
@@ -148,7 +149,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
   return (
     <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${menuOpen ? ' movement-row-menu-open' : ''}`}>
-      {onViewDetails && !confirmOpen ? <button
+      {onViewDetails && !isOpeningReconstruction && !confirmOpen ? <button
         className="movement-row-details-overlay"
         type="button"
         onClick={() => onViewDetails(operation)}
@@ -163,7 +164,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            {showRowActions ? <div className="movement-more-wrap" ref={menuRef}>
+            {showRowActions && !isOpeningReconstruction ? <div className="movement-more-wrap" ref={menuRef}>
               <button
                 className="movement-more-trigger"
                 type="button"
@@ -190,8 +191,10 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           {<div className="movement-status-line">
             <div className="movement-status-left">
-              {isPurchase ? (openingBalanceResidual ? <em className="state-badge partial">Saldo inicial</em> : showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
-              {isPurchase
+              {isOpeningReconstruction ? <em className="state-badge partial">Saldo inicial</em> : isPurchase ? (openingBalanceResidual ? <em className="state-badge partial">Saldo inicial</em> : showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
+              {isOpeningReconstruction
+                ? <><span className="movement-meta">{operation.card_name} · Fatura {operation.invoice_period}</span><span className="movement-meta movement-installment">Prestação {operation.installment_number}/{operation.installments_count}</span></>
+                : isPurchase
                 ? openingBalanceResidual
                   ? null
                   : <>
