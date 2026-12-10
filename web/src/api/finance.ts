@@ -332,6 +332,7 @@ export type CardInvoicePayment = {
   amount: string
   reversed_amount: string
   reversible_amount: string
+  reversals: Array<{ operation_id: number; amount: string; effective_at: string | null }>
   payment: {
     id: number
     amount: string
