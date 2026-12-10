@@ -793,9 +793,9 @@ final class CardRegistrationApiTest extends TestCase
         $cardId = (int) $created->json('data.id');
 
         $this->patchJson('/api/cards/'.$cardId.'/opening-balance', [
-            'declared_amount' => '100.00',
+            'declared_amount' => '120.00',
             'distributions' => [
-                ['invoice_month' => '2026-12', 'amount' => '40.00'],
+                ['invoice_month' => '2026-12', 'amount' => '60.00'],
                 ['invoice_month' => '2027-01', 'amount' => '40.00'],
                 ['invoice_month' => '2027-02', 'amount' => '20.00'],
             ],
@@ -827,7 +827,7 @@ final class CardRegistrationApiTest extends TestCase
 
         $this->getJson('/api/cards')
             ->assertOk()
-            ->assertJsonFragment(['current_amount' => '100.0000'])
+            ->assertJsonFragment(['current_amount' => '120.0000'])
             ->assertJsonFragment(['distributed_amount' => '20.0000']);
         $this->assertDatabaseCount('opening_balance_distributions', 3);
     }
