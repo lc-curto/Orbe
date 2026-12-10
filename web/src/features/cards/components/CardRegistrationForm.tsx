@@ -213,9 +213,9 @@ function addMonthsToPeriod(period: string, offset: number): string {
 export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
   const [name, setName] = useState(card?.name ?? '')
   const [creditLimit, setCreditLimit] = useState(() => normalizeMoneyInput(card?.credit_limit ?? ''))
-  const [closingDay, setClosingDay] = useState(String(card?.closing_day ?? 20))
-  const [dueDay, setDueDay] = useState(String(card?.due_day ?? 5))
-  const [openingBalance, setOpeningBalance] = useState(() => normalizeMoneyInput(card?.opening_balance?.current_amount ?? card?.opening_balance?.declared_amount ?? '0.00'))
+  const [closingDay, setClosingDay] = useState(card ? String(card.closing_day) : '')
+  const [dueDay, setDueDay] = useState(card ? String(card.due_day) : '')
+  const [openingBalance, setOpeningBalance] = useState(() => card ? normalizeMoneyInput(card.opening_balance?.current_amount ?? card.opening_balance?.declared_amount ?? '') : '')
   const [distributions, setDistributions] = useState<Distribution[]>(() => initialDistributions(card))
   const [reconstructions, setReconstructions] = useState<Reconstruction[]>(() => initialReconstructions(card))
   const [activeMonth, setActiveMonth] = useState<string | null>(null)
@@ -450,15 +450,15 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
         </header>
         <div className="cards-payment-modal-scroll">
-          <label>Nome do cartão<input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
-          <label>Limite de crédito (€)<input type="number" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
+          <label>Nome do cartão <span className="cards-required-indicator" aria-hidden="true">*</span><input value={name} placeholder="Ex.: Cartão principal" onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
+          <label>Limite de crédito (€) <span className="cards-required-indicator" aria-hidden="true">*</span><input type="number" placeholder="Ex.: 2500,00" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
           <div className="cards-registration-days">
-            <label>Dia de fecho<input type="number" min="1" max="31" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
-            <label>Dia de vencimento<input type="number" min="1" max="31" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
+            <label>Dia de fecho <span className="cards-required-indicator" aria-hidden="true">*</span><input type="number" min="1" max="31" placeholder="Ex.: 20" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
+            <label>Dia de vencimento <span className="cards-required-indicator" aria-hidden="true">*</span><input type="number" min="1" max="31" placeholder="Ex.: 5" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
           {card ? <p className="cards-payment-note">A alteração do dia de fecho aplica-se depois do ciclo atual. Os movimentos e ciclos já existentes são preservados.</p> : null}
           <>
-          <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
+          <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" placeholder="0,00" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
           {hasOpeningBalance ? <>
             <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
             {distributions.map((item, index) => {
