@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\CardOpeningBalanceReconstructionInstallment;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PaymentReversalAllocation;
@@ -218,7 +219,7 @@ final class ReadController extends Controller
                     'current_page' => $page->currentPage(),
                     'last_page' => $page->lastPage(),
                     'per_page' => $page->perPage(),
-                    'total' => $page->total(),
+                    'total' => $page->total() + count($reconstructedItems),
                     'from' => $page->firstItem(),
                     'to' => $page->lastItem(),
                     'total_items' => (int) ($aggregate->aggregate_count ?? 0),
@@ -366,9 +367,68 @@ final class ReadController extends Controller
             fn (Operation $operation): Operation => $this->appendPurchaseAllocationAdjustments($operation),
         ));
 
+        $reconstructedQuery = CardOpeningBalanceReconstructionInstallment::query()
+            ->whereHas('invoice', function ($invoiceQuery) use ($request, $filters): void {
+                $invoiceQuery->where('user_id', $request->user()->id);
+                if (isset($filters['month'])) {
+                    $invoiceQuery->whereRaw("DATE_FORMAT(period_end, '%Y-%m') = ?", [$filters['month']]);
+                }
+                if (isset($filters['date'])) {
+                    $invoiceQuery->whereDate('period_end', $filters['date']);
+                }
+                if (isset($filters['invoice_id'])) {
+                    $invoiceQuery->whereKey((int) $filters['invoice_id']);
+                }
+            })
+            ->whereHas('reconstruction.openingBalance', fn ($openingQuery) => $openingQuery->where('user_id', $request->user()->id))
+            ->with(['reconstruction.openingBalance.card', 'invoice.card'])
+            ->orderByDesc(
+                CardInvoice::query()->select('period_end')->whereColumn('card_invoices.id', 'card_opening_balance_reconstruction_installments.invoice_id'),
+            );
+
+        if (isset($filters['state']) && $filters['state'] !== 'REALIZED') {
+            $reconstructedQuery->whereRaw('1 = 0');
+        }
+        if (isset($filters['type']) && ! in_array($filters['type'], ['CARD', 'INSTALLMENT'], true)) {
+            $reconstructedQuery->whereRaw('1 = 0');
+        }
+        if (isset($filters['account_id']) || isset($filters['category_id'])) {
+            $reconstructedQuery->whereRaw('1 = 0');
+        }
+        if (isset($filters['search']) && trim((string) $filters['search']) !== '') {
+            $search = '%'.trim((string) $filters['search']).'%';
+            $reconstructedQuery->where(function ($searchQuery) use ($search): void {
+                $searchQuery->whereHas('reconstruction', fn ($reconstructionQuery) => $reconstructionQuery->where('description', 'like', $search))
+                    ->orWhereHas('invoice.card', fn ($cardQuery) => $cardQuery->where('name', 'like', $search));
+            });
+        }
+
+        $reconstructedItems = $reconstructedQuery->get()->map(function (CardOpeningBalanceReconstructionInstallment $allocation): array {
+            $reconstruction = $allocation->reconstruction;
+            $invoice = $allocation->invoice;
+            return [
+                'id' => -((int) $allocation->id),
+                'operation_type' => 'OPENING_BALANCE_RECONSTRUCTION',
+                'state' => 'REALIZED',
+                'amount' => (string) $allocation->amount,
+                'description' => $reconstruction->description,
+                'transaction_at' => $invoice->period_end?->toDateString(),
+                'effective_at' => $invoice->period_end?->toDateString(),
+                'planned_at' => null,
+                'is_opening_balance_reconstruction' => true,
+                'installment_number' => (int) $allocation->installment_number,
+                'installments_count' => (int) $reconstruction->installments_count,
+                'purchase_amount' => (string) $reconstruction->purchase_amount,
+                'card_name' => $invoice->card?->name,
+                'invoice_id' => (int) $invoice->id,
+                'invoice_period' => $invoice->period_end?->format('Y-m'),
+            ];
+        })->values()->all();
+
         return response()->json([
             'data' => [
                 'items' => $page->items(),
+                'reconstructed_items' => $reconstructedItems,
                 'meta' => [
                     'current_page' => $page->currentPage(),
                     'last_page' => $page->lastPage(),
