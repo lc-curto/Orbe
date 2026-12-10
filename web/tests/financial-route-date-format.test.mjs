@@ -13,8 +13,8 @@ test('não quebra os detalhes da Rota Financeira com uma data inválida', () => 
   assert.equal(formatFullDate(null), 'Data indisponível')
 })
 
-test('identifica a fatura pelo mês e ano do período, sem texto redundante', () => {
-  assert.equal(formatInvoicePeriod('2027-02-01'), 'Fev/2027')
-  assert.equal(formatInvoicePeriod('2026-01-01T00:00:00Z'), 'Jan/2026')
+test('identifica a fatura pelo mês e ano do fim do ciclo, sem texto redundante', () => {
+  assert.equal(formatInvoicePeriod('2027-02-25'), 'Fev/2027')
+  assert.equal(formatInvoicePeriod('2026-01-25T00:00:00Z'), 'Jan/2026')
   assert.equal(formatInvoicePeriod('invalid'), 'Período indisponível')
 })
