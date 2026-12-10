@@ -283,6 +283,11 @@ test('invoice residual identify action opens the reconstruction form with its se
   assert.match(page, /invoice=\{reconstructionTarget\.invoice\}/)
 })
 
+test('card opening balance updates convert integer cents back to euros in the API payload', () => {
+  assert.match(form, /declared_amount: \(declared \/ 100\)\.toFixed\(2\)/)
+  assert.match(form, /amount: \(cents\(item\.amount\) \/ 100\)\.toFixed\(2\)/)
+})
+
 test('card editing normalizes API monetary precision to two decimals before validation', () => {
   assert.match(form, /function normalizeMoneyInput\(value: string \| number \| null \| undefined\): string/)
   assert.match(form, /useState\(\(\) => normalizeMoneyInput\(card\?\.credit_limit \?\? ''\)\)/)
