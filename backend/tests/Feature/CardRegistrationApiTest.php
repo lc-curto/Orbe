@@ -820,10 +820,8 @@ final class CardRegistrationApiTest extends TestCase
             'effect' => 'DECREASE',
             'amount' => '20.0000',
         ]);
-        $this->assertDatabaseHas('opening_balance_adjustments', [
-            'adjustment_type' => 'REDISTRIBUTION',
-            'amount' => '20.0000',
-        ]);
+        // This is newly declared debt, not a transfer from an existing invoice.
+        $this->assertDatabaseCount('opening_balance_adjustments', 0);
 
         $this->getJson('/api/cards')
             ->assertOk()
