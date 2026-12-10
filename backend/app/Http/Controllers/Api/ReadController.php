@@ -219,7 +219,7 @@ final class ReadController extends Controller
                     'current_page' => $page->currentPage(),
                     'last_page' => $page->lastPage(),
                     'per_page' => $page->perPage(),
-                    'total' => $page->total() + count($reconstructedItems),
+                    'total' => $page->total(),
                     'from' => $page->firstItem(),
                     'to' => $page->lastItem(),
                     'total_items' => (int) ($aggregate->aggregate_count ?? 0),
@@ -382,9 +382,7 @@ final class ReadController extends Controller
             })
             ->whereHas('reconstruction.openingBalance', fn ($openingQuery) => $openingQuery->where('user_id', $request->user()->id))
             ->with(['reconstruction.openingBalance.card', 'invoice.card'])
-            ->orderByDesc(
-                CardInvoice::query()->select('period_end')->whereColumn('card_invoices.id', 'card_opening_balance_reconstruction_installments.invoice_id'),
-            );
+            ->orderByDesc('id');
 
         if (isset($filters['state']) && $filters['state'] !== 'REALIZED') {
             $reconstructedQuery->whereRaw('1 = 0');
