@@ -44,3 +44,13 @@ export function formatFullDate(value: string | null | undefined): string {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return 'Data indisponível'
   return new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(date)
 }
+
+export function formatInvoicePeriod(value: string | null | undefined): string {
+  const match = typeof value === 'string' ? /^(\d{4})-(\d{2})/.exec(value.trim()) : null
+  if (!match) return 'Período indisponível'
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return 'Período indisponível'
+  const names = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+  return `${names[month - 1]}/${year}`
+}
