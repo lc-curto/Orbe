@@ -2,8 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
-import { formatFullDate } from '../projection'
-import { formatMoneyUnits, parseMoneyUnits } from '../projection'
+import { formatInvoicePeriod, formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
 
 function openingBalanceSign(operation: Operation): string {
@@ -85,7 +84,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
               />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
-            <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fatura</strong><span>Vencimento {formatFullDate(invoice.due_date)} · Projeção consolidada</span></div>
+            <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fat {formatInvoicePeriod(invoice.period_start)}</strong></div>
             <strong className="route-detail-expense">− {displayAmount(invoice.summary.open_amount, symbol)}</strong>
           </article>)}
         </div>
