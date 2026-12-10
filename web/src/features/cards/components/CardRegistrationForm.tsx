@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { cancelOpeningBalanceReconstruction, createCard, createCardOpeningBalance, createCardOpeningBalanceReconstruction, updateCard, updateCardOpeningBalance, type CreateCardInput } from '../../../api/finance'
+import { cancelOpeningBalanceReconstruction, createCard, createCardOpeningBalance, createCardOpeningBalanceReconstruction, fetchCard, updateCard, updateCardOpeningBalance, type CreateCardInput } from '../../../api/finance'
 import type { Card } from '../../../api/types'
 import { CardOpeningBalanceReconstructionForm, type CardReconstructionDraft } from './CardOpeningBalanceReconstructionForm'
 
@@ -317,6 +317,18 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
     setClosedInvoiceConfirmation(null)
   }
 
+  function addNextDistribution() {
+    const period = nextInvoiceMonth(distributions)
+    const invoice = card?.invoices?.find((item) => item.period_end.slice(0, 7) === period)
+    if (invoice?.cycle_state.toUpperCase() === 'CANCELLED'
+      || (invoice && Number(invoice.summary.obligation_amount) > 0 && Number(invoice.summary.open_amount) <= 0)) {
+      setError('A próxima fatura já não está elegível para receber esta distribuição.')
+      return
+    }
+    setError('')
+    setDistributions((items) => [...items, { period, amount: '0.00', invoiceId: invoice?.id, minimumAmount: '0.00', locked: false, closedPaidConfirmed: true }])
+    setExpandedInvoice(distributions.length)
+  }
   function openReconstruction(period: string) {
     setActiveMonth(period)
   }
@@ -380,18 +392,18 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           closing_day: Number(closingDay),
           due_day: Number(dueDay),
         })
+        let updatedCard = card
         if (hasOpeningBalance) {
           const balancePayload = {
             declared_amount: declared.toFixed(2),
             distributions: distributions
-              .filter((item) => card.opening_balance || cents(item.amount) > 0)
-              .map((item) => {
-                if (!item.invoiceId) throw new Error(`Não foi possível identificar a fatura ${item.period}.`)
-                return { invoice_id: item.invoiceId, amount: cents(item.amount).toFixed(2) }
-              }),
+              .filter((item) => item.invoiceId || cents(item.amount) > 0)
+              .map((item) => ({ invoice_month: item.period, amount: cents(item.amount).toFixed(2) })),
           }
-          if (card.opening_balance) await updateCardOpeningBalance(card.id, balancePayload)
-          else await createCardOpeningBalance(card.id, balancePayload)
+          if (card.opening_balance) {
+            await updateCardOpeningBalance(card.id, balancePayload)
+            updatedCard = await fetchCard(card.id)
+          } else await createCardOpeningBalance(card.id, balancePayload)
         } else if (card.opening_balance) {
           await updateCardOpeningBalance(card.id, {
             declared_amount: '0.00',
@@ -409,7 +421,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
         for (const entry of reconstructions) {
           const newItems = entry.items.filter((item) => item.id.startsWith('draft-'))
           if (!newItems.length) continue
-          const invoice = card.invoices?.find((item) => item.period_end.slice(0, 7) === entry.invoice_month)
+          const invoice = updatedCard.invoices?.find((item) => item.period_end.slice(0, 7) === entry.invoice_month)
           const distribution = distributions.find((item) => item.period === entry.invoice_month)
           const invoiceId = invoice?.id ?? distribution?.invoiceId
           if (!invoiceId) throw new Error(`Não foi possível identificar a fatura ${entry.invoice_month} para guardar a reconstrução.`)
@@ -483,18 +495,18 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                     <button type="button" className="cards-registration-invoice-toggle" aria-label={expanded ? `Recolher ${monthLabel}` : `Expandir ${monthLabel}`} aria-expanded={expanded} onClick={() => setExpandedInvoice(expanded ? null : index)}>
                       <span className={expanded ? 'is-open' : ''} aria-hidden="true" />
                     </button>
-                    {!card ? <button
+                    {(!card || !item.invoiceId) ? <button
                       type="button"
                       className="cards-registration-remove-invoice"
                       aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
                       title={detailsTotal > 0 ? 'Não é possível remover: esta fatura contém compras ou prestações reconstruídas.' : 'Remover fatura'}
                       onClick={() => {
-                        if (detailsTotal > 0 || distributions.length === 1) return
+                        if (detailsTotal > 0 || (!card && distributions.length === 1) || (card && item.invoiceId)) return
                         setDistributions((items) => items.filter((_, itemIndex) => itemIndex !== index))
                         setReconstructions((items) => items.filter((entry) => entry.invoice_month !== item.period))
                         setExpandedInvoice(null)
                       }}
-                      disabled={distributions.length === 1 || detailsTotal > 0}
+                      disabled={(!card && distributions.length === 1) || Boolean(card && item.invoiceId) || detailsTotal > 0}
                     >×</button> : null}
                   </div>
                 </div>
@@ -514,16 +526,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                 </div> : null}
               </section>
             })}
-            {!card ? <button
-              type="button"
-              className="cards-registration-add"
-              onClick={() => {
-                if (distributed >= declared) return
-                setDistributions((items) => [...items, { period: nextInvoiceMonth(items), amount: '' }])
-              }}
-              disabled={distributed >= declared}
-              title={distributed >= declared ? 'Todo o saldo em dívida já foi distribuído.' : undefined}
-            >Adicionar próxima fatura</button> : null}
+            <button type="button" className="cards-registration-add" onClick={addNextDistribution}>Adicionar próxima fatura</button>
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · {distributed > declared ? `Excesso: ${money(distributed - declared)}` : `Por distribuir: ${money(declared - distributed)}`}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
