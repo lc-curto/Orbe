@@ -813,7 +813,7 @@ final class CardRegistrationApiTest extends TestCase
         $this->assertDatabaseHas('opening_balance_distributions', [
             'opening_balance_id' => CardOpeningBalance::query()->where('card_id', $cardId)->value('id'),
             'invoice_id' => $february->id,
-            'amount' => '0.0000',
+            'amount' => '20.0000',
         ]);
         $this->assertDatabaseHas('financial_entries', [
             'invoice_id' => $february->id,
