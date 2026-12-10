@@ -450,11 +450,11 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
         </header>
         <div className="cards-payment-modal-scroll">
-          <label>Nome do cartão <span className="cards-required-indicator" aria-hidden="true">*</span><input value={name} placeholder="Ex.: Cartão principal" onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
-          <label>Limite de crédito (€) <span className="cards-required-indicator" aria-hidden="true">*</span><input type="number" placeholder="Ex.: 2500,00" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
+          <label><span className="cards-field-label">Nome do cartão <span className="cards-required-indicator" aria-hidden="true">*</span></span><input value={name} placeholder="Ex.: Cartão principal" onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
+          <label><span className="cards-field-label">Limite de crédito (€) <span className="cards-required-indicator" aria-hidden="true">*</span></span><input type="number" placeholder="Ex.: 2500,00" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
           <div className="cards-registration-days">
-            <label>Dia de fecho <span className="cards-required-indicator" aria-hidden="true">*</span><input type="number" min="1" max="31" placeholder="Ex.: 20" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
-            <label>Dia de vencimento <span className="cards-required-indicator" aria-hidden="true">*</span><input type="number" min="1" max="31" placeholder="Ex.: 5" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
+            <label><span className="cards-field-label">Dia de fecho <span className="cards-required-indicator" aria-hidden="true">*</span></span><input type="number" min="1" max="31" placeholder="Ex.: 20" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
+            <label><span className="cards-field-label">Dia de vencimento <span className="cards-required-indicator" aria-hidden="true">*</span></span><input type="number" min="1" max="31" placeholder="Ex.: 5" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
           {card ? <p className="cards-payment-note">A alteração do dia de fecho aplica-se depois do ciclo atual. Os movimentos e ciclos já existentes são preservados.</p> : null}
           <>
