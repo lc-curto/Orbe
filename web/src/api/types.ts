@@ -44,6 +44,12 @@ export type Operation = {
   description?: string | null
   notes?: string | null
   installments_count?: number | null
+  is_opening_balance_reconstruction?: boolean
+  installment_number?: number
+  purchase_amount?: string
+  card_name?: string | null
+  invoice_id?: number
+  invoice_period?: string
   effective_at?: string | null
   planned_at?: string | null
   transaction_at?: string | null
