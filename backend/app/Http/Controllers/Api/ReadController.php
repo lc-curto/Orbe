@@ -371,7 +371,9 @@ final class ReadController extends Controller
             ->whereHas('invoice', function ($invoiceQuery) use ($request, $filters): void {
                 $invoiceQuery->where('user_id', $request->user()->id);
                 if (isset($filters['month'])) {
-                    $invoiceQuery->whereRaw("DATE_FORMAT(period_end, '%Y-%m') = ?", [$filters['month']]);
+                    $start = $filters['month'].'-01';
+                    $end = (new \DateTimeImmutable($start))->modify('+1 month')->format('Y-m-d');
+                    $invoiceQuery->whereDate('period_end', '>=', $start)->whereDate('period_end', '<', $end);
                 }
                 if (isset($filters['date'])) {
                     $invoiceQuery->whereDate('period_end', $filters['date']);
