@@ -79,15 +79,13 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.match(cardsPage, /showDate/)
 })
 
-test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
-  assert.match(cardsPage, /money\(allocated, symbol\)/)
+test('reversed invoice payment is represented by status and net amount without expandable details', () => {
   assert.match(cardsPage, /Revertido integralmente/)
   assert.match(cardsPage, /Revertido parcialmente/)
-  assert.match(cardsPage, /Original: \{money\(allocated, symbol\)\}/)
-  assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
-  assert.match(cardsPage, /money\(reversed, symbol\)/)
-  assert.match(cardsPage, /Reverter pagamento<\/button>/)
-  assert.match(cardsPage, /money\(netPaid, symbol\)/)
+  assert.match(cardsPage, /money\\(netPaid, symbol\\)/)
+  assert.doesNotMatch(cardsPage, /Original:|money\\(allocated, symbol\\)|money\\(reversed, symbol\\)/)
+  assert.doesNotMatch(cardsPage, /Ver detalhes|Ocultar detalhes|Valor do pagamento|Valor revertido|Valor líquido/)
+  assert.match(cardsPage, /Reverter pagamento<\\/button>/)
 })
 
 
