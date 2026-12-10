@@ -111,8 +111,17 @@ final class CardOpeningBalanceService
                 ->lockForUpdate()
                 ->firstOrFail();
             $existing = $opening->distributions()->lockForUpdate()->get()->keyBy('invoice_id');
+            $currentDistributed = (string) $existing->sum('amount');
+            $currentCorrections = DB::table('financial_entries')
+                ->join('operations', 'operations.id', '=', 'financial_entries.operation_id')
+                ->where('operations.source_operation_id', $opening->operation_id)
+                ->where('operations.operation_type', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+                ->selectRaw("COALESCE(SUM(CASE WHEN financial_entries.effect = 'DECREASE' THEN financial_entries.amount ELSE -financial_entries.amount END), 0) as amount")
+                ->value('amount');
+            $currentDistributed = bcadd($currentDistributed, (string) $currentCorrections, 4);
 
             $requested = [];
+            $hasNewInvoice = false;
             $total = '0.0000';
             $periods = [];
             foreach ($distributions as $item) {
@@ -139,6 +148,9 @@ final class CardOpeningBalanceService
                 }
                 $periods[$periodKey] = true;
                 $invoiceId = (int) $invoice->id;
+                if (! $existing->has($invoiceId)) {
+                    $hasNewInvoice = true;
+                }
                 if (isset($requested[$invoiceId])) {
                     throw new FinancialInvariantViolation('Cada fatura só pode aparecer uma vez na distribuição.');
                 }
@@ -148,6 +160,9 @@ final class CardOpeningBalanceService
 
             if (array_diff(array_keys($existing->all()), array_keys($requested)) !== []) {
                 throw new FinancialInvariantViolation('As distribuições existentes devem ser mantidas; redistribui os valores sem remover os ciclos já registados.');
+            }
+            if ($hasNewInvoice && bccomp($declaredAmount, $currentDistributed, 4) <= 0) {
+                throw new FinancialInvariantViolation('Só podes adicionar outra fatura quando existir saldo por distribuir.');
             }
             if (bccomp($total, $declaredAmount, 4) !== 0) {
                 throw new FinancialInvariantViolation('A soma das distribuições deve ser exatamente igual ao saldo total informado.');
