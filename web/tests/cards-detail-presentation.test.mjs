@@ -325,6 +325,14 @@ test('invoice payment and reversal reuse the same accessible dialog shell', asyn
   assert.match(dialog, /aria-modal="true"/)
 })
 
+test('card editing allows adding a new invoice cycle to the opening-balance distribution', async () => {
+  const form = await readFile(new URL('../src/features/cards/components/CardRegistrationForm.tsx', import.meta.url), 'utf8')
+  assert.match(form, /function addNextDistribution\(/)
+  assert.match(form, /Adicionar próxima fatura/)
+  assert.match(form, /invoice_month: item\.period/)
+  assert.match(form, /updatedCard = await fetchCard\(card\.id\)/)
+})
+
 test('payment history renders original payment and each reversal as offsetting rows', async () => {
   const page = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
   const styles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
