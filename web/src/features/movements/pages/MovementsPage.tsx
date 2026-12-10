@@ -118,7 +118,25 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     return () => controller.abort()
   }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
   const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
-  const visibleOperations = operationsPage?.items ?? []
+  const visibleOperations = [
+    ...(operationsPage?.items ?? []),
+    ...(operationsPage?.reconstructed_items ?? []).map((item) => ({
+      id: item.id,
+      operation_type: item.operation_type,
+      state: item.state,
+      amount: item.amount,
+      description: item.description,
+      transaction_at: item.transaction_at,
+      effective_at: item.effective_at,
+      is_opening_balance_reconstruction: true,
+      installment_number: item.installment_number,
+      installments_count: item.installments_count,
+      purchase_amount: item.purchase_amount,
+      card_name: item.card_name,
+      invoice_id: item.invoice_id,
+      invoice_period: item.invoice_period,
+    } as Operation)),
+  ]
   const movementGroups = groupOperationsByDate(visibleOperations, month)
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
 
