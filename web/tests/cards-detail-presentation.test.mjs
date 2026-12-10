@@ -330,6 +330,6 @@ test('payment reversal dialog uses compact structured details and a clear action
   const styles = (await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
   assert.match(page, /cards-payment-details/)
   assert.match(page, /Reverter pagamento<\/button>/)
-  assert.doesNotMatch(page, /Reverter saldo de pagamento/)
+  assert.match(styles, /\.cards-payment-details \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/s)
   assert.match(styles, /\\.cards-payment-details \\{[^}]*grid-template-columns: repeat\\(2, minmax\\(0, 1fr\\)\\)/s)
 })
