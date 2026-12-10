@@ -197,12 +197,10 @@ test('invoice removal is blocked when direct or propagated reconstruction amount
 })
 
 
-test('can add a future invoice while redistributing an already fully allocated opening balance', () => {
-  assert.match(form, /function addNextDistribution\(\)/)
-  assert.match(form, /const period = nextInvoiceMonth\(distributions\)/)
-  assert.match(form, /amount: '0\.00'/)
-  assert.match(form, /className="cards-registration-add" onClick=\{addNextDistribution\}>Adicionar próxima fatura/)
-  assert.doesNotMatch(form, /disabled=\{distributed >= declared\}/)
+test('only allows adding another invoice when opening balance remains undistributed', () => {
+  assert.match(form, /function addNextDistribution\(\) \{\s*if \(declared <= distributed\) return/)
+  assert.match(form, /\{declared > distributed \? <button type="button" className="cards-registration-add" onClick=\{addNextDistribution\}>Adicionar próxima fatura<\/button> : null\}/)
+  assert.match(form, /Por distribuir: \$\{money\(declared - distributed\)\}/)
 })
 
 test('card registration form is reused for editing without resetting opening balance data', () => {
