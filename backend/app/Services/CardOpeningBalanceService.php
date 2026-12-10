@@ -254,7 +254,7 @@ final class CardOpeningBalanceService
                     }
                     $reductions[] = ['invoice_id' => $invoiceId, 'distribution_id' => $distribution->id, 'amount' => bcmul($delta, '-1', 4)];
                 } elseif (bccomp($delta, '0.0000', 4) > 0) {
-                    $increases[] = ['invoice_id' => $invoiceId, 'distribution_id' => $distribution?->id, 'is_new' => $isNewDistribution, 'amount' => $delta];
+                    $increases[] = ['invoice_id' => $invoiceId, 'distribution_id' => $distribution?->id, 'is_new' => $isNewDistribution, 'target_amount' => $targetAmount, 'destination_entry_id' => null, 'amount' => $delta];
                 }
             }
 
@@ -267,20 +267,31 @@ final class CardOpeningBalanceService
                     ? $source['amount']
                     : $destination['amount'];
 
-                $operation = $this->createCorrectionOperation($userId, $opening, $amount);
-                $sourceEntry = $this->createCorrectionEntry($userId, $operation, $source['invoice_id'], $amount, 'INCREASE');
-                $destinationEntry = $this->createCorrectionEntry($userId, $operation, $destination['invoice_id'], $amount, 'DECREASE');
-
                 if ($destination['is_new'] && $destination['distribution_id'] === null) {
+                    $destinationEntry = FinancialEntry::query()->create([
+                        'user_id' => $userId,
+                        'operation_id' => $opening->operation_id,
+                        'invoice_id' => $destination['invoice_id'],
+                        'amount' => $destination['target_amount'],
+                        'effect' => 'DECREASE',
+                        'state' => 'REALIZED',
+                    ]);
                     $newDistribution = OpeningBalanceDistribution::query()->create([
                         'opening_balance_id' => $opening->id,
                         'invoice_id' => $destination['invoice_id'],
                         'obligation_entry_id' => $destinationEntry->id,
-                        'amount' => '0.0000',
+                        'amount' => $destination['target_amount'],
                     ]);
                     $destination['distribution_id'] = $newDistribution->id;
+                    $destination['destination_entry_id'] = $destinationEntry->id;
                     $existing->put($destination['invoice_id'], $newDistribution);
                 }
+
+                $operation = $this->createCorrectionOperation($userId, $opening, $amount);
+                $sourceEntry = $this->createCorrectionEntry($userId, $operation, $source['invoice_id'], $amount, 'INCREASE');
+                $destinationEntry = $destination['is_new']
+                    ? FinancialEntry::query()->findOrFail($destination['destination_entry_id'])
+                    : $this->createCorrectionEntry($userId, $operation, $destination['invoice_id'], $amount, 'DECREASE');
 
                 OpeningBalanceAdjustment::query()->create([
                     'source_distribution_id' => $source['distribution_id'],
