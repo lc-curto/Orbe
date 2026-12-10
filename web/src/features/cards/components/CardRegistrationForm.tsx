@@ -407,7 +407,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
         } else if (card.opening_balance) {
           await updateCardOpeningBalance(card.id, {
             declared_amount: '0.00',
-            distributions: distributions.map((item) => ({ invoice_id: item.invoiceId!, amount: '0.00' })),
+            distributions: distributions.map((item) => ({ invoice_month: item.period, amount: '0.00' })),
           })
         }
 
