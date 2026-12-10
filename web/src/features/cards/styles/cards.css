@@ -1270,3 +1270,7 @@
 .cards-reconstruction-confirm button { min-height: 36px; padding: 7px 12px; border: 1px solid var(--orbe-border); border-radius: 9px; background: transparent; color: var(--orbe-text); font: inherit; cursor: pointer; }
 .cards-reconstruction-confirm button.is-danger { border-color: #b94a62; background: #b94a62; color: #fff; }
 .cards-reconstruction-confirm button:disabled { opacity: .55; cursor: wait; }
+
+
+/* Required fields in card creation/editing forms. */
+.cards-payment-modal-scroll .cards-required-indicator { color: var(--orbe-danger, #c2415d); font-weight: 700; }
