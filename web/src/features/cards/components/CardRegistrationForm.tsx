@@ -458,7 +458,7 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           </div>
           {card ? <p className="cards-payment-note">A alteração do dia de fecho aplica-se depois do ciclo atual. Os movimentos e ciclos já existentes são preservados.</p> : null}
           <>
-          <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" placeholder="0,00" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} required /></label>
+          <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" placeholder="Ex.: 1200,00" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} /></label>
           {hasOpeningBalance ? <>
             <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
             {distributions.map((item, index) => {
