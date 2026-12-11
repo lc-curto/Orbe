@@ -74,12 +74,13 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Seletor mensal filtra receitas, despesas e atividade histórica, mas não altera saldo atual.
 
 ## Movimentos — aprovado
-- Abas Movimentos e Programações; seletor mensal compacto.
+- Página única de movimentos consolidados; não apresenta aba/página de Programações.
+- A lista apresenta exclusivamente operações realizadas, incluindo compras com cartão de crédito. Operações pendentes, previsões recorrentes e restantes compromissos futuros não aparecem em Movimentos.
+- Todas as previsões e obrigações futuras são apresentadas exclusivamente na Rota Financeira.
 - Em Movimentos, apresentar três KPIs compactos do mês selecionado: Receitas, Despesas e Resultado (Receitas − Despesas).
 - Os KPIs de Movimentos consideram apenas operações realizadas, excluem canceladas, pendentes e transferências, e não substituem o saldo atual do Dashboard.
 - Lista única, uma linha por operação.
-- Filtros horizontais: Todos, Pendentes, Realizados, Cancelados; acessos a Filtros e ordenação/Recentes.
-- Pesquisa e filtros por tipo, estado, período, conta e categoria.
+- Pesquisa e filtros por tipo, período, conta e categoria; não disponibilizar filtros de estado para previsões/cancelamentos.
 - Cartão compacto compartilhado `MovementRow`, usado em Movimentos e no detalhe diário da Rota Financeira.
 - Primeira linha: data à esquerda e menu contextual `⋮` à direita.
 - Segunda linha: descrição à esquerda e valor monetário completo à direita.
@@ -93,9 +94,9 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Transferência: o modal apresenta «Cancelar transferência» como única ação. Não expõe edição, confirmação nem estados pendente/realizada; o cancelamento pede confirmação e só é aceite se a conta de destino mantiver saldo suficiente.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
 - Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
-- A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
-- As ocorrências de uma programação são consultadas numa área de detalhe própria; uma ocorrência materializada também aparece em Movimentos como operação única, sem duplicação.
-- A edição e as ações sobre programações/ocorrências usam botões dedicados e não permitem edição inline.
+- Previsões recorrentes não são listadas em Movimentos. As ocorrências pendentes são apresentadas na Rota Financeira, na data prevista, sem criar operações ou lançamentos.
+- No detalhe diário da Rota, uma ocorrência pendente pode ser confirmada como realizada. A ação solicita uma conta ativa e uma data efetiva não futura.
+- A confirmação substitui a previsão pela operação realizada: a ocorrência deixa de ser projetada e passa a aparecer uma única vez em Movimentos, na data efetiva.
 
 ## Rota Financeira — aprovado
 - Desktop: apresentar uma janela de 3 meses consecutivos em grelha de três colunas, iniciada no mês atual por defeito. Navegação anterior/seguinte desloca a janela 3 meses. A aplicação acompanha a mudança de mês automaticamente enquanto estiver a seguir o mês atual; se o utilizador navegar manualmente, preserva a seleção.
