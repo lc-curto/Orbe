@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Typography } from '@mui/material'
+import CloseRounded from '@mui/icons-material/CloseRounded'
 import type { Account, CardInvoice, Installment, Operation } from '../../../api/types'
 import { fetchInstallments } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
-import { ConfirmDialog, DateInput, FormField, MoneyInput, ResponsiveFormContainer, SelectInput } from './MovementForm'
+import { ConfirmDialog, DateInput, FormField, MoneyInput, SelectInput } from './MovementForm'
 import '../styles/movement-details.css'
 
 function currentDateKey() {
@@ -99,6 +101,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [paymentReverseOpen, setPaymentReverseOpen] = useState(false)
   const [movementActionError, setMovementActionError] = useState('')
   const [confirmationDirty, setConfirmationDirty] = useState(false)
+  const [closeGuardOpen, setCloseGuardOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
   const [transferCancelConfirmOpen, setTransferCancelConfirmOpen] = useState(false)
@@ -260,7 +263,63 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     onEditOperation(operation)
   }
 
-  return <ResponsiveFormContainer
+  function requestDialogClose() {
+    if (submitting) return
+    if (confirmationDirty) setCloseGuardOpen(true)
+    else onClose()
+  }
+
+  return <>
+    <Dialog
+      open
+      onClose={requestDialogClose}
+      scroll="paper"
+      aria-labelledby="movement-details-title"
+      aria-describedby="movement-details-description"
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: { xs: 'flex-end', md: 'center' },
+          pb: { xs: 'calc(68px + env(safe-area-inset-bottom, 0px))', md: 0 },
+        },
+        '& .MuiDialog-paper': {
+          display: 'flex',
+          flexDirection: 'column',
+          width: { xs: '100%', sm: 'min(560px, calc(100% - 32px))' },
+          maxWidth: 'none',
+          maxHeight: { xs: 'calc(100dvh - 68px - env(safe-area-inset-bottom, 0px))', md: 'calc(100dvh - 48px)' },
+          height: { xs: 'min(78dvh, 720px)', md: 'auto' },
+          minHeight: 0,
+          m: { xs: 0, md: 2 },
+          border: '1px solid var(--orbe-border)',
+          borderRadius: { xs: '20px 20px 0 0', md: '16px' },
+          bgcolor: 'var(--orbe-surface)',
+          color: 'var(--orbe-text)',
+          backgroundImage: 'none',
+          boxShadow: '0 18px 56px rgba(0,0,0,.24)',
+          overflow: 'hidden',
+        },
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, px: 2, pt: 2, pb: 1.5, borderBottom: '1px solid var(--orbe-border)', flex: '0 0 auto' }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography id="movement-details-title" component="h2" sx={{ color: 'var(--orbe-text)', fontSize: 18, fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+            {isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
+          </Typography>
+          {!isPurchaseRefund ? <Typography id="movement-details-description" component="p" sx={{ color: 'var(--orbe-muted)', fontSize: 12, mt: 0.5 }}>
+            {typeName}
+          </Typography> : null}
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: '0 0 auto' }}>
+          {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
+          </button> : null}
+          <IconButton aria-label="Fechar detalhe do movimento" onClick={requestDialogClose} disabled={submitting} size="small" sx={{ color: 'var(--orbe-muted)' }}>
+            <CloseRounded fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
+      <DialogContent dividers={false} sx={{ p: 2, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', flex: '1 1 auto', '&:first-of-type': { pt: 2 }, pb: 'calc(18px + env(safe-area-inset-bottom, 0px))' }}>
+
     open
     title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
     description={isPurchaseRefund ? undefined : typeName}
@@ -467,6 +526,17 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
-    </div>
-  </ResponsiveFormContainer>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={closeGuardOpen} onClose={() => setCloseGuardOpen(false)} aria-labelledby="movement-details-close-guard-title" maxWidth="xs" fullWidth>
+      <DialogTitle id="movement-details-close-guard-title">Tem alterações por guardar</DialogTitle>
+      <DialogContent>
+        <DialogContentText>Se sair agora, as alterações não serão guardadas.</DialogContentText>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <Button variant="outlined" color="inherit" onClick={() => setCloseGuardOpen(false)}>Continuar a editar</Button>
+        <Button variant="contained" color="error" onClick={onClose}>Sair sem guardar</Button>
+      </DialogActions>
+    </Dialog>
+  </>;
 }
