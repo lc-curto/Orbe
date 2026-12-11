@@ -1,4 +1,4 @@
-import type { CardInvoice, FinancialRouteOverdueItem, FinancialRouteReadModel, Operation } from '../../api/types'
+import type { CardInvoice, FinancialRouteOverdueItem, FinancialRouteReadModel, FinancialRouteRecurrenceItem, Operation } from '../../api/types'
 
 export type RouteFilter = 'ALL' | 'INCOME' | 'FIXED' | 'VARIABLE' | 'ADJUSTMENTS'
 export type RouteFlowFilter = 'ALL' | 'INCOME' | 'EXPENSE'
@@ -10,6 +10,7 @@ export type RouteDay = {
   balance: string | null
   operations: Operation[]
   invoices: CardInvoice[]
+  recurrences: FinancialRouteRecurrenceItem[]
   overdueItems: FinancialRouteOverdueItem[]
 }
 

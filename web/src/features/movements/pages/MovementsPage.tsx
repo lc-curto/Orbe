@@ -1,5 +1,5 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'

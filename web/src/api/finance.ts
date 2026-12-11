@@ -172,8 +172,49 @@ export async function fetchRecurrences(): Promise<RecurrenceSchedule[]> {
   return apiRequest<RecurrenceSchedule[]>('/recurrences')
 }
 
-export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<RecurrenceOccurrence[]> {
-  return apiRequest<RecurrenceOccurrence[]>(`/recurrences/${scheduleId}/occurrences`)
+export async function fetchRecurrenceOccurrences(scheduleId: number, until?: string): Promise<RecurrenceOccurrence[]> {
+  const params = until ? `?until=${encodeURIComponent(until)}` : ''
+  return apiRequest<RecurrenceOccurrence[]>(`/recurrences/${scheduleId}/occurrences${params}`)
+}
+
+export async function updateRecurrenceOccurrence(
+  occurrenceId: number,
+  input: RecurrenceOccurrenceUpdateInput,
+): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateRecurrenceOccurrenceAndFollowing(
+  occurrenceId: number,
+  input: RecurrenceOccurrenceUpdateInput,
+): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/and-following`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function cancelRecurrenceOccurrence(occurrenceId: number): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/cancel`, { method: 'POST' })
+}
+
+export async function materializeRecurrenceOccurrence(
+  occurrenceId: number,
+  input: { account_id: number; effective_at: string },
+): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/materialize`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export type RecurrenceOccurrenceUpdateInput = {
+  amount?: string
+  category_id?: number
+  description?: string | null
 }
 
 export type FinanceReadResult = {

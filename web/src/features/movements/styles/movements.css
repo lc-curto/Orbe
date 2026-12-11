@@ -811,3 +811,64 @@
   background: color-mix(in srgb, var(--orbe-primary) 14%, transparent);
   color: var(--orbe-primary);
 }
+
+
+/* Recurrence occurrence management */
+.occurrence-panel {
+  display: grid;
+  align-items: stretch;
+  gap: 12px;
+}
+.occurrence-item {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--orbe-border);
+}
+.occurrence-item:last-of-type {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.occurrence-line {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.occurrence-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.occurrence-actions button {
+  min-height: 36px;
+  font-size: 12px;
+}
+.occurrence-action-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+}
+.occurrence-action-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--orbe-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.occurrence-more {
+  justify-self: start;
+}
+@media (max-width: 1024px) {
+  .occurrence-actions button {
+    min-height: 34px;
+    font-size: 10px;
+  }
+  .occurrence-action-form {
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+}

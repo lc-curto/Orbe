@@ -236,11 +236,19 @@ final class RecurrenceService
 
     private function editableFields(array $data): array
     {
-        return array_filter([
-            'amount' => $data['amount'] ?? null,
-            'category_id' => isset($data['category_id']) ? (int) $data['category_id'] : null,
-            'description' => array_key_exists('description', $data) ? $data['description'] : null,
-        ], static fn ($value): bool => $value !== null);
+        $fields = [];
+
+        if (array_key_exists('amount', $data)) {
+            $fields['amount'] = $data['amount'];
+        }
+        if (isset($data['category_id'])) {
+            $fields['category_id'] = (int) $data['category_id'];
+        }
+        if (array_key_exists('description', $data)) {
+            $fields['description'] = $data['description'];
+        }
+
+        return $fields;
     }
 
     private function validateOverride(int $userId, array $data, string $nature): void
