@@ -206,8 +206,10 @@ final class RecurrenceApiTest extends TestCase
             'category_id' => $category->id,
             'frequency' => 'MONTHLY',
             'first_occurrence_at' => '2026-12-01 09:00:00',
+            'end_at' => '2027-03-01',
             'idempotency_key' => 'recurrence-idempotency-001',
         ];
+        $this->postJson('/api/recurrences', $payload)->assertCreated();
         $this->postJson('/api/recurrences', $payload)->assertCreated();
         $this->postJson('/api/recurrences', array_merge($payload, ['amount' => '11.0000']))
             ->assertUnprocessable()
