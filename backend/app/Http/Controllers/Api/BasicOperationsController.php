@@ -150,6 +150,17 @@ final class BasicOperationsController extends Controller
         }
     }
 
+    public function cancelPending(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
+    {
+        abort_unless($operation->user_id === $request->user()->id, 404);
+
+        try {
+            return response()->json(['data' => $service->cancelPending((int) $request->user()->id, $operation)]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function confirm(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
     {
         abort_unless($operation->user_id === $request->user()->id, 404);
