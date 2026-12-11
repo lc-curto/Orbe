@@ -1164,7 +1164,7 @@ Embora não exista página autónoma de Dívidas, qualquer fluxo de pagamento de
 ### 17.8 Recorrências e ocorrências
 
 - A programação e cada ocorrência são conceitos distintos. A aba Programações apresenta natureza, descrição, categoria, valor, frequência, primeira ocorrência e estado; não apresenta conta/cartão como destino enquanto a ocorrência está pendente.
-- Ao expandir uma programação, a interface envia o comando POST de geração até 24 meses à frente e depois consulta a lista com GET, respeitando a data de fim. A geração é uma ação explícita de escrita; o GET é estritamente de leitura. Nenhuma das operações cria despesas/receitas ou lançamentos financeiros.
+- Ao expandir uma programação, a interface envia o comando POST de geração até 24 meses à frente, respeitando a data de fim, e usa as ocorrências devolvidas pela resposta. O GET da lista é usado apenas para atualizar a leitura após ações; nunca gera dados. A geração não cria despesas/receitas nem lançamentos financeiros.
 - Cada ocorrência pendente permite:
   - **Editar esta** — altera apenas valor, categoria e descrição da ocorrência selecionada.
   - **Esta e seguintes** — atualiza a programação e todas as ocorrências futuras ainda pendentes a partir da selecionada.
