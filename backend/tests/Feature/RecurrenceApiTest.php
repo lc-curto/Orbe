@@ -123,6 +123,7 @@ final class RecurrenceApiTest extends TestCase
         $response->assertJsonPath('data.months.1.days.14.expenses', '25.0000');
         $response->assertJsonPath('data.months.0.days.14.recurrence_ids.0', 'recurrence-1-2026-12-15');
         $response->assertJsonPath('data.recurrence_items.0.amount', '25.0000');
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
         $this->assertDatabaseCount('operations', 0);
         $this->assertDatabaseCount('financial_entries', 0);
     }
@@ -148,6 +149,49 @@ final class RecurrenceApiTest extends TestCase
         $this->assertSame([], $response->json('data.recurrence_items'));
         $this->assertDatabaseCount('operations', 1);
         $this->assertDatabaseCount('financial_entries', 1);
+    }
+
+    #[Test]
+    public function end_date_and_generation_limit_are_inclusive_by_calendar_day(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '10.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-01 09:00:00',
+            'end_at' => '2026-12-01',
+        ])->assertCreated()->json('data');
+
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2026-12-01'])
+            ->assertOk()
+            ->assertJsonCount(1, 'data.occurrences');
+    }
+
+    #[Test]
+    public function generation_until_a_date_includes_occurrences_on_that_date(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-01-01'])
+            ->assertOk()
+            ->assertJsonCount(2, 'data.occurrences');
+
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'recurrence_schedule_id' => $schedule['id'],
+            'scheduled_at' => '2027-01-01 09:00:00',
+            'state' => 'PENDING',
+        ]);
     }
 
     #[Test]
