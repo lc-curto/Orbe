@@ -61,7 +61,9 @@ final class RecurrenceProjectionService
                             'id' => 'recurrence-'.$schedule->id.'-'.$dateKey,
                             'recurrence_schedule_id' => (int) $schedule->id,
                             'recurrence_occurrence_id' => $occurrence?->id,
-                            'date' => $dateKey,
+                            'date' => $occurrence?->state === 'REALIZED' && $occurrence->effective_at !== null
+                                ? $occurrence->effective_at->toDateString()
+                                : $dateKey,
                             'amount' => bcadd($amount, '0', 4),
                             'nature' => $schedule->nature,
                             'label' => $description ?: ($schedule->nature === 'INCOME' ? 'Rendimento recorrente' : 'Gasto recorrente'),
