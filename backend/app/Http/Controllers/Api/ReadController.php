@@ -406,6 +406,7 @@ final class ReadController extends Controller
         $reconstructedItems = $reconstructedQuery->get()->map(function (CardOpeningBalanceReconstructionInstallment $allocation): array {
             $reconstruction = $allocation->reconstruction;
             $invoice = $allocation->invoice;
+
             return [
                 'id' => -((int) $allocation->id),
                 'operation_type' => 'OPENING_BALANCE_RECONSTRUCTION',
