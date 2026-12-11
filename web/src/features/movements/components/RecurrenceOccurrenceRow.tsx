@@ -10,7 +10,7 @@ type Props = {
   state: string
   accounts: Account[]
   canConfirm?: boolean
-  onConfirm: (accountId: number, effectiveAt: string) => Promise<boolean | void>
+  onConfirm?: (accountId: number, effectiveAt: string) => Promise<boolean | void>
   onCancel: () => void
   onEdit?: () => void
   onEditFollowing?: () => void
@@ -36,7 +36,7 @@ export function RecurrenceOccurrenceRow({ id, scheduledAt, amount, state, accoun
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!accountId || !effectiveAt || submitting) return
+    if (!onConfirm || !accountId || !effectiveAt || submitting) return
     setSubmitting(true)
     try {
       const saved = await onConfirm(Number(accountId), effectiveAt)
@@ -56,10 +56,10 @@ export function RecurrenceOccurrenceRow({ id, scheduledAt, amount, state, accoun
       {onEdit ? <button type="button" className="secondary-button" onClick={onEdit}>Editar esta</button> : null}
       {onEditFollowing ? <button type="button" className="secondary-button" onClick={onEditFollowing}>Esta e seguintes</button> : null}
       {onCancelOccurrence ? <button type="button" className="secondary-button" onClick={onCancelOccurrence}>Cancelar ocorrência</button> : null}
-      {canConfirm ? <button type="button" className="secondary-button" onClick={() => { setExpanded(true); setAccountId(''); setEffectiveAt(today()) }}>Confirmar como realizado</button> : null}
+      {canConfirm && onConfirm ? <button type="button" className="secondary-button" onClick={() => { setExpanded(true); setAccountId(''); setEffectiveAt(today()) }}>Confirmar como realizado</button> : null}
     </div> : null}
     {children}
-    {expanded ? <form className="occurrence-action-form" onSubmit={(event) => void submit(event)}>
+    {expanded && onConfirm ? <form className="occurrence-action-form" onSubmit={(event) => void submit(event)}>
       <label>Conta onde foi pago/recebido<select className="orbe-input" required value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Selecionar conta</option>{accounts.filter((account) => account.status === 'ACTIVE').map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
       <label>Data efetiva<input className="orbe-input" type="date" required max={today()} value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} /></label>
       {error ? <span className="route-detail-error" role="alert">{error}</span> : null}
