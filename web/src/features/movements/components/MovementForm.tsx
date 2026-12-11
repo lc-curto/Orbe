@@ -117,8 +117,22 @@ function DialogActions({ onCancel, onConfirm, confirmLabel = 'Confirmar', danger
 }
 
 function CloseGuard({ confirming, setConfirming, onClose }: { confirming: boolean; setConfirming: (value: boolean) => void; onClose: () => void }) {
-  if (!confirming) return null
-  return createPortal(<div className="orbe-confirm-backdrop" role="presentation" style={formTokens}><div className="orbe-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="orbe-confirm-title"><h2 id="orbe-confirm-title">Tem alterações por guardar</h2><p>Se sair agora, as alterações não serão guardadas.</p><DialogActions onCancel={() => setConfirming(false)} onConfirm={onClose} confirmLabel="Sair sem guardar" danger /></div></div>, document.body)
+  return <MuiDialog
+    open={confirming}
+    onClose={() => setConfirming(false)}
+    aria-labelledby="orbe-close-guard-title"
+    maxWidth="xs"
+    fullWidth
+  >
+    <DialogTitle id="orbe-close-guard-title">Tem alterações por guardar</DialogTitle>
+    <DialogContent>
+      <DialogContentText>Se sair agora, as alterações não serão guardadas.</DialogContentText>
+    </DialogContent>
+    <MuiDialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+      <Button variant="outlined" color="inherit" onClick={() => setConfirming(false)}>Continuar a editar</Button>
+      <Button variant="contained" color="error" onClick={onClose}>Sair sem guardar</Button>
+    </MuiDialogActions>
+  </MuiDialog>
 }
 
 export function FormModal({ open, title, description, headerActions, children, onClose, dirty, submitting, fullScreen }: FormContainerProps) {
