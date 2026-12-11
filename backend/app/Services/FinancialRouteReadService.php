@@ -17,6 +17,7 @@ final class FinancialRouteReadService
     public function __construct(
         private readonly CardInvoiceSummaryService $invoiceSummaries,
         private readonly AccountBalanceService $accountBalances,
+        private readonly RecurrenceProjectionService $recurrenceProjection,
     ) {}
 
     /** @return array<string, mixed> */
@@ -41,6 +42,7 @@ final class FinancialRouteReadService
             $plannedNetByDate = [];
             $operationIdsByDate = [];
             $invoiceIdsByDate = [];
+            $recurrenceIdsByDate = [];
             $overdueItems = [];
             $referenceBalance = '0.0000';
             $referenceBalanceValid = true;
@@ -146,6 +148,34 @@ final class FinancialRouteReadService
                 $net = $nature === 'INCOME' ? bcadd($amount, '0', 4) : bcsub('0', $amount, 4);
                 $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
                 $this->addId($operationIdsByDate, $date, (int) $operation->id);
+            }
+
+            $recurrenceItems = $this->recurrenceProjection->forWindow($userId, $windowStart, $windowEnd);
+            foreach ($recurrenceItems as $recurrenceItem) {
+                $date = $recurrenceItem['date'];
+                $flowNature = $recurrenceItem['nature'] === 'INCOME' ? 'income' : 'expenses';
+                $this->addFlow($plannedFlowByDate, $date, $flowNature, $recurrenceItem['amount']);
+                $net = $recurrenceItem['nature'] === 'INCOME'
+                    ? bcadd($recurrenceItem['amount'], '0', 4)
+                    : bcsub('0', $recurrenceItem['amount'], 4);
+                $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
+                $recurrenceIdsByDate[$date] ??= [];
+                $recurrenceIdsByDate[$date][] = $recurrenceItem['id'];
+
+                if ($date < $today) {
+                    $overdueItems[] = [
+                        'id' => $recurrenceItem['id'],
+                        'type' => 'recurrence',
+                        'operation_id' => null,
+                        'invoice_id' => null,
+                        'recurrence_schedule_id' => $recurrenceItem['recurrence_schedule_id'],
+                        'recurrence_occurrence_id' => $recurrenceItem['recurrence_occurrence_id'],
+                        'date' => $date,
+                        'label' => $recurrenceItem['label'],
+                        'amount' => $recurrenceItem['amount'],
+                        'nature' => $recurrenceItem['nature'],
+                    ];
+                }
             }
 
             $invoices = CardInvoice::query()
@@ -286,6 +316,7 @@ final class FinancialRouteReadService
                         'balance' => $balanceAt($date),
                         'operation_ids' => $operationIdsByDate[$date] ?? [],
                         'invoice_ids' => $invoiceIdsByDate[$date] ?? [],
+                        'recurrence_ids' => $recurrenceIdsByDate[$date] ?? [],
                     ];
                 }
 
@@ -331,6 +362,7 @@ final class FinancialRouteReadService
                 'months' => $months,
                 'operations' => $routeOperations,
                 'invoices' => $routeInvoices,
+                'recurrence_items' => $recurrenceItems,
                 'overdue_items' => $overdueItems,
                 'overdue_total' => $overdueTotal,
             ];

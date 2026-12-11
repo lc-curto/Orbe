@@ -102,6 +102,103 @@ final class RecurrenceApiTest extends TestCase
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrence->id, 'state' => 'CANCELLED']);
     }
 
+    #[Test]
+    public function recurring_pending_items_are_projected_without_creating_operations_or_entries(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '25.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-15 09:00:00',
+        ])->assertCreated();
+
+        $response = $this->getJson('/api/financial-route?month=2026-12&months=2')->assertOk();
+
+        $response->assertJsonPath('data.months.0.days.14.expenses', '25.0000');
+        $response->assertJsonPath('data.months.1.days.14.expenses', '25.0000');
+        $response->assertJsonPath('data.months.0.days.14.recurrence_ids.0', 'recurrence-1-2026-12-15');
+        $response->assertJsonPath('data.recurrence_items.0.amount', '25.0000');
+        $this->assertDatabaseCount('operations', 0);
+        $this->assertDatabaseCount('financial_entries', 0);
+    }
+
+    #[Test]
+    public function cancelled_and_realized_occurrences_are_not_projected_again(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-01-01 09:00:00'])->assertOk();
+
+        $occurrences = RecurrenceOccurrence::query()->orderBy('scheduled_at')->get();
+        $this->postJson('/api/recurrence-occurrences/'.$occurrences[0]->id.'/cancel')->assertOk();
+        $this->postJson('/api/recurrence-occurrences/'.$occurrences[1]->id.'/materialize', [
+            'account_id' => $account->id,
+            'effective_at' => '2026-12-01',
+        ])->assertOk();
+
+        $response = $this->getJson('/api/financial-route?month=2026-12&months=2')->assertOk();
+        $this->assertSame([], $response->json('data.recurrence_items'));
+        $this->assertDatabaseCount('operations', 1);
+        $this->assertDatabaseCount('financial_entries', 1);
+    }
+
+    #[Test]
+    public function an_idempotency_key_cannot_be_reused_with_a_different_schedule_payload(): void
+    {
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $payload = [
+            'nature' => 'EXPENSE',
+            'amount' => '10.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-01 09:00:00',
+            'idempotency_key' => 'recurrence-idempotency-001',
+        ];
+        $this->postJson('/api/recurrences', $payload)->assertCreated();
+        $this->postJson('/api/recurrences', array_merge($payload, ['amount' => '11.0000']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('recurrence_schedules', 1);
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
+    }
+
+    #[Test]
+    public function past_pending_occurrences_cannot_be_cancelled_or_rewritten(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(12, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '10.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-11-30 09:00:00',
+        ])->assertCreated()->json('data');
+        $occurrence = RecurrenceOccurrence::query()->firstOrFail();
+
+        $this->postJson('/api/recurrence-occurrences/'.$occurrence->id.'/cancel')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('financial');
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrence->id,
+            'recurrence_schedule_id' => $schedule['id'],
+            'state' => 'PENDING',
+        ]);
+    }
+
     private function context(string $nature): array
     {
         $user = User::factory()->create();
