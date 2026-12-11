@@ -690,3 +690,14 @@
   .route-help-legend-title { font-size: 15px; }
   .route-help-coverage-item { gap: 10px; }
 }
+
+
+/* Recurring forecasts are actionable only from the Financial Route day detail. */
+.route-detail-recurrence { flex-wrap: wrap; }
+.route-detail-recurrence > .secondary-button { flex: 0 0 auto; min-height: 34px; padding: 0 11px; font-size: 11px; }
+.route-detail-recurrence .route-recurrence-confirm-form { flex: 1 0 100%; width: 100%; margin-left: 50px; }
+.route-detail-error { grid-column: 1 / -1; color: var(--orbe-danger); font-size: 12px; }
+@media (max-width: 480px) {
+  .route-detail-recurrence { gap: 8px; }
+  .route-detail-recurrence .route-recurrence-confirm-form { margin-left: 0; }
+}
