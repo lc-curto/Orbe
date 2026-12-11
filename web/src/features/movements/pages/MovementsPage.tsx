@@ -130,11 +130,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
             <label>Descrição<input className="orbe-input" maxLength={500} value={editDescription} onChange={(event) => setEditDescription(event.target.value)} /></label>
             <div className="occurrence-actions"><button type="submit" className="primary-button">Guardar {editing.scope === 'single' ? 'esta ocorrência' : 'esta e seguintes'}</button><button type="button" className="secondary-button" onClick={() => setEditing(null)}>Fechar</button></div>
           </form> : null}
-          {materializing?.id === occurrence.id ? <form className="occurrence-action-form" onSubmit={(event) => void submitMaterialize(event)}>
-            <label>Conta onde foi pago/recebido<select className="orbe-input" required value={materializeAccount} onChange={(event) => setMaterializeAccount(event.target.value)}><option value="">Selecionar conta</option>{accounts.filter((item) => item.status === 'ACTIVE').map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-            <label>Data efetiva<input className="orbe-input" type="date" required max={recurrenceToday()} value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} /></label>
-            <div className="occurrence-actions"><button type="submit" className="primary-button" disabled={!accounts.some((item) => item.status === 'ACTIVE')}>Confirmar realização</button><button type="button" className="secondary-button" onClick={() => setMaterializing(null)}>Fechar</button></div>
-          </form> : null}
         </RecurrenceOccurrenceRow>
       })}
       {!loading && occurrences.length > visibleCount ? <button type="button" className="secondary-button occurrence-more" onClick={() => setVisibleCount((count) => count + 5)}>Ver mais ocorrências</button> : null}
