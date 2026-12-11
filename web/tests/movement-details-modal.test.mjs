@@ -13,7 +13,8 @@ const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8
 const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
 
 test('movement detail modal reuses the existing edit and confirmation flows', () => {
-  assert.match(modal, /ResponsiveFormContainer/)
+  assert.match(modal, /<Dialog[\s\S]*aria-labelledby="movement-details-title"/)
+  assert.match(modal, /<DialogContent/)
   assert.ok(modal.includes('dirty={confirmationDirty}'))
   assert.ok(confirmation.includes('onDirtyChange?.(true)'))
   assert.ok(modal.includes('onEditOperation(operation)'))
@@ -24,9 +25,9 @@ test('movement detail modal reuses the existing edit and confirmation flows', ()
 })
 
 test('movement details use a compact contextual action hierarchy', () => {
-  assert.match(modal, /headerActions=/)
-  assert.match(formContainer, /headerActions\?: ReactNode/)
-  assert.match(formContainer, /orbe-form-header-controls/)
+  assert.match(modal, /<Dialog/)
+  assert.match(modal, /<IconButton[\s\S]*aria-label="Fechar detalhe do movimento"/)
+  assert.match(modal, /<DialogContent/)
   assert.match(modal, /movement-details-toolbar-actions/)
   assert.doesNotMatch(modal, /movement-details-more-menu/)
   assert.match(modal, /movement-details-primary-action/)
