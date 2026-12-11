@@ -437,7 +437,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
         </section> : null}
 
-        {canReversePayment ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Reverter pagamento">
+        {canReversePayment ? <section className="movement-details-actions movement-details-basic-actions" aria-label="Ações do movimento">
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPaymentReverseOpen(true) }} disabled={submitting}>Reverter pagamento</button>
         </section> : null}
         {pendingDeleteOpen ? <ConfirmDialog open title="Excluir movimento?" description={movementActionError || 'O movimento pendente será eliminado definitivamente. Não será mantido histórico de cancelamento.'} confirmLabel={submitting ? 'A excluir…' : 'Confirmar exclusão'} danger onCancel={() => { if (!submitting) setPendingDeleteOpen(false) }} onConfirm={() => {
@@ -451,15 +451,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           void onReverseOperationPayment(operation.id).then(() => { setPaymentReverseOpen(false); onClose() }).catch((error: unknown) => setMovementActionError(error instanceof Error ? error.message : 'Não foi possível reverter o pagamento.')).finally(() => setSubmitting(false))
         }} /> : null}
 
-        {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
-          <div className="movement-details-primary-copy">
-            <strong>{isIncome ? 'Recebimento por confirmar' : 'Pagamento por confirmar'}</strong>
-            <span>{isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}</span>
-          </div>
-          <div className="movement-details-primary-actions">
-            {canDeletePending ? <button type="button" className="movement-details-text-action movement-details-text-action-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Cancelar movimento</button> : null}
-            <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
-          </div>
+        {canConfirm && !confirmationOpen ? <section className="movement-details-actions movement-details-basic-actions" aria-label="Ações do movimento">
+          {canDeletePending ? <button type="button" className="movement-details-text-action movement-details-text-action-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Excluir movimento</button> : null}
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
         </section> : null}
 
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
