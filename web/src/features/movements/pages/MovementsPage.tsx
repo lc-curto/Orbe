@@ -218,7 +218,7 @@ export function MovementsPage({ refreshVersion, recurrences, accounts, categorie
         if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
       })
     return () => controller.abort()
-  }, [queryKey, month, page, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion]
+  }, [queryKey, month, page, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
   const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = [
     ...(operationsPage?.items ?? []),
