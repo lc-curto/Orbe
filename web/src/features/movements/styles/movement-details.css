@@ -440,29 +440,6 @@
 }
 
 
-/* Keep movement details within the viewport while leaving the mobile navigation visible. */
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-modal {
-  max-height: calc(100dvh - 48px);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 88dvh;
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-header {
-  flex: 0 0 auto;
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-}
 .movement-details-primary-action-compact {
   justify-content: flex-end;
   margin-top: 16px;
