@@ -481,7 +481,7 @@ Campos da resposta `data`:
 - `overdue_items[]`: operações/faturas vencidas ou sem data válida, com tipo, IDs, data, descrição, valor e natureza.
 - `overdue_total`: total das saídas vencidas, como string decimal.
 
-A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Pendentes vencidas permanecem no resumo de vencidos; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez.
+A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Apenas operações pendentes e faturas com data de hoje ou futura entram nos fluxos e prefixos do saldo. Pendências vencidas permanecem exclusivamente em `overdue_items`/`overdue_total`: não alteram saldos históricos, o saldo projetado atual/futuro nem os totais diários/mensais; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez quando o vencimento é hoje ou futuro.
 
 
 
@@ -495,7 +495,7 @@ O contrato `POST /api/operations/{operation}/confirm` recebe `account_id` e `eff
 
 A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O total agrega todas as contas do utilizador, ativas e encerradas; o filtro da interface não altera o total. Se algum lançamento realizado impedir um cálculo seguro, o saldo afetado e o total são `null` (indisponível), nunca zero presumido.
 
-A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes, incluindo vencidos, afetam o saldo projetado na data planeada, mas não o saldo atual de Contas nem o estado real da operação.
+A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes com data prevista hoje ou futura afetam o saldo projetado nessa data. Movimentos vencidos ficam fora do acumulado e são apresentados como obrigações em atraso, sem alterar o saldo atual, o histórico ou o saldo projetado atual/futuro.
 
 
 ### Datas financeiras e timezone — 2026-11-29
