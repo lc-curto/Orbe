@@ -36,40 +36,53 @@ final class BasicOperationsApiTest extends TestCase
     }
 
     #[Test]
-    public function user_can_cancel_only_a_pending_basic_operation_without_deleting_its_history(): void
+    public function user_can_delete_only_a_pending_basic_operation_without_retaining_history(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $category = Category::query()->create([
-            'user_id' => $user->id,
-            'name' => 'Casa',
-            'nature' => 'EXPENSE',
-            'status' => 'ACTIVE',
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
         ]);
         $pending = Operation::query()->create([
-            'user_id' => $user->id,
-            'operation_type' => 'EXPENSE',
-            'state' => 'PENDING',
-            'amount' => '75.0000',
-            'category_id' => $category->id,
-            'planned_at' => '2026-11-20 09:00:00',
-            'description' => 'Previsão vencida',
+            'user_id' => $user->id, 'operation_type' => 'EXPENSE', 'state' => 'PENDING',
+            'amount' => '75.0000', 'category_id' => $category->id,
+            'planned_at' => '2026-11-20 09:00:00', 'description' => 'Previsão vencida',
         ]);
 
         $this->postJson('/api/operations/'.$pending->id.'/cancel')
-            ->assertOk()
-            ->assertJsonPath('data.id', $pending->id)
-            ->assertJsonPath('data.state', 'CANCELLED')
-            ->assertJsonPath('data.planned_at', '2026-11-20T09:00:00.000000Z');
+            ->assertOk()->assertJsonPath('data.id', $pending->id)->assertJsonPath('data.deleted', true);
 
-        $this->assertDatabaseHas('operations', [
-            'id' => $pending->id,
-            'state' => 'CANCELLED',
-            'planned_at' => '2026-11-20 09:00:00',
-        ]);
+        $this->assertDatabaseMissing('operations', ['id' => $pending->id]);
         $this->assertDatabaseMissing('financial_entries', ['operation_id' => $pending->id]);
+        $this->postJson('/api/operations/'.$pending->id.'/cancel')->assertNotFound();
+    }
 
-        $this->postJson('/api/operations/'.$pending->id.'/cancel')->assertUnprocessable();
+    #[Test]
+    public function realized_basic_payment_can_be_reversed_and_returns_to_pending_without_losing_entry_history(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create(['user_id' => $user->id, 'name' => 'Conta', 'account_type' => 'BANK', 'status' => 'ACTIVE']);
+        $category = Category::query()->create(['user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE']);
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/expenses', [
+            'amount' => '75.0000', 'account_id' => $account->id, 'category_id' => $category->id,
+            'state' => 'REALIZED', 'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+        $operationId = (int) $created->json('data.id');
+
+        $this->postJson('/api/operations/'.$operationId.'/reverse-payment')
+            ->assertOk()->assertJsonPath('data.id', $operationId)->assertJsonPath('data.state', 'PENDING')
+            ->assertJsonPath('data.account_id', null);
+
+        $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'PENDING', 'account_id' => null, 'effective_at' => null]);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $operationId, 'state' => 'CANCELLED']);
+        $this->getJson('/api/accounts')->assertOk()->assertJsonPath('data.0.current_balance', '0.0000');
+
+        $this->postJson('/api/operations/'.$operationId.'/confirm', [
+            'account_id' => $account->id, 'effective_at' => now()->toDateString(),
+        ])->assertOk()->assertJsonPath('data.state', 'REALIZED');
+        $this->assertDatabaseCount('financial_entries', 2);
     }
 
     #[Test]
