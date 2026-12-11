@@ -53,7 +53,7 @@ final class RecurrenceProjectionService
                 $dateKey = $date->toDateString();
                 $occurrence = $overrides->get($dateKey);
 
-                if ($occurrence === null || in_array($occurrence->state, ['PENDING', 'REALIZED'], true)) {
+                if ($occurrence === null || $occurrence->state === 'PENDING') {
                     $amount = (string) ($occurrence?->amount ?? $schedule->amount);
                     if (bccomp($amount, '0', 4) > 0) {
                         $description = $occurrence !== null ? $occurrence->description : $schedule->description;
@@ -61,9 +61,7 @@ final class RecurrenceProjectionService
                             'id' => 'recurrence-'.$schedule->id.'-'.$dateKey,
                             'recurrence_schedule_id' => (int) $schedule->id,
                             'recurrence_occurrence_id' => $occurrence?->id,
-                            'date' => $occurrence?->state === 'REALIZED' && $occurrence->effective_at !== null
-                                ? $occurrence->effective_at->toDateString()
-                                : $dateKey,
+                            'date' => $dateKey,
                             'amount' => bcadd($amount, '0', 4),
                             'nature' => $schedule->nature,
                             'label' => $description ?: ($schedule->nature === 'INCOME' ? 'Rendimento recorrente' : 'Gasto recorrente'),
