@@ -17,11 +17,6 @@ function displayAmount(value: string, symbol: string): string {
   return units === null ? '—' : formatMoneyUnits(units) + ' ' + symbol
 }
 
-function localToday(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
-
 function formatDayModalTitle(value: string): string {
   const [year, month, day] = value.slice(0, 10).split('-').map(Number)
   if (!year || !month || !day) return value
