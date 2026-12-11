@@ -180,6 +180,31 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function occurrence_listing_is_read_only_and_generation_uses_post(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+
+        $this->getJson('/api/recurrences/'.$schedule['id'].'/occurrences?until=2027-01-01')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('until');
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
+
+        $this->getJson('/api/recurrences/'.$schedule['id'].'/occurrences')
+            ->assertOk()
+            ->assertJsonCount(1, 'data');
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
+
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-01-01'])
+            ->assertOk()
+            ->assertJsonCount(2, 'data.occurrences');
+        $this->assertDatabaseCount('recurrence_occurrences', 2);
+    }
+
+    #[Test]
     public function end_date_and_generation_limit_are_inclusive_by_calendar_day(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));

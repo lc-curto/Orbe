@@ -74,6 +74,7 @@ final class RecurrenceController extends Controller
     public function occurrences(Request $request, RecurrenceSchedule $schedule, RecurrenceService $service): JsonResponse
     {
         $this->assertScheduleOwner($request, $schedule);
+        $request->validate(['until' => ['prohibited']]);
 
         try {
             return response()->json(['data' => $service->listOccurrences((int) $request->user()->id, $schedule)]);
