@@ -74,10 +74,9 @@ final class RecurrenceController extends Controller
     public function occurrences(Request $request, RecurrenceSchedule $schedule, RecurrenceService $service): JsonResponse
     {
         $this->assertScheduleOwner($request, $schedule);
-        $data = $request->validate(['until' => ['nullable', 'date']]);
 
         try {
-            return response()->json(['data' => $service->listOccurrences((int) $request->user()->id, $schedule, $data['until'] ?? null)]);
+            return response()->json(['data' => $service->listOccurrences((int) $request->user()->id, $schedule)]);
         } catch (FinancialInvariantViolation|InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }

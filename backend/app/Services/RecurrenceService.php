@@ -94,12 +94,9 @@ final class RecurrenceService
         });
     }
 
-    public function listOccurrences(int $userId, RecurrenceSchedule $schedule, ?string $until = null)
+    public function listOccurrences(int $userId, RecurrenceSchedule $schedule)
     {
         $this->assertScheduleOwner($userId, $schedule);
-        if ($until !== null) {
-            $this->generate($userId, $schedule, $until);
-        }
 
         return RecurrenceOccurrence::query()
             ->where('user_id', $userId)

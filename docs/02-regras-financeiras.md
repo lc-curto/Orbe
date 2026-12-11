@@ -170,7 +170,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - A materialização é explícita e exige uma conta ativa do utilizador e uma data efetiva não futura. A operação de despesa/receita e o lançamento são criados atomicamente pelo serviço financeiro existente; a ocorrência guarda a ligação e o destino efetivo.
 - “Apenas esta ocorrência” altera apenas a ocorrência selecionada. “Esta e todas as seguintes” atualiza a programação e todas as ocorrências futuras ainda pendentes a partir da selecionada.
 - Só ocorrências pendentes futuras podem ser editadas ou canceladas. Ocorrências passadas, realizadas ou canceladas são preservadas. Cancelar uma ocorrência não termina a programação.
-- A geração persistida de ocorrências adicionais exige uma data limite explícita. A geração é idempotente, retoma após a última ocorrência existente e inclui a data limite completa.
+- A geração persistida de ocorrências adicionais é um comando explícito POST com data limite. A geração é idempotente, retoma após a última ocorrência existente e inclui a data limite completa; GET de ocorrências é apenas leitura.
 - Reutilizar uma chave de idempotência com payload diferente é rejeitado. Todas as operações respeitam isolamento por utilizador e transações atómicas.
 - A Rota Financeira recalcula após alterações válidas; a projeção não é apresentada como realizado em Movimentos, Dashboard ou Relatórios.
 

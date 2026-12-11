@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
+import { cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, generateRecurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -250,11 +250,12 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
 
   const occurrenceRequest = useRef(0)
 
-  async function loadScheduleOccurrences(id: number) {
+  async function loadScheduleOccurrences(id: number, generateThroughHorizon = false) {
     const requestId = ++occurrenceRequest.current
     setOccurrenceLoading(true)
     try {
-      const data = await fetchRecurrenceOccurrences(id, recurrenceGenerationLimit())
+      if (generateThroughHorizon) await generateRecurrence(id, recurrenceGenerationLimit())
+      const data = await fetchRecurrenceOccurrences(id)
       if (requestId === occurrenceRequest.current) setOccurrences(data)
     } finally {
       if (requestId === occurrenceRequest.current) setOccurrenceLoading(false)
@@ -272,7 +273,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     setExpandedSchedule(id)
     setOccurrences([])
     try {
-      await loadScheduleOccurrences(id)
+      await loadScheduleOccurrences(id, true)
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível carregar as ocorrências.')
     }

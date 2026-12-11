@@ -288,7 +288,7 @@ Ocorrências realizadas ou passadas não podem ser reescritas. Todas as operaç�
 - `POST /api/recurrences`
 - `GET /api/recurrences`
 - `POST /api/recurrences/{schedule}/generate`
-- `GET /api/recurrences/{schedule}/occurrences?until=...`
+- `GET /api/recurrences/{schedule}/occurrences`
 - `POST /api/recurrence-occurrences/{occurrence}/materialize`
 - `PATCH /api/recurrence-occurrences/{occurrence}`
 - `PATCH /api/recurrence-occurrences/{occurrence}/and-following`

@@ -172,9 +172,15 @@ export async function fetchRecurrences(): Promise<RecurrenceSchedule[]> {
   return apiRequest<RecurrenceSchedule[]>('/recurrences')
 }
 
-export async function fetchRecurrenceOccurrences(scheduleId: number, until?: string): Promise<RecurrenceOccurrence[]> {
-  const params = until ? `?until=${encodeURIComponent(until)}` : ''
-  return apiRequest<RecurrenceOccurrence[]>(`/recurrences/${scheduleId}/occurrences${params}`)
+export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<RecurrenceOccurrence[]> {
+  return apiRequest<RecurrenceOccurrence[]>(`/recurrences/${scheduleId}/occurrences`)
+}
+
+export async function generateRecurrence(scheduleId: number, until: string): Promise<RecurrenceSchedule> {
+  return apiRequest<RecurrenceSchedule>(`/recurrences/${scheduleId}/generate`, {
+    method: 'POST',
+    body: JSON.stringify({ until }),
+  })
 }
 
 export async function updateRecurrenceOccurrence(
