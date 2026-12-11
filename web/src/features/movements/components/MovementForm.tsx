@@ -112,10 +112,6 @@ function useBodyScrollLock(locked: boolean) {
   }, [locked])
 }
 
-function DialogActions({ onCancel, onConfirm, confirmLabel = 'Confirmar', danger = false }: { onCancel: () => void; onConfirm: () => void; confirmLabel?: string; danger?: boolean }) {
-  return <div className="orbe-form-actions orbe-dialog-actions"><button type="button" className="orbe-button orbe-button-secondary" onClick={onCancel}>Cancelar</button><button type="button" className={`orbe-button ${danger ? 'orbe-button-danger' : 'orbe-button-primary'}`} onClick={onConfirm}>{confirmLabel}</button></div>
-}
-
 function CloseGuard({ confirming, setConfirming, onClose }: { confirming: boolean; setConfirming: (value: boolean) => void; onClose: () => void }) {
   return <MuiDialog
     open={confirming}
