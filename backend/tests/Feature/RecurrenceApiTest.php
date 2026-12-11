@@ -212,6 +212,7 @@ final class RecurrenceApiTest extends TestCase
         $response->assertJsonPath('data.recurrence_items.0.date', '2027-01-01');
         $response->assertJsonPath('data.months.0.days.0.expenses', '10.0000');
         $response->assertJsonPath('data.months.1.days.0.expenses', '0.0000');
+        $response->assertJsonPath('data.months.1.days.0.recurrence_ids.0', 'recurrence-'.$schedule['id'].'-2027-01-01');
         $this->assertDatabaseCount('operations', 1);
         $this->assertDatabaseCount('financial_entries', 1);
     }
