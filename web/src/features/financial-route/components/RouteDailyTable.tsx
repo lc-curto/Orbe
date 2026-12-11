@@ -22,7 +22,8 @@ export function RouteDailyTable({ days, flowFilter, onSelectDay }: {
       <tbody>
         {days.map((day) => {
           const hasOverdueMovement = day.overdueItems.some((item) => flowFilter === 'ALL' || item.nature === flowFilter)
-          const hasMovements = day.operations.length > 0 || day.invoices.length > 0 || hasOverdueMovement
+          const hasRecurrence = day.recurrences.some((item) => flowFilter === 'ALL' || (flowFilter === 'INCOME' && item.nature === 'INCOME') || (flowFilter === 'EXPENSE' && item.nature === 'EXPENSE'))
+          const hasMovements = day.operations.length > 0 || day.invoices.length > 0 || hasRecurrence || hasOverdueMovement
           const balanceUnits = day.balance === null ? null : parseMoneyUnits(day.balance)
           const balanceNegative = balanceUnits !== null && isDisplayedNegative(balanceUnits)
           const incomeUnits = parseMoneyUnits(day.income) ?? 0n
