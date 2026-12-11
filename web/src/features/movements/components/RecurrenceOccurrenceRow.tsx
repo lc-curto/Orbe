@@ -10,7 +10,7 @@ type Props = {
   state: string
   accounts: Account[]
   canConfirm?: boolean
-  onConfirm: (accountId: number, effectiveAt: string) => Promise<void>
+  onConfirm: (accountId: number, effectiveAt: string) => Promise<boolean | void>
   onCancel: () => void
   onEdit?: () => void
   onEditFollowing?: () => void
@@ -38,7 +38,12 @@ export function RecurrenceOccurrenceRow({ id, scheduledAt, amount, state, accoun
     event.preventDefault()
     if (!accountId || !effectiveAt || submitting) return
     setSubmitting(true)
-    try { await onConfirm(Number(accountId), effectiveAt) } finally { setSubmitting(false) }
+    try {
+      const saved = await onConfirm(Number(accountId), effectiveAt)
+      if (saved !== false) setExpanded(false)
+    } catch {
+      // The caller owns the contextual error message.
+    } finally { setSubmitting(false) }
   }
 
   return <article className="occurrence-item" key={id}>
