@@ -41,7 +41,9 @@ final class RecurrenceService
                         && $existing->description === $description
                         && $existing->frequency === $frequency
                         && Carbon::parse($existing->first_occurrence_at)->equalTo(Carbon::parse($firstOccurrenceAt))
-                        && ($existing->end_at === null ? $endAt === null : ($endAt !== null && Carbon::parse($existing->end_at)->equalTo(Carbon::parse($endAt))));
+                        && ($existing->end_at === null
+                            ? $endAt === null
+                            : ($endAt !== null && $existing->end_at->toDateString() === Carbon::parse($endAt)->toDateString()));
 
                     if (! $sameRequest) {
                         throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
