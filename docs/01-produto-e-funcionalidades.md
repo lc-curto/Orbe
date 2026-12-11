@@ -200,3 +200,15 @@ A especificação detalhada será feita depois das páginas principais.
 - A quantidade de prestações não pode ser alterada numa reorganização. Prestações pagas e prestações pendentes vencidas permanecem intactas.
 - Não existe página, menu ou separador dedicado à gestão de prestações. A gestão fica integrada em Movimentos; a Rota Financeira apresenta apenas o impacto projetado.
 - Compras no cartão de crédito continuam no domínio Cartões/Faturas e não são tratadas como prestações por conta.
+
+## Reconstrução da dívida inicial de cartão — PR #31
+
+A reconstrução de compras é uma camada de proveniência da dívida inicial já distribuída pelas faturas. Não é uma nova compra nem uma nova obrigação financeira.
+
+- O utilizador pode identificar compras que compõem o saldo inicial, por fatura, incluindo compras parceladas.
+- Cada compra reconstruída tem um único plano; as prestações atuais e futuras são associadas aos ciclos correspondentes.
+- Prestações anteriores à posição atual são apenas históricas: não são recriadas como movimentos nem originam faturas históricas.
+- A soma das prestações reconstruídas em cada fatura não pode ultrapassar o valor distribuído nessa fatura.
+- Os itens reconstruídos são apresentados em Movimentos como informação histórica/de proveniência, sem valor financeiro adicional.
+- Itens reconstruídos não entram nos KPIs, totais de receitas/despesas, saldo de contas ou Rota Financeira. A dívida continua a ser reconhecida uma única vez pelas distribuições do saldo inicial e pelas respetivas obrigações.
+- A reconstrução não autoriza edição, pagamento, cancelamento ou eliminação como se fosse uma compra operacional comum. Ações financeiras continuam no contexto de Cartões/Faturas e dependem dos contratos próprios.

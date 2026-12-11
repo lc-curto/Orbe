@@ -932,3 +932,22 @@ GET /api/operations/page aceita type:
 - INSTALLMENT: operações EXPENSE ligadas a uma prestação de plano por conta.
 
 Os filtros de tipo são independentes do filtro state. O cliente continua a consumir a paginação server-side; não deve filtrar apenas a página carregada no browser.
+
+## Itens reconstruídos no read model de Movimentos — PR #31
+
+GET /api/operations/page inclui o campo reconstructed_items na representação da operação de abertura do saldo inicial do cartão quando existirem compras reconstruídas associadas.
+
+Contrato semântico:
+- reconstructed_items é uma coleção de elementos de proveniência, não uma coleção de operações independentes.
+- A coleção identifica as compras reconstruídas e o contexto do respetivo plano/prestações associados aos ciclos. Os valores apresentados não podem ser contabilizados novamente como despesa ou obrigação.
+- Quando não existirem reconstruções, devolver coleção vazia.
+- Os elementos respeitam o utilizador autenticado e a fatura/ciclo a que cada prestação foi associada.
+- O read model não deve criar operações, financial_entries, faturas históricas nem alterar os totais agregados.
+- A paginação continua a paginar operações; itens internos de reconstructed_items não contam como operações nem alteram meta.total, from ou to.
+
+### Filtros e agregações
+
+- O filtro de tipo para saldo inicial/reconstruções deve continuar a tratar a operação de abertura como ajuste/cartão, nunca como EXPENSE ou INCOME.
+- Resumos de Movimentos, Dashboard e Relatórios excluem o valor dos itens reconstruídos.
+- A Rota Financeira não usa reconstructed_items para calcular saldo nem obrigação. A dívida distribuída na fatura é considerada uma única vez pelo read model da fatura.
+- A resposta não deve apresentar ações de compra normal nos itens reconstruídos. Ações financeiras permanecem nos fluxos próprios de Cartões/Faturas.

@@ -943,3 +943,12 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 - A consulta de operações pendentes por utilizador/estado/tipo/data prevista é apoiada pelo índice composto operations_user_state_type_planned_idx. As prestações mantêm índices por plano/sequência e unicidade da operação associada.
 - BasicOperationService rejeita edição e confirmação genéricas de operações ligadas a installment; pagamento/reorganização usam os serviços específicos do plano para preservar estados e auditoria.
 - A Rota Financeira mantém o modelo próprio de projeção e agrega operações pendentes por data. Carrega apenas a relação installment para classificar/prevenir ações genéricas em prestações; não carrega installment.plan nem oferece gestão do plano. Não depende da paginação de Movimentos nem duplica operações que já entraram no saldo de referência.
+
+## Read model de reconstruções do saldo inicial de cartão — PR #31
+
+- O read model de Movimentos expõe reconstructed_items associado à operação de abertura do saldo inicial do cartão, para apresentar a proveniência das compras identificadas.
+- reconstructed_items é uma relação de leitura; não constitui uma operação financeira, lançamento, obrigação ou fonte alternativa de saldo.
+- A associação das prestações reconstruídas aos ciclos é mantida por card_opening_balance_reconstruction_installments. O plano e as associações descrevem a composição da dívida já reconhecida pelas distribuições de abertura.
+- O saldo em aberto continua a ser derivado dos lançamentos financeiros válidos das faturas. Não somar os itens reconstruídos ao agregado.
+- O read model deve manter isolamento por utilizador, ordenação determinística e carregamento sem N+1. A ausência de reconstruções deve resultar numa coleção vazia, sem alterar a semântica da operação de abertura.
+- Histórico anterior à prestação atual permanece metadado do plano; não gera operações nem ciclos históricos.

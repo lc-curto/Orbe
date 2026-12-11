@@ -1343,4 +1343,31 @@ Devoluções/cancelamentos avançados, prestações por conta, recorrências, cl
 - A reconstrução de uma compra cria um plano único e associa as prestações a cada ciclo futuro por card_opening_balance_reconstruction_installments; não cria lançamentos financeiros duplicados.
 - A soma das prestações reconstruídas por fatura é limitada à distribuição dessa fatura. Prestações anteriores à posição atual não são reintroduzidas como dívida.
 - Confirmação de fatura fechada passa a confirmar o saldo restante informado, permitindo representar saldos parciais sem alocar pagamentos a compras individuais.
-- QA automatizado e manual ainda pendente após os novos commits.
+- PR #31 integrado na main; QA funcional automatizado/manual concluído e aprovado pelo utilizador. O estado dos checks de CI deve ser consultado no PR/commit e não é inferido a partir da aprovação funcional.
+
+### Estado consolidado após PR #31
+
+| Área | Estado comprovado/documentado | Observação |
+|---|---|---|
+| Saldo inicial de cartão e distribuição integral por faturas | Integrado na main | Valores por fatura fecham exatamente com o saldo declarado. |
+| Reconstrução de compras e planos parcelados | Integrado na main | Proveniência ligada às distribuições existentes; sem duplicação de obrigações. |
+| Associação das prestações atuais/futuras aos ciclos | Integrado na main | Prestações anteriores permanecem históricas e não recriam faturas. |
+| Apresentação dos itens reconstruídos em Movimentos | Integrado na main | Informação de proveniência; não é uma nova compra financeira. |
+| Exclusão de itens reconstruídos de totais e projeções | Regra financeira documentada e coberta pelos critérios de QA | Não somar à dívida agregada, KPIs, saldo de contas ou Rota. |
+| QA funcional do PR #31 | Aprovado pelo utilizador | QA funcional concluído após integração. |
+| CI do PR #31 | Não reclassificado por este registo | Consultar os checks do commit/PR se for necessário registar o resultado exato. |
+
+O PR #31 está integrado na main. O estado de QA pendente registado na nota original foi substituído por QA funcional aprovado. Esta atualização documental não altera nem reabre o PR de código.
+
+### Estado da Fase 2 após PR #31
+
+| Capacidade | Estado |
+|---|---|
+| Gestão de cartões, saldo inicial e reconstruções | Implementado, integrado e QA funcional aprovado no PR #31 |
+| Compras de cartão, prestações, faturas e liquidação | Integradas em PRs anteriores; manter os critérios e limites específicos registados neste documento |
+| Devoluções e ajustes de plano de prestações | Integrados no âmbito do PR #28; não confundir com reconstrução de saldo inicial |
+| Planos de prestações por conta | Especificados e parcialmente implementados conforme os PRs/commits registados; não declarar a Fase 2 globalmente concluída por causa do PR #31 |
+| Correções manuais do saldo inicial de conta | Pendente de endpoint/fluxo público, conforme registo arquitetural |
+| Restantes itens de Fase 2 | Continuam pendentes até implementação integrada e QA explícito |
+
+Critério de estado: especificado não significa implementado; implementado numa branch não significa integrado; integrado não significa QA aprovado. Só usar concluído quando código integrado, CI aplicável e QA exigido estiverem confirmados.

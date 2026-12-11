@@ -315,3 +315,13 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Cada reorganização guarda o total anterior/novo e os valores/datas antigos e novos por prestação em tabelas de auditoria. Idempotência inclui plano, valor restante e próxima data.
 - Em Movimentos, cada prestação é um registo individual. Na Rota, cada prestação pendente entra pela sua data e valor; após pagamento, o efeito pendente desaparece e o lançamento efetivo entra no saldo de referência, sem duplicação.
 - Não misturar prestações por conta com compras parceladas em cartão, alocações de fatura, pagamentos de fatura ou reembolsos de cartão.
+
+## Reconstrução de compras do saldo inicial de cartão — invariantes (PR #31)
+
+- A distribuição do saldo inicial por fatura é a fonte financeira da dívida inicial. A reconstrução de compras apenas explica a composição dessa dívida.
+- reconstructed_items é informação de leitura/proveniência; não é financial_entries, não altera o saldo em aberto e não pode ser somada à distribuição.
+- A reconstrução pode identificar nenhuma, uma ou várias compras por fatura. Cada compra parcelada tem um plano único com calendário e associação das prestações aos ciclos correspondentes.
+- Apenas a prestação atual ainda em dívida e as prestações futuras podem ser associadas como obrigação existente. Prestações anteriores são históricas e não são materializadas novamente.
+- Por fatura, a soma dos valores ainda em dívida identificados não pode exceder a distribuição de abertura dessa fatura. O limite é validado no backend, em cêntimos e dentro da transação.
+- Reconstruções não geram receita, despesa, transferência, lançamento em conta ou nova obrigação; não entram em KPIs nem no saldo de referência.
+- A Rota Financeira considera a obrigação agregada da fatura uma única vez. Não adiciona as prestações reconstruídas à obrigação já reconhecida.
