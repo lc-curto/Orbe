@@ -109,8 +109,8 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="route-day-modal" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
-      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatDayModalTitle(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
-      <nav className="route-detail-filters" aria-label="Filtrar movimentos">
+      <header className="route-modal-header"><div><span>Detalhes do dia</span><h2 id="route-modal-title">{formatDayModalTitle(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
+      <nav className="route-detail-filters" aria-label="Filtrar itens do dia">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
       {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailOperations.length || detailInvoices.length || detailRecurrences.length ? <>
