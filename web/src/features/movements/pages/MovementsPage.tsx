@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, generateRecurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
+import { cancelPendingOperation, cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, generateRecurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -320,6 +320,18 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     }
   }
 
+  async function cancelPendingMovement(operationId: number): Promise<void> {
+    try {
+      await cancelPendingOperation(operationId)
+      setPageResult({ key: '' })
+      onNotify('Previsão cancelada. O registo foi preservado e deixou de afetar a Rota Financeira.')
+      onRecurrencesChange()
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Não foi possível cancelar a previsão.')
+      throw error
+    }
+  }
+
   async function cancelOccurrence(occurrence: RecurrenceOccurrence) {
     if (!window.confirm('Cancelar apenas esta ocorrência? A programação continuará ativa.')) return
     try {
@@ -347,7 +359,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
           <time className="movement-day-title" dateTime={group.key === 'undated' ? undefined : group.key}>{group.label}</time>
           <span className="movement-day-count">{group.operations.length} {group.operations.length === 1 ? 'movimento' : 'movimentos'}</span>
         </header>
-        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentAdjustment={purchaseAllocationAdjustmentForMonth(operation, month)} showInstallmentAdjustment={false} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} dateOverride={purchaseInstallmentDateForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
+        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} onCancelPending={cancelPendingMovement} amountOverride={purchaseAllocationForMonth(operation, month)} installmentAdjustment={purchaseAllocationAdjustmentForMonth(operation, month)} showInstallmentAdjustment={false} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} dateOverride={purchaseInstallmentDateForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
       </section>)}</div>
       {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
         <div className="movement-pagination-controls">
