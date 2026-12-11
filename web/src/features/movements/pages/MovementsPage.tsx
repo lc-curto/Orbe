@@ -118,7 +118,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
           state={occurrence.state}
           accounts={accounts}
           canConfirm={isPending}
-          onConfirm={(accountId, effectiveAt) => onMaterializeOccurrence(occurrence, accountId, effectiveAt).then(() => undefined)}
+          onConfirm={(accountId, effectiveAt) => onMaterializeOccurrence(occurrence, accountId, effectiveAt).then((saved) => saved)}
           onCancel={() => undefined}
           onEdit={canEdit ? () => beginEdit(occurrence, 'single') : undefined}
           onEditFollowing={canEdit ? () => beginEdit(occurrence, 'following') : undefined}
