@@ -171,7 +171,9 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         balance: day.balance,
         operations: day.operation_ids.map((id) => operationById.get(id)).filter((operation): operation is Operation => operation !== undefined),
         invoices: day.invoice_ids.map((id) => invoiceById.get(id)).filter((invoice) => invoice !== undefined),
-        recurrences: day.recurrence_ids.map((id) => recurrenceById.get(id)).filter((item) => item !== undefined),
+        // Associate recurrence items by their scheduled date. The date is the
+        // source of truth for the day detail, including already-realized items.
+        recurrences: response.recurrence_items.filter((item) => item.date === day.date),
       }))
       return {
         month: monthData.month,
