@@ -13,7 +13,8 @@ const filters = await readFile(new URL('../src/features/movements/styles/movemen
 test('movement list keeps only the compact status row and exposes other filters in the filter panel', () => {
   assert.doesNotMatch(movements, /movement-type-filter-row/)
   assert.match(movements, /className="movement-filter-row"/)
-  assert.match(movements, /\['ALL', 'Todos'\], \['PENDING', 'Pendentes'\]/)
+  assert.match(movements, /state: 'REALIZED'/)
+  assert.doesNotMatch(movements, /Pendentes|Cancelados|>Programações</)
   assert.match(movements, /<label>Tipo<select value=\{typeFilter\}/)
   assert.match(movements, /<label>Conta<select/)
   assert.match(movements, /<label>Categoria<select/)
