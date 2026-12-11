@@ -280,6 +280,10 @@ export type ConfirmOperationInput = {
   effective_at: string
 }
 
+export async function cancelPendingOperation(operationId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/cancel`, { method: 'POST' })
+}
+
 export async function confirmOperation(operationId: number, input: ConfirmOperationInput): Promise<Operation> {
   return apiRequest<Operation>(`/operations/${operationId}/confirm`, { method: 'POST', body: JSON.stringify(input) })
 }
