@@ -16,7 +16,7 @@ Estas invariantes são obrigatórias. Uma implementação que as viole está inc
 
 **Saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas.**
 
-A Rota Financeira representa a evolução acumulada do cenário financeiro. Parte do saldo efetivo de referência e incorpora, em cada data, todos os efeitos financeiros elegíveis, incluindo operações planeadas ainda não realizadas. Cada saldo diário resulta do saldo projetado do dia anterior acrescido das entradas e deduzido das saídas previstas para o dia.
+A Rota Financeira representa a evolução acumulada do cenário financeiro. Parte do saldo efetivo de referência e incorpora, em cada data, os fluxos pendentes com vencimento nessa data ou numa data futura. Previsões vencidas permanecem obrigações em aberto, mas são apresentadas separadamente e não são tratadas como fluxos ocorridos nem reaplicadas ao saldo de referência. Cada saldo diário resulta do saldo projetado do dia anterior acrescido das entradas e deduzido das saídas previstas elegíveis para o dia.
 
 Este cálculo é uma projeção, não um saldo efetivo nem uma nova regra de negócio. A Rota consulta e calcula exclusivamente a partir dos dados, entidades, efeitos e regras financeiras comuns do Orbe, na mesma base de dados que alimenta as restantes páginas. Não cria uma base de dados, um motor financeiro, operações ou regras exclusivas.
 
@@ -119,7 +119,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - A projeção explícita reserva apenas a parcela da obrigação que lhe está associada. A liquidação residual automática cobre apenas o valor não reservado.
 - Um plano não confirmado até à data prevista passa a vencido; deixa de ser uma saída futura na data passada, mas a obrigação permanece em aberto/vencida.
 - Não existe débito automático na Rota Financeira. O sistema não presume execução nem cria reagendamento automático; o utilizador deve registar a ação efetiva de pagamento. Até essa confirmação, a obrigação permanece vencida e não é deslocada para uma nova data projetada.
-- A Rota mantém o item vencido visível na data original e identificado como vencido. Para responder à pergunta «se tudo tivesse acontecido como planeado, qual seria o meu saldo?», o vencido entra no fluxo projetado nessa data e altera o saldo projetado acumulado a partir daí, incluindo saldo final mensal e períodos seguintes. Continua pendente no sistema: não altera o saldo efetivo atual da conta, não é marcado como realizado e não é reagendado automaticamente.
+- A Rota mantém o item vencido visível na data original e identificado como vencido, mas fora dos fluxos diários e dos acumulados de saldo. Não altera o saldo histórico nem o saldo projetado atual/futuro. O valor permanece no resumo separado de obrigações vencidas até ser realizado, corrigido ou cancelado. Continua pendente no sistema: não altera o saldo efetivo atual da conta, não é marcado como realizado e não é reagendado automaticamente.
 - A data de uma compra no cartão segue a regra e a configuração do ciclo do próprio cartão. A Rota utiliza a fatura à qual a compra foi efetivamente alocada pelo sistema, sem impor uma regra universal para compras no dia do fecho.
 - Um pagamento confirmado substitui o valor correspondente da projeção por lançamentos efetivos, sem duplicação.
 - Pagamento realizado não pode ter data efetiva futura. A data efetiva é a data real em que o pagamento aconteceu (hoje ou no passado); a Rota considera essa data, nunca uma data futura prevista nem o vencimento como se fossem pagamento.
