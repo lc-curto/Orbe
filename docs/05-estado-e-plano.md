@@ -1385,3 +1385,15 @@ O PR #31 está integrado na main. O estado de QA pendente registado na nota orig
 | Restantes itens de Fase 2 | Continuam pendentes até implementação integrada e QA explícito |
 
 Critério de estado: especificado não significa implementado; implementado numa branch não significa integrado; integrado não significa QA aprovado. Só usar concluído quando código integrado, CI aplicável e QA exigido estiverem confirmados.
+
+## F-01 — Separação de previsões vencidas e saldos (PR #33)
+
+**Estado:** implementação na branch `feat/recurrences-end-to-end`; ainda não integrada. QA local/manual pendente.
+
+- O read model da Rota exclui operações, recorrências e faturas vencidas dos fluxos diários e dos acumulados de saldo. Mantém os itens em `overdue_items`/`overdue_total` para apresentação separada.
+- Saldos históricos são reconstruídos apenas com efeitos realizados. O saldo projetado atual/futuro inclui apenas fluxos com data de hoje ou futura.
+- A Rota identifica dias vencidos, apresenta resumo compacto das obrigações em atraso e marca operações/faturas/recorrências no detalhe.
+- Operações comuns `EXPENSE`/`INCOME` pendentes podem ser canceladas pelo endpoint `POST /api/operations/{operation}/cancel`. O cancelamento preserva o registo em `CANCELLED` e rejeita operações com efeitos financeiros ou vínculo a prestação. A ação está disponível em Movimentos e no detalhe diário da Rota.
+- Documentação atualizada: regras financeiras, interface, arquitetura, contratos API e cenário QA F-01.
+- Testes de regressão adicionados para impedir que previsões/faturas vencidas alterem o histórico e o saldo projetado atual, e para validar o cancelamento seguro.
+- Critério de fecho: Backend CI, Web CI e PR Quality Gate aprovados no commit final; QA manual dos casos F-01 executado pelo utilizador; revisão final da PR antes de integração.
