@@ -313,7 +313,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
           </button> : null}
-          <IconButton aria-label="Fechar detalhe do movimento" onClick={requestDialogClose} disabled={submitting} size="small" sx={{ color: 'var(--orbe-muted)' }}>
+          <IconButton aria-label="Fechar detalhe do movimento" color="inherit" onClick={requestDialogClose} disabled={submitting} size="small" sx={{ color: 'var(--orbe-muted)', '&:hover': { bgcolor: 'var(--orbe-hover-bg)' } }}>
             <CloseRounded fontSize="small" />
           </IconButton>
         </Box>
