@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Account } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -16,6 +16,7 @@ type Props = {
   onEditFollowing?: () => void
   onCancelOccurrence?: () => void
   error?: string | null
+  children?: ReactNode
 }
 
 function today(): string {
@@ -23,7 +24,7 @@ function today(): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-export function RecurrenceOccurrenceRow({ id, scheduledAt, amount, state, accounts, canConfirm = true, onConfirm, onCancel, onEdit, onEditFollowing, onCancelOccurrence, error }: Props) {
+export function RecurrenceOccurrenceRow({ id, scheduledAt, amount, state, accounts, canConfirm = true, onConfirm, onCancel, onEdit, onEditFollowing, onCancelOccurrence, error, children }: Props) {
   const { symbol } = useCurrency()
   const [expanded, setExpanded] = useState(false)
   const [accountId, setAccountId] = useState('')
@@ -52,6 +53,7 @@ export function RecurrenceOccurrenceRow({ id, scheduledAt, amount, state, accoun
       {onCancelOccurrence ? <button type="button" className="secondary-button" onClick={onCancelOccurrence}>Cancelar ocorrência</button> : null}
       {canConfirm ? <button type="button" className="secondary-button" onClick={() => { setExpanded(true); setAccountId(''); setEffectiveAt(today()) }}>Confirmar como realizado</button> : null}
     </div> : null}
+    {children}
     {expanded ? <form className="occurrence-action-form" onSubmit={(event) => void submit(event)}>
       <label>Conta onde foi pago/recebido<select className="orbe-input" required value={accountId} onChange={(event) => setAccountId(event.target.value)}><option value="">Selecionar conta</option>{accounts.filter((account) => account.status === 'ACTIVE').map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
       <label>Data efetiva<input className="orbe-input" type="date" required max={today()} value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} /></label>
