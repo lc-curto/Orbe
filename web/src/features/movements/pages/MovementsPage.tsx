@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useState, type FormEvent } from 'react'
-import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary } from '../../../api/finance'
+import { cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -26,6 +26,7 @@ type Props = {
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   onHelpClick: () => void
+  onRecurrencesChange: () => void
 }
 
 const money = (value: string | number, sign = '', symbol: CurrencySymbol = '€') => `${sign}${formatCurrency(value, symbol)}`
@@ -46,17 +47,126 @@ function MovementFinancialSummary({ income, expenses, symbol }: { income: number
   </section>
 }
 
-function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loading, onToggle }: { schedule: RecurrenceSchedule; accounts: Account[]; categories: Category[]; expanded: boolean; occurrence?: RecurrenceOccurrence; loading: boolean; onToggle: () => void }) {
+function recurrenceToday(): string {
+  const date = new Date()
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+function recurrenceGenerationLimit(): string {
+  const date = new Date()
+  date.setDate(1)
+  date.setMonth(date.getMonth() + 24)
+  date.setDate(0)
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
+
+type OccurrenceEditScope = 'single' | 'following'
+
+function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, loading, onToggle, onEditOccurrence, onMaterializeOccurrence, onCancelOccurrence }: {
+  schedule: RecurrenceSchedule
+  accounts: Account[]
+  categories: Category[]
+  expanded: boolean
+  occurrences: RecurrenceOccurrence[]
+  loading: boolean
+  onToggle: () => void
+  onEditOccurrence: (occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput) => Promise<void>
+  onMaterializeOccurrence: (occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelOccurrence: (occurrence: RecurrenceOccurrence) => Promise<void>
+}) {
   const { symbol } = useCurrency()
-  const account = schedule.account?.name ?? accounts.find((item) => item.id === schedule.account_id)?.name ?? 'Conta não identificada'
   const category = schedule.category?.name ?? categories.find((item) => item.id === schedule.category_id)?.name ?? 'Categoria não identificada'
+  const [editing, setEditing] = useState<{ occurrence: RecurrenceOccurrence; scope: OccurrenceEditScope } | null>(null)
+  const [editAmount, setEditAmount] = useState('')
+  const [editCategory, setEditCategory] = useState('')
+  const [editDescription, setEditDescription] = useState('')
+  const [materializing, setMaterializing] = useState<RecurrenceOccurrence | null>(null)
+  const [materializeAccount, setMaterializeAccount] = useState('')
+  const [effectiveAt, setEffectiveAt] = useState(recurrenceToday())
+  const [visibleCount, setVisibleCount] = useState(5)
+
+  function beginEdit(occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope) {
+    setEditing({ occurrence, scope })
+    setEditAmount(occurrence.amount)
+    setEditCategory(String(occurrence.category_id))
+    setEditDescription(occurrence.description ?? '')
+    setMaterializing(null)
+  }
+
+  async function submitEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editing || !editCategory || !editAmount || Number(editAmount) <= 0) return
+    await onEditOccurrence(editing.occurrence, editing.scope, {
+      amount: editAmount,
+      category_id: Number(editCategory),
+      description: editDescription.trim() || null,
+    })
+    setEditing(null)
+  }
+
+  function beginMaterialize(occurrence: RecurrenceOccurrence) {
+    setMaterializing(occurrence)
+    setMaterializeAccount('')
+    setEffectiveAt(recurrenceToday())
+    setEditing(null)
+  }
+
+  async function submitMaterialize(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!materializing || !materializeAccount || !effectiveAt) return
+    await onMaterializeOccurrence(materializing, Number(materializeAccount), effectiveAt)
+    setMaterializing(null)
+  }
+
   return <div className="schedule-card">
-    <div className="schedule-summary"><div className={`movement-icon ${schedule.nature === 'EXPENSE' ? 'expense' : 'income'}`}>{schedule.nature === 'EXPENSE' ? '↓' : '↑'}</div><div className="movement-main"><strong>{schedule.description || typeLabel(schedule.nature)}</strong><span>{typeLabel(schedule.nature)} · {category} · {account}</span><span>{money(schedule.amount, '', symbol)} · {frequencyLabel(schedule.frequency)} · Primeira ocorrência: {dateText(schedule.first_occurrence_at)}</span></div><em className={`state-badge ${schedule.status.toLowerCase()}`}>{stateLabel(schedule.status)}</em><button className="icon-action" type="button" aria-label={`Ver ocorrências de ${schedule.description || 'programação'}`} onClick={onToggle}>{expanded ? '−' : '+'}</button></div>
-    {expanded ? <div className="occurrence-panel">{loading ? <span className="muted">A carregar ocorrências…</span> : occurrence ? <div className="occurrence-line"><span>{dateText(occurrence.scheduled_at)}</span><strong>{money(occurrence.amount, '', symbol)}</strong><em className={`state-badge ${occurrence.state.toLowerCase()}`}>{stateLabel(occurrence.state)}</em></div> : <span className="muted">Não existem ocorrências disponíveis.</span>}<span className="muted occurrence-note">As ações de edição e materialização serão adicionadas no contexto dos formulários.</span></div> : null}
+    <div className="schedule-summary">
+      <div className={`movement-icon ${schedule.nature === 'EXPENSE' ? 'expense' : 'income'}`}>{schedule.nature === 'EXPENSE' ? '↓' : '↑'}</div>
+      <div className="movement-main">
+        <strong>{schedule.description || typeLabel(schedule.nature)}</strong>
+        <span>{typeLabel(schedule.nature)} · {category} · Destino escolhido ao confirmar</span>
+        <span>{money(schedule.amount, '', symbol)} · {frequencyLabel(schedule.frequency)} · Primeira ocorrência: {dateText(schedule.first_occurrence_at)}</span>
+      </div>
+      <em className={`state-badge ${schedule.status.toLowerCase()}`}>{stateLabel(schedule.status)}</em>
+      <button className="icon-action" type="button" aria-label={`Ver ocorrências de ${schedule.description || 'programação'}`} aria-expanded={expanded} onClick={onToggle}>{expanded ? '−' : '+'}</button>
+    </div>
+    {expanded ? <div className="occurrence-panel">
+      {loading ? <span className="muted">A carregar ocorrências…</span> : occurrences.length === 0 ? <span className="muted">Não existem ocorrências disponíveis.</span> : occurrences.slice(0, visibleCount).map((occurrence) => {
+        const isPending = occurrence.state === 'PENDING'
+        const canEdit = isPending && occurrence.scheduled_at.slice(0, 10) >= recurrenceToday()
+        return <article className="occurrence-item" key={occurrence.id}>
+          <div className="occurrence-line">
+            <span>{dateText(occurrence.scheduled_at)}</span>
+            <strong>{money(occurrence.amount, '', symbol)}</strong>
+            <em className={`state-badge ${occurrence.state.toLowerCase()}`}>{stateLabel(occurrence.state)}</em>
+          </div>
+          {isPending ? <div className="occurrence-actions">
+            {canEdit ? <>
+              <button type="button" className="secondary-button" onClick={() => beginEdit(occurrence, 'single')}>Editar esta</button>
+              <button type="button" className="secondary-button" onClick={() => beginEdit(occurrence, 'following')}>Esta e seguintes</button>
+              <button type="button" className="secondary-button" onClick={() => void onCancelOccurrence(occurrence)}>Cancelar ocorrência</button>
+            </> : null}
+            <button type="button" className="secondary-button" onClick={() => beginMaterialize(occurrence)}>Confirmar como realizado</button>
+          </div> : null}
+          {editing?.occurrence.id === occurrence.id ? <form className="occurrence-action-form" onSubmit={(event) => void submitEdit(event)}>
+            <label>Valor<input className="orbe-input" type="number" min="0.0001" step="0.0001" required value={editAmount} onChange={(event) => setEditAmount(event.target.value)} /></label>
+            <label>Categoria<select className="orbe-input" required value={editCategory} onChange={(event) => setEditCategory(event.target.value)}>{categories.filter((item) => item.status === 'ACTIVE' && item.nature === schedule.nature).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label>Descrição<input className="orbe-input" maxLength={500} value={editDescription} onChange={(event) => setEditDescription(event.target.value)} /></label>
+            <div className="occurrence-actions"><button type="submit" className="primary-button">Guardar {editing.scope === 'single' ? 'esta ocorrência' : 'esta e seguintes'}</button><button type="button" className="secondary-button" onClick={() => setEditing(null)}>Fechar</button></div>
+          </form> : null}
+          {materializing?.id === occurrence.id ? <form className="occurrence-action-form" onSubmit={(event) => void submitMaterialize(event)}>
+            <label>Conta onde foi pago/recebido<select className="orbe-input" required value={materializeAccount} onChange={(event) => setMaterializeAccount(event.target.value)}><option value="">Selecionar conta</option>{accounts.filter((item) => item.status === 'ACTIVE').map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+            <label>Data efetiva<input className="orbe-input" type="date" required max={recurrenceToday()} value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} /></label>
+            <div className="occurrence-actions"><button type="submit" className="primary-button" disabled={!accounts.some((item) => item.status === 'ACTIVE')}>Confirmar realização</button><button type="button" className="secondary-button" onClick={() => setMaterializing(null)}>Fechar</button></div>
+          </form> : null}
+        </article>
+      })}
+      {!loading && occurrences.length > visibleCount ? <button type="button" className="secondary-button occurrence-more" onClick={() => setVisibleCount((count) => count + 5)}>Ver mais ocorrências</button> : null}
+      <span className="muted occurrence-note">Ocorrências pendentes não alteram o saldo efetivo. A confirmação cria o movimento e o respetivo lançamento financeiro.</span>
+    </div> : null}
   </div>
 }
 
-export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation, onHelpClick }: Props) {
+export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
@@ -68,7 +178,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   const [scheduleStatus, setScheduleStatus] = useState('ALL')
   const [scheduleFrequency, setScheduleFrequency] = useState('ALL')
   const [expandedSchedule, setExpandedSchedule] = useState<number | null>(null)
-  const [occurrence, setOccurrence] = useState<RecurrenceOccurrence | undefined>()
+  const [occurrences, setOccurrences] = useState<RecurrenceOccurrence[]>([])
   const [occurrenceLoading, setOccurrenceLoading] = useState(false)
   const [pageState, setPageState] = useState({ key: '', page: 1 })
   const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
@@ -140,10 +250,52 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   const movementGroups = groupOperationsByDate(visibleOperations, month)
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
 
+  async function loadScheduleOccurrences(id: number) {
+    const data = await fetchRecurrenceOccurrences(id, recurrenceGenerationLimit())
+    setOccurrences(data)
+  }
+
   async function toggleSchedule(id: number) {
     if (expandedSchedule === id) { setExpandedSchedule(null); return }
-    setExpandedSchedule(id); setOccurrence(undefined); setOccurrenceLoading(true)
-    try { const data = await fetchRecurrenceOccurrences(id); setOccurrence(data[0]) } catch { onNotify('Não foi possível carregar as ocorrências.') } finally { setOccurrenceLoading(false) }
+    setExpandedSchedule(id)
+    setOccurrences([])
+    setOccurrenceLoading(true)
+    try { await loadScheduleOccurrences(id) } catch (error) { onNotify(error instanceof Error ? error.message : 'Não foi possível carregar as ocorrências.') } finally { setOccurrenceLoading(false) }
+  }
+
+  async function editRecurrenceOccurrence(occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput) {
+    try {
+      if (scope === 'single') await updateRecurrenceOccurrence(occurrence.id, input)
+      else await updateRecurrenceOccurrenceAndFollowing(occurrence.id, input)
+      await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
+      onRecurrencesChange()
+      onNotify(scope === 'single' ? 'Ocorrência atualizada.' : 'Esta ocorrência e as seguintes foram atualizadas.')
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Não foi possível atualizar a ocorrência.')
+    }
+  }
+
+  async function materializeOccurrence(occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string) {
+    try {
+      await materializeRecurrenceOccurrence(occurrence.id, { account_id: accountId, effective_at: effectiveAt })
+      await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
+      onRecurrencesChange()
+      onNotify('Ocorrência confirmada. O movimento e a projeção foram atualizados.')
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Não foi possível confirmar a ocorrência.')
+    }
+  }
+
+  async function cancelOccurrence(occurrence: RecurrenceOccurrence) {
+    if (!window.confirm('Cancelar apenas esta ocorrência? A programação continuará ativa.')) return
+    try {
+      await cancelRecurrenceOccurrence(occurrence.id)
+      await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
+      onRecurrencesChange()
+      onNotify('Ocorrência cancelada. A programação foi mantida.')
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Não foi possível cancelar a ocorrência.')
+    }
   }
 
   return <section className="movements-page">
@@ -171,7 +323,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     </> : <>
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar programações" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar programações por descrição ou frequência…" /></label></div>
       <div className="movement-filter-row schedule-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de programações" title="Filtros" aria-expanded={showScheduleFilters} onClick={() => setShowScheduleFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([["ALL", "Todas"], ["ACTIVE", "Ativas"], ["PAUSED", "Pausadas"], ["ENDED", "Terminadas"]] as const).map(([value, label]) => <button key={value} type="button" className={scheduleStatus === value ? "selected" : ""} onClick={() => setScheduleStatus(value)}>{label}</button>)}</div>
-      </div>{showScheduleFilters ? <div className="filter-panel"><label>Frequência<select value={scheduleFrequency} onChange={(event) => setScheduleFrequency(event.target.value)}><option value="ALL">Todas</option><option value="DAILY">Diária</option><option value="WEEKLY">Semanal</option><option value="MONTHLY">Mensal</option></select></label></div> : null}<div className="schedule-list-header"><span>{visibleSchedules.length} programações</span></div><div className="schedule-list">{visibleSchedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} accounts={accounts} categories={categories} expanded={expandedSchedule === schedule.id} occurrence={occurrence} loading={occurrenceLoading && expandedSchedule === schedule.id} onToggle={() => void toggleSchedule(schedule.id)} />)}{visibleSchedules.length === 0 ? <div className="empty-state">Ainda não existem programações para os critérios selecionados.</div> : null}</div>
+      </div>{showScheduleFilters ? <div className="filter-panel"><label>Frequência<select value={scheduleFrequency} onChange={(event) => setScheduleFrequency(event.target.value)}><option value="ALL">Todas</option><option value="DAILY">Diária</option><option value="WEEKLY">Semanal</option><option value="MONTHLY">Mensal</option></select></label></div> : null}<div className="schedule-list-header"><span>{visibleSchedules.length} programações</span></div><div className="schedule-list">{visibleSchedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} accounts={accounts} categories={categories} expanded={expandedSchedule === schedule.id} occurrences={occurrences} loading={occurrenceLoading && expandedSchedule === schedule.id} onToggle={() => void toggleSchedule(schedule.id)} onEditOccurrence={editRecurrenceOccurrence} onMaterializeOccurrence={materializeOccurrence} onCancelOccurrence={cancelOccurrence} />)}{visibleSchedules.length === 0 ? <div className="empty-state">Ainda não existem programações para os critérios selecionados.</div> : null}</div>
       
     </>}
   </section>
