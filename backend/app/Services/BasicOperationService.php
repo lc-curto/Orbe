@@ -210,24 +210,47 @@ final class BasicOperationService
         });
     }
 
-    public function cancelPending(int $userId, Operation $operation): Operation
+    public function cancelPending(int $userId, Operation $operation): void
+    {
+        DB::transaction(function () use ($userId, $operation): void {
+            $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
+            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser eliminado.');
+            }
+            if ($operation->state !== 'PENDING' || $operation->entries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('Só movimentos pendentes sem efeitos financeiros podem ser eliminados.');
+            }
+            if ($operation->installment()->exists() || $operation->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Este movimento está associado a outro fluxo e não pode ser eliminado por aqui.');
+            }
+
+            $operation->delete();
+        });
+    }
+
+    public function reversePayment(int $userId, Operation $operation): Operation
     {
         return DB::transaction(function () use ($userId, $operation): Operation {
             $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
             if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
-                throw new FinancialInvariantViolation('Este movimento não pode ser cancelado.');
+                throw new FinancialInvariantViolation('Este movimento não pode ter o pagamento revertido.');
             }
-            if ($operation->state !== 'PENDING' || $operation->entries->isNotEmpty()) {
-                throw new FinancialInvariantViolation('Só previsões pendentes sem efeitos financeiros podem ser canceladas.');
+            if ($operation->state !== 'REALIZED' || $operation->installment()->exists() || $operation->entries->count() !== 1) {
+                throw new FinancialInvariantViolation('Só movimentos realizados com um único lançamento podem ter o pagamento revertido.');
             }
-            if ($operation->installment()->exists()) {
-                throw new FinancialInvariantViolation('Uma prestação deve ser gerida através do plano associado.');
+            $entry = $operation->entries->first();
+            if ($entry->state !== 'REALIZED' || $entry->invoice_id !== null || $entry->debt_id !== null) {
+                throw new FinancialInvariantViolation('O lançamento não pode ser revertido por este fluxo.');
             }
 
-            // Preserve the forecast and its original date as an audit record.
-            $operation->update(['state' => 'CANCELLED']);
+            $entry->update(['state' => 'CANCELLED']);
+            $operation->update([
+                'state' => 'PENDING',
+                'account_id' => null,
+                'effective_at' => null,
+            ]);
 
-            return $operation->fresh()->load(['category', 'plannedAccount']);
+            return $operation->fresh()->load(['entries', 'plannedAccount', 'category']);
         });
     }
 
