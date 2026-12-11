@@ -77,7 +77,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPendingOperation, onReverseOperationPayment, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -85,6 +85,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onClose: () => void
   onEditOperation: (operation: Operation) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPendingOperation?: (operationId: number) => Promise<void>
+  onReverseOperationPayment?: (operationId: number) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
@@ -93,6 +95,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
+  const [pendingDeleteOpen, setPendingDeleteOpen] = useState(false)
+  const [paymentReverseOpen, setPaymentReverseOpen] = useState(false)
+  const [movementActionError, setMovementActionError] = useState('')
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
@@ -118,6 +123,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isIncome = operation.operation_type === 'INCOME'
   const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
+  const canDeletePending = canConfirm && Boolean(onCancelPendingOperation)
+  const canReversePayment = (isExpense || isIncome) && operation.state === 'REALIZED' && !operation.installment && Boolean(onReverseOperationPayment) && (operation.entries ?? []).filter((entry) => entry.state === 'REALIZED' && !entry.invoice_id && !entry.debt_id).length === 1
   const allocations = operation.purchase_allocations ?? []
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
@@ -429,6 +436,23 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
         </section> : null}
+
+        {canDeletePending ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar movimento pendente">
+          <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Cancelar movimento</button>
+        </section> : null}
+        {canReversePayment ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Reverter pagamento">
+          <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPaymentReverseOpen(true) }} disabled={submitting}>Reverter pagamento</button>
+        </section> : null}
+        {pendingDeleteOpen ? <ConfirmDialog open title="Excluir movimento?" description={movementActionError || 'O movimento pendente será eliminado definitivamente. Não será mantido histórico de cancelamento.'} confirmLabel={submitting ? 'A excluir…' : 'Confirmar exclusão'} danger onCancel={() => { if (!submitting) setPendingDeleteOpen(false) }} onConfirm={() => {
+          if (!onCancelPendingOperation || submitting) return
+          setSubmitting(true)
+          void onCancelPendingOperation(operation.id).then(() => { setPendingDeleteOpen(false); onClose() }).catch((error: unknown) => setMovementActionError(error instanceof Error ? error.message : 'Não foi possível excluir o movimento.')).finally(() => setSubmitting(false))
+        }} /> : null}
+        {paymentReverseOpen ? <ConfirmDialog open title="Reverter pagamento?" description={movementActionError || 'O lançamento será revertido, o saldo será corrigido e o movimento voltará ao estado pendente. O registo financeiro original será preservado para auditoria.'} confirmLabel={submitting ? 'A reverter…' : 'Confirmar reversão'} danger onCancel={() => { if (!submitting) setPaymentReverseOpen(false) }} onConfirm={() => {
+          if (!onReverseOperationPayment || submitting) return
+          setSubmitting(true)
+          void onReverseOperationPayment(operation.id).then(() => { setPaymentReverseOpen(false); onClose() }).catch((error: unknown) => setMovementActionError(error instanceof Error ? error.message : 'Não foi possível reverter o pagamento.')).finally(() => setSubmitting(false))
+        }} /> : null}
 
         {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
           <div className="movement-details-primary-copy">
