@@ -129,7 +129,7 @@ Para evitar alterações de estilo fora do escopo, o Pint pode ser limitado aos 
 
 ## Limites atuais
 
-O backend tem contratos implementados para autenticação, leitura financeira, operações comuns, transferências e recorrências, além dos fluxos financeiros de cartões/faturas cobertos pela API. A implementação de formulários frontend e alguns contratos de gestão contextual continuam pendentes. Não assumir que uma entidade do modelo já dispõe de todos os endpoints de gestão.
+O backend tem contratos implementados para autenticação, leitura financeira, operações comuns, transferências e recorrências, além dos fluxos financeiros de cartões/faturas cobertos pela API. As recorrências suportam criação, geração idempotente, edição de ocorrência, edição da selecionada e seguintes, cancelamento individual e materialização; a Rota projeta eventos recorrentes sem escrita durante a leitura. Outros contratos de gestão contextual continuam dependentes do estado descrito em docs/05. Não assumir que uma entidade do modelo já dispõe de todos os endpoints de gestão.
 
 ## Documentação
 

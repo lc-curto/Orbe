@@ -162,13 +162,17 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Reverter um pagamento parcial não reverte os restantes.
 
 ## Recorrências
-- Programação e ocorrências são conceitos distintos.
-- Cada ocorrência é individualizada e não pode ser duplicada.
-- “Apenas esta ocorrência” altera só a selecionada.
-- “Esta e todas as seguintes” altera a selecionada e futuras, atualizando a programação a partir dela.
-- Ocorrências passadas/realizadas são preservadas; futuras pendentes podem ser atualizadas.
-- Cancelar ocorrência não cancela a programação inteira.
-- Rota Financeira recalcula após alterações válidas.
+
+- A programação (recurrence_schedules) define a série; cada ocorrência (recurrence_occurrences) representa uma data prevista individual. Frequências suportadas: diária, semanal e mensal. Só programações ACTIVE geram projeções.
+- Criar uma programação cria a primeira ocorrência pendente. Ocorrências pendentes não têm destino financeiro, não criam operações nem financial_entries e não alteram saldos efetivos.
+- A Rota Financeira calcula as ocorrências da programação diretamente para a janela consultada, sem persistir dados nem criar operações durante a leitura. A programação e as substituições persistidas das ocorrências determinam data, valor e descrição.
+- Ocorrências canceladas ou já materializadas não são projetadas. Quando uma ocorrência é materializada, a operação realizada e o lançamento efetivo substituem a projeção; a data efetiva passa a determinar o efeito de caixa. Não apresentar a ocorrência e a operação como dois eventos.
+- A materialização é explícita e exige uma conta ativa do utilizador e uma data efetiva não futura. A operação de despesa/receita e o lançamento são criados atomicamente pelo serviço financeiro existente; a ocorrência guarda a ligação e o destino efetivo.
+- “Apenas esta ocorrência” altera apenas a ocorrência selecionada. “Esta e todas as seguintes” atualiza a programação e todas as ocorrências futuras ainda pendentes a partir da selecionada.
+- Só ocorrências pendentes futuras podem ser editadas ou canceladas. Ocorrências passadas, realizadas ou canceladas são preservadas. Cancelar uma ocorrência não termina a programação.
+- A geração persistida de ocorrências adicionais exige uma data limite explícita. A geração é idempotente, retoma após a última ocorrência existente e inclui a data limite completa.
+- Reutilizar uma chave de idempotência com payload diferente é rejeitado. Todas as operações respeitam isolamento por utilizador e transações atómicas.
+- A Rota Financeira recalcula após alterações válidas; a projeção não é apresentada como realizado em Movimentos, Dashboard ou Relatórios.
 
 ## Correções e conferência
 - Operações com efeitos confirmados não são apagadas.

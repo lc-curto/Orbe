@@ -1163,13 +1163,17 @@ Embora não exista página autónoma de Dívidas, qualquer fluxo de pagamento de
 
 ### 17.8 Recorrências e ocorrências
 
-- A programação e cada ocorrência são conceitos distintos.
-- A interface deve distinguir editar a programação de editar uma ocorrência materializada/individual.
-- Quando a ação incide numa ocorrência recorrente, as opções funcionais aprovadas são “Apenas esta ocorrência” e “Esta e todas as seguintes”.
-- “Apenas esta ocorrência” afeta apenas a selecionada.
-- “Esta e todas as seguintes” afeta a selecionada e futuras e atualiza a programação a partir dela.
-- Ocorrências passadas/realizadas permanecem preservadas; não as reescrever.
-- Cancelar uma ocorrência não cancela a programação inteira.
+- A programação e cada ocorrência são conceitos distintos. A aba Programações apresenta natureza, descrição, categoria, valor, frequência, primeira ocorrência e estado; não apresenta conta/cartão como destino enquanto a ocorrência está pendente.
+- Ao expandir uma programação, a interface carrega ocorrências até 24 meses à frente, respeitando a data de fim. A geração adicional é explícita nesta ação e não cria operações nem lançamentos financeiros.
+- Cada ocorrência pendente permite:
+  - **Editar esta** — altera apenas valor, categoria e descrição da ocorrência selecionada.
+  - **Esta e seguintes** — atualiza a programação e todas as ocorrências futuras ainda pendentes a partir da selecionada.
+  - **Cancelar ocorrência** — cancela apenas a ocorrência selecionada; a programação continua ativa.
+  - **Confirmar como realizado** — recolhe uma conta ativa e a data efetiva (hoje ou passada); não apresentar destino antes desta ação.
+- A interface mostra cinco ocorrências inicialmente e permite carregar mais, evitando renderizar centenas de ocorrências diárias de uma só vez.
+- Ocorrências passadas, realizadas ou canceladas permanecem preservadas. Ocorrências passadas podem ser materializadas se o pagamento/recebimento ocorreu, mas não podem ser editadas ou canceladas.
+- O formulário de edição não deve fechar nem perder os dados introduzidos quando a API rejeitar a alteração.
+- A Rota Financeira apresenta as ocorrências pendentes como projeções virtuais por data, sem criar operações ou lançamentos na leitura. Uma ocorrência materializada desaparece da projeção e passa a ser apresentada como operação efetiva na data real.
 - Não duplicar ocorrências nem apresentar simultaneamente uma ocorrência e a operação que já a materializou como dois eventos.
 - A classificação para estimativas da Rota segue a precedência operação → ocorrência → programação → categoria → não classificada. A interface de formulários não deve alterar esta precedência nem tratar `UNCLASSIFIED` como zero ou variável.
 - A especificação visual das opções não autoriza alterar a regra de geração ou persistência das recorrências.

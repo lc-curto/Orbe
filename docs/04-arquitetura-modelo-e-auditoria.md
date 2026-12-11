@@ -300,7 +300,7 @@ O modelo físico aprovado para o núcleo implementado é InnoDB/MySQL e correspo
 
 As regras que dependem de várias linhas — somas de alocações, saldo disponível, limites acumulados, coerência entre utilizador/fatura/operação e concorrência — permanecem validações transacionais dos serviços. Não são substituídas por `CHECK` de uma única linha.
 
-O modelo físico fechado não afirma que entidades conceptuais ainda sem migration (`recurrence_schedules`, planos, conferências e auditoria funcional) estejam implementadas. `categories` e `transfer_legs` já têm migrations e contratos mínimos versionados; as extensões restantes exigem migrations e contratos próprios antes de serem marcadas como concluídas.
+O modelo físico fechado não afirma que todas as entidades conceptuais estejam implementadas. `recurrence_schedules` e `recurrence_occurrences` têm migrations, modelos, serviços e contratos versionados; planos de dívida, conferências e extensões de auditoria continuam delimitados e exigem migrations/contratos próprios antes de serem marcados como concluídos.
 
 ## 10. Testes de arquitetura
 Testar domínio sem interface, persistência/constraints, transações/concorrência, idempotência, fluxos financeiros completos e consistência entre consultas e saldos.
@@ -700,9 +700,10 @@ A Rota não é outra lista de operações nem outro livro contabilístico. É um
 
 **Componente projetado:**
 - Considera operações pendentes com data/valor previstos.
-- Considera ocorrências futuras de recorrências ainda não materializadas.
-- Considera prestações futuras e faturas por pagar com vencimento conhecido, de acordo com as regras de projeção que vierem a ser fechadas.
-- Não grava estes valores como lançamentos reais.
+- Considera ocorrências de programações recorrentes ACTIVE, calculadas virtualmente na janela solicitada; ocorrências pendentes persistidas substituem os valores predefinidos da programação.
+- Exclui ocorrências canceladas ou materializadas; a operação efetiva substitui a projeção pela data efetiva.
+- Considera prestações futuras e faturas por pagar com vencimento conhecido, segundo os contratos específicos.
+- Não grava estes valores como lançamentos reais nem escreve ocorrências durante a leitura.
 - A confirmação de um evento cria os lançamentos efetivos e retira o respetivo valor da projeção, sem duplicação.
 
 **Distinção crítica para cartões:**
@@ -798,9 +799,9 @@ O modelo ER conceptual está formalmente aprovado como especificação de domín
 
 ## Veredicto
 
-O núcleo financeiro implementado está coberto por migrations, modelos, serviços, controllers, constraints e testes para os fluxos de cartões/faturas já suportados, operações base da Fase 1 e transferências de duas pernas da Fase 2. A validação é concluída para este perímetro.
+O núcleo financeiro implementado está coberto por migrations, modelos, serviços, controllers, constraints e testes para os fluxos de cartões/faturas, operações base, transferências e recorrências. A validação da projeção de recorrências na Rota integra a PR #33 e depende do CI/QA dessa PR.
 
-O ER conceptual também descreve módulos que ainda não existem fisicamente no backend. A Fase 3 de recorrências passou a ter contrato mínimo e implementação própria. A gestão completa de dívidas continua fora do perímetro implementado.
+O ER conceptual também descreve módulos que ainda não existem fisicamente no backend. A implementação de recorrências pertence ao fecho da Fase 2; a gestão completa de dívidas continua fora do perímetro implementado.
 
 ## Matriz de cobertura do núcleo implementado
 
@@ -817,7 +818,7 @@ O ER conceptual também descreve módulos que ainda não existem fisicamente no 
 | Pagamentos | `payment_allocations` | `POST /api/operations/{payment}/payment-allocations` | mesma fatura, limites e atomicidade | Implementado |
 | Reversões | `payment_reversal_allocations` | `POST /api/payment-allocations/{allocation}/reversals` | reversão parcial/total e rastreabilidade | Implementado |
 | Transferências | `transfer_legs` | `POST /api/transfers` e confirmação de perna | duas pernas, contas do mesmo utilizador e efeitos direcionais | Implementado |
-| Recorrências | `recurrence_schedules` e `recurrence_occurrences` | endpoints de programação, geração, materialização, alteração e cancelamento | idempotência, isolamento, preservação de realizadas e ausência de lançamentos pendentes | Implementado na Fase 3 |
+| Recorrências | `recurrence_schedules` e `recurrence_occurrences` | endpoints de programação, geração, materialização, alteração e cancelamento; projeção virtual na Rota | idempotência, isolamento, preservação de realizadas e ausência de lançamentos pendentes | Implementação na Fase 2 — PR #33, CI/QA pendentes |
 
 ## Constraints verificadas no esquema físico
 
@@ -843,7 +844,7 @@ As regras que abrangem várias linhas continuam nos serviços transacionais: som
 | Despesa comum | contrato mínimo e endpoint de criação Fase 1 | edição, eliminação, cancelamento e regras contextuais ainda não implementados |
 | Receita | contrato mínimo e endpoint de criação/confirmação Fase 1 | edição, eliminação, cancelamento e regras contextuais ainda não implementados |
 | Transferência | contrato mínimo, `transfer_legs`, endpoints de criação/confirmação e testes Fase 2 | cancelamento explícito de perna e regras contextuais de edição ainda não implementados |
-| Recorrência | contrato mínimo, tabelas e API da Fase 3 | gestão de calendário complexo e regras de produto adicionais permanecem fora do âmbito |
+| Recorrência | tabelas, API de criação/geração/edição/cancelamento/materialização e projeção virtual na Rota (PR #33) | gestão de calendário complexo e regras de produto adicionais permanecem fora do âmbito |
 | Gestão completa de dívidas | `debts` e lançamentos básicos | detalhe de prestações, pagamentos, estados, dependências, endpoints e regras de associação |
 | Correção/redistribuição do saldo inicial | tabela e relações de rastreabilidade | endpoint público, payload aprovado e testes de API |
 

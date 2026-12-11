@@ -251,7 +251,7 @@ O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, con
 
 ---
 
-> Fase 3 autorizada em 2026-11-24.
+> Contrato de recorrências especificado em 2026-11-24; implementação incluída no fecho da Fase 2.
 
 ## Entidades — recorrências
 

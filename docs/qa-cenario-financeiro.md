@@ -107,3 +107,203 @@ Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
 - Confirmar isolamento entre utilizadores e rejeição de IDs de cartões/faturas de outro utilizador.
 - Confirmar atomicidade: falha numa prestação ou associação não deixa reconstrução parcial.
 - Executar testes backend, Web CI e PR Quality Gate aplicáveis; QA manual funcional deve cobrir desktop e mobile. Registar separadamente resultados de CI e aprovação manual.
+
+
+# QA guiado — recorrências e projeção na Rota (PR #33)
+
+**Fase 1 de 3**
+
+## Cenário 1 — criar programação e confirmar projeção sem efeitos efetivos
+
+**Objetivo:** confirmar que a criação de uma programação gera a primeira ocorrência pendente e que a Rota projeta a série sem criar operações, lançamentos ou alterar o saldo efetivo.
+
+### Valores a inserir
+
+- Descrição: QA · Despesa recorrente
+- Valor: 40,00 €
+- Natureza: Gasto
+- Categoria: uma categoria ativa de despesa
+- Periodicidade: Mensal
+- Primeira ocorrência: data de hoje + 7 dias
+- Data de fim: data da primeira ocorrência + 2 meses
+- Conta: não selecionar; o destino só é pedido na materialização.
+
+### Dados do cenário
+
+| Campo | Valor |
+|---|---|
+| Utilizador | test@example.com |
+| Programação | Nova, estado ACTIVE |
+| Valor por ocorrência | 40,00 € |
+| Número esperado de ocorrências | 3 |
+| Estado inicial das ocorrências | PENDING |
+
+### Checklist de execução
+
+**Execução — 0/8**
+
+- [ ] Abrir Movimentos → Programações e iniciar Novo gasto.
+- [ ] Ativar Programar recorrência.
+- [ ] Introduzir descrição, valor, categoria, periodicidade mensal, primeira ocorrência e data de fim.
+- [ ] Confirmar que não é apresentado campo de conta/cartão para a programação pendente.
+- [ ] Guardar a programação.
+- [ ] Confirmar que a programação aparece uma única vez com estado Ativa.
+- [ ] Abrir Rota Financeira e consultar os três dias de ocorrência na janela apresentada.
+- [ ] Consultar novamente a Rota e confirmar que a leitura não cria novas ocorrências persistidas, operações ou lançamentos.
+
+### Resultado esperado
+
+| Verificação | Esperado |
+|---|---|
+| Programações criadas | 1 |
+| Ocorrências pendentes no calendário | 3 |
+| Valor em cada ocorrência | 40,00 € |
+| Total projetado | 120,00 € |
+| Operações criadas pela programação | 0 |
+| Lançamentos financeiros criados | 0 |
+| Alteração do saldo efetivo | 0,00 € |
+
+**Atenção:** as ocorrências afetam apenas a Rota Financeira. Não podem aparecer como despesas realizadas em Movimentos, Dashboard ou Relatórios, nem alterar o saldo das Contas.
+
+### Critérios de aprovação
+
+- [ ] A programação é criada uma única vez.
+- [ ] A Rota apresenta as três ocorrências nas datas corretas e soma 120,00 €.
+- [ ] A leitura da Rota não persiste ocorrências nem cria operações/lançamentos.
+- [ ] O saldo efetivo das contas permanece inalterado.
+
+### Evidências para validação
+
+Captura da programação criada, captura dos três dias na Rota e consulta do estado/contagens de recurrence_schedules, recurrence_occurrences, operations e financial_entries antes/depois da leitura da Rota.
+
+**Gate:** aguardar aprovação deste cenário antes de avançar.
+
+---
+
+**Fase 2 de 3**
+
+## Cenário 2 — editar uma ocorrência, editar esta e as seguintes e cancelar uma ocorrência
+
+**Objetivo:** confirmar que as alterações respeitam o âmbito escolhido, preservam o histórico e não terminam a programação.
+
+### Valores a inserir
+
+- Valor inicial da programação: 40,00 €
+- Edição individual: 50,00 €
+- Edição da selecionada e seguintes: 60,00 €
+- Descrição: manter QA · Despesa recorrente
+- Categoria: selecionar outra categoria ativa de despesa na edição em sequência.
+
+### Dados do cenário
+
+| Campo | Valor |
+|---|---|
+| Programação | Criada no Cenário 1 |
+| Ocorrências | 3, todas pendentes e futuras |
+| Ocorrência 1 | 40,00 € |
+| Ocorrência 2 | 40,00 € |
+| Ocorrência 3 | 40,00 € |
+
+### Checklist de execução
+
+**Execução — 0/8**
+
+- [ ] Abrir a programação e carregar as ocorrências.
+- [ ] Na ocorrência 2, escolher Editar esta, alterar o valor para 50,00 € e guardar.
+- [ ] Confirmar que a ocorrência 1 continua em 40,00 € e a ocorrência 3 continua em 40,00 €.
+- [ ] Na ocorrência 2, escolher Esta e seguintes, alterar o valor para 60,00 € e selecionar outra categoria ativa.
+- [ ] Confirmar que a ocorrência 1 permanece em 40,00 € e as ocorrências 2 e 3 passam a 60,00 €.
+- [ ] Cancelar apenas a ocorrência 3.
+- [ ] Confirmar que a programação permanece Ativa e que as ocorrências 1 e 2 permanecem pendentes.
+- [ ] Consultar a Rota e confirmar que a ocorrência cancelada deixou de ser projetada e as restantes refletem os valores atualizados.
+
+### Resultado esperado
+
+| Ocorrência | Após edição individual | Após edição em sequência | Após cancelamento |
+|---|---:|---:|---|
+| 1 | 40,00 € | 40,00 € | 40,00 € pendente |
+| 2 | 50,00 € | 60,00 € | 60,00 € pendente |
+| 3 | 40,00 € | 60,00 € | Cancelada; não projetada |
+
+**Atenção:** nenhuma edição pode alterar ocorrências realizadas, canceladas ou anteriores à data atual. Cancelar uma ocorrência não pode cancelar a programação inteira.
+
+### Critérios de aprovação
+
+- [ ] A edição individual afeta apenas a ocorrência selecionada.
+- [ ] A edição em sequência atualiza a programação e apenas ocorrências futuras pendentes.
+- [ ] O cancelamento afeta apenas a ocorrência escolhida.
+- [ ] A Rota reflete os novos valores sem duplicação.
+
+### Evidências para validação
+
+Capturas dos valores antes/depois na aba Programações, estado da programação após cancelamento e dias correspondentes na Rota.
+
+**Gate:** aguardar aprovação deste cenário antes de avançar.
+
+---
+
+**Fase 3 de 3**
+
+## Cenário 3 — materializar ocorrência e confirmar substituição da projeção
+
+**Objetivo:** confirmar que a materialização cria uma única operação realizada e um único lançamento na conta, substituindo a projeção pela data efetiva real.
+
+### Valores a inserir
+
+- Selecionar a ocorrência 2 pendente de 60,00 €.
+- Conta: conta bancária ativa do utilizador.
+- Data efetiva: hoje.
+- Tentar também uma data efetiva futura numa chamada negativa de API.
+
+### Dados do cenário
+
+| Campo | Valor |
+|---|---|
+| Ocorrência selecionada | 2 |
+| Valor | 60,00 € |
+| Estado antes | PENDING |
+| Conta | Ativa e pertencente ao utilizador |
+| Data efetiva | Hoje |
+
+### Checklist de execução
+
+**Execução — 0/8**
+
+- [ ] Na ocorrência 2, escolher Confirmar como realizado.
+- [ ] Selecionar a conta ativa e manter a data efetiva de hoje.
+- [ ] Confirmar a materialização.
+- [ ] Consultar Movimentos e localizar a operação realizada de 60,00 €.
+- [ ] Consultar Contas e confirmar a redução de 60,00 € no saldo efetivo.
+- [ ] Consultar Rota e confirmar que a ocorrência pendente desapareceu da data prevista e a operação aparece na data efetiva.
+- [ ] Repetir a chamada de materialização para a mesma ocorrência e confirmar que não cria outro movimento nem lançamento.
+- [ ] Tentar materializar com conta de outro utilizador e com data futura; ambas as chamadas devem ser rejeitadas.
+
+### Resultado esperado
+
+| Verificação | Esperado |
+|---|---|
+| Operações realizadas criadas | 1 |
+| Lançamentos de conta criados | 1 |
+| Valor do lançamento | 60,00 € |
+| Saldo efetivo da conta | Reduzido em 60,00 € |
+| Projeção na data prevista | Removida |
+| Movimento na data efetiva | 1 |
+| Repetição | Sem duplicação |
+| Conta de outro utilizador | Rejeitada |
+| Data efetiva futura | Rejeitada |
+
+**Atenção:** não criar uma segunda despesa para a ocorrência. A operação realizada é o próprio evento materializado; a projeção virtual deve desaparecer.
+
+### Critérios de aprovação
+
+- [ ] Materialização atómica, idempotente e isolada por utilizador.
+- [ ] Exatamente uma operação e um lançamento.
+- [ ] Saldo de conta, Movimentos e Rota consistentes.
+- [ ] Repetição e payload inválido não duplicam efeitos.
+
+### Evidências para validação
+
+Capturas da ocorrência antes/depois, movimento realizado, saldo da conta e dia da Rota. Para os casos negativos, guardar resposta HTTP e confirmar que não houve persistência.
+
+**Gate:** aprovar apenas após validação dos três cenários e regressão desktop/mobile, light/dark mode.
+
