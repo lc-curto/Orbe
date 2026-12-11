@@ -111,19 +111,19 @@ final class RecurrenceApiTest extends TestCase
 
         [$user, $account, $category] = $this->context('EXPENSE');
         Sanctum::actingAs($user);
-        $this->postJson('/api/recurrences', [
+        $schedule = $this->postJson('/api/recurrences', [
             'nature' => 'EXPENSE',
             'amount' => '25.0000',
             'category_id' => $category->id,
             'frequency' => 'MONTHLY',
             'first_occurrence_at' => '2026-12-15 09:00:00',
-        ])->assertCreated();
+        ])->assertCreated()->json('data');
 
         $response = $this->getJson('/api/financial-route?month=2026-12&months=2')->assertOk();
 
         $response->assertJsonPath('data.months.0.days.14.expenses', '25.0000');
         $response->assertJsonPath('data.months.1.days.14.expenses', '25.0000');
-        $response->assertJsonPath('data.months.0.days.14.recurrence_ids.0', 'recurrence-1-2026-12-15');
+        $response->assertJsonPath('data.months.0.days.14.recurrence_ids.0', 'recurrence-'.$schedule['id'].'-2026-12-15');
         $response->assertJsonPath('data.recurrence_items.0.amount', '25.0000');
         $this->assertDatabaseCount('recurrence_occurrences', 1);
         $this->assertDatabaseCount('operations', 0);
