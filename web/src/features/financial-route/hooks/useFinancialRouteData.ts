@@ -161,7 +161,6 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     if (!response) return null
     const operationById = new Map(response.operations.map((operation) => [operation.id, operation]))
     const invoiceById = new Map(response.invoices.map((invoice) => [invoice.id, invoice]))
-    const recurrenceById = new Map(response.recurrence_items.map((recurrence) => [recurrence.id, recurrence]))
     const months: RouteMonth[] = response.months.map((monthData) => {
       const days: RouteDay[] = monthData.days.map((day) => ({
         date: day.date,
