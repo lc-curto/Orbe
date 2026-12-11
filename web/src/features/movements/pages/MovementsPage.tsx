@@ -1,5 +1,5 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
@@ -250,26 +250,54 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   const movementGroups = groupOperationsByDate(visibleOperations, month)
   const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
 
+  const occurrenceRequest = useRef(0)
+
   async function loadScheduleOccurrences(id: number) {
-    const data = await fetchRecurrenceOccurrences(id, recurrenceGenerationLimit())
-    setOccurrences(data)
+    const requestId = ++occurrenceRequest.current
+    setOccurrenceLoading(true)
+    try {
+      const data = await fetchRecurrenceOccurrences(id, recurrenceGenerationLimit())
+      if (requestId === occurrenceRequest.current) setOccurrences(data)
+    } finally {
+      if (requestId === occurrenceRequest.current) setOccurrenceLoading(false)
+    }
   }
 
   async function toggleSchedule(id: number) {
-    if (expandedSchedule === id) { setExpandedSchedule(null); return }
+    if (expandedSchedule === id) {
+      occurrenceRequest.current += 1
+      setExpandedSchedule(null)
+      setOccurrences([])
+      setOccurrenceLoading(false)
+      return
+    }
     setExpandedSchedule(id)
     setOccurrences([])
-    setOccurrenceLoading(true)
-    try { await loadScheduleOccurrences(id) } catch (error) { onNotify(error instanceof Error ? error.message : 'Não foi possível carregar as ocorrências.') } finally { setOccurrenceLoading(false) }
+    try {
+      await loadScheduleOccurrences(id)
+    } catch (error) {
+      onNotify(error instanceof Error ? error.message : 'Não foi possível carregar as ocorrências.')
+    }
+  }
+
+  async function refreshScheduleOccurrences(id: number): Promise<boolean> {
+    try {
+      await loadScheduleOccurrences(id)
+      return true
+    } catch {
+      return false
+    }
   }
 
   async function editRecurrenceOccurrence(occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput): Promise<boolean> {
     try {
       if (scope === 'single') await updateRecurrenceOccurrence(occurrence.id, input)
       else await updateRecurrenceOccurrenceAndFollowing(occurrence.id, input)
-      await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
       onRecurrencesChange()
-      onNotify(scope === 'single' ? 'Ocorrência atualizada.' : 'Esta ocorrência e as seguintes foram atualizadas.')
+      const refreshed = await refreshScheduleOccurrences(occurrence.recurrence_schedule_id)
+      onNotify(refreshed
+        ? (scope === 'single' ? 'Ocorrência atualizada.' : 'Esta ocorrência e as seguintes foram atualizadas.')
+        : 'Alteração guardada. Reabra a programação para atualizar a lista de ocorrências.')
       return true
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível atualizar a ocorrência.')
@@ -280,9 +308,11 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   async function materializeOccurrence(occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string): Promise<boolean> {
     try {
       await materializeRecurrenceOccurrence(occurrence.id, { account_id: accountId, effective_at: effectiveAt })
-      await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
       onRecurrencesChange()
-      onNotify('Ocorrência confirmada. O movimento e a projeção foram atualizados.')
+      const refreshed = await refreshScheduleOccurrences(occurrence.recurrence_schedule_id)
+      onNotify(refreshed
+        ? 'Ocorrência confirmada. O movimento e a projeção foram atualizados.'
+        : 'Ocorrência confirmada. Reabra a programação para atualizar a lista.')
       return true
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível confirmar a ocorrência.')
@@ -294,9 +324,11 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     if (!window.confirm('Cancelar apenas esta ocorrência? A programação continuará ativa.')) return
     try {
       await cancelRecurrenceOccurrence(occurrence.id)
-      await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
       onRecurrencesChange()
-      onNotify('Ocorrência cancelada. A programação foi mantida.')
+      const refreshed = await refreshScheduleOccurrences(occurrence.recurrence_schedule_id)
+      onNotify(refreshed
+        ? 'Ocorrência cancelada. A programação foi mantida.'
+        : 'Ocorrência cancelada. Reabra a programação para atualizar a lista.')
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível cancelar a ocorrência.')
     }
