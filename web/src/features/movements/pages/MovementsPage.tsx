@@ -165,7 +165,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   </div>
 }
 
-export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
+export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
