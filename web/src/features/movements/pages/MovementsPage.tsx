@@ -254,8 +254,9 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     const requestId = ++occurrenceRequest.current
     setOccurrenceLoading(true)
     try {
-      if (generateThroughHorizon) await generateRecurrence(id, recurrenceGenerationLimit())
-      const data = await fetchRecurrenceOccurrences(id)
+      const data = generateThroughHorizon
+        ? (await generateRecurrence(id, recurrenceGenerationLimit())).occurrences ?? []
+        : await fetchRecurrenceOccurrences(id)
       if (requestId === occurrenceRequest.current) setOccurrences(data)
     } finally {
       if (requestId === occurrenceRequest.current) setOccurrenceLoading(false)

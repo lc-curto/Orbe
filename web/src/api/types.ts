@@ -157,6 +157,7 @@ export type RecurrenceSchedule = {
   end_at?: string | null
   account?: Account | null
   category?: Category | null
+  occurrences?: RecurrenceOccurrence[]
 }
 
 export type RecurrenceOccurrence = {
