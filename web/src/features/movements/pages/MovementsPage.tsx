@@ -9,11 +9,7 @@ import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../components/MovementRow'
 import { groupOperationsByDate, purchaseAllocationForMonth, purchaseAllocationAdjustmentForMonth, purchaseInstallmentLabelForMonth, purchaseInstallmentDateForMonth, stateLabel, typeLabel } from '../utils'
 
-type Tab = 'movements' | 'schedules'
-
 type Props = {
-  tab: Tab
-  setTab: (tab: Tab) => void
   refreshVersion: number
   recurrences: RecurrenceSchedule[]
   accounts: Account[]
@@ -73,6 +69,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   onCancelOccurrence: (occurrence: RecurrenceOccurrence) => Promise<void>
 }) {
   const { symbol } = useCurrency()
+  const tab = 'movements'
   const category = schedule.category?.name ?? categories.find((item) => item.id === schedule.category_id)?.name ?? 'Categoria não identificada'
   const [editing, setEditing] = useState<{ occurrence: RecurrenceOccurrence; scope: OccurrenceEditScope } | null>(null)
   const [editAmount, setEditAmount] = useState('')
@@ -164,7 +161,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   </div>
 }
 
-export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
+export function MovementsPage({ refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
   const { symbol } = useCurrency()
   const [search, setSearch] = useState('')
   const [showFilters, setShowFilters] = useState(false)
