@@ -53,7 +53,7 @@ final class RecurrenceService
 
             $category = $this->categoryForUser($userId, $categoryId, $nature);
             $first = Carbon::parse($firstOccurrenceAt);
-            $end = $endAt !== null ? Carbon::parse($endAt) : null;
+            $end = $endAt !== null ? Carbon::parse($endAt)->endOfDay() : null;
             if ($end !== null && $end->lt($first)) {
                 throw new FinancialInvariantViolation('A data de fim não pode ser anterior à primeira ocorrência.');
             }
@@ -82,7 +82,7 @@ final class RecurrenceService
     {
         return DB::transaction(function () use ($userId, $schedule, $until): RecurrenceSchedule {
             $schedule = $this->lockSchedule($userId, $schedule);
-            $limit = Carbon::parse($until);
+            $limit = Carbon::parse($until)->endOfDay();
             if ($limit->lt($schedule->first_occurrence_at)) {
                 throw new FinancialInvariantViolation('A data limite não pode ser anterior à primeira ocorrência.');
             }
@@ -205,8 +205,9 @@ final class RecurrenceService
         $date = $lastGeneratedAt !== null
             ? $this->nextDate(Carbon::parse($lastGeneratedAt), $schedule->frequency)
             : Carbon::parse($schedule->first_occurrence_at);
-        $end = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->lt($until)
-            ? Carbon::parse($schedule->end_at) : $until;
+        $scheduleEnd = $schedule->end_at !== null ? Carbon::parse($schedule->end_at)->endOfDay() : null;
+        $end = $scheduleEnd !== null && $scheduleEnd->lt($until)
+            ? $scheduleEnd : $until;
 
         while ($date->lte($end)) {
             RecurrenceOccurrence::query()->firstOrCreate(
