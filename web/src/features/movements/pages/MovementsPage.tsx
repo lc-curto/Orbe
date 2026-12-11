@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { cancelPendingOperation, cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, generateRecurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
+import { cancelRecurrenceOccurrence, fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, generateRecurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence, updateRecurrenceOccurrenceAndFollowing, type OperationsSummary, type RecurrenceOccurrenceUpdateInput } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -23,6 +23,7 @@ type Props = {
   onMonthChange: (month: string) => void
   onNotify: (message: string) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPendingOperation: (operationId: number) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   onHelpClick: () => void
@@ -322,10 +323,8 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
 
   async function cancelPendingMovement(operationId: number): Promise<void> {
     try {
-      await cancelPendingOperation(operationId)
+      await onCancelPendingOperation(operationId)
       setPageResult({ key: '' })
-      onNotify('Previsão cancelada. O registo foi preservado e deixou de afetar a Rota Financeira.')
-      onRecurrencesChange()
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível cancelar a previsão.')
       throw error
