@@ -210,6 +210,27 @@ final class BasicOperationService
         });
     }
 
+    public function cancelPending(int $userId, Operation $operation): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation): Operation {
+            $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
+            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser cancelado.');
+            }
+            if ($operation->state !== 'PENDING' || $operation->entries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('Só previsões pendentes sem efeitos financeiros podem ser canceladas.');
+            }
+            if ($operation->installment()->exists()) {
+                throw new FinancialInvariantViolation('Uma prestação deve ser gerida através do plano associado.');
+            }
+
+            // Preserve the forecast and its original date as an audit record.
+            $operation->update(['state' => 'CANCELLED']);
+
+            return $operation->fresh()->load(['category', 'plannedAccount']);
+        });
+    }
+
     public function confirm(int $userId, Operation $operation, int $accountId, string $effectiveAt): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $accountId, $effectiveAt): Operation {
