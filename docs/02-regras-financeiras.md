@@ -329,3 +329,12 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Por fatura, a soma dos valores ainda em dívida identificados não pode exceder a distribuição de abertura dessa fatura. O limite é validado no backend, em cêntimos e dentro da transação.
 - Reconstruções não geram receita, despesa, transferência, lançamento em conta ou nova obrigação; não entram em KPIs nem no saldo de referência.
 - A Rota Financeira considera a obrigação agregada da fatura uma única vez. Não adiciona as prestações reconstruídas à obrigação já reconhecida.
+
+## Previsões vencidas e saldos — F-01
+
+- Uma operação pendente cuja data prevista já passou continua pendente e passa a ser apresentada como obrigação vencida. A data original não é alterada automaticamente.
+- Previsões vencidas não são prova de pagamento/recebimento: não criam lançamentos, não alteram saldos históricos, não alteram o saldo efetivo das contas e não são incorporadas ao saldo projetado atual/futuro como se tivessem ocorrido.
+- O saldo histórico é calculado exclusivamente com efeitos financeiros realizados na data efetiva. O saldo projetado de hoje parte do saldo efetivo de referência e considera apenas fluxos previstos para hoje ou datas futuras.
+- Obrigações vencidas são apresentadas separadamente, com data, natureza, descrição e valor. Não são incluídas nos totais diários/mensais de fluxo enquanto não forem realizadas.
+- A resolução é explícita: confirmar como realizado, corrigir a previsão ou cancelar quando o tipo/estado/dependências permitirem. Cancelamento preserva o registo e a data original em estado `CANCELLED`; nunca elimina fisicamente o histórico.
+- Recorrências, prestações e faturas de cartão mantêm os respetivos contratos e ações de domínio; não podem ser canceladas pelo endpoint genérico de operação pendente.
