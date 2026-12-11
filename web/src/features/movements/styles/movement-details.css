@@ -842,46 +842,65 @@
 }
 
 
-/* Basic movement actions follow the shared Orbe hierarchy: primary confirmation,
-   quiet destructive action, and no oversized danger button. */
+
+/* Pending movement: information first, actions second.
+   Keep the explanatory copy full-width and prevent the actions from compressing it. */
+.movement-details-primary-action:has(.movement-details-primary-actions) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-top: 20px;
+  padding: 15px 16px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-primary) 4%, var(--orbe-surface));
+}
+.movement-details-primary-action:has(.movement-details-primary-actions) .movement-details-primary-copy {
+  width: 100%;
+  gap: 4px;
+}
+.movement-details-primary-action:has(.movement-details-primary-actions) .movement-details-primary-copy strong {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.movement-details-primary-action:has(.movement-details-primary-actions) .movement-details-primary-copy span {
+  font-size: 11px;
+  line-height: 1.45;
+}
 .movement-details-primary-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  flex: 0 0 auto;
   gap: 12px;
 }
 .movement-details-primary-actions .orbe-button {
-  min-width: 168px;
+  min-width: 180px;
+  min-height: 40px;
 }
 .movement-details-text-action {
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--orbe-muted);
+  color: var(--orbe-danger);
   font: inherit;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
 }
 .movement-details-text-action:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--orbe-muted) 8%, transparent);
-  color: var(--orbe-text);
-}
-.movement-details-text-action-danger {
-  color: var(--orbe-danger);
-}
-.movement-details-text-action-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--orbe-danger) 9%, transparent);
-  color: var(--orbe-danger);
 }
 .movement-details-text-action:disabled {
   opacity: .55;
   cursor: not-allowed;
 }
 @media (max-width: 520px) {
+  .movement-details-primary-action:has(.movement-details-primary-actions) {
+    padding: 13px;
+  }
   .movement-details-primary-actions {
     width: 100%;
     flex-direction: column-reverse;
