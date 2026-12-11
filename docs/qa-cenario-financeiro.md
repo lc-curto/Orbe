@@ -109,6 +109,33 @@ Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
 - Executar testes backend, Web CI e PR Quality Gate aplicáveis; QA manual funcional deve cobrir desktop e mobile. Registar separadamente resultados de CI e aprovação manual.
 
 
+# QA — previsões vencidas e integridade de saldos (F-01)
+
+## Preparação
+
+Usar uma base local de QA e criar saldo efetivo inicial conhecido, uma despesa pendente vencida, uma receita pendente vencida, uma despesa pendente para hoje, uma despesa pendente futura e uma fatura de cartão com saldo em aberto e vencimento passado.
+
+## Verificações obrigatórias
+
+- [ ] Consultar a Rota em datas anteriores e confirmar que os saldos históricos consideram apenas lançamentos realizados; pendências vencidas não alteram nenhum dia passado.
+- [ ] Confirmar que os totais diários/mensais de entradas e saídas não incluem previsões vencidas.
+- [ ] Confirmar que o saldo projetado de hoje parte do saldo efetivo e inclui apenas previsões com data de hoje; vencidos são apresentados separadamente.
+- [ ] Confirmar que previsões futuras continuam a afetar os respetivos dias e o saldo projetado acumulado.
+- [ ] Confirmar que operações e recorrências vencidas aparecem com indicação explícita no detalhe da data original; dias com vencidos têm indicador acessível na tabela.
+- [ ] Confirmar que faturas vencidas aparecem identificadas como vencidas e continuam a ser geridas em Cartões/Faturas.
+- [ ] Editar uma previsão vencida para uma data futura e confirmar que desaparece da data anterior e só afeta a nova data.
+- [ ] Confirmar uma operação pendente como realizada; verificar exatamente um lançamento na data efetiva, sem duplicação com a previsão.
+- [ ] Cancelar uma previsão pendente comum; verificar estado `CANCELLED`, preservação da data e dos dados originais e ausência de efeito em saldos.
+- [ ] Tentar cancelar uma operação realizada, uma prestação, uma operação com lançamento e uma operação de outro utilizador; todas devem ser rejeitadas sem alterações.
+- [ ] Atualizar a Rota e confirmar que operações canceladas deixam de aparecer no fluxo projetado e no resumo de vencidos.
+- [ ] Repetir em desktop/mobile e nos temas claro/escuro.
+
+## Critério de aprovação
+
+Não pode existir diferença entre saldo efetivo, histórico realizado e projeção causada pela simples passagem do tempo. Uma previsão vencida nunca pode ser tratada como pagamento/recebimento ocorrido. Confirmação, edição ou cancelamento atualiza o read model sem duplicação nem perda de histórico.
+
+---
+
 # QA guiado — recorrências e projeção na Rota (PR #33)
 
 **Fase 1 de 3**
