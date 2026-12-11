@@ -27,8 +27,9 @@ final class RecurrenceProjectionService
             ->where(function ($query) use ($windowStart): void {
                 $query->whereNull('end_at')->orWhere('end_at', '>=', $windowStart.' 00:00:00');
             })
-            ->with(['occurrences' => function ($query) use ($windowStart, $windowEnd): void {
-                $query->whereBetween('scheduled_at', [$windowStart.' 00:00:00', $windowEnd.' 23:59:59']);
+            ->with(['occurrences' => function ($query) use ($userId, $windowStart, $windowEnd): void {
+                $query->where('user_id', $userId)
+                    ->whereBetween('scheduled_at', [$windowStart.' 00:00:00', $windowEnd.' 23:59:59']);
             }])
             ->get();
 
