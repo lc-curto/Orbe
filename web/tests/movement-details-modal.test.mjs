@@ -15,7 +15,7 @@ const styles = await readFile(new URL('../src/features/movements/styles/movement
 test('movement detail modal reuses the existing edit and confirmation flows', () => {
   assert.match(modal, /<Dialog[\s\S]*aria-labelledby="movement-details-title"/)
   assert.match(modal, /<DialogContent/)
-  assert.ok(modal.includes('dirty={confirmationDirty}'))
+  assert.ok(modal.includes('onDirtyChange={setConfirmationDirty}'))
   assert.ok(confirmation.includes('onDirtyChange?.(true)'))
   assert.ok(modal.includes('onEditOperation(operation)'))
   assert.match(modal, /OperationConfirmationForm/)
