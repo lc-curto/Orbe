@@ -89,6 +89,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     // Resolve the active CSS palette only after both selectors are applied.
     // This keeps MUI's palette values concrete and synchronized with all 8
     // Orbe appearance combinations before the browser paints the update.
+    // This layout-effect update is intentional: MUI must receive the computed CSS
+    // colors after the data attributes change and before the browser paints.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMuiTheme(createOrbeMuiTheme(resolvedTheme, readMuiPaletteColors()))
   }, [resolvedTheme, colorPalette])
 
