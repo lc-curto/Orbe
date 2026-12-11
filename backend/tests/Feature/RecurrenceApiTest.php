@@ -131,6 +131,40 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function route_projection_ignores_occurrences_owned_by_another_user(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        [$otherUser, $otherAccount, $otherCategory] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '25.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-15 09:00:00',
+        ])->assertCreated()->json('data');
+
+        RecurrenceOccurrence::query()->forceCreate([
+            'user_id' => $otherUser->id,
+            'recurrence_schedule_id' => $schedule['id'],
+            'scheduled_at' => '2027-01-15 09:00:00',
+            'amount' => '999.0000',
+            'state' => 'PENDING',
+            'account_id' => null,
+            'category_id' => $category->id,
+            'description' => 'Registo de outro utilizador',
+        ]);
+
+        $response = $this->getJson('/api/financial-route?month=2026-12&months=2')->assertOk();
+        $response->assertJsonPath('data.recurrence_items.1.amount', '25.0000');
+        $this->assertDatabaseCount('operations', 0);
+        $this->assertDatabaseCount('financial_entries', 0);
+    }
+
+    #[Test]
     public function clearing_an_occurrence_description_uses_the_generic_projection_label(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
