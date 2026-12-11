@@ -30,11 +30,12 @@ test('janela móvel usa meses consecutivos e a data local do dia atual', () => {
 test('recurring forecasts are confirmed from Financial Route and excluded from Movements', async () => {
   const routeModal = await readFile(new URL('../src/features/financial-route/components/RouteDayModal.tsx', import.meta.url), 'utf8')
   const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
+  const occurrenceRow = await readFile(new URL('../src/features/movements/components/RecurrenceOccurrenceRow.tsx', import.meta.url), 'utf8')
 
   assert.match(routeModal, /generateRecurrence\(item\.recurrence_schedule_id, item\.date\)/)
   assert.match(routeModal, /materializeRecurrenceOccurrence\(occurrenceId/)
   assert.match(routeModal, /onRecurrencesChange\(\)/)
-  assert.match(routeModal, /Confirmar realização/)
+  assert.match(occurrenceRow, /Confirmar realização/)
   assert.match(movements, /state: 'REALIZED'/)
   assert.doesNotMatch(movements, /<button[^>]*>Programações<\/button>/)
 })
