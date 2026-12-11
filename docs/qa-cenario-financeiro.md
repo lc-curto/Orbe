@@ -73,3 +73,37 @@ Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
 - Tentar devolver valor superior ao total das prestações elegíveis: a operação deve ser bloqueada sem criar devolução ou lançamentos.
 - Repetir o mesmo pedido idempotente: não pode duplicar operação nem ajuste.
 - Confirmar valores atualizados em Faturas, Movimentos e detalhes da compra.
+
+## Saldo inicial de cartão e compras reconstruídas — PR #31
+
+### Distribuição financeira sem reconstrução
+
+- Criar um cartão com saldo inicial positivo e distribuir o total por duas ou mais faturas, incluindo ciclos futuros.
+- Confirmar que a soma das distribuições é exatamente igual ao saldo declarado.
+- Tentar distribuir um cêntimo a menos e um cêntimo a mais; ambos os casos devem ser rejeitados sem persistência parcial.
+- Confirmar que faturas intermédias necessárias são criadas mesmo quando não recebem distribuição.
+
+### Reconstrução de compra parcelada
+
+- Na criação/edição do cartão, reconstruir uma compra parcelada cuja prestação atual esteja numa fatura distribuída e existam prestações futuras.
+- Confirmar que o plano é único e que cada prestação atual/futura fica associada ao ciclo correto.
+- Confirmar que prestações anteriores à posição atual permanecem apenas históricas: não aparecem como movimentos operacionais e não provocam criação de faturas históricas.
+- Reconstruir mais de uma compra na mesma fatura e confirmar que a soma dos valores em dívida identificados não ultrapassa a distribuição dessa fatura.
+- Tentar ultrapassar o limite por fatura; a operação deve ser rejeitada integralmente, sem alterar cartão, distribuição ou reconstruções existentes.
+- Confirmar valores e associações depois de editar os dados do cartão, preservando pagamentos e mínimos protegidos.
+
+### Movimentos e não duplicação financeira
+
+- Consultar GET /api/operations/page e confirmar que a operação de abertura devolve reconstructed_items quando aplicável e coleção vazia quando não existem itens.
+- Confirmar que os itens são apresentados como proveniência da dívida inicial, sem ações de CRUD ou pagamento de compra normal.
+- Confirmar que os itens internos não aumentam a contagem/paginação de operações.
+- Comparar antes/depois os KPIs de Movimentos, Dashboard, Relatórios e saldo das contas: a reconstrução, por si só, não altera nenhum total financeiro.
+- Consultar a Rota Financeira e confirmar que a obrigação da fatura é considerada uma única vez; as prestações reconstruídas não são adicionadas novamente.
+- Confirmar que os valores agregados de dívida continuam a derivar das distribuições/lançamentos financeiros, não da soma dos itens reconstruídos.
+
+### Integridade e regressão
+
+- Repetir a submissão idempotente e confirmar ausência de planos, associações ou obrigações duplicadas.
+- Confirmar isolamento entre utilizadores e rejeição de IDs de cartões/faturas de outro utilizador.
+- Confirmar atomicidade: falha numa prestação ou associação não deixa reconstrução parcial.
+- Executar testes backend, Web CI e PR Quality Gate aplicáveis; QA manual funcional deve cobrir desktop e mobile. Registar separadamente resultados de CI e aprovação manual.
