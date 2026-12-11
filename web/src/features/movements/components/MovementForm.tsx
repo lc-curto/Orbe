@@ -387,7 +387,6 @@ export function MovementForm({
     if (enabled) {
       setAccount('')
       setOperationState('PENDING')
-      setMoreOptionsOpen(true)
     } else {
       setFrequency('MONTHLY')
       setEndAt('')
@@ -433,7 +432,7 @@ export function MovementForm({
     }
     if (!validMoney(amount)) next.amount = 'O valor deve ser superior a zero.'
     setErrors(next)
-    if (next.endAt) setMoreOptionsOpen(true)
+    if (next.endAt && kind === 'income') setMoreOptionsOpen(true)
      return Object.keys(next).length === 0
   }
 
@@ -552,7 +551,7 @@ export function MovementForm({
           next[field] = messages[0] ?? error.message
         })
         setErrors(next)
-        if (next.endAt) setMoreOptionsOpen(true)
+        if (next.endAt && kind === 'income') setMoreOptionsOpen(true)
        } else {
         setErrors({ form: error instanceof Error ? error.message : 'Não foi possível guardar o movimento. Tenta novamente.' })
       }
