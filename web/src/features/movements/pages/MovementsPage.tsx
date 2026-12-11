@@ -10,7 +10,6 @@ import { MovementRow } from '../components/MovementRow'
 import { groupOperationsByDate, purchaseAllocationForMonth, purchaseAllocationAdjustmentForMonth, purchaseInstallmentLabelForMonth, purchaseInstallmentDateForMonth, stateLabel, typeLabel } from '../utils'
 
 type Tab = 'movements' | 'schedules'
-type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
 
 type Props = {
   tab: Tab
@@ -167,7 +166,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
 
 export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
   const { symbol } = useCurrency()
-  const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [typeFilter, setTypeFilter] = useState('ALL')
@@ -187,7 +185,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     const timeout = window.setTimeout(() => setDebouncedSearch(search), 300)
     return () => window.clearTimeout(timeout)
   }, [search])
-  const filtersKey = JSON.stringify([month, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
+  const filtersKey = JSON.stringify([month, typeFilter, accountFilter, categoryFilter, debouncedSearch])
   // Reset the page when the active month/filter key changes. This guarded render update
   // avoids an effect-driven extra render and never restores a stale page for old filters.
   if (pageState.key !== filtersKey) setPageState({ key: filtersKey, page: 1 })
@@ -214,7 +212,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
       month,
       page,
       perPage: 25,
-      state: filter === 'ALL' ? undefined : filter,
+      state: 'REALIZED',
       type: typeFilter === 'ALL' ? undefined : typeFilter,
       accountId: accountFilter === 'ALL' ? undefined : accountFilter,
       categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter,
@@ -225,7 +223,7 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
         if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
       })
     return () => controller.abort()
-  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
+  }, [tab, queryKey, month, page, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
   const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = [
     ...(operationsPage?.items ?? []),
@@ -347,11 +345,11 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
 
   return <section className="movements-page">
     <PageHeader title="Movimentos" className="movements-header" onHelpClick={onHelpClick} helpLabel="Ajuda sobre Movimentos" period={<MonthSelector month={month} onMonthChange={onMonthChange} className="movement-month-selector" />} />
-    <div className="movement-tabs" role="tablist"><button type="button" role="tab" aria-selected={tab === 'movements'} className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}>Movimentos</button><button type="button" role="tab" aria-selected={tab === 'schedules'} className={tab === 'schedules' ? 'active' : ''} onClick={() => setTab('schedules')}>Programações</button></div>
+    
     {tab === 'movements' ? <>
       {summaryState.month !== month ? <div className="empty-state" role="status">A carregar resumo financeiro…</div> : summaryState.error ? <div className="empty-state" role="alert">{summaryState.error}</div> : <MovementFinancialSummary income={kpis.income} expenses={kpis.expenses} symbol={symbol} />}
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar movimentos" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar movimentos por descrição ou conta…" /></label></div>
-      <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([['ALL', 'Todos'], ['PENDING', 'Pendentes'], ['REALIZED', 'Realizados'], ['CANCELLED', 'Cancelados']] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
+      <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button></div>
       {showFilters ? <div className="filter-panel"><label>Tipo<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Todos</option><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option><option value="CARD">Cartão de crédito</option><option value="TRANSFER">Transferência</option><option value="INSTALLMENT">Parcelamento</option></select></label><label>Conta<select value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Categoria<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div> : null}
       <div className="movement-list movement-day-list">{pageLoading ? <div className="empty-state">A carregar movimentos…</div> : pageError ? <div className="empty-state" role="alert">{pageError}</div> : visibleOperations.length === 0 ? <div className="empty-state">Não existem movimentos para os critérios selecionados.</div> : movementGroups.map((group) => <section className="movement-day-group" key={group.key} aria-label={`Movimentos de ${group.label}`}>
         <header className="movement-day-heading">
