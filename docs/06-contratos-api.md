@@ -183,6 +183,16 @@ A leitura é fornecida pelo serviço comum `AccountBalanceService`. O saldo do D
 
 Este contrato documenta a resposta implementada; não autoriza cache persistente de saldo nem mutação direta de saldos nas contas.
 
+## Cancelar previsão pendente — F-01
+
+`POST /api/operations/{operation}/cancel`
+
+- Aplicável apenas a operações comuns `EXPENSE`/`INCOME` do utilizador autenticado.
+- O serviço bloqueia a operação e valida novamente: estado `PENDING`, ausência de `financial_entries` e ausência de vínculo a prestação.
+- Em caso de sucesso, atualiza o estado para `CANCELLED`, preservando a operação, a data prevista, o valor, a descrição e os restantes dados de auditoria. Não elimina fisicamente o registo e não cria lançamentos compensatórios.
+- Repetir a ação, tentar cancelar operação realizada, operação de outro utilizador ou operação ligada a prestação é rejeitado sem alteração financeira.
+- A resposta devolve a operação atualizada. A Rota deixa de a apresentar como previsão ou obrigação vencida após atualizar o read model.
+
 ## Entidades — operações base
 
 ### Conta financeira
