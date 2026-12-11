@@ -70,8 +70,8 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   occurrences: RecurrenceOccurrence[]
   loading: boolean
   onToggle: () => void
-  onEditOccurrence: (occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput) => Promise<void>
-  onMaterializeOccurrence: (occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string) => Promise<void>
+  onEditOccurrence: (occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput) => Promise<boolean>
+  onMaterializeOccurrence: (occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string) => Promise<boolean>
   onCancelOccurrence: (occurrence: RecurrenceOccurrence) => Promise<void>
 }) {
   const { symbol } = useCurrency()
@@ -96,12 +96,12 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   async function submitEdit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!editing || !editCategory || !editAmount || Number(editAmount) <= 0) return
-    await onEditOccurrence(editing.occurrence, editing.scope, {
+    const saved = await onEditOccurrence(editing.occurrence, editing.scope, {
       amount: editAmount,
       category_id: Number(editCategory),
       description: editDescription.trim() || null,
     })
-    setEditing(null)
+    if (saved) setEditing(null)
   }
 
   function beginMaterialize(occurrence: RecurrenceOccurrence) {
@@ -114,8 +114,8 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   async function submitMaterialize(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!materializing || !materializeAccount || !effectiveAt) return
-    await onMaterializeOccurrence(materializing, Number(materializeAccount), effectiveAt)
-    setMaterializing(null)
+    const saved = await onMaterializeOccurrence(materializing, Number(materializeAccount), effectiveAt)
+    if (saved) setMaterializing(null)
   }
 
   return <div className="schedule-card">
@@ -263,26 +263,30 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     try { await loadScheduleOccurrences(id) } catch (error) { onNotify(error instanceof Error ? error.message : 'Não foi possível carregar as ocorrências.') } finally { setOccurrenceLoading(false) }
   }
 
-  async function editRecurrenceOccurrence(occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput) {
+  async function editRecurrenceOccurrence(occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope, input: RecurrenceOccurrenceUpdateInput): Promise<boolean> {
     try {
       if (scope === 'single') await updateRecurrenceOccurrence(occurrence.id, input)
       else await updateRecurrenceOccurrenceAndFollowing(occurrence.id, input)
       await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
       onRecurrencesChange()
       onNotify(scope === 'single' ? 'Ocorrência atualizada.' : 'Esta ocorrência e as seguintes foram atualizadas.')
+      return true
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível atualizar a ocorrência.')
+      return false
     }
   }
 
-  async function materializeOccurrence(occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string) {
+  async function materializeOccurrence(occurrence: RecurrenceOccurrence, accountId: number, effectiveAt: string): Promise<boolean> {
     try {
       await materializeRecurrenceOccurrence(occurrence.id, { account_id: accountId, effective_at: effectiveAt })
       await loadScheduleOccurrences(occurrence.recurrence_schedule_id)
       onRecurrencesChange()
       onNotify('Ocorrência confirmada. O movimento e a projeção foram atualizados.')
+      return true
     } catch (error) {
       onNotify(error instanceof Error ? error.message : 'Não foi possível confirmar a ocorrência.')
+      return false
     }
   }
 
