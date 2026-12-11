@@ -840,3 +840,58 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+
+/* Basic movement actions follow the shared Orbe hierarchy: primary confirmation,
+   quiet destructive action, and no oversized danger button. */
+.movement-details-primary-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  gap: 12px;
+}
+.movement-details-primary-actions .orbe-button {
+  min-width: 168px;
+}
+.movement-details-text-action {
+  min-height: 38px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--orbe-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.movement-details-text-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--orbe-muted) 8%, transparent);
+  color: var(--orbe-text);
+}
+.movement-details-text-action-danger {
+  color: var(--orbe-danger);
+}
+.movement-details-text-action-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--orbe-danger) 9%, transparent);
+  color: var(--orbe-danger);
+}
+.movement-details-text-action:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+@media (max-width: 520px) {
+  .movement-details-primary-actions {
+    width: 100%;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .movement-details-primary-actions .orbe-button {
+    width: 100%;
+  }
+  .movement-details-text-action {
+    align-self: flex-end;
+  }
+}
