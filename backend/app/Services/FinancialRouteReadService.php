@@ -133,11 +133,10 @@ final class FinancialRouteReadService
                     continue;
                 }
                 if ($date < $today) {
+                    // An overdue forecast is still unresolved. Keep it visible as an
+                    // obligation, but never rewrite historical cash flow or the current
+                    // projected balance as if it had already been paid/received.
                     $overdueItems[] = $this->overdueOperation($operation, $date, $amount, $nature);
-                    $flowNature = $nature === 'INCOME' ? 'income' : 'expenses';
-                    $this->addFlow($plannedFlowByDate, $date, $flowNature, $amount);
-                    $net = $nature === 'INCOME' ? bcadd($amount, '0', 4) : bcsub('0', $amount, 4);
-                    $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
                     $this->addId($operationIdsByDate, $date, (int) $operation->id);
 
                     continue;
@@ -153,16 +152,12 @@ final class FinancialRouteReadService
             $recurrenceItems = $this->recurrenceProjection->forWindow($userId, $windowStart, $windowEnd);
             foreach ($recurrenceItems as $recurrenceItem) {
                 $date = $recurrenceItem['date'];
-                $flowNature = $recurrenceItem['nature'] === 'INCOME' ? 'income' : 'expenses';
-                $this->addFlow($plannedFlowByDate, $date, $flowNature, $recurrenceItem['amount']);
-                $net = $recurrenceItem['nature'] === 'INCOME'
-                    ? bcadd($recurrenceItem['amount'], '0', 4)
-                    : bcsub('0', $recurrenceItem['amount'], 4);
-                $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
                 $recurrenceIdsByDate[$date] ??= [];
                 $recurrenceIdsByDate[$date][] = $recurrenceItem['id'];
 
                 if ($date < $today) {
+                    // Virtual overdue occurrences are obligations, not historical
+                    // cash movements. They must not affect any daily balance.
                     $overdueItems[] = [
                         'id' => $recurrenceItem['id'],
                         'type' => 'recurrence',
@@ -175,7 +170,15 @@ final class FinancialRouteReadService
                         'amount' => $recurrenceItem['amount'],
                         'nature' => $recurrenceItem['nature'],
                     ];
+                    continue;
                 }
+
+                $flowNature = $recurrenceItem['nature'] === 'INCOME' ? 'income' : 'expenses';
+                $this->addFlow($plannedFlowByDate, $date, $flowNature, $recurrenceItem['amount']);
+                $net = $recurrenceItem['nature'] === 'INCOME'
+                    ? bcadd($recurrenceItem['amount'], '0', 4)
+                    : bcsub('0', $recurrenceItem['amount'], 4);
+                $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
             }
 
             $invoices = CardInvoice::query()
@@ -211,8 +214,6 @@ final class FinancialRouteReadService
                         'nature' => 'EXPENSE',
                     ];
                     if ($dueDate !== null) {
-                        $this->addFlow($plannedFlowByDate, $dueDate, 'expenses', $amount);
-                        $plannedNetByDate[$dueDate] = bcsub($plannedNetByDate[$dueDate] ?? '0.0000', $amount, 4);
                         $this->addId($invoiceIdsByDate, $dueDate, (int) $invoice->id);
                     }
 
@@ -276,9 +277,10 @@ final class FinancialRouteReadService
                 }
 
                 if ($date < $today) {
+                    // Historical balances are reconstructed exclusively from realized
+                    // account entries. Pending/overdue forecasts never rewrite history.
                     $actualThroughDate = $prefixAt($actualDates, $actualPrefix, $date);
-                    $plannedThroughDate = $prefixAt($plannedDates, $plannedPrefix, $date);
-                    $balance = bcadd(bcadd($openingBalanceBeforeWindow, $actualThroughDate, 4), $plannedThroughDate, 4);
+                    $balance = bcadd($openingBalanceBeforeWindow, $actualThroughDate, 4);
                 } else {
                     if ($projectionValid === false) {
                         return null;
