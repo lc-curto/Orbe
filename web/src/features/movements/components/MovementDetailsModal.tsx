@@ -287,7 +287,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           width: { xs: '100%', sm: 'min(560px, calc(100% - 32px))' },
           maxWidth: 'none',
           maxHeight: { xs: 'calc(100dvh - 68px - env(safe-area-inset-bottom, 0px))', md: 'calc(100dvh - 48px)' },
-          height: { xs: 'min(78dvh, 720px)', md: 'auto' },
+          height: 'auto',
           minHeight: 0,
           m: { xs: 0, md: 2 },
           border: '1px solid var(--orbe-border)',
