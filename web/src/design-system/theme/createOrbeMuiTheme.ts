@@ -1,17 +1,111 @@
 import { createTheme, type PaletteMode } from '@mui/material/styles'
 
+export type OrbeMuiPaletteColors = {
+  primary: string
+  primaryDark: string
+  primaryLight: string
+  primaryContrastText: string
+  secondary: string
+  secondaryDark: string
+  secondaryLight: string
+  secondaryContrastText: string
+  success: string
+  successDark: string
+  successLight: string
+  successContrastText: string
+  error: string
+  errorDark: string
+  errorLight: string
+  errorContrastText: string
+  warning: string
+  warningDark: string
+  warningLight: string
+  warningContrastText: string
+  background: string
+  surface: string
+  text: string
+  muted: string
+  divider: string
+}
+
+const fallbackColors: OrbeMuiPaletteColors = {
+  primary: '#2457D6',
+  primaryDark: '#1E49B7',
+  primaryLight: '#E6EDFF',
+  primaryContrastText: '#FFFFFF',
+  secondary: '#3E5F8A',
+  secondaryDark: '#304A6C',
+  secondaryLight: '#E8EDF4',
+  secondaryContrastText: '#FFFFFF',
+  success: '#18794E',
+  successDark: '#145C3C',
+  successLight: '#E7F5EC',
+  successContrastText: '#FFFFFF',
+  error: '#B4233B',
+  errorDark: '#8F1D30',
+  errorLight: '#FDECEF',
+  errorContrastText: '#FFFFFF',
+  warning: '#8A5A00',
+  warningDark: '#684400',
+  warningLight: '#FFF3D6',
+  warningContrastText: '#FFFFFF',
+  background: '#F3F5F8',
+  surface: '#FFFFFF',
+  text: '#172334',
+  muted: '#536174',
+  divider: '#D8E0EA',
+}
+
 /**
- * MUI is the component layer for Orbe.
- * The existing palette CSS variables remain the single source of truth for
- * all user-selectable color palettes and light/dark appearance modes.
- *
- * CSS custom properties must be assigned after createTheme: MUI's palette
- * augmenter parses color literals to derive light/dark/contrast values and
- * does not accept var(...) expressions as input.
+ * MUI palette values must be concrete CSS colors. CSS variables are resolved
+ * by ThemeProvider after the selected Orbe data attributes have been applied.
+ * CSS variables remain in component style overrides where the browser resolves
+ * them as ordinary CSS declarations.
  */
-export function createOrbeMuiTheme(mode: PaletteMode) {
-  const theme = createTheme({
-    palette: { mode },
+export function createOrbeMuiTheme(mode: PaletteMode, colors: OrbeMuiPaletteColors = fallbackColors) {
+  return createTheme({
+    palette: {
+      mode,
+      primary: {
+        main: colors.primary,
+        dark: colors.primaryDark,
+        light: colors.primaryLight,
+        contrastText: colors.primaryContrastText,
+      },
+      secondary: {
+        main: colors.secondary,
+        dark: colors.secondaryDark,
+        light: colors.secondaryLight,
+        contrastText: colors.secondaryContrastText,
+      },
+      success: {
+        main: colors.success,
+        dark: colors.successDark,
+        light: colors.successLight,
+        contrastText: colors.successContrastText,
+      },
+      error: {
+        main: colors.error,
+        dark: colors.errorDark,
+        light: colors.errorLight,
+        contrastText: colors.errorContrastText,
+      },
+      warning: {
+        main: colors.warning,
+        dark: colors.warningDark,
+        light: colors.warningLight,
+        contrastText: colors.warningContrastText,
+      },
+      background: {
+        default: colors.background,
+        paper: colors.surface,
+      },
+      text: {
+        primary: colors.text,
+        secondary: colors.muted,
+      },
+      divider: colors.divider,
+    },
     shape: {
       borderRadius: 12,
     },
@@ -107,42 +201,4 @@ export function createOrbeMuiTheme(mode: PaletteMode) {
       },
     },
   })
-
-  Object.assign(theme.palette.primary, {
-    main: 'var(--orbe-primary)',
-    dark: 'var(--orbe-primary-dark)',
-    light: 'var(--orbe-primary-soft)',
-    contrastText: 'var(--orbe-primary-button-text, #fff)',
-  })
-  Object.assign(theme.palette.secondary, {
-    main: 'var(--orbe-accent)',
-    light: 'var(--orbe-accent-soft, var(--orbe-accent))',
-    dark: 'var(--orbe-accent-dark, var(--orbe-accent))',
-    contrastText: 'var(--orbe-accent-foreground, #fff)',
-  })
-  Object.assign(theme.palette.success, {
-    main: 'var(--orbe-success)',
-    light: 'var(--orbe-success-soft)',
-    dark: 'var(--orbe-success-dark, var(--orbe-success))',
-    contrastText: 'var(--orbe-success-foreground, #fff)',
-  })
-  Object.assign(theme.palette.error, {
-    main: 'var(--orbe-danger)',
-    light: 'var(--orbe-danger-soft)',
-    dark: 'var(--orbe-danger-dark, var(--orbe-danger))',
-    contrastText: 'var(--orbe-danger-foreground, #fff)',
-  })
-  Object.assign(theme.palette.warning, {
-    main: 'var(--orbe-warning)',
-    light: 'var(--orbe-warning-soft, var(--orbe-warning))',
-    dark: 'var(--orbe-warning-dark, var(--orbe-warning))',
-    contrastText: 'var(--orbe-warning-foreground, #fff)',
-  })
-  theme.palette.background.default = 'var(--orbe-bg)'
-  theme.palette.background.paper = 'var(--orbe-surface)'
-  theme.palette.text.primary = 'var(--orbe-text)'
-  theme.palette.text.secondary = 'var(--orbe-muted)'
-  theme.palette.divider = 'var(--orbe-border)'
-
-  return theme
 }
