@@ -268,7 +268,10 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('Apenas despesas e receitas pendentes podem ser confirmadas.');
             }
             $this->assertEffectiveDateIsNotFuture($effectiveAt);
-            if ($operation->entries->isNotEmpty()) {
+            // Reversed entries remain as audit history. Only an active financial
+            // effect blocks confirmation; a cancelled entry may be followed by a
+            // new realized entry when the pending operation is confirmed again.
+            if ($operation->entries->contains(fn ($entry): bool => $entry->state !== 'CANCELLED')) {
                 throw new FinancialInvariantViolation('A operação já possui efeitos financeiros.');
             }
 
