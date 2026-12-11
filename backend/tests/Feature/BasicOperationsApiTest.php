@@ -36,6 +36,43 @@ final class BasicOperationsApiTest extends TestCase
     }
 
     #[Test]
+    public function user_can_cancel_only_a_pending_basic_operation_without_deleting_its_history(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $category = Category::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Casa',
+            'nature' => 'EXPENSE',
+            'status' => 'ACTIVE',
+        ]);
+        $pending = Operation::query()->create([
+            'user_id' => $user->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '75.0000',
+            'category_id' => $category->id,
+            'planned_at' => '2026-11-20 09:00:00',
+            'description' => 'Previsão vencida',
+        ]);
+
+        $this->postJson('/api/operations/'.$pending->id.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.id', $pending->id)
+            ->assertJsonPath('data.state', 'CANCELLED')
+            ->assertJsonPath('data.planned_at', '2026-11-20T09:00:00.000000Z');
+
+        $this->assertDatabaseHas('operations', [
+            'id' => $pending->id,
+            'state' => 'CANCELLED',
+            'planned_at' => '2026-11-20 09:00:00',
+        ]);
+        $this->assertDatabaseMissing('financial_entries', ['operation_id' => $pending->id]);
+
+        $this->postJson('/api/operations/'.$pending->id.'/cancel')->assertUnprocessable();
+    }
+
+    #[Test]
     public function account_read_model_calculates_current_balance_from_realized_entries_only(): void
     {
         $user = User::factory()->create();
