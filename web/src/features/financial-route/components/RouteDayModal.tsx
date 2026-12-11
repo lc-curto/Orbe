@@ -22,11 +22,12 @@ function formatDayModalTitle(value: string): string {
   return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
 }
 
-export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], recurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, invoices = [], recurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPendingOperation?: (operationId: number) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   invoices?: CardInvoice[]
@@ -83,6 +84,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
                 operation={operation}
                 accounts={accounts}
                 onConfirm={onConfirmOperation}
+                onCancelPending={onCancelPendingOperation}
                 onEditOperation={onEditOperation}
                 onViewDetails={onViewOperation}
                 statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
