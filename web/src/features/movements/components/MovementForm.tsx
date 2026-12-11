@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Button, Dialog as MuiDialog, DialogActions as MuiDialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
 import { OrbeDisclosure, OrbeFormToggle } from '../../../design-system/components'
 import { OrbeIcon } from '../../../design-system/Icon'
 import type { OrbeIconName } from '../../../design-system/Icon'
@@ -237,10 +238,24 @@ export function EmptyState({ title, description, action }: { title: string; desc
 }
 
 export function ConfirmDialog({ open, title, description, onConfirm, onCancel, confirmLabel = 'Confirmar', danger = false }: { open: boolean; title: string; description: string; onConfirm: () => void; onCancel: () => void; confirmLabel?: string; danger?: boolean }) {
-  useBodyScrollLock(open)
-  const mobile = useIsMobile()
-  if (!open) return null
-  return createPortal(<div className={`orbe-confirm-backdrop ${mobile ? 'orbe-confirm-mobile' : ''}`} role="presentation" style={formTokens} onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel() }}><div className="orbe-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="orbe-confirm-title"><h2 id="orbe-confirm-title">{title}</h2><p>{description}</p><DialogActions onCancel={onCancel} onConfirm={onConfirm} confirmLabel={confirmLabel} danger={danger} /></div></div>, document.body)
+  return <MuiDialog
+    open={open}
+    onClose={onCancel}
+    aria-labelledby="orbe-confirm-title"
+    maxWidth="xs"
+    fullWidth
+  >
+    <DialogTitle id="orbe-confirm-title">{title}</DialogTitle>
+    <DialogContent>
+      <DialogContentText>{description}</DialogContentText>
+    </DialogContent>
+    <MuiDialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+      <Button variant="outlined" color="inherit" onClick={onCancel}>Cancelar</Button>
+      <Button variant="contained" color={danger ? 'error' : 'primary'} onClick={onConfirm}>
+        {confirmLabel}
+      </Button>
+    </MuiDialogActions>
+  </MuiDialog>
 }
 
 export function Toast({ message, type = 'info' }: { message: string; type?: 'info' | 'error' }) {
