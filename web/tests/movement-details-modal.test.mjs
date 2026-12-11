@@ -28,7 +28,7 @@ test('movement details use a compact contextual action hierarchy', () => {
   assert.match(modal, /<Dialog/)
   assert.match(modal, /<IconButton[\s\S]*aria-label="Fechar detalhe do movimento"/)
   assert.match(modal, /<DialogContent/)
-  assert.match(modal, /movement-details-toolbar-actions/)
+  assert.match(modal, /justifyContent: 'space-between'/)
   assert.doesNotMatch(modal, /movement-details-more-menu/)
   assert.match(modal, /movement-details-primary-action/)
   assert.match(modal, /aria-label="Abrir compra"/)
