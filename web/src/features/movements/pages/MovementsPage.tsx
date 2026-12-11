@@ -69,7 +69,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   onCancelOccurrence: (occurrence: RecurrenceOccurrence) => Promise<void>
 }) {
   const { symbol } = useCurrency()
-  const tab = 'movements'
   const category = schedule.category?.name ?? categories.find((item) => item.id === schedule.category_id)?.name ?? 'Categoria não identificada'
   const [editing, setEditing] = useState<{ occurrence: RecurrenceOccurrence; scope: OccurrenceEditScope } | null>(null)
   const [editAmount, setEditAmount] = useState('')
@@ -163,6 +162,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
 
 export function MovementsPage({ refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, onHelpClick, onRecurrencesChange }: Props) {
   const { symbol } = useCurrency()
+  const tab = 'movements'
   const [search, setSearch] = useState('')
   const [showFilters, setShowFilters] = useState(false)
   const [typeFilter, setTypeFilter] = useState('ALL')
