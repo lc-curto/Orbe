@@ -799,7 +799,7 @@ O modelo ER conceptual está formalmente aprovado como especificação de domín
 
 ## Veredicto
 
-O núcleo financeiro implementado está coberto por migrations, modelos, serviços, controllers, constraints e testes para os fluxos de cartões/faturas, operações base, transferências e recorrências. A validação da projeção de recorrências na Rota integra a PR #33 e depende do CI/QA dessa PR.
+O núcleo financeiro implementado está coberto por migrations, modelos, serviços, controllers, constraints e testes para os fluxos de cartões/faturas, operações base, transferências e recorrências. A validação automatizada da projeção de recorrências na Rota passou na PR #33; o QA manual permanece pendente.
 
 O ER conceptual também descreve módulos que ainda não existem fisicamente no backend. A implementação de recorrências pertence ao fecho da Fase 2; a gestão completa de dívidas continua fora do perímetro implementado.
 
@@ -818,7 +818,7 @@ O ER conceptual também descreve módulos que ainda não existem fisicamente no 
 | Pagamentos | `payment_allocations` | `POST /api/operations/{payment}/payment-allocations` | mesma fatura, limites e atomicidade | Implementado |
 | Reversões | `payment_reversal_allocations` | `POST /api/payment-allocations/{allocation}/reversals` | reversão parcial/total e rastreabilidade | Implementado |
 | Transferências | `transfer_legs` | `POST /api/transfers` e confirmação de perna | duas pernas, contas do mesmo utilizador e efeitos direcionais | Implementado |
-| Recorrências | `recurrence_schedules` e `recurrence_occurrences` | endpoints de programação, geração, materialização, alteração e cancelamento; projeção virtual na Rota | idempotência, isolamento, preservação de realizadas e ausência de lançamentos pendentes | Implementação na Fase 2 — PR #33, CI/QA pendentes |
+| Recorrências | `recurrence_schedules` e `recurrence_occurrences` | endpoints de programação, geração, materialização, alteração e cancelamento; projeção virtual na Rota | idempotência, isolamento, preservação de realizadas e ausência de lançamentos pendentes | Implementação na Fase 2 — PR #33, CI aprovado; QA manual pendente |
 
 ## Constraints verificadas no esquema físico
 

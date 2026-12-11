@@ -11,14 +11,14 @@
 - PR #30 — prestações por conta: integrada na `main`; inclui criação, pagamento, reversão, alteração de prestações futuras e integração com Movimentos, Contas, Dashboard e Rota Financeira.
 - PR #31 — gestão de cartões, saldo inicial distribuído por faturas e reconstrução informativa da origem da dívida: integrada na `main`; QA funcional aprovado pelo utilizador.
 - PR #32 — consolidação documental após PR #31: integrada na `main`; PR Quality Gate aprovado.
-- PR #33 — recorrências: em implementação nesta branch; ainda não integrada. CI e QA manual permanecem pendentes.
+- PR #33 — recorrências: em implementação nesta branch; ainda não integrada. Backend CI, Web CI e PR Quality Gate passaram no head `5e06d5b`; QA manual permanece pendente.
 - A Fase 2 permanece **aberta**. A integração dos read models foi concluída pela PR #25 e o saldo inicial de cartões pela PR #31.
 
 ### Etapas concluídas da Fase 2
 PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados; PR #30 — prestações por conta; PR #31 — saldo inicial de cartões e reconstrução da dívida; PR #32 — sincronização documental.
 
 ### Pendências para fechar a Fase 2
-1. Concluir CI, revisão do diff e QA funcional da PR #33 — recorrências.
+1. Concluir QA funcional desktop/tablet/mobile e light/dark mode da PR #33 — recorrências; rever o diff e integrar apenas após aprovação.
 2. Executar QA transversal de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios, corrigindo divergências encontradas.
 
 
@@ -37,6 +37,14 @@ PR #31 e PR #32 já estão integradas. A sequência atual é: concluir a PR #33 
 
 **Regra de processo:** manter uma PR aberta de cada vez. Atualizar este documento e os contratos API em cada PR.
  
+
+## PR #33 — recorrências (em validação)
+
+- Backend CI: aprovado — Pint em 33 ficheiros; 165 testes Laravel e 1.180 assertions aprovados (run 48819572084).
+- Web CI: aprovado — teste de projeção da Rota, ESLint, TypeScript e build de produção aprovados (run 48819572166).
+- PR Quality Gate: aprovado (run 48819572217).
+- QA manual: pendente; seguir os três cenários guiados em `docs/qa-cenario-financeiro.md`.
+- PR em Draft e ainda não integrada. Não declarar a Fase 2 concluída até à aprovação do QA manual e do QA transversal.
 
 ## PR #31 — registo de cartões com dívida preexistente (integrada na main; QA aprovado)
 
