@@ -338,3 +338,10 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Obrigações vencidas são apresentadas separadamente, com data, natureza, descrição e valor. Não são incluídas nos totais diários/mensais de fluxo enquanto não forem realizadas.
 - A resolução é explícita: confirmar como realizado, corrigir a previsão ou cancelar quando o tipo/estado/dependências permitirem. Cancelamento preserva o registo e a data original em estado `CANCELLED`; nunca elimina fisicamente o histórico.
 - Recorrências, prestações e faturas de cartão mantêm os respetivos contratos e ações de domínio; não podem ser canceladas pelo endpoint genérico de operação pendente.
+
+
+### Movimentos básicos — cancelar e reverter
+
+- Um movimento básico (`INCOME`/`EXPENSE`) pendente, sem lançamentos financeiros, pode ser cancelado com exclusão definitiva. Não é criado estado `CANCELLED` nem histórico de cancelamento.
+- Um movimento realizado não pode ser eliminado por esta ação. A ação disponível é `Reverter pagamento`: o lançamento financeiro original passa a `CANCELLED` para preservar a auditoria e o movimento regressa a `PENDING`, sem conta efetiva nem data efetiva. Uma nova confirmação cria um novo lançamento.
+- A edição permanece disponível no modal para movimentos básicos pendentes e realizados, respeitando as validações e a preservação de auditoria existentes.
