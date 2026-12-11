@@ -183,7 +183,9 @@ export type FinancialRouteRecurrenceItem = {
   amount: string
   nature: 'INCOME' | 'EXPENSE'
   label: string
-  state: 'PENDING'
+  state: 'PENDING' | 'REALIZED'
+  operation_id?: number | null
+  effective_at?: string | null
 }
 
 export type CardInvoice = {
