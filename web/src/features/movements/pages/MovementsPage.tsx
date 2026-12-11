@@ -7,6 +7,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
 import { MovementRow } from '../components/MovementRow'
+import { RecurrenceOccurrenceRow } from '../components/RecurrenceOccurrenceRow'
 import { groupOperationsByDate, purchaseAllocationForMonth, purchaseAllocationAdjustmentForMonth, purchaseInstallmentLabelForMonth, purchaseInstallmentDateForMonth, stateLabel, typeLabel } from '../utils'
 
 type Props = {
@@ -74,9 +75,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
   const [editAmount, setEditAmount] = useState('')
   const [editCategory, setEditCategory] = useState('')
   const [editDescription, setEditDescription] = useState('')
-  const [materializing, setMaterializing] = useState<RecurrenceOccurrence | null>(null)
-  const [materializeAccount, setMaterializeAccount] = useState('')
-  const [effectiveAt, setEffectiveAt] = useState(recurrenceToday())
   const [visibleCount, setVisibleCount] = useState(5)
 
   function beginEdit(occurrence: RecurrenceOccurrence, scope: OccurrenceEditScope) {
@@ -84,7 +82,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
     setEditAmount(occurrence.amount)
     setEditCategory(String(occurrence.category_id))
     setEditDescription(occurrence.description ?? '')
-    setMaterializing(null)
   }
 
   async function submitEdit(event: FormEvent<HTMLFormElement>) {
@@ -96,20 +93,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
       description: editDescription.trim() || null,
     })
     if (saved) setEditing(null)
-  }
-
-  function beginMaterialize(occurrence: RecurrenceOccurrence) {
-    setMaterializing(occurrence)
-    setMaterializeAccount('')
-    setEffectiveAt(recurrenceToday())
-    setEditing(null)
-  }
-
-  async function submitMaterialize(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!materializing || !materializeAccount || !effectiveAt) return
-    const saved = await onMaterializeOccurrence(materializing, Number(materializeAccount), effectiveAt)
-    if (saved) setMaterializing(null)
   }
 
   return <div className="schedule-card">
@@ -127,20 +110,20 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
       {loading ? <span className="muted">A carregar ocorrências…</span> : occurrences.length === 0 ? <span className="muted">Não existem ocorrências disponíveis.</span> : occurrences.slice(0, visibleCount).map((occurrence) => {
         const isPending = occurrence.state === 'PENDING'
         const canEdit = isPending && occurrence.scheduled_at.slice(0, 10) >= recurrenceToday()
-        return <article className="occurrence-item" key={occurrence.id}>
-          <div className="occurrence-line">
-            <span>{dateText(occurrence.scheduled_at)}</span>
-            <strong>{money(occurrence.amount, '', symbol)}</strong>
-            <em className={`state-badge ${occurrence.state.toLowerCase()}`}>{stateLabel(occurrence.state)}</em>
-          </div>
-          {isPending ? <div className="occurrence-actions">
-            {canEdit ? <>
-              <button type="button" className="secondary-button" onClick={() => beginEdit(occurrence, 'single')}>Editar esta</button>
-              <button type="button" className="secondary-button" onClick={() => beginEdit(occurrence, 'following')}>Esta e seguintes</button>
-              <button type="button" className="secondary-button" onClick={() => void onCancelOccurrence(occurrence)}>Cancelar ocorrência</button>
-            </> : null}
-            <button type="button" className="secondary-button" onClick={() => beginMaterialize(occurrence)}>Confirmar como realizado</button>
-          </div> : null}
+        return <RecurrenceOccurrenceRow
+          key={occurrence.id}
+          id={occurrence.id}
+          scheduledAt={occurrence.scheduled_at}
+          amount={occurrence.amount}
+          state={occurrence.state}
+          accounts={accounts}
+          canConfirm={isPending}
+          onConfirm={(accountId, effectiveAt) => onMaterializeOccurrence(occurrence, accountId, effectiveAt).then(() => undefined)}
+          onCancel={() => undefined}
+          onEdit={canEdit ? () => beginEdit(occurrence, 'single') : undefined}
+          onEditFollowing={canEdit ? () => beginEdit(occurrence, 'following') : undefined}
+          onCancelOccurrence={canEdit ? () => void onCancelOccurrence(occurrence) : undefined}
+        >
           {editing?.occurrence.id === occurrence.id ? <form className="occurrence-action-form" onSubmit={(event) => void submitEdit(event)}>
             <label>Valor<input className="orbe-input" type="number" min="0.0001" step="0.0001" required value={editAmount} onChange={(event) => setEditAmount(event.target.value)} /></label>
             <label>Categoria<select className="orbe-input" required value={editCategory} onChange={(event) => setEditCategory(event.target.value)}>{categories.filter((item) => item.status === 'ACTIVE' && item.nature === schedule.nature).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
@@ -152,7 +135,7 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrences, lo
             <label>Data efetiva<input className="orbe-input" type="date" required max={recurrenceToday()} value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} /></label>
             <div className="occurrence-actions"><button type="submit" className="primary-button" disabled={!accounts.some((item) => item.status === 'ACTIVE')}>Confirmar realização</button><button type="button" className="secondary-button" onClick={() => setMaterializing(null)}>Fechar</button></div>
           </form> : null}
-        </article>
+        </RecurrenceOccurrenceRow>
       })}
       {!loading && occurrences.length > visibleCount ? <button type="button" className="secondary-button occurrence-more" onClick={() => setVisibleCount((count) => count + 5)}>Ver mais ocorrências</button> : null}
       <span className="muted occurrence-note">Ocorrências pendentes não alteram o saldo efetivo. A confirmação cria o movimento e o respetivo lançamento financeiro.</span>
