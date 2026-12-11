@@ -440,29 +440,6 @@
 }
 
 
-/* Keep movement details within the viewport while leaving the mobile navigation visible. */
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-modal {
-  max-height: calc(100dvh - 48px);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 88dvh;
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-header {
-  flex: 0 0 auto;
-}
-.orbe-form-backdrop:has(.movement-details-content) .orbe-form-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-}
 .movement-details-primary-action-compact {
   justify-content: flex-end;
   margin-top: 16px;
@@ -839,4 +816,58 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+
+
+/* Basic movement actions use the same restrained hierarchy as the rest of Orbe. */
+.movement-details-basic-actions {
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.movement-details-basic-actions > .orbe-button {
+  flex: 0 0 auto;
+  min-width: 190px;
+}
+.movement-details-text-action {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--orbe-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.movement-details-text-action-danger {
+  color: var(--orbe-danger);
+}
+.movement-details-text-action:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--orbe-muted) 8%, transparent);
+}
+.movement-details-text-action-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--orbe-danger) 9%, transparent);
+}
+.movement-details-text-action:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+@media (max-width: 520px) {
+  .movement-details-basic-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .movement-details-basic-actions > .orbe-button {
+    width: 100%;
+    min-width: 0;
+  }
+  .movement-details-basic-actions .movement-details-text-action {
+    align-self: flex-end;
+  }
 }

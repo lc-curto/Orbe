@@ -107,3 +107,103 @@ Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
 - Confirmar isolamento entre utilizadores e rejeição de IDs de cartões/faturas de outro utilizador.
 - Confirmar atomicidade: falha numa prestação ou associação não deixa reconstrução parcial.
 - Executar testes backend, Web CI e PR Quality Gate aplicáveis; QA manual funcional deve cobrir desktop e mobile. Registar separadamente resultados de CI e aprovação manual.
+
+
+# QA — previsões vencidas e integridade de saldos (F-01)
+
+## Preparação
+
+Usar uma base local de QA e criar saldo efetivo inicial conhecido, uma despesa pendente vencida, uma receita pendente vencida, uma despesa pendente para hoje, uma despesa pendente futura e uma fatura de cartão com saldo em aberto e vencimento passado.
+
+## Verificações obrigatórias
+
+- [ ] Consultar a Rota em datas anteriores e confirmar que os saldos históricos consideram apenas lançamentos realizados; pendências vencidas não alteram nenhum dia passado.
+- [ ] Confirmar que os totais diários/mensais de entradas e saídas não incluem previsões vencidas.
+- [ ] Confirmar que o saldo projetado de hoje parte do saldo efetivo e inclui apenas previsões com data de hoje; vencidos são apresentados separadamente.
+- [ ] Confirmar que previsões futuras continuam a afetar os respetivos dias e o saldo projetado acumulado.
+- [ ] Confirmar que operações e recorrências vencidas aparecem com indicação explícita no detalhe da data original; dias com vencidos têm indicador acessível na tabela.
+- [ ] Confirmar que faturas vencidas aparecem identificadas como vencidas e continuam a ser geridas em Cartões/Faturas.
+- [ ] Editar uma previsão vencida para uma data futura e confirmar que desaparece da data anterior e só afeta a nova data.
+- [ ] Confirmar uma operação pendente como realizada; verificar exatamente um lançamento na data efetiva, sem duplicação com a previsão.
+- [ ] Cancelar uma previsão pendente comum; verificar estado `CANCELLED`, preservação da data e dos dados originais e ausência de efeito em saldos.
+- [ ] Tentar cancelar uma operação realizada, uma prestação, uma operação com lançamento e uma operação de outro utilizador; todas devem ser rejeitadas sem alterações.
+- [ ] Atualizar a Rota e confirmar que operações canceladas deixam de aparecer no fluxo projetado e no resumo de vencidos.
+- [ ] Repetir em desktop/mobile e nos temas claro/escuro.
+
+## Critério de aprovação
+
+Não pode existir diferença entre saldo efetivo, histórico realizado e projeção causada pela simples passagem do tempo. Uma previsão vencida nunca pode ser tratada como pagamento/recebimento ocorrido. Confirmação, edição ou cancelamento atualiza o read model sem duplicação nem perda de histórico.
+
+---
+
+# QA guiado — recorrências e projeção na Rota (PR #33)
+
+**Âmbito:** validar a projeção e a materialização de uma ocorrência recorrente na Rota Financeira. Não testar uma página de Programações. Movimentos deve apresentar apenas operações consolidadas/realizadas.
+
+## Cenário 1 — criar recorrência e validar a previsão na Rota
+
+**Objetivo:** confirmar que a recorrência criada no fluxo de gasto/rendimento é projetada na Rota sem criar operações, lançamentos ou alterar saldos efetivos.
+
+### Valores a inserir
+
+- Descrição: QA · Despesa recorrente
+- Valor: 40,00 €
+- Natureza: Gasto
+- Categoria: uma categoria ativa de despesa
+- Periodicidade: Mensal
+- Primeira ocorrência: data de hoje + 7 dias
+- Data de fim: data da primeira ocorrência + 2 meses
+- Conta: não selecionar; o destino só é pedido na confirmação da realização.
+
+### Checklist
+
+- [ ] Criar um Novo gasto e ativar a opção de recorrência no próprio formulário.
+- [ ] Introduzir descrição, valor, categoria, periodicidade, primeira ocorrência e data de fim.
+- [ ] Guardar a recorrência.
+- [ ] Abrir a Rota Financeira e consultar as três datas previstas.
+- [ ] Confirmar que cada ocorrência aparece como previsão, com valor de 40,00 €.
+- [ ] Consultar Movimentos e confirmar que nenhuma das ocorrências pendentes aparece na lista.
+- [ ] Consultar Dashboard, Relatórios e saldo das Contas; confirmar que a previsão não foi tratada como realizado.
+- [ ] Atualizar a Rota e confirmar que a leitura não cria operações, lançamentos nem ocorrências persistidas adicionais.
+
+### Resultado esperado
+
+| Verificação | Esperado |
+|---|---|
+| Ocorrências previstas | 3 |
+| Valor por ocorrência | 40,00 € |
+| Total projetado | 120,00 € |
+| Operações realizadas criadas | 0 |
+| Lançamentos financeiros criados | 0 |
+| Alteração do saldo efetivo | 0,00 € |
+| Ocorrências em Movimentos | 0 |
+
+## Cenário 2 — confirmar uma ocorrência diretamente na Rota Financeira
+
+**Objetivo:** confirmar que a ação disponível no detalhe diário da Rota materializa uma ocorrência e substitui a previsão por um único movimento efetivo.
+
+### Checklist
+
+- [ ] Na Rota Financeira, abrir o detalhe do dia de uma ocorrência pendente.
+- [ ] Selecionar **Confirmar realização**.
+- [ ] Escolher uma conta ativa e uma data efetiva igual ou anterior a hoje.
+- [ ] Confirmar a realização.
+- [ ] Confirmar que a ocorrência desaparece da previsão na data original.
+- [ ] Confirmar que surge uma única operação realizada em Movimentos na data efetiva.
+- [ ] Confirmar que o saldo da conta reflete exatamente um lançamento.
+- [ ] Atualizar a Rota e confirmar que não existe duplicação.
+- [ ] Verificar que a data efetiva futura é rejeitada pela API.
+
+### Resultado esperado
+
+| Verificação | Esperado |
+|---|---|
+| Operações realizadas criadas | 1 |
+| Lançamentos de conta criados | 1 |
+| Ocorrência pendente na Rota | Removida |
+| Movimento consolidado | 1, na data efetiva |
+| Saldo efetivo | Atualizado uma única vez |
+| Repetição da confirmação | Sem duplicação |
+| Data efetiva futura | Rejeitada |
+
+**Gate:** aprovar após validar os dois cenários na Rota, em desktop e mobile, nos temas claro e escuro. Não executar QA de uma página de Programações.

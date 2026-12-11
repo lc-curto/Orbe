@@ -176,6 +176,53 @@ export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<Re
   return apiRequest<RecurrenceOccurrence[]>(`/recurrences/${scheduleId}/occurrences`)
 }
 
+export async function generateRecurrence(scheduleId: number, until: string): Promise<RecurrenceSchedule> {
+  return apiRequest<RecurrenceSchedule>(`/recurrences/${scheduleId}/generate`, {
+    method: 'POST',
+    body: JSON.stringify({ until }),
+  })
+}
+
+export async function updateRecurrenceOccurrence(
+  occurrenceId: number,
+  input: RecurrenceOccurrenceUpdateInput,
+): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function updateRecurrenceOccurrenceAndFollowing(
+  occurrenceId: number,
+  input: RecurrenceOccurrenceUpdateInput,
+): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/and-following`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function cancelRecurrenceOccurrence(occurrenceId: number): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/cancel`, { method: 'POST' })
+}
+
+export async function materializeRecurrenceOccurrence(
+  occurrenceId: number,
+  input: { account_id: number; effective_at: string },
+): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/materialize`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export type RecurrenceOccurrenceUpdateInput = {
+  amount?: string
+  category_id?: number
+  description?: string | null
+}
+
 export type FinanceReadResult = {
   cards: Card[]
   invoices: CardInvoice[]
@@ -231,6 +278,14 @@ export type TransferWriteInput = {
 export type ConfirmOperationInput = {
   account_id: number
   effective_at: string
+}
+
+export async function cancelPendingOperation(operationId: number): Promise<{ id: number; deleted: boolean }> {
+  return apiRequest<{ id: number; deleted: boolean }>(`/operations/${operationId}/cancel`, { method: 'POST' })
+}
+
+export async function reverseOperationPayment(operationId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/reverse-payment`, { method: 'POST' })
 }
 
 export async function confirmOperation(operationId: number, input: ConfirmOperationInput): Promise<Operation> {

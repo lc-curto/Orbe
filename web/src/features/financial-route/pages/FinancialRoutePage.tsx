@@ -26,9 +26,10 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
+export function FinancialRoutePage({ accounts, onConfirmOperation, onCancelPendingOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey, onRecurrencesChange }: {
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPendingOperation?: (operationId: number) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   loading: boolean
@@ -36,6 +37,7 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
   month: string
   onMonthChange: (month: string) => void
   refreshKey: number
+  onRecurrencesChange: () => void
 }) {
   const { symbol } = useCurrency()
   const [isHelpOpen, setIsHelpOpen] = useState(false)
@@ -127,6 +129,11 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
     {!loading && error ? <div className="route-status route-status-error" role="alert">Não foi possível carregar a projeção financeira. {error}</div> : null}
     {!loading && !error && !projection ? <div className="route-status" role="status">A projeção financeira está indisponível.</div> : null}
 
+    {!loading && projection && projection.overdueItems.length > 0 ? <aside className="route-overdue-summary" aria-label="Obrigações vencidas">
+      <div><strong>Obrigações vencidas</strong><span>{projection.overdueItems.length} {projection.overdueItems.length === 1 ? 'item por resolver' : 'itens por resolver'}</span></div>
+      <strong className="route-overdue-summary-total">{formatAmount(projection.overdueTotal)} {symbol}</strong>
+    </aside> : null}
+
     {!loading && projection ? <>
       <div className="route-desktop-controls">
         <div className="route-flow-filters" aria-label="Filtrar meses por movimento">
@@ -167,6 +174,6 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
 
     {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onCancelPendingOperation={onCancelPendingOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} recurrences={activeDay.recurrences} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} onRecurrencesChange={onRecurrencesChange} /> : null}
   </section>
 }

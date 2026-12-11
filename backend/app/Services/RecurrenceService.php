@@ -35,13 +35,27 @@ final class RecurrenceService
                     ->where('idempotency_key', $idempotencyKey)
                     ->first();
                 if ($existing !== null) {
+                    $sameRequest = $existing->nature === $nature
+                        && bccomp((string) $existing->amount, $amount, 4) === 0
+                        && (int) $existing->category_id === $categoryId
+                        && $existing->description === $description
+                        && $existing->frequency === $frequency
+                        && Carbon::parse($existing->first_occurrence_at)->equalTo(Carbon::parse($firstOccurrenceAt))
+                        && ($existing->end_at === null
+                            ? $endAt === null
+                            : ($endAt !== null && $existing->end_at->toDateString() === Carbon::parse($endAt)->toDateString()));
+
+                    if (! $sameRequest) {
+                        throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
+                    }
+
                     return $existing->load('occurrences');
                 }
             }
 
             $category = $this->categoryForUser($userId, $categoryId, $nature);
             $first = Carbon::parse($firstOccurrenceAt);
-            $end = $endAt !== null ? Carbon::parse($endAt) : null;
+            $end = $endAt !== null ? Carbon::parse($endAt)->endOfDay() : null;
             if ($end !== null && $end->lt($first)) {
                 throw new FinancialInvariantViolation('A data de fim não pode ser anterior à primeira ocorrência.');
             }
@@ -70,7 +84,7 @@ final class RecurrenceService
     {
         return DB::transaction(function () use ($userId, $schedule, $until): RecurrenceSchedule {
             $schedule = $this->lockSchedule($userId, $schedule);
-            $limit = Carbon::parse($until);
+            $limit = Carbon::parse($until)->endOfDay();
             if ($limit->lt($schedule->first_occurrence_at)) {
                 throw new FinancialInvariantViolation('A data limite não pode ser anterior à primeira ocorrência.');
             }
@@ -80,12 +94,9 @@ final class RecurrenceService
         });
     }
 
-    public function listOccurrences(int $userId, RecurrenceSchedule $schedule, ?string $until = null)
+    public function listOccurrences(int $userId, RecurrenceSchedule $schedule)
     {
         $this->assertScheduleOwner($userId, $schedule);
-        if ($until !== null) {
-            $this->generate($userId, $schedule, $until);
-        }
 
         return RecurrenceOccurrence::query()
             ->where('user_id', $userId)
@@ -155,11 +166,16 @@ final class RecurrenceService
             $fields = $this->editableFields($data);
 
             $schedule->update(array_intersect_key($fields, array_flip(['amount', 'account_id', 'category_id', 'description'])));
-            RecurrenceOccurrence::query()
+            $futureOccurrences = RecurrenceOccurrence::query()
                 ->where('recurrence_schedule_id', $schedule->id)
                 ->where('scheduled_at', '>=', $occurrence->scheduled_at)
                 ->where('state', 'PENDING')
-                ->update($fields);
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($futureOccurrences as $futureOccurrence) {
+                $futureOccurrence->update($fields);
+            }
 
             return $occurrence->fresh();
         });
@@ -169,9 +185,7 @@ final class RecurrenceService
     {
         return DB::transaction(function () use ($userId, $occurrence): RecurrenceOccurrence {
             $occurrence = $this->lockOccurrence($userId, $occurrence);
-            if ($occurrence->state !== 'PENDING') {
-                throw new FinancialInvariantViolation('Apenas ocorrências pendentes podem ser canceladas.');
-            }
+            $this->assertEditable($occurrence);
             $occurrence->update(['state' => 'CANCELLED']);
 
             return $occurrence->fresh();
@@ -184,9 +198,15 @@ final class RecurrenceService
             return;
         }
 
-        $date = Carbon::parse($schedule->first_occurrence_at);
-        $end = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->lt($until)
-            ? Carbon::parse($schedule->end_at) : $until;
+        $lastGeneratedAt = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule->id)
+            ->max('scheduled_at');
+        $date = $lastGeneratedAt !== null
+            ? $this->nextDate(Carbon::parse($lastGeneratedAt), $schedule->frequency)
+            : Carbon::parse($schedule->first_occurrence_at);
+        $scheduleEnd = $schedule->end_at !== null ? Carbon::parse($schedule->end_at)->endOfDay() : null;
+        $end = $scheduleEnd !== null && $scheduleEnd->lt($until)
+            ? $scheduleEnd : $until;
 
         while ($date->lte($end)) {
             RecurrenceOccurrence::query()->firstOrCreate(
@@ -216,11 +236,19 @@ final class RecurrenceService
 
     private function editableFields(array $data): array
     {
-        return array_filter([
-            'amount' => $data['amount'] ?? null,
-            'category_id' => isset($data['category_id']) ? (int) $data['category_id'] : null,
-            'description' => array_key_exists('description', $data) ? $data['description'] : null,
-        ], static fn ($value): bool => $value !== null);
+        $fields = [];
+
+        if (array_key_exists('amount', $data)) {
+            $fields['amount'] = $data['amount'];
+        }
+        if (isset($data['category_id'])) {
+            $fields['category_id'] = (int) $data['category_id'];
+        }
+        if (array_key_exists('description', $data)) {
+            $fields['description'] = $data['description'];
+        }
+
+        return $fields;
     }
 
     private function validateOverride(int $userId, array $data, string $nature): void
@@ -239,7 +267,7 @@ final class RecurrenceService
             throw new FinancialInvariantViolation('Apenas ocorrências pendentes podem ser alteradas.');
         }
 
-        if ($occurrence->scheduled_at->isPast()) {
+        if ($occurrence->scheduled_at->toDateString() < now()->toDateString()) {
             throw new FinancialInvariantViolation('Ocorrências passadas não podem ser reescritas.');
         }
     }

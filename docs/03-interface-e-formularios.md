@@ -74,12 +74,13 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Seletor mensal filtra receitas, despesas e atividade histórica, mas não altera saldo atual.
 
 ## Movimentos — aprovado
-- Abas Movimentos e Programações; seletor mensal compacto.
+- Página única de movimentos consolidados; não apresenta aba/página de Programações.
+- A lista apresenta exclusivamente operações realizadas, incluindo compras com cartão de crédito. Operações pendentes, previsões recorrentes e restantes compromissos futuros não aparecem em Movimentos.
+- Todas as previsões e obrigações futuras são apresentadas exclusivamente na Rota Financeira.
 - Em Movimentos, apresentar três KPIs compactos do mês selecionado: Receitas, Despesas e Resultado (Receitas − Despesas).
 - Os KPIs de Movimentos consideram apenas operações realizadas, excluem canceladas, pendentes e transferências, e não substituem o saldo atual do Dashboard.
 - Lista única, uma linha por operação.
-- Filtros horizontais: Todos, Pendentes, Realizados, Cancelados; acessos a Filtros e ordenação/Recentes.
-- Pesquisa e filtros por tipo, estado, período, conta e categoria.
+- Pesquisa e filtros por tipo, período, conta e categoria; não disponibilizar filtros de estado para previsões/cancelamentos.
 - Cartão compacto compartilhado `MovementRow`, usado em Movimentos e no detalhe diário da Rota Financeira.
 - Primeira linha: data à esquerda e menu contextual `⋮` à direita.
 - Segunda linha: descrição à esquerda e valor monetário completo à direita.
@@ -93,9 +94,9 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Transferência: o modal apresenta «Cancelar transferência» como única ação. Não expõe edição, confirmação nem estados pendente/realizada; o cancelamento pede confirmação e só é aceite se a conta de destino mantiver saldo suficiente.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
 - Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
-- A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
-- As ocorrências de uma programação são consultadas numa área de detalhe própria; uma ocorrência materializada também aparece em Movimentos como operação única, sem duplicação.
-- A edição e as ações sobre programações/ocorrências usam botões dedicados e não permitem edição inline.
+- Previsões recorrentes não são listadas em Movimentos. As ocorrências pendentes são apresentadas na Rota Financeira, na data prevista, sem criar operações ou lançamentos.
+- No detalhe diário da Rota, uma ocorrência pendente pode ser confirmada como realizada. A ação solicita uma conta ativa e uma data efetiva não futura.
+- A confirmação substitui a previsão pela operação realizada: a ocorrência deixa de ser projetada e passa a aparecer uma única vez em Movimentos, na data efetiva.
 
 ## Rota Financeira — aprovado
 - Desktop: apresentar uma janela de 3 meses consecutivos em grelha de três colunas, iniciada no mês atual por defeito. Navegação anterior/seguinte desloca a janela 3 meses. A aplicação acompanha a mudança de mês automaticamente enquanto estiver a seguir o mês atual; se o utilizador navegar manualmente, preserva a seleção.
@@ -106,12 +107,16 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Cabeçalho mobile segue o padrão de Movimentos: título alinhado à esquerda e seletor mensal partilhado alinhado à direita; ocultar subtítulo neste breakpoint.
 - Tabela diária: Dia, Entradas, Saídas, Saldo; incluir todos os dias do mês quando o switch está desligado.
 - O switch ligado mostra dias com entradas ou saídas positivas exibidas na Rota; dias que contêm apenas transferências não são incluídos, porque transferências não alteram o saldo global nem representam fluxo agregado.
-- Selecionar a data abre modal de detalhe; filtros: Todos, Receitas, G. fixos, G. variáveis e Ajustes. Em desktop, manter os filtros numa linha; em mobile, usar grelha responsiva com quebra de linha, sem scroll horizontal obrigatório.
+- Selecionar a data abre modal de detalhe; filtros: Todos, Receitas, G. fixos, G. variáveis e Ajustes. Dias com obrigações vencidas recebem indicador discreto e acessível, sem alterar os valores de entradas, saídas ou saldo. Em desktop, manter os filtros numa linha; em mobile, usar grelha responsiva com quebra de linha, sem scroll horizontal obrigatório.
 - Totais mensais apenas Entradas e Saídas; sem KPI de saldo inicial. Saldo inicial aparece no detalhe do dia como Ajuste, não como receita/despesa.
+- Quando existirem obrigações vencidas, apresentar um resumo compacto no topo da Rota com quantidade de itens por resolver e total de saídas vencidas. O resumo é informativo, não altera os fluxos nem o saldo projetado; os itens continuam acessíveis nas respetivas datas/detalhes e módulos de origem.
 - Sem gráfico e sem distinção fixa/variável na tabela principal.
 - Entradas e saídas representam efeitos de caixa em contas elegíveis. Transferências não alteram os totais agregados (as duas pernas compensam-se), mas aparecem no detalhe diário como operação neutra. Saldo inicial de conta não é entrada/saída do período.
 - Operações realizadas já incluídas no saldo de referência não voltam a alterar o saldo projetado. Os seus efeitos de caixa aparecem na data efetiva para consulta histórica.
-- Operações pendentes de gasto/ganho entram na projeção pela data prevista, mesmo sem conta associada. Pendentes com data passada permanecem vencidas/por confirmar; não são deslocadas automaticamente para hoje ou para uma data futura.
+- Operações pendentes de gasto/ganho com data prevista igual ou posterior a hoje entram nos fluxos e no saldo projetado nessa data, mesmo sem conta associada.
+- Pendências com data anterior a hoje são **obrigações vencidas**, não movimentos realizados nem projeções de caixa retroativas. Permanecem na data original e no resumo de vencidos, mas não entram nos fluxos diários, nos totais mensais nem no acumulado do saldo histórico ou do saldo projetado atual/futuro. Não são deslocadas automaticamente para hoje ou para uma data futura.
+- O saldo histórico de cada dia anterior a hoje é reconstruído exclusivamente a partir dos efeitos financeiros efetivamente realizados. Uma previsão vencida nunca altera retroativamente esse saldo.
+- O saldo de hoje parte do saldo efetivo de referência e adiciona apenas operações pendentes e obrigações de fatura com vencimento hoje; os dias seguintes acumulam apenas projeções com data igual ou posterior à referência. Vencidos são apresentados separadamente e não reduzem nem aumentam o saldo de hoje por presunção.
 - Em Movimentos, compras do cartão são apresentadas individualmente. Na Rota, compra do cartão não é saída de caixa individual: cada fatura é projetada uma única vez pelo seu valor ainda por pagar (`open_amount`), na data de vencimento, esteja aberta ou fechada. A fatura é apresentada no detalhe do dia. Faturas vencidas permanecem vencidas, aparecem agrupadas no resumo e não são reagendadas automaticamente.
 - O saldo de referência é calculado a partir dos lançamentos realizados válidos dirigidos a contas bancárias, dinheiro e carteiras digitais (tratadas como equivalentes de caixa); cartões de crédito ficam excluídos. A referência considera efeitos efetivos até à data local de cálculo.
 - **Regra central do saldo projetado:** saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas. O saldo de hoje parte do saldo de referência e adiciona apenas projeções pendentes para hoje; os dias seguintes acumulam os efeitos previstos nas respetivas datas.
@@ -1163,16 +1168,15 @@ Embora não exista página autónoma de Dívidas, qualquer fluxo de pagamento de
 
 ### 17.8 Recorrências e ocorrências
 
-- A programação e cada ocorrência são conceitos distintos.
-- A interface deve distinguir editar a programação de editar uma ocorrência materializada/individual.
-- Quando a ação incide numa ocorrência recorrente, as opções funcionais aprovadas são “Apenas esta ocorrência” e “Esta e todas as seguintes”.
-- “Apenas esta ocorrência” afeta apenas a selecionada.
-- “Esta e todas as seguintes” afeta a selecionada e futuras e atualiza a programação a partir dela.
-- Ocorrências passadas/realizadas permanecem preservadas; não as reescrever.
-- Cancelar uma ocorrência não cancela a programação inteira.
-- Não duplicar ocorrências nem apresentar simultaneamente uma ocorrência e a operação que já a materializou como dois eventos.
+- A programação e cada ocorrência são conceitos distintos. A recorrência é configurada no fluxo de criação de gasto/rendimento; não existe uma página de Programações dentro de Movimentos.
+- A geração persistida de ocorrências adicionais é um comando POST explícito com data limite. O GET da lista é apenas leitura; a geração não cria despesas/receitas nem lançamentos financeiros.
+- A Rota Financeira apresenta as ocorrências pendentes como previsões virtuais por data, sem criar operações ou lançamentos durante a leitura.
+- No detalhe diário da Rota, uma ocorrência pendente permite **Confirmar realização**. A ação solicita uma conta ativa e uma data efetiva não futura.
+- Se a ocorrência ainda for virtual, a interface gera explicitamente a ocorrência até à data selecionada, obtém o respetivo ID e só depois chama o endpoint de materialização existente.
+- A materialização cria atomicamente a operação realizada e o lançamento financeiro. A ocorrência deixa de ser projetada e passa a aparecer uma única vez em Movimentos, na data efetiva.
+- Ocorrências canceladas ou já materializadas não são projetadas. Não duplicar ocorrências nem apresentar simultaneamente a ocorrência e a operação que a materializou como dois eventos.
 - A classificação para estimativas da Rota segue a precedência operação → ocorrência → programação → categoria → não classificada. A interface de formulários não deve alterar esta precedência nem tratar `UNCLASSIFIED` como zero ou variável.
-- A especificação visual das opções não autoriza alterar a regra de geração ou persistência das recorrências.
+- A página de Programações e os seus fluxos de edição/cancelamento não fazem parte do âmbito de QA desta entrega.
 
 ### 17.9 Categorias, classificações e Rota Financeira
 
@@ -1450,6 +1454,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra. Atualmente o backend usa UTC como fallback porque a preferência de timezone por utilizador ainda não está no perfil; não considerar esta regra plenamente localizada até esse contrato ser implementado.
 - O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
 
+
+### Resolução de previsões vencidas — F-01
+
+- O detalhe diário identifica explicitamente como **Vencido** cada operação, recorrência ou fatura com vencimento anterior à data local atual.
+- A tabela diária assinala dias que contêm itens vencidos; o indicador não representa entrada/saída e não altera os totais nem o saldo.
+- Uma operação comum pendente pode ser confirmada como realizada, editada para corrigir a previsão ou cancelada. Cancelar preserva o registo, a data original e o histórico; não elimina fisicamente dados.
+- O cancelamento só é permitido para operações `EXPENSE`/`INCOME` em estado `PENDING`, sem lançamentos financeiros e sem vínculo a prestação. O backend valida novamente as condições sob bloqueio transacional.
+- Recorrências e prestações seguem os respetivos fluxos de domínio. Faturas vencidas são geridas em Cartões/Faturas, não pelo cancelamento genérico de operações.
+- QA obrigatório: previsão vencida não altera qualquer saldo histórico nem o saldo projetado atual; confirmação cria um único efeito na data efetiva; edição atualiza a data sem duplicar; cancelamento remove a previsão do read model e preserva o registo como `CANCELLED`; faturas/recorrências mantêm ações próprias.
 
 ## Rota Financeira — detalhe diário reutiliza Movimentos (2026-11-29)
 - O detalhe de um dia deve renderizar o componente compartilhado `MovementRow` da página Movimentos; não manter uma segunda marcação/estilo para operações.

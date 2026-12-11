@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, IconButton, Typography } from '@mui/material'
+import CloseRounded from '@mui/icons-material/CloseRounded'
 import type { Account, CardInvoice, Installment, Operation } from '../../../api/types'
 import { fetchInstallments } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
-import { ConfirmDialog, DateInput, FormField, MoneyInput, ResponsiveFormContainer, SelectInput } from './MovementForm'
+import { ConfirmDialog, DateInput, FormField, MoneyInput, SelectInput } from './MovementForm'
 import '../styles/movement-details.css'
 
 function currentDateKey() {
@@ -77,7 +79,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelPendingOperation, onReverseOperationPayment, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -85,6 +87,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onClose: () => void
   onEditOperation: (operation: Operation) => void
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPendingOperation?: (operationId: number) => Promise<void>
+  onReverseOperationPayment?: (operationId: number) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
@@ -93,7 +97,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
+  const [pendingDeleteOpen, setPendingDeleteOpen] = useState(false)
+  const [paymentReverseOpen, setPaymentReverseOpen] = useState(false)
+  const [movementActionError, setMovementActionError] = useState('')
   const [confirmationDirty, setConfirmationDirty] = useState(false)
+  const [closeGuardOpen, setCloseGuardOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
   const [transferCancelConfirmOpen, setTransferCancelConfirmOpen] = useState(false)
@@ -118,6 +126,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isIncome = operation.operation_type === 'INCOME'
   const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
+  const canDeletePending = canConfirm && Boolean(onCancelPendingOperation)
+  const canReversePayment = (isExpense || isIncome) && operation.state === 'REALIZED' && !operation.installment && Boolean(onReverseOperationPayment) && (operation.entries ?? []).filter((entry) => entry.state === 'REALIZED' && !entry.invoice_id).length === 1
   const allocations = operation.purchase_allocations ?? []
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
@@ -253,20 +263,63 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     onEditOperation(operation)
   }
 
-  return <ResponsiveFormContainer
-    open
-    title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
-    description={isPurchaseRefund ? undefined : typeName}
-    headerActions={<div className="movement-details-toolbar-actions">
-      {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
-      </button> : null}
-    </div>}
-    onClose={onClose}
-    dirty={confirmationDirty}
-    submitting={submitting}
-  >
-    <div className="movement-details-content">
+  function requestDialogClose() {
+    if (submitting) return
+    if (confirmationDirty) setCloseGuardOpen(true)
+    else onClose()
+  }
+
+  return <>
+    <Dialog
+      open
+      onClose={requestDialogClose}
+      scroll="paper"
+      aria-labelledby="movement-details-title"
+      aria-describedby={isPurchaseRefund ? undefined : "movement-details-description"}
+      sx={{
+        '& .MuiDialog-container': {
+          alignItems: { xs: 'flex-end', md: 'center' },
+          pb: { xs: 'calc(68px + env(safe-area-inset-bottom, 0px))', md: 0 },
+        },
+        '& .MuiDialog-paper': {
+          display: 'flex',
+          flexDirection: 'column',
+          width: { xs: '100%', sm: 'min(560px, calc(100% - 32px))' },
+          maxWidth: 'none',
+          maxHeight: { xs: 'calc(100dvh - 68px - env(safe-area-inset-bottom, 0px))', md: 'calc(100dvh - 48px)' },
+          height: 'auto',
+          minHeight: 0,
+          m: { xs: 0, md: 2 },
+          border: '1px solid var(--orbe-border)',
+          borderRadius: { xs: '20px 20px 0 0', md: '16px' },
+          bgcolor: 'var(--orbe-surface)',
+          color: 'var(--orbe-text)',
+          backgroundImage: 'none',
+          boxShadow: '0 18px 56px rgba(0,0,0,.24)',
+          overflow: 'hidden',
+        },
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2, px: 2, pt: 2, pb: 1.5, borderBottom: '1px solid var(--orbe-border)', flex: '0 0 auto' }}>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography id="movement-details-title" component="h2" sx={{ color: 'var(--orbe-text)', fontSize: 18, fontWeight: 700, lineHeight: 1.3, overflowWrap: 'anywhere' }}>
+            {isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
+          </Typography>
+          {!isPurchaseRefund ? <Typography id="movement-details-description" component="p" sx={{ color: 'var(--orbe-muted)', fontSize: 12, mt: 0.5 }}>
+            {typeName}
+          </Typography> : null}
+        </Box>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flex: '0 0 auto' }}>
+          {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
+          </button> : null}
+          <IconButton aria-label="Fechar detalhe do movimento" color="inherit" onClick={requestDialogClose} disabled={submitting} size="small" sx={{ color: 'var(--orbe-muted)', '&:hover': { bgcolor: 'var(--orbe-hover-bg)' } }}>
+            <CloseRounded fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
+      <DialogContent dividers={false} sx={{ p: 2, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', flex: '1 1 auto', '&:first-of-type': { pt: 2 }, pb: 'calc(18px + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="movement-details-content">
       <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
@@ -430,11 +483,22 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
         </section> : null}
 
-        {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
-          <div className="movement-details-primary-copy">
-            <strong>{isIncome ? 'Recebimento por confirmar' : 'Pagamento por confirmar'}</strong>
-            <span>{isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}</span>
-          </div>
+        {canReversePayment ? <section className="movement-details-actions movement-details-basic-actions" aria-label="Ações do movimento">
+          <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPaymentReverseOpen(true) }} disabled={submitting}>Reverter pagamento</button>
+        </section> : null}
+        {pendingDeleteOpen ? <ConfirmDialog open title="Excluir movimento?" description={movementActionError || 'O movimento pendente será eliminado definitivamente. Não será mantido histórico de cancelamento.'} confirmLabel={submitting ? 'A excluir…' : 'Confirmar exclusão'} danger onCancel={() => { if (!submitting) setPendingDeleteOpen(false) }} onConfirm={() => {
+          if (!onCancelPendingOperation || submitting) return
+          setSubmitting(true)
+          void onCancelPendingOperation(operation.id).then(() => { setPendingDeleteOpen(false); onClose() }).catch((error: unknown) => setMovementActionError(error instanceof Error ? error.message : 'Não foi possível excluir o movimento.')).finally(() => setSubmitting(false))
+        }} /> : null}
+        {paymentReverseOpen ? <ConfirmDialog open title="Reverter pagamento?" description={movementActionError || 'O lançamento será revertido, o saldo será corrigido e o movimento voltará ao estado pendente. O registo financeiro original será preservado para auditoria.'} confirmLabel={submitting ? 'A reverter…' : 'Confirmar reversão'} danger onCancel={() => { if (!submitting) setPaymentReverseOpen(false) }} onConfirm={() => {
+          if (!onReverseOperationPayment || submitting) return
+          setSubmitting(true)
+          void onReverseOperationPayment(operation.id).then(() => { setPaymentReverseOpen(false); onClose() }).catch((error: unknown) => setMovementActionError(error instanceof Error ? error.message : 'Não foi possível reverter o pagamento.')).finally(() => setSubmitting(false))
+        }} /> : null}
+
+        {canConfirm && !confirmationOpen ? <section className="movement-details-actions movement-details-basic-actions" aria-label="Ações do movimento">
+          {canDeletePending ? <button type="button" className="movement-details-text-action movement-details-text-action-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Excluir movimento</button> : null}
           <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
         </section> : null}
 
@@ -449,6 +513,18 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
-    </div>
-  </ResponsiveFormContainer>
+        </div>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={closeGuardOpen} onClose={() => setCloseGuardOpen(false)} aria-labelledby="movement-details-close-guard-title" maxWidth="xs" fullWidth>
+      <DialogTitle id="movement-details-close-guard-title">Tem alterações por guardar</DialogTitle>
+      <DialogContent>
+        <DialogContentText>Se sair agora, as alterações não serão guardadas.</DialogContentText>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+        <Button variant="outlined" color="inherit" onClick={() => setCloseGuardOpen(false)}>Continuar a editar</Button>
+        <Button variant="contained" color="error" onClick={onClose}>Sair sem guardar</Button>
+      </DialogActions>
+    </Dialog>
+  </>;
 }

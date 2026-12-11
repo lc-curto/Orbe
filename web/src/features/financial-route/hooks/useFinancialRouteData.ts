@@ -20,6 +20,7 @@ type CachedMonth = {
   referenceBalance: string | null
   operations: Operation[]
   invoices: FinancialRouteReadModel['invoices']
+  recurrenceItems: FinancialRouteReadModel['recurrence_items']
   overdueItems: FinancialRouteReadModel['overdue_items']
   overdueTotal: string
   loadedAt: number
@@ -47,9 +48,11 @@ function cachedResponse(month: string, count: number): FinancialRouteReadModel |
   if (!first) return null
   const operations = new Map<number, Operation>()
   const invoices = new Map<number, FinancialRouteReadModel['invoices'][number]>()
+  const recurrenceItems = new Map<string, FinancialRouteReadModel['recurrence_items'][number]>()
   cached.forEach((item) => {
     item.operations.forEach((operation) => operations.set(operation.id, operation))
     item.invoices.forEach((invoice) => invoices.set(invoice.id, invoice))
+    item.recurrenceItems.forEach((recurrence) => recurrenceItems.set(recurrence.id, recurrence))
   })
   return {
     reference_date: first.referenceDate,
@@ -57,6 +60,7 @@ function cachedResponse(month: string, count: number): FinancialRouteReadModel |
     months: cached.map((item) => item.month),
     operations: [...operations.values()],
     invoices: [...invoices.values()],
+    recurrence_items: [...recurrenceItems.values()],
     overdue_items: first.overdueItems,
     overdue_total: first.overdueTotal,
   }
@@ -71,6 +75,7 @@ function storeResponse(response: FinancialRouteReadModel) {
       referenceBalance: response.reference_balance,
       operations: response.operations,
       invoices: response.invoices,
+      recurrenceItems: response.recurrence_items,
       overdueItems: response.overdue_items,
       overdueTotal: response.overdue_total,
       loadedAt,
@@ -165,6 +170,9 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         balance: day.balance,
         operations: day.operation_ids.map((id) => operationById.get(id)).filter((operation): operation is Operation => operation !== undefined),
         invoices: day.invoice_ids.map((id) => invoiceById.get(id)).filter((invoice) => invoice !== undefined),
+        // Associate recurrence items by their scheduled date. The date is the
+        // source of truth for the day detail, including already-realized items.
+        recurrences: response.recurrence_items.filter((item) => item.date === day.date),
       }))
       return {
         month: monthData.month,

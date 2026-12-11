@@ -16,7 +16,7 @@ Estas invariantes são obrigatórias. Uma implementação que as viole está inc
 
 **Saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas.**
 
-A Rota Financeira representa a evolução acumulada do cenário financeiro. Parte do saldo efetivo de referência e incorpora, em cada data, todos os efeitos financeiros elegíveis, incluindo operações planeadas ainda não realizadas. Cada saldo diário resulta do saldo projetado do dia anterior acrescido das entradas e deduzido das saídas previstas para o dia.
+A Rota Financeira representa a evolução acumulada do cenário financeiro. Parte do saldo efetivo de referência e incorpora, em cada data, os fluxos pendentes com vencimento nessa data ou numa data futura. Previsões vencidas permanecem obrigações em aberto, mas são apresentadas separadamente e não são tratadas como fluxos ocorridos nem reaplicadas ao saldo de referência. Cada saldo diário resulta do saldo projetado do dia anterior acrescido das entradas e deduzido das saídas previstas elegíveis para o dia.
 
 Este cálculo é uma projeção, não um saldo efetivo nem uma nova regra de negócio. A Rota consulta e calcula exclusivamente a partir dos dados, entidades, efeitos e regras financeiras comuns do Orbe, na mesma base de dados que alimenta as restantes páginas. Não cria uma base de dados, um motor financeiro, operações ou regras exclusivas.
 
@@ -119,7 +119,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - A projeção explícita reserva apenas a parcela da obrigação que lhe está associada. A liquidação residual automática cobre apenas o valor não reservado.
 - Um plano não confirmado até à data prevista passa a vencido; deixa de ser uma saída futura na data passada, mas a obrigação permanece em aberto/vencida.
 - Não existe débito automático na Rota Financeira. O sistema não presume execução nem cria reagendamento automático; o utilizador deve registar a ação efetiva de pagamento. Até essa confirmação, a obrigação permanece vencida e não é deslocada para uma nova data projetada.
-- A Rota mantém o item vencido visível na data original e identificado como vencido. Para responder à pergunta «se tudo tivesse acontecido como planeado, qual seria o meu saldo?», o vencido entra no fluxo projetado nessa data e altera o saldo projetado acumulado a partir daí, incluindo saldo final mensal e períodos seguintes. Continua pendente no sistema: não altera o saldo efetivo atual da conta, não é marcado como realizado e não é reagendado automaticamente.
+- A Rota mantém o item vencido visível na data original e identificado como vencido, mas fora dos fluxos diários e dos acumulados de saldo. Não altera o saldo histórico nem o saldo projetado atual/futuro. O valor permanece no resumo separado de obrigações vencidas até ser realizado, corrigido ou cancelado. Continua pendente no sistema: não altera o saldo efetivo atual da conta, não é marcado como realizado e não é reagendado automaticamente.
 - A data de uma compra no cartão segue a regra e a configuração do ciclo do próprio cartão. A Rota utiliza a fatura à qual a compra foi efetivamente alocada pelo sistema, sem impor uma regra universal para compras no dia do fecho.
 - Um pagamento confirmado substitui o valor correspondente da projeção por lançamentos efetivos, sem duplicação.
 - Pagamento realizado não pode ter data efetiva futura. A data efetiva é a data real em que o pagamento aconteceu (hoje ou no passado); a Rota considera essa data, nunca uma data futura prevista nem o vencimento como se fossem pagamento.
@@ -162,13 +162,17 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Reverter um pagamento parcial não reverte os restantes.
 
 ## Recorrências
-- Programação e ocorrências são conceitos distintos.
-- Cada ocorrência é individualizada e não pode ser duplicada.
-- “Apenas esta ocorrência” altera só a selecionada.
-- “Esta e todas as seguintes” altera a selecionada e futuras, atualizando a programação a partir dela.
-- Ocorrências passadas/realizadas são preservadas; futuras pendentes podem ser atualizadas.
-- Cancelar ocorrência não cancela a programação inteira.
-- Rota Financeira recalcula após alterações válidas.
+
+- A programação (recurrence_schedules) define a série; cada ocorrência (recurrence_occurrences) representa uma data prevista individual. Frequências suportadas: diária, semanal e mensal. Só programações ACTIVE geram projeções.
+- Criar uma programação cria a primeira ocorrência pendente. Ocorrências pendentes não têm destino financeiro, não criam operações nem financial_entries e não alteram saldos efetivos.
+- A Rota Financeira calcula as ocorrências da programação diretamente para a janela consultada, sem persistir dados nem criar operações durante a leitura. A programação e as substituições persistidas das ocorrências determinam data, valor e descrição.
+- Ocorrências canceladas ou já materializadas não são projetadas. Quando uma ocorrência é materializada, a operação realizada e o lançamento efetivo substituem a projeção; a data efetiva passa a determinar o efeito de caixa. Não apresentar a ocorrência e a operação como dois eventos.
+- A materialização é explícita e exige uma conta ativa do utilizador e uma data efetiva não futura. A operação de despesa/receita e o lançamento são criados atomicamente pelo serviço financeiro existente; a ocorrência guarda a ligação e o destino efetivo.
+- “Apenas esta ocorrência” altera apenas a ocorrência selecionada. “Esta e todas as seguintes” atualiza a programação e todas as ocorrências futuras ainda pendentes a partir da selecionada.
+- Só ocorrências pendentes futuras podem ser editadas ou canceladas. Ocorrências passadas, realizadas ou canceladas são preservadas. Cancelar uma ocorrência não termina a programação.
+- A geração persistida de ocorrências adicionais é um comando explícito POST com data limite. A geração é idempotente, retoma após a última ocorrência existente e inclui a data limite completa; GET de ocorrências é apenas leitura.
+- Reutilizar uma chave de idempotência com payload diferente é rejeitado. Todas as operações respeitam isolamento por utilizador e transações atómicas.
+- A Rota Financeira recalcula após alterações válidas; a projeção não é apresentada como realizado em Movimentos, Dashboard ou Relatórios.
 
 ## Correções e conferência
 - Operações com efeitos confirmados não são apagadas.
@@ -325,3 +329,19 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Por fatura, a soma dos valores ainda em dívida identificados não pode exceder a distribuição de abertura dessa fatura. O limite é validado no backend, em cêntimos e dentro da transação.
 - Reconstruções não geram receita, despesa, transferência, lançamento em conta ou nova obrigação; não entram em KPIs nem no saldo de referência.
 - A Rota Financeira considera a obrigação agregada da fatura uma única vez. Não adiciona as prestações reconstruídas à obrigação já reconhecida.
+
+## Previsões vencidas e saldos — F-01
+
+- Uma operação pendente cuja data prevista já passou continua pendente e passa a ser apresentada como obrigação vencida. A data original não é alterada automaticamente.
+- Previsões vencidas não são prova de pagamento/recebimento: não criam lançamentos, não alteram saldos históricos, não alteram o saldo efetivo das contas e não são incorporadas ao saldo projetado atual/futuro como se tivessem ocorrido.
+- O saldo histórico é calculado exclusivamente com efeitos financeiros realizados na data efetiva. O saldo projetado de hoje parte do saldo efetivo de referência e considera apenas fluxos previstos para hoje ou datas futuras.
+- Obrigações vencidas são apresentadas separadamente, com data, natureza, descrição e valor. Não são incluídas nos totais diários/mensais de fluxo enquanto não forem realizadas.
+- A resolução é explícita: confirmar como realizado, corrigir a previsão ou cancelar quando o tipo/estado/dependências permitirem. Cancelamento preserva o registo e a data original em estado `CANCELLED`; nunca elimina fisicamente o histórico.
+- Recorrências, prestações e faturas de cartão mantêm os respetivos contratos e ações de domínio; não podem ser canceladas pelo endpoint genérico de operação pendente.
+
+
+### Movimentos básicos — cancelar e reverter
+
+- Um movimento básico (`INCOME`/`EXPENSE`) pendente, sem lançamentos financeiros, pode ser cancelado com exclusão definitiva. Não é criado estado `CANCELLED` nem histórico de cancelamento.
+- Um movimento realizado não pode ser eliminado por esta ação. A ação disponível é `Reverter pagamento`: o lançamento financeiro original passa a `CANCELLED` para preservar a auditoria e o movimento regressa a `PENDING`, sem conta efetiva nem data efetiva. Uma nova confirmação cria um novo lançamento.
+- A edição permanece disponível no modal para movimentos básicos pendentes e realizados, respeitando as validações e a preservação de auditoria existentes.

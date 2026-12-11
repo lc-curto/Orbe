@@ -6,16 +6,33 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Seeder;
 use RuntimeException;
 use Throwable;
 
 final class QaResetCommand extends Command
 {
     protected $signature = 'qa:reset
+        {--seeder=QaMonthlyScenarioSeeder : QA seeder to run after reset}
         {--dry-run : Show what would be reset without changing data}
         {--force : Confirm destructive reset of every application table}';
 
     protected $description = 'Reset a local/test database and recreate the single deterministic Orbe QA user';
+
+    /**
+     * Only explicitly approved QA seeders may be used by this destructive command.
+     *
+     * @var list<string>
+     */
+    private const ALLOWED_SEEDERS = [
+        'QaMonthlyScenarioSeeder',
+        'QaFinancialDataSeeder',
+        'QaCardDataSeeder',
+        'QaClosedOctoberInvoiceSeeder',
+        'QaEmptyStateSeeder',
+        'QaRefundScenarioSeeder',
+        'QaFinancialRouteF01Seeder',
+    ];
 
     public function handle(): int
     {
@@ -27,6 +44,22 @@ final class QaResetCommand extends Command
 
         if (app()->environment('production')) {
             $this->error('qa:reset está bloqueado em produção.');
+
+            return self::FAILURE;
+        }
+
+        $seeder = (string) $this->option('seeder');
+
+        if (! in_array($seeder, self::ALLOWED_SEEDERS, true)) {
+            $this->error("Seeder '{$seeder}' não autorizado. Seeders permitidos: ".implode(', ', self::ALLOWED_SEEDERS));
+
+            return self::FAILURE;
+        }
+
+        $seederClass = 'Database\\Seeders\\'.$seeder;
+
+        if (! class_exists($seederClass) || ! is_subclass_of($seederClass, Seeder::class)) {
+            $this->error("Seeder '{$seederClass}' não existe ou não é um seeder Laravel válido.");
 
             return self::FAILURE;
         }
@@ -46,11 +79,12 @@ final class QaResetCommand extends Command
             $this->info('DRY RUN — nenhuma alteração será feita.');
             $this->line('Ambiente: '.app()->environment());
             $this->line('Base de dados: '.$connection->getDatabaseName());
+            $this->line('Seeder: '.$seederClass);
             $this->line('Tabelas a limpar: '.count($tables));
             foreach ($tables as $table) {
                 $this->line(' - '.$table);
             }
-            $this->line('Depois será recriado apenas test@example.com com os seeders QA.');
+            $this->line('Depois será executado o seeder escolhido; validação: apenas test@example.com.');
 
             return self::SUCCESS;
         }
@@ -70,16 +104,16 @@ final class QaResetCommand extends Command
         $this->setForeignKeyChecks($driver, false);
 
         try {
-            DB::transaction(function () use ($connection, $tables): void {
+            DB::transaction(function () use ($connection, $tables, $seederClass): void {
                 foreach ($tables as $table) {
                     $connection->table($table)->delete();
                 }
 
                 if ($this->call('db:seed', [
-                    '--class' => 'Database\\Seeders\\DatabaseSeeder',
+                    '--class' => $seederClass,
                     '--force' => true,
                 ]) !== self::SUCCESS) {
-                    throw new RuntimeException('Falha ao executar o cenário mensal de QA.');
+                    throw new RuntimeException("Falha ao executar o seeder {$seederClass}.");
                 }
 
                 $userCount = DB::table('users')->count();
@@ -97,7 +131,7 @@ final class QaResetCommand extends Command
             $this->setForeignKeyChecks($driver, true);
         }
 
-        $this->info('Reset QA concluído. Existe apenas o utilizador test@example.com.');
+        $this->info("Reset QA concluído com {$seederClass}. Existe apenas o utilizador test@example.com.");
         $this->line('Password local do seeder: password');
 
         return self::SUCCESS;

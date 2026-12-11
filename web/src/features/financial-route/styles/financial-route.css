@@ -331,7 +331,45 @@
   .financial-route-page { padding-bottom: 96px; }
 }
 
-/* Overdue state is intentionally confined to the day-detail item, not the day list. */
+.route-overdue-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--orbe-danger) 28%, var(--orbe-border));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--orbe-danger) 5%, var(--orbe-surface));
+  color: var(--orbe-text);
+  font-size: 12px;
+}
+.route-overdue-summary > div { display: grid; gap: 2px; min-width: 0; }
+.route-overdue-summary > div span { color: var(--orbe-muted); font-size: 10px; }
+.route-overdue-summary-total { color: var(--orbe-danger); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 380px) {
+  .route-overdue-summary { padding: 9px 10px; font-size: 11px; }
+}
+
+/* Overdue obligations remain visually distinct without changing daily cash-flow totals. */
+.route-overdue-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface));
+  color: var(--orbe-danger);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+}
+.route-table tbody tr.has-overdue:not(.route-today) td:first-child .route-day-button { color: var(--orbe-danger); }
+.route-table tbody tr.has-overdue.route-today td:first-child .route-day-button { color: var(--orbe-danger); }
+
 .route-detail-row-overdue .route-detail-description span,
 .route-detail-row-overdue > strong {
   color: var(--orbe-danger);
@@ -651,4 +689,15 @@
   .route-help-content-heading h3,
   .route-help-legend-title { font-size: 15px; }
   .route-help-coverage-item { gap: 10px; }
+}
+
+
+/* Recurring forecasts are actionable only from the Financial Route day detail. */
+.route-detail-recurrence { flex-wrap: wrap; }
+.route-detail-recurrence > .secondary-button { flex: 0 0 auto; min-height: 34px; padding: 0 11px; font-size: 11px; }
+.route-detail-recurrence .route-recurrence-confirm-form { flex: 1 0 100%; width: 100%; margin-left: 50px; }
+.route-detail-error { grid-column: 1 / -1; color: var(--orbe-danger); font-size: 12px; }
+@media (max-width: 480px) {
+  .route-detail-recurrence { gap: 8px; }
+  .route-detail-recurrence .route-recurrence-confirm-form { margin-left: 0; }
 }

@@ -210,6 +210,50 @@ final class BasicOperationService
         });
     }
 
+    public function cancelPending(int $userId, Operation $operation): void
+    {
+        DB::transaction(function () use ($userId, $operation): void {
+            $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
+            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser eliminado.');
+            }
+            if ($operation->state !== 'PENDING' || $operation->entries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('Só movimentos pendentes sem efeitos financeiros podem ser eliminados.');
+            }
+            if ($operation->installment()->exists() || $operation->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Este movimento está associado a outro fluxo e não pode ser eliminado por aqui.');
+            }
+
+            $operation->delete();
+        });
+    }
+
+    public function reversePayment(int $userId, Operation $operation): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation): Operation {
+            $operation = Operation::query()->lockForUpdate()->with('entries')->findOrFail($operation->id);
+            if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ter o pagamento revertido.');
+            }
+            if ($operation->state !== 'REALIZED' || $operation->installment()->exists() || $operation->entries->count() !== 1) {
+                throw new FinancialInvariantViolation('Só movimentos realizados com um único lançamento podem ter o pagamento revertido.');
+            }
+            $entry = $operation->entries->first();
+            if ($entry->state !== 'REALIZED' || $entry->invoice_id !== null || $entry->debt_id !== null) {
+                throw new FinancialInvariantViolation('O lançamento não pode ser revertido por este fluxo.');
+            }
+
+            $entry->update(['state' => 'CANCELLED']);
+            $operation->update([
+                'state' => 'PENDING',
+                'account_id' => null,
+                'effective_at' => null,
+            ]);
+
+            return $operation->fresh()->load(['entries', 'plannedAccount', 'category']);
+        });
+    }
+
     public function confirm(int $userId, Operation $operation, int $accountId, string $effectiveAt): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $accountId, $effectiveAt): Operation {
@@ -224,7 +268,10 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('Apenas despesas e receitas pendentes podem ser confirmadas.');
             }
             $this->assertEffectiveDateIsNotFuture($effectiveAt);
-            if ($operation->entries->isNotEmpty()) {
+            // Reversed entries remain as audit history. Only an active financial
+            // effect blocks confirmation; a cancelled entry may be followed by a
+            // new realized entry when the pending operation is confirmed again.
+            if ($operation->entries->contains(fn ($entry): bool => $entry->state !== 'CANCELLED')) {
                 throw new FinancialInvariantViolation('A operação já possui efeitos financeiros.');
             }
 

@@ -157,6 +157,7 @@ export type RecurrenceSchedule = {
   end_at?: string | null
   account?: Account | null
   category?: Category | null
+  occurrences?: RecurrenceOccurrence[]
 }
 
 export type RecurrenceOccurrence = {
@@ -166,12 +167,25 @@ export type RecurrenceOccurrence = {
   amount: string
   state: 'PENDING' | 'REALIZED' | 'CANCELLED' | string
   operation_id?: number | null
-  account_id: number
+  account_id: number | null
   category_id: number
   description?: string | null
   effective_at?: string | null
   account?: Account | null
   category?: Category | null
+}
+
+export type FinancialRouteRecurrenceItem = {
+  id: string
+  recurrence_schedule_id: number
+  recurrence_occurrence_id: number | null
+  date: string
+  amount: string
+  nature: 'INCOME' | 'EXPENSE'
+  label: string
+  state: 'PENDING' | 'REALIZED'
+  operation_id?: number | null
+  effective_at?: string | null
 }
 
 export type CardInvoice = {
@@ -274,6 +288,7 @@ export type FinancialRouteDayReadModel = {
   balance: string | null
   operation_ids: number[]
   invoice_ids: number[]
+  recurrence_ids: string[]
 }
 
 export type FinancialRouteMonthReadModel = {
@@ -286,9 +301,11 @@ export type FinancialRouteMonthReadModel = {
 
 export type FinancialRouteOverdueItem = {
   id: string
-  type: 'operation' | 'invoice'
+  type: 'operation' | 'invoice' | 'recurrence'
   operation_id: number | null
   invoice_id: number | null
+  recurrence_schedule_id?: number | null
+  recurrence_occurrence_id?: number | null
   date: string | null
   label: string
   amount: string
@@ -301,6 +318,7 @@ export type FinancialRouteReadModel = {
   months: FinancialRouteMonthReadModel[]
   operations: Operation[]
   invoices: CardInvoice[]
+  recurrence_items: FinancialRouteRecurrenceItem[]
   overdue_items: FinancialRouteOverdueItem[]
   overdue_total: string
 }

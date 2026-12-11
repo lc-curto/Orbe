@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { Button, Dialog as MuiDialog, DialogActions as MuiDialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
 import { OrbeDisclosure, OrbeFormToggle } from '../../../design-system/components'
 import { OrbeIcon } from '../../../design-system/Icon'
 import type { OrbeIconName } from '../../../design-system/Icon'
@@ -111,13 +112,23 @@ function useBodyScrollLock(locked: boolean) {
   }, [locked])
 }
 
-function DialogActions({ onCancel, onConfirm, confirmLabel = 'Confirmar', danger = false }: { onCancel: () => void; onConfirm: () => void; confirmLabel?: string; danger?: boolean }) {
-  return <div className="orbe-form-actions orbe-dialog-actions"><button type="button" className="orbe-button orbe-button-secondary" onClick={onCancel}>Cancelar</button><button type="button" className={`orbe-button ${danger ? 'orbe-button-danger' : 'orbe-button-primary'}`} onClick={onConfirm}>{confirmLabel}</button></div>
-}
-
 function CloseGuard({ confirming, setConfirming, onClose }: { confirming: boolean; setConfirming: (value: boolean) => void; onClose: () => void }) {
-  if (!confirming) return null
-  return createPortal(<div className="orbe-confirm-backdrop" role="presentation" style={formTokens}><div className="orbe-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="orbe-confirm-title"><h2 id="orbe-confirm-title">Tem alterações por guardar</h2><p>Se sair agora, as alterações não serão guardadas.</p><DialogActions onCancel={() => setConfirming(false)} onConfirm={onClose} confirmLabel="Sair sem guardar" danger /></div></div>, document.body)
+  return <MuiDialog
+    open={confirming}
+    onClose={() => setConfirming(false)}
+    aria-labelledby="orbe-close-guard-title"
+    maxWidth="xs"
+    fullWidth
+  >
+    <DialogTitle id="orbe-close-guard-title">Tem alterações por guardar</DialogTitle>
+    <DialogContent>
+      <DialogContentText>Se sair agora, as alterações não serão guardadas.</DialogContentText>
+    </DialogContent>
+    <MuiDialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+      <Button variant="outlined" color="inherit" onClick={() => setConfirming(false)}>Continuar a editar</Button>
+      <Button variant="contained" color="error" onClick={onClose}>Sair sem guardar</Button>
+    </MuiDialogActions>
+  </MuiDialog>
 }
 
 export function FormModal({ open, title, description, headerActions, children, onClose, dirty, submitting, fullScreen }: FormContainerProps) {
@@ -237,10 +248,24 @@ export function EmptyState({ title, description, action }: { title: string; desc
 }
 
 export function ConfirmDialog({ open, title, description, onConfirm, onCancel, confirmLabel = 'Confirmar', danger = false }: { open: boolean; title: string; description: string; onConfirm: () => void; onCancel: () => void; confirmLabel?: string; danger?: boolean }) {
-  useBodyScrollLock(open)
-  const mobile = useIsMobile()
-  if (!open) return null
-  return createPortal(<div className={`orbe-confirm-backdrop ${mobile ? 'orbe-confirm-mobile' : ''}`} role="presentation" style={formTokens} onMouseDown={(event) => { if (event.target === event.currentTarget) onCancel() }}><div className="orbe-confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="orbe-confirm-title"><h2 id="orbe-confirm-title">{title}</h2><p>{description}</p><DialogActions onCancel={onCancel} onConfirm={onConfirm} confirmLabel={confirmLabel} danger={danger} /></div></div>, document.body)
+  return <MuiDialog
+    open={open}
+    onClose={onCancel}
+    aria-labelledby="orbe-confirm-title"
+    maxWidth="xs"
+    fullWidth
+  >
+    <DialogTitle id="orbe-confirm-title">{title}</DialogTitle>
+    <DialogContent>
+      <DialogContentText>{description}</DialogContentText>
+    </DialogContent>
+    <MuiDialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+      <Button variant="outlined" color="inherit" onClick={onCancel}>Cancelar</Button>
+      <Button variant="contained" color={danger ? 'error' : 'primary'} onClick={onConfirm}>
+        {confirmLabel}
+      </Button>
+    </MuiDialogActions>
+  </MuiDialog>
 }
 
 export function Toast({ message, type = 'info' }: { message: string; type?: 'info' | 'error' }) {
@@ -387,7 +412,6 @@ export function MovementForm({
     if (enabled) {
       setAccount('')
       setOperationState('PENDING')
-      setMoreOptionsOpen(true)
     } else {
       setFrequency('MONTHLY')
       setEndAt('')
@@ -411,8 +435,9 @@ export function MovementForm({
       if (!category) next.category = 'Seleciona uma categoria.'
       if (kind === 'expense' && !expenseDate) next.expenseDate = 'Introduz a data do gasto.'
       if (isRecurring) {
-        if (!date) next.date = 'Introduz a data da primeira ocorrência.'
-        if (endAt && date && endAt < date) next.endAt = 'A data de fim não pode ser anterior à primeira ocorrência.'
+        const firstOccurrenceDate = kind === 'expense' ? expenseDate : date
+        if (!firstOccurrenceDate) next[kind === 'expense' ? 'expenseDate' : 'date'] = 'Introduz a data da primeira ocorrência.'
+        if (endAt && firstOccurrenceDate && endAt < firstOccurrenceDate) next.endAt = 'A data de fim não pode ser anterior à primeira ocorrência.'
       } else {
         if (kind === 'expense') {
           if (paymentMethod === 'account' && accountMode === 'immediate' && !account) next.account = 'Seleciona a conta usada para pagar.'
@@ -432,7 +457,7 @@ export function MovementForm({
     }
     if (!validMoney(amount)) next.amount = 'O valor deve ser superior a zero.'
     setErrors(next)
-    if (next.endAt) setMoreOptionsOpen(true)
+    if (next.endAt && kind === 'income') setMoreOptionsOpen(true)
      return Object.keys(next).length === 0
   }
 
@@ -454,7 +479,7 @@ export function MovementForm({
           category_id: Number(category),
           description: description.trim(),
           frequency,
-          first_occurrence_at: date,
+          first_occurrence_at: kind === 'expense' ? expenseDate : date,
           end_at: endAt || undefined,
           idempotency_key: idempotencyKey.current,
         })
@@ -551,7 +576,7 @@ export function MovementForm({
           next[field] = messages[0] ?? error.message
         })
         setErrors(next)
-        if (next.endAt) setMoreOptionsOpen(true)
+        if (next.endAt && kind === 'income') setMoreOptionsOpen(true)
        } else {
         setErrors({ form: error instanceof Error ? error.message : 'Não foi possível guardar o movimento. Tenta novamente.' })
       }
@@ -587,9 +612,22 @@ export function MovementForm({
         <FormField label="Categoria" name="category" required error={errors.category}>
           <SelectInput id="category" value={category} onChange={setCategory} options={categories} placeholder={categories.length ? "Selecionar categoria" : `Não existem categorias ativas de ${kind === "income" ? "rendimento" : "gasto"}.`} disabled={submitting} />
         </FormField>
-        {kind === 'expense' && !isRecurring ? <FormField label="Data do gasto" name="expenseDate" required error={errors.expenseDate}><DateInput id="expenseDate" value={expenseDate} onChange={setExpenseDate} max={today()} disabled={submitting} /></FormField> : null}
-        {(kind === 'income' || isRecurring) ? <FormField label={isRecurring ? 'Primeira ocorrência' : operationState === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="date" required error={errors.date}>
-          <DateInput id="date" value={date} onChange={setDate} max={kind === 'income' && !isRecurring && operationState === 'REALIZED' ? today() : undefined} disabled={submitting} />
+        {kind === 'expense' ? <>
+          <FormField label="Data do gasto" name="expenseDate" required error={errors.expenseDate}>
+            <DateInput id="expenseDate" value={expenseDate} onChange={setExpenseDate} max={isRecurring ? undefined : today()} disabled={submitting} />
+          </FormField>
+          <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar este gasto com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
+          {isRecurring ? <>
+            <FormField label="Periodicidade" name="frequency" required>
+              <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
+            </FormField>
+            <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
+              <DateInput id="endAt" value={endAt} onChange={setEndAt} min={expenseDate} disabled={submitting} />
+            </FormField>
+          </> : null}
+        </> : null}
+        {kind === 'income' ? <FormField label={isRecurring ? 'Primeira ocorrência' : operationState === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="date" required error={errors.date}>
+          <DateInput id="date" value={date} onChange={setDate} max={!isRecurring && operationState === 'REALIZED' ? today() : undefined} disabled={submitting} />
         </FormField> : null}
         {!isRecurring && kind === 'expense' ? <section className="orbe-expense-payment" aria-label="Forma de pagamento">
           <div className="orbe-form-section-title">Como será pago?</div>
@@ -630,15 +668,17 @@ export function MovementForm({
           <OrbeFormToggle id="operationStateRealized" label="Já foi recebido?" description="Confirma que este rendimento já entrou na conta." checked={operationState === 'REALIZED'} onChange={toggleRealized} disabled={submitting} />
           {operationState === 'REALIZED' ? <FormField label="Conta onde foi recebido" name="account" required error={errors.account}><SelectInput id="account" value={account} onChange={setAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={submitting} /></FormField> : null}
         </> : null}
-        <OrbeDisclosure title="Mais opções" description={isRecurring ? 'Programação recorrente ativa' : 'Recorrência'} open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
-          <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar esta operação com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
-          {isRecurring ? <>
-            <FormField label="Periodicidade" name="frequency" required>
-              <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
-            </FormField>
-            <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
-              <DateInput id="endAt" value={endAt} onChange={setEndAt} disabled={submitting} />
-            </FormField>
+        <OrbeDisclosure title="Mais opções" description="Notas e informações adicionais" open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
+          {kind === 'income' ? <>
+            <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar este rendimento com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
+            {isRecurring ? <>
+              <FormField label="Periodicidade" name="frequency" required>
+                <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
+              </FormField>
+              <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
+                <DateInput id="endAt" value={endAt} onChange={setEndAt} min={date} disabled={submitting} />
+              </FormField>
+            </> : null}
           </> : null}
           <FormField label="Notas (opcional)" name="notes">
             <Textarea id="notes" value={notes} onChange={setNotes} maxLength={2000} disabled={submitting} />

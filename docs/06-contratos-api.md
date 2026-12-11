@@ -183,6 +183,16 @@ A leitura é fornecida pelo serviço comum `AccountBalanceService`. O saldo do D
 
 Este contrato documenta a resposta implementada; não autoriza cache persistente de saldo nem mutação direta de saldos nas contas.
 
+## Cancelar previsão pendente — F-01
+
+`POST /api/operations/{operation}/cancel`
+
+- Aplicável apenas a operações comuns `EXPENSE`/`INCOME` do utilizador autenticado.
+- O serviço bloqueia a operação e valida novamente: estado `PENDING`, ausência de `financial_entries` e ausência de vínculo a prestação.
+- Em caso de sucesso, atualiza o estado para `CANCELLED`, preservando a operação, a data prevista, o valor, a descrição e os restantes dados de auditoria. Não elimina fisicamente o registo e não cria lançamentos compensatórios.
+- Repetir a ação, tentar cancelar operação realizada, operação de outro utilizador ou operação ligada a prestação é rejeitado sem alteração financeira.
+- A resposta devolve a operação atualizada. A Rota deixa de a apresentar como previsão ou obrigação vencida após atualizar o read model.
+
 ## Entidades — operações base
 
 ### Conta financeira
@@ -251,7 +261,7 @@ O sistema rejeita a mesma conta nas duas pernas, contas de outro utilizador, con
 
 ---
 
-> Fase 3 autorizada em 2026-11-24.
+> Contrato de recorrências especificado em 2026-11-24; implementação incluída no fecho da Fase 2.
 
 ## Entidades — recorrências
 
@@ -288,7 +298,7 @@ Ocorrências realizadas ou passadas não podem ser reescritas. Todas as operaç�
 - `POST /api/recurrences`
 - `GET /api/recurrences`
 - `POST /api/recurrences/{schedule}/generate`
-- `GET /api/recurrences/{schedule}/occurrences?until=...`
+- `GET /api/recurrences/{schedule}/occurrences`
 - `POST /api/recurrence-occurrences/{occurrence}/materialize`
 - `PATCH /api/recurrence-occurrences/{occurrence}`
 - `PATCH /api/recurrence-occurrences/{occurrence}/and-following`
@@ -471,7 +481,7 @@ Campos da resposta `data`:
 - `overdue_items[]`: operações/faturas vencidas ou sem data válida, com tipo, IDs, data, descrição, valor e natureza.
 - `overdue_total`: total das saídas vencidas, como string decimal.
 
-A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Pendentes vencidas permanecem no resumo de vencidos; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez.
+A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Apenas operações pendentes e faturas com data de hoje ou futura entram nos fluxos e prefixos do saldo. Pendências vencidas permanecem exclusivamente em `overdue_items`/`overdue_total`: não alteram saldos históricos, o saldo projetado atual/futuro nem os totais diários/mensais; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez quando o vencimento é hoje ou futuro.
 
 
 
@@ -485,7 +495,7 @@ O contrato `POST /api/operations/{operation}/confirm` recebe `account_id` e `eff
 
 A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O total agrega todas as contas do utilizador, ativas e encerradas; o filtro da interface não altera o total. Se algum lançamento realizado impedir um cálculo seguro, o saldo afetado e o total são `null` (indisponível), nunca zero presumido.
 
-A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes, incluindo vencidos, afetam o saldo projetado na data planeada, mas não o saldo atual de Contas nem o estado real da operação.
+A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes com data prevista hoje ou futura afetam o saldo projetado nessa data. Movimentos vencidos ficam fora do acumulado e são apresentados como obrigações em atraso, sem alterar o saldo atual, o histórico ou o saldo projetado atual/futuro.
 
 
 ### Datas financeiras e timezone — 2026-11-29
@@ -951,3 +961,9 @@ Contrato semântico:
 - Resumos de Movimentos, Dashboard e Relatórios excluem o valor dos itens reconstruídos.
 - A Rota Financeira não usa reconstructed_items para calcular saldo nem obrigação. A dívida distribuída na fatura é considerada uma única vez pelo read model da fatura.
 - A resposta não deve apresentar ações de compra normal nos itens reconstruídos. Ações financeiras permanecem nos fluxos próprios de Cartões/Faturas.
+
+
+### Movimentos básicos — cancelar e reverter pagamento
+
+- `POST /api/operations/{operation}/cancel`: elimina definitivamente um movimento `INCOME`/`EXPENSE` pendente, sem lançamentos financeiros, prestação ou ocorrência recorrente associada. Resposta: `{ data: { id, deleted: true } }`.
+- `POST /api/operations/{operation}/reverse-payment`: reverte o lançamento único de um movimento `INCOME`/`EXPENSE` realizado e devolve a operação ao estado `PENDING`. O lançamento anterior é preservado com estado `CANCELLED`; a resposta contém a operação atualizada.

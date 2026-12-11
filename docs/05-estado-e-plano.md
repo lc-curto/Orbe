@@ -2,22 +2,25 @@
 
 > Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
 
-## Posição atual do desenvolvimento (2026-12-08)
+## Posição atual do desenvolvimento (2026-12-11)
 
 ### Estado confirmado
-- PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
-- PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
-- PR #28 — devoluções efetivas totais e parciais de compras com cartão: integrada na `main` em 2026-12-06 após CI e QA aprovados.
+- PR #25 — integração dos read models financeiros: integrada na `main`; CI e QA visual/funcional aprovados.
+- PR #27 — cancelamento integral de compra no cartão: integrada na `main`; CI e QA manual aprovados.
+- PR #28 — devoluções efetivas totais e parciais de compras com cartão: integrada na `main`; CI e QA aprovados.
 - PR #30 — prestações por conta: integrada na `main`; inclui criação, pagamento, reversão, alteração de prestações futuras e integração com Movimentos, Contas, Dashboard e Rota Financeira.
-- A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
+- PR #31 — gestão de cartões, saldo inicial distribuído por faturas e reconstrução informativa da origem da dívida: integrada na `main`; QA funcional aprovado pelo utilizador.
+- PR #32 — consolidação documental após PR #31: integrada na `main`; PR Quality Gate aprovado.
+- PR #33 — recorrências: em implementação nesta branch; ainda não integrada. Backend CI, Web CI e PR Quality Gate passaram no head `14bb7bd`; QA manual permanece pendente.
+- A Fase 2 permanece **aberta**. A integração dos read models foi concluída pela PR #25 e o saldo inicial de cartões pela PR #31.
 
 ### Etapas concluídas da Fase 2
-PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados; PR #30 — prestações por conta.
+PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados; PR #30 — prestações por conta; PR #31 — saldo inicial de cartões e reconstrução da dívida; PR #32 — sincronização documental.
 
 ### Pendências para fechar a Fase 2
-1. Registo de cartões com saldo inicial distribuído por faturas.
-2. Recorrências e respetivos fluxos de escrita/projeção.
-3. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
+1. Concluir QA funcional desktop/tablet/mobile e light/dark mode da PR #33 — recorrências; rever o diff e integrar apenas após aprovação.
+2. Executar QA transversal de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios, corrigindo divergências encontradas.
+
 
 ### Regras de implementação da PR #28
 - A compra original e os pagamentos históricos permanecem imutáveis. A devolução é uma operação compensatória `PURCHASE_REFUND` ligada à compra por `source_operation_id`.
@@ -29,13 +32,23 @@ PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — d
 - Uma compra com devolução registada não pode ser posteriormente cancelada como cancelamento operacional integral.
 - Idempotência, isolamento por utilizador, transação atómica, locks, aritmética decimal exata e atualização dos read models são obrigatórios.
 
-### Sequência após PR #28
-Depois da integração e QA aprovado da PR #30: registo de cartões com saldo inicial → recorrências → validação final da consistência financeira. A implementação do registo de cartões é antecipada para completar o fluxo de criação já previsto no domínio, sem iniciar uma gestão ampla de cartões.
+### Sequência atual da Fase 2
+PR #31 e PR #32 já estão integradas. A sequência atual é: concluir a PR #33 — recorrências → QA transversal de consistência financeira → declarar a Fase 2 concluída apenas após aprovação das evidências.
 
 **Regra de processo:** manter uma PR aberta de cada vez. Atualizar este documento e os contratos API em cada PR.
  
 
-## Registo de cartões com dívida preexistente — implementação em curso
+## PR #33 — recorrências (em validação)
+
+- Backend CI: aprovado — Pint em 33 ficheiros; 167 testes Laravel e 1.196 assertions aprovados (run 48821160249).
+- Web CI: aprovado — teste de projeção da Rota, ESLint, TypeScript e build de produção aprovados (run 48821092587).
+- PR Quality Gate: aprovado (run 48821092612).
+- QA manual: pendente; seguir os três cenários guiados em `docs/qa-cenario-financeiro.md`.
+- PR em Draft e ainda não integrada. Não declarar a Fase 2 concluída até à aprovação do QA manual e do QA transversal.
+
+## PR #31 — registo de cartões com dívida preexistente (integrada na main; QA aprovado)
+
+**Estado:** integrada na `main` pelo PR #31; o utilizador aprovou o QA funcional. A reconstrução das compras é metadado de proveniência e não cria uma segunda obrigação.
 
 - O registo do cartão recolhe nome, limite de crédito, dia de fecho e dia de vencimento.
 - O utilizador declara o saldo total em dívida e distribui-o pelos meses de fatura em que as obrigações já existem.
@@ -261,18 +274,18 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 - Faturas e operações pendentes vencidas permanecem no resumo de vencidos; não são reagendadas automaticamente nem descontadas como nova saída futura.
 - O frontend apenas apresenta o read model e resolve IDs para detalhes existentes; não recalcula saldos nem introduz uma fonte financeira local.
 - Testes de integração cobrem transição de mês, não duplicação de realizados, fatura única no vencimento, vencidos, neutralidade de transferências e saldo indisponível quando os efeitos têm dados inválidos. Backend CI passou com 59 testes/250 assertions e Pint; Web CI passou com 3 testes, lint e build de produção. QA visual manual foi aprovado pelo utilizador após a integração da PR #14 (2026-11-28).
-- Pendências delimitadas: contratos de planos de pagamento parcelados e projeção de recorrências ainda não materializadas não fazem parte do read model atual; classificação fixa/variável permanece fora desta implementação.
+- Registo histórico da PR #14: naquela altura, contratos de planos parcelados e projeção de recorrências ainda não materializadas estavam fora do read model. Os planos por conta foram integrados na PR #30; a projeção de recorrências é tratada nesta PR #33. A classificação fixa/variável e a estimativa variável continuam pendentes de decisão de produto.
 
 - PR #3: página Contas em modo de leitura publicada na `main`.
 - PR #4: página Cartões e detalhe de faturas em modo de leitura publicados na `main`.
 - PR #5: navegação responsiva, painel Mais e FAB global contextual publicados na `main` (merge commit `6b6efea51122de0d648ece393d7cc2e6a82e0f73`).
-- Movimentos/Programações: leitura implementada; formulários de programação continuam indisponíveis.
+- Movimentos/Programações: a leitura e a criação de programações foram implementadas; a gestão de ocorrências (edição individual/em sequência, cancelamento e materialização) e a projeção na Rota são o âmbito da PR #33.
 - Rota Financeira: nesta PR, a interface desktop apresenta a janela móvel de 24 meses (mês atual + 23 seguintes por defeito) em grelha de três colunas; mobile apresenta um mês de cada vez dentro da janela. Enquanto acompanha o mês atual, a janela avança automaticamente ao mudar o mês, inclusive com a aplicação aberta; a navegação manual para outro período é preservada até regressar ao mês atual. A navegação mensal permite consultar meses anteriores sem apagar o histórico. O backend Laravel fornece o read model e recalcula a projeção com os dados financeiros atualizados, incluindo alterações a operações passadas, sem duplicar efeitos incorporados no saldo de referência. A página posiciona inicialmente o dia atual no ecrã e aplica-lhe um destaque subtil. O QA visual manual continua necessário em 320 px, tablet e desktop, em temas claro/escuro. A classificação fixa/variável e a estimativa variável continuam indisponíveis.
 - PR #7 foi integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`): remove Dívidas da navegação e o placeholder, usa o FAB fixo **Novo gasto**, **Novo rendimento**, **Nova transferência** em Dashboard/Movimentos/Rota e mantém as mesmas ações na aba Programações. O título dos formulários comuns também usa a terminologia aprovada.
 - Backend da branch: gasto/rendimento pendente sem destino financeiro; realizado exige conta ativa; confirmação recolhe conta e cria lançamento; recorrências pendentes não guardam destino até à materialização.
 - Validação local reportada pelo utilizador: **52 testes backend passaram (217 assertions)** e Pint `--test` passou nos 7 ficheiros PHP alterados. O Pint global reporta 63 problemas de estilo em 98 ficheiros preexistentes/abrangidos; não foi aplicada formatação global.
 - Após o PR #7, a workflow `Web CI` passou lint, TypeScript e build de produção na branch `feature/reports-settings-ui-clean` (PR #9, run 45975451168, commit `71cff376`). A QA visual/responsiva em desktop/tablet/mobile continua pendente. O rate limit da Vercel é um limite de deploy e não invalida o CI concluído.
-- Formulários de escrita, consulta/liquidação contextual de obrigações e projeções reais permanecem por implementar/validar. A ausência de página autónoma de Dívidas é uma decisão aprovada, não uma funcionalidade em falta.
+- Registo histórico após a PR #7: os fluxos de escrita e projeção ainda estavam por implementar. As entregas posteriores (PRs #16–#31) implementaram os fluxos financeiros listados no estado atual acima; a PR #33 fecha recorrências. A ausência de página autónoma de Dívidas continua a ser uma decisão aprovada.
 
 ## Estado da PR #14 — QA financeiro e ajustes da Rota (2026-11-28)
 
@@ -307,7 +320,7 @@ As PRs #19 (modal de detalhe) e #20 (paginação/rodapé) estão integradas na `
 2. **PR seguinte — liquidação de faturas:** pagamentos parciais, saldo em aberto, estados e reversão idempotente.
 3. **PR seguinte — integração dos read models:** consistência entre Movimentos, Cartões/Faturas, Contas e Rota Financeira, sem duplicação da obrigação.
 4. **PR seguinte — devoluções/cancelamentos avançados:** créditos associados à compra original, reversões e compras já liquidadas.
-5. Concluir gastos por conta em prestações e recorrências (edição/cancelamento/materialização/projeção) conforme contratos de domínio/API e dependências verificadas antes de cada PR.
+5. Gastos por conta em prestações foram concluídos na PR #30; recorrências end-to-end (gestão de ocorrências e projeção na Rota) estão na PR #33, ainda dependente de CI e QA.
 6. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
 7. **Relatórios e Configurações ficam para a fase final**, seguidos pela auditoria de consistência entre documentação, API, frontend e modelo ER.
 
@@ -360,7 +373,7 @@ Ao fechar uma decisão, atualizar o documento de origem, o estado nesta lista e 
 - [x] Completar a validação do modelo físico contra o núcleo financeiro implementado; cobertura e lacunas estão em [09 — Auditoria do backend e do núcleo](04-arquitetura-modelo-e-auditoria.md).
 - [x] Definir e implementar o contrato mínimo de contas, categorias, despesas comuns e receitas — Fase 1.
 - [x] Definir e implementar o contrato mínimo de transferências com duas pernas — Fase 2.
-- [x] Implementar recorrências — Fase 3, conforme [12 — Contrato de recorrências](06-contratos-api.md).
+- [ ] Concluir recorrências end-to-end na Fase 2 — PR #33: gestão de ocorrências e projeção virtual na Rota. Os contratos, migrations e endpoints base já existiam; a integração final e o QA permanecem pendentes.
 - [x] Regra de destino pendente/realizado aplicada no backend da branch `feature/debts-primary-page`: gasto/rendimento `PENDING` é criado sem `account_id` e sem lançamento; criação `REALIZED` exige conta ativa; confirmação recebe a conta e cria o lançamento na mesma transação; programações/ocorrências de recorrência são criadas sem conta e recolhem destino na materialização. O utilizador executou localmente a suite completa: **52 testes passaram (217 assertions)**. O Pint `--test` nos 7 ficheiros PHP alterados também passou.
 - [!] Especificar e implementar fluxos próprios para financiamento ou obrigações preexistentes, quando aprovados. Esta pendência não reabre nem implica uma página autónoma de Dívidas; obrigações associadas a gastos continuam a ser consultadas/liquidadas no contexto dos movimentos/faturas relacionados.
 
@@ -388,7 +401,8 @@ Ao fechar uma decisão, atualizar o documento de origem, o estado nesta lista e 
 - [x] Implementar endpoint mínimo de transferências com confirmação de pernas pendentes.
 - [x] Implementar endpoints de recorrências, geração idempotente, materialização e alterações de ocorrências.
 - [ ] Implementar endpoints de edição, cancelamento, eliminação e reversão contextual.
-- [x] Integrar frontend com API e autenticação para leitura e criação básica de Movimentos; ações contextuais e restantes formulários continuam pendentes.
+- [x] Integrar frontend com API e autenticação para leitura e criação básica de Movimentos.
+- [ ] Concluir gestão frontend de ocorrências recorrentes e atualização da Rota — PR #33; outras ações contextuais fora do domínio de recorrências continuam pendentes.
 
 ## 4. Dashboard e Design System
 
@@ -870,7 +884,7 @@ O fluxo visual completo foi aprovado pelo utilizador e a interface base foi impl
 6. Implementar testes de integridade, idempotência, arredondamento, ciclo do cartão e ausência de dupla contagem.
 7. Ligar os contratos no frontend, remover os bloqueios das modalidades já suportadas e executar QA visual/funcional desktop, tablet e mobile.
 
-Estado: UX aprovada; interface base implementada no PR #12; prestações por Conta implementadas na branch da PR #29, aguardando testes locais e revisão; recorrências e outras pendências mantêm-se.
+Estado histórico anterior às integrações PR #30 e PR #33: UX aprovada e interface base implementada no PR #12. As prestações por Conta foram integradas na PR #30; a gestão de ocorrências e projeção de recorrências são tratadas na PR #33, com CI/QA ainda pendentes.
 
 ---
 
@@ -1270,8 +1284,8 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - Refresh financeiro invalida a cache da Rota após confirmação, edição, pagamento ou reversão.
 - Testes de regressão cobrem índice da prestação, detalhe do read model da Rota e alteração da obrigação projetada após pagamento parcial e reversão.
 
-### Fora do escopo
-Devoluções/cancelamentos avançados, prestações por conta, recorrências, classificação fixa/variável e estimativa variável permanecem nas etapas seguintes. Não iniciar a Fase 3 antes do fecho da Fase 2.
+### Fora do escopo da PR #25 — registo histórico
+Devoluções/cancelamentos avançados, prestações por conta, recorrências, classificação fixa/variável e estimativa variável estavam fora do âmbito daquela entrega. As devoluções/cancelamentos foram tratadas na PR #28, prestações por conta na PR #30 e recorrências na PR #33. A classificação fixa/variável e a estimativa variável continuam dependentes de decisão de produto.
 
 ## PR #25 — Rota Financeira: detalhe diário e ajustes (2026-12-01)
 
@@ -1371,3 +1385,15 @@ O PR #31 está integrado na main. O estado de QA pendente registado na nota orig
 | Restantes itens de Fase 2 | Continuam pendentes até implementação integrada e QA explícito |
 
 Critério de estado: especificado não significa implementado; implementado numa branch não significa integrado; integrado não significa QA aprovado. Só usar concluído quando código integrado, CI aplicável e QA exigido estiverem confirmados.
+
+## F-01 — Separação de previsões vencidas e saldos (PR #33)
+
+**Estado:** implementação na branch `feat/recurrences-end-to-end`; ainda não integrada. QA local/manual pendente.
+
+- O read model da Rota exclui operações, recorrências e faturas vencidas dos fluxos diários e dos acumulados de saldo. Mantém os itens em `overdue_items`/`overdue_total` para apresentação separada.
+- Saldos históricos são reconstruídos apenas com efeitos realizados. O saldo projetado atual/futuro inclui apenas fluxos com data de hoje ou futura.
+- A Rota identifica dias vencidos, apresenta resumo compacto das obrigações em atraso e marca operações/faturas/recorrências no detalhe.
+- Operações comuns `EXPENSE`/`INCOME` pendentes podem ser canceladas pelo endpoint `POST /api/operations/{operation}/cancel`. O cancelamento preserva o registo em `CANCELLED` e rejeita operações com efeitos financeiros ou vínculo a prestação. A ação está disponível em Movimentos e no detalhe diário da Rota.
+- Documentação atualizada: regras financeiras, interface, arquitetura, contratos API e cenário QA F-01.
+- Testes de regressão adicionados para impedir que previsões/faturas vencidas alterem o histórico e o saldo projetado atual, e para validar o cancelamento seguro.
+- Critério de fecho: Backend CI, Web CI e PR Quality Gate aprovados no commit final; QA manual dos casos F-01 executado pelo utilizador; revisão final da PR antes de integração.
