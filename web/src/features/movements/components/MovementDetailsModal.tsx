@@ -124,7 +124,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const canDeletePending = canConfirm && Boolean(onCancelPendingOperation)
-  const canReversePayment = (isExpense || isIncome) && operation.state === 'REALIZED' && !operation.installment && Boolean(onReverseOperationPayment) && (operation.entries ?? []).filter((entry) => entry.state === 'REALIZED' && !entry.invoice_id && !entry.debt_id).length === 1
+  const canReversePayment = (isExpense || isIncome) && operation.state === 'REALIZED' && !operation.installment && Boolean(onReverseOperationPayment) && (operation.entries ?? []).filter((entry) => entry.state === 'REALIZED' && !entry.invoice_id).length === 1
   const allocations = operation.purchase_allocations ?? []
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
