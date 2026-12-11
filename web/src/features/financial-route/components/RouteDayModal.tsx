@@ -42,6 +42,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
   const page = pageState.key === filtersKey ? pageState.page : 1
   const pageSize = 20
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
+  const overdueRecurrenceIds = new Set(overdueItems.filter((item) => item.type === 'recurrence').map((item) => item.id))
   const detailOperations = useMemo(() => [...operations]
     .sort((left, right) => {
       const leftDate = left.transaction_at ?? left.effective_at ?? left.planned_at ?? ''
@@ -88,7 +89,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
               />)}
           {detailRecurrences.map((item) => <article className="route-detail-row" key={item.id}>
             <div className={`route-detail-icon ${item.nature === 'INCOME' ? 'income' : 'expense'}`} aria-hidden="true">{item.nature === 'INCOME' ? '↑' : '↓'}</div>
-            <div className="route-detail-description"><strong>{item.label}</strong><span>Programação recorrente · Por confirmar</span></div>
+            <div className="route-detail-description"><strong>{item.label}</strong><span>{overdueRecurrenceIds.has(item.id) ? 'Programação recorrente · Vencida' : 'Programação recorrente · Por confirmar'}</span></div>
             <strong className={item.nature === 'INCOME' ? 'route-detail-income' : 'route-detail-expense'}>{item.nature === 'INCOME' ? '+ ' : '− '}{displayAmount(item.amount, symbol)}</strong>
           </article>)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
