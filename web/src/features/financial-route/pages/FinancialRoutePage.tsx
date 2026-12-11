@@ -127,6 +127,11 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
     {!loading && error ? <div className="route-status route-status-error" role="alert">Não foi possível carregar a projeção financeira. {error}</div> : null}
     {!loading && !error && !projection ? <div className="route-status" role="status">A projeção financeira está indisponível.</div> : null}
 
+    {!loading && projection && projection.overdueItems.length > 0 ? <aside className="route-overdue-summary" aria-label="Obrigações vencidas">
+      <div><strong>Obrigações vencidas</strong><span>{projection.overdueItems.length} {projection.overdueItems.length === 1 ? 'item por resolver' : 'itens por resolver'}</span></div>
+      <strong className="route-overdue-summary-total">{formatAmount(projection.overdueTotal)} {symbol}</strong>
+    </aside> : null}
+
     {!loading && projection ? <>
       <div className="route-desktop-controls">
         <div className="route-flow-filters" aria-label="Filtrar meses por movimento">
