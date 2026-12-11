@@ -106,12 +106,15 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Cabeçalho mobile segue o padrão de Movimentos: título alinhado à esquerda e seletor mensal partilhado alinhado à direita; ocultar subtítulo neste breakpoint.
 - Tabela diária: Dia, Entradas, Saídas, Saldo; incluir todos os dias do mês quando o switch está desligado.
 - O switch ligado mostra dias com entradas ou saídas positivas exibidas na Rota; dias que contêm apenas transferências não são incluídos, porque transferências não alteram o saldo global nem representam fluxo agregado.
-- Selecionar a data abre modal de detalhe; filtros: Todos, Receitas, G. fixos, G. variáveis e Ajustes. Em desktop, manter os filtros numa linha; em mobile, usar grelha responsiva com quebra de linha, sem scroll horizontal obrigatório.
+- Selecionar a data abre modal de detalhe; filtros: Todos, Receitas, G. fixos, G. variáveis e Ajustes. Dias com obrigações vencidas recebem indicador discreto e acessível, sem alterar os valores de entradas, saídas ou saldo. Em desktop, manter os filtros numa linha; em mobile, usar grelha responsiva com quebra de linha, sem scroll horizontal obrigatório.
 - Totais mensais apenas Entradas e Saídas; sem KPI de saldo inicial. Saldo inicial aparece no detalhe do dia como Ajuste, não como receita/despesa.
 - Sem gráfico e sem distinção fixa/variável na tabela principal.
 - Entradas e saídas representam efeitos de caixa em contas elegíveis. Transferências não alteram os totais agregados (as duas pernas compensam-se), mas aparecem no detalhe diário como operação neutra. Saldo inicial de conta não é entrada/saída do período.
 - Operações realizadas já incluídas no saldo de referência não voltam a alterar o saldo projetado. Os seus efeitos de caixa aparecem na data efetiva para consulta histórica.
-- Operações pendentes de gasto/ganho entram na projeção pela data prevista, mesmo sem conta associada. Pendentes com data passada permanecem vencidas/por confirmar; não são deslocadas automaticamente para hoje ou para uma data futura.
+- Operações pendentes de gasto/ganho com data prevista igual ou posterior a hoje entram nos fluxos e no saldo projetado nessa data, mesmo sem conta associada.
+- Pendências com data anterior a hoje são **obrigações vencidas**, não movimentos realizados nem projeções de caixa retroativas. Permanecem na data original e no resumo de vencidos, mas não entram nos fluxos diários, nos totais mensais nem no acumulado do saldo histórico ou do saldo projetado atual/futuro. Não são deslocadas automaticamente para hoje ou para uma data futura.
+- O saldo histórico de cada dia anterior a hoje é reconstruído exclusivamente a partir dos efeitos financeiros efetivamente realizados. Uma previsão vencida nunca altera retroativamente esse saldo.
+- O saldo de hoje parte do saldo efetivo de referência e adiciona apenas operações pendentes e obrigações de fatura com vencimento hoje; os dias seguintes acumulam apenas projeções com data igual ou posterior à referência. Vencidos são apresentados separadamente e não reduzem nem aumentam o saldo de hoje por presunção.
 - Em Movimentos, compras do cartão são apresentadas individualmente. Na Rota, compra do cartão não é saída de caixa individual: cada fatura é projetada uma única vez pelo seu valor ainda por pagar (`open_amount`), na data de vencimento, esteja aberta ou fechada. A fatura é apresentada no detalhe do dia. Faturas vencidas permanecem vencidas, aparecem agrupadas no resumo e não são reagendadas automaticamente.
 - O saldo de referência é calculado a partir dos lançamentos realizados válidos dirigidos a contas bancárias, dinheiro e carteiras digitais (tratadas como equivalentes de caixa); cartões de crédito ficam excluídos. A referência considera efeitos efetivos até à data local de cálculo.
 - **Regra central do saldo projetado:** saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas. O saldo de hoje parte do saldo de referência e adiciona apenas projeções pendentes para hoje; os dias seguintes acumulam os efeitos previstos nas respetivas datas.
@@ -1454,6 +1457,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A validação do browser é apenas UX; API e serviço de domínio validam a mesma regra. Atualmente o backend usa UTC como fallback porque a preferência de timezone por utilizador ainda não está no perfil; não considerar esta regra plenamente localizada até esse contrato ser implementado.
 - O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
 
+
+### Resolução de previsões vencidas — F-01
+
+- O detalhe diário identifica explicitamente como **Vencido** cada operação, recorrência ou fatura com vencimento anterior à data local atual.
+- A tabela diária assinala dias que contêm itens vencidos; o indicador não representa entrada/saída e não altera os totais nem o saldo.
+- Uma operação comum pendente pode ser confirmada como realizada, editada para corrigir a previsão ou cancelada. Cancelar preserva o registo, a data original e o histórico; não elimina fisicamente dados.
+- O cancelamento só é permitido para operações `EXPENSE`/`INCOME` em estado `PENDING`, sem lançamentos financeiros e sem vínculo a prestação. O backend valida novamente as condições sob bloqueio transacional.
+- Recorrências e prestações seguem os respetivos fluxos de domínio. Faturas vencidas são geridas em Cartões/Faturas, não pelo cancelamento genérico de operações.
+- QA obrigatório: previsão vencida não altera qualquer saldo histórico nem o saldo projetado atual; confirmação cria um único efeito na data efetiva; edição atualiza a data sem duplicar; cancelamento remove a previsão do read model e preserva o registo como `CANCELLED`; faturas/recorrências mantêm ações próprias.
 
 ## Rota Financeira — detalhe diário reutiliza Movimentos (2026-11-29)
 - O detalhe de um dia deve renderizar o componente compartilhado `MovementRow` da página Movimentos; não manter uma segunda marcação/estilo para operações.
