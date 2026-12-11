@@ -55,7 +55,7 @@ final class RecurrenceProjectionService
                 if ($occurrence === null || $occurrence->state === 'PENDING') {
                     $amount = (string) ($occurrence?->amount ?? $schedule->amount);
                     if (bccomp($amount, '0', 4) > 0) {
-                        $description = $occurrence?->description ?? $schedule->description;
+                        $description = $occurrence !== null ? $occurrence->description : $schedule->description;
                         $items[] = [
                             'id' => 'recurrence-'.$schedule->id.'-'.$dateKey,
                             'recurrence_schedule_id' => (int) $schedule->id,
