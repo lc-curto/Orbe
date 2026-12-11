@@ -513,6 +513,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
+        </div>
       </DialogContent>
     </Dialog>
     <Dialog open={closeGuardOpen} onClose={() => setCloseGuardOpen(false)} aria-labelledby="movement-details-close-guard-title" maxWidth="xs" fullWidth>
