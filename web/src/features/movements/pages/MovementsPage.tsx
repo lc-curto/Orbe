@@ -193,7 +193,6 @@ export function MovementsPage({ refreshVersion, recurrences, accounts, categorie
   const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
   const pageLoading = tab === 'movements' && pageResult.key !== queryKey
   useEffect(() => {
-    if (tab !== 'movements') return
     const controller = new AbortController()
     void fetchOperationsSummary(month, controller.signal)
       .then((data) => setSummaryState({ month, data }))
@@ -201,9 +200,8 @@ export function MovementsPage({ refreshVersion, recurrences, accounts, categorie
         if (!controller.signal.aborted) setSummaryState({ month, error: error instanceof Error ? error.message : 'Não foi possível carregar o resumo.' })
       })
     return () => controller.abort()
-  }, [tab, month, refreshVersion])
+  }, [month, refreshVersion])
   useEffect(() => {
-    if (tab !== 'movements') return
     const controller = new AbortController()
     void fetchOperationsPage({
       month,
@@ -220,7 +218,7 @@ export function MovementsPage({ refreshVersion, recurrences, accounts, categorie
         if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
       })
     return () => controller.abort()
-  }, [tab, queryKey, month, page, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
+  }, [queryKey, month, page, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion]
   const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = [
     ...(operationsPage?.items ?? []),
