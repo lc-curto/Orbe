@@ -124,16 +124,17 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
               />)}
           {detailRecurrences.map((item) => <section className={`route-detail-row route-detail-recurrence ${overdueRecurrenceIds.has(item.id) ? 'route-detail-row-overdue' : ''}`} key={item.id}>
             <div className={`route-detail-icon ${item.nature === 'INCOME' ? 'income' : 'expense'}`} aria-hidden="true">{item.nature === 'INCOME' ? '↑' : '↓'}</div>
-            <div className="route-detail-description"><strong>{item.label}</strong><span>{overdueRecurrenceIds.has(item.id) ? 'Previsão recorrente · Vencida' : 'Previsão recorrente · Por confirmar'}</span></div>
+            <div className="route-detail-description"><strong>{item.label}</strong><span>{item.state === 'REALIZED' ? `Realizada · ${item.effective_at ? `em ${new Intl.DateTimeFormat('pt-PT').format(new Date(item.effective_at + 'T00:00:00'))}` : 'confirmada'}` : overdueRecurrenceIds.has(item.id) ? 'Previsão recorrente · Vencida' : 'Previsão recorrente · Por confirmar'}</span></div>
             <strong className={item.nature === 'INCOME' ? 'route-detail-income' : 'route-detail-expense'}>{item.nature === 'INCOME' ? '+ ' : '− '}{displayAmount(item.amount, symbol)}</strong>
             <RecurrenceOccurrenceRow
               id={item.id}
               scheduledAt={item.date}
               amount={item.amount}
-              state="PENDING"
+              state={item.state}
+              canConfirm={item.state === 'PENDING'}
               accounts={accounts}
               error={materializingRecurrenceId === item.id ? materializeError : null}
-              onConfirm={(accountId, effectiveAt) => submitRecurrenceMaterialization(item, accountId, effectiveAt)}
+              onConfirm={item.state === 'PENDING' ? (accountId, effectiveAt) => submitRecurrenceMaterialization(item, accountId, effectiveAt) : undefined}
               onCancel={() => setMaterializingRecurrenceId(null)}
             />
           </section>)}
