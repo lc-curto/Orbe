@@ -438,7 +438,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </section> : null}
 
         {canDeletePending ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar movimento pendente">
-          <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Cancelar movimento</button>
+          <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Cancelar</button>
         </section> : null}
         {canReversePayment ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Reverter pagamento">
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPaymentReverseOpen(true) }} disabled={submitting}>Reverter pagamento</button>
