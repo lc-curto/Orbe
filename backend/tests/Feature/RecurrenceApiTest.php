@@ -86,6 +86,8 @@ final class RecurrenceApiTest extends TestCase
     #[Test]
     public function cancellation_is_individual_and_data_isolated_by_user(): void
     {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+
         [$user, $account, $category] = $this->context('EXPENSE');
         $other = User::factory()->create();
         Sanctum::actingAs($user);
