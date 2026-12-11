@@ -854,6 +854,7 @@
   min-width: 190px;
 }
 .movement-details-text-action {
+  flex: 0 0 auto;
   min-height: 40px;
   padding: 0 8px;
   border: 0;
