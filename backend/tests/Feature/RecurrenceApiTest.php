@@ -131,6 +131,32 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function clearing_an_occurrence_description_uses_the_generic_projection_label(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
+
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '25.0000',
+            'category_id' => $category->id,
+            'description' => 'Descrição original',
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-15 09:00:00',
+        ])->assertCreated()->json('data');
+        $occurrence = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule['id'])
+            ->firstOrFail();
+
+        $this->patchJson('/api/recurrence-occurrences/'.$occurrence->id, ['description' => null])->assertOk();
+
+        $this->getJson('/api/financial-route?month=2026-12&months=1')
+            ->assertOk()
+            ->assertJsonPath('data.recurrence_items.0.label', 'Gasto recorrente');
+    }
+
+    #[Test]
     public function cancelled_and_realized_occurrences_are_not_projected_again(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 1)->setTime(8, 0));
