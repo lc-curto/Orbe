@@ -65,6 +65,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPendi
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelPendingOpen, setCancelPendingOpen] = useState(false)
+  const [cancelPendingError, setCancelPendingError] = useState('')
   const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
   const [cancelOpeningReconstructionOpen, setCancelOpeningReconstructionOpen] = useState(false)
   const [openingReconstructionActionError, setOpeningReconstructionActionError] = useState('')
@@ -186,7 +187,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPendi
                 {openingBalanceResidual && onIdentifyOpeningBalance ? <button type="button" role="menuitem" onClick={() => { onIdentifyOpeningBalance(); setMenuOpen(false) }}>Identificar valor</button> : null}
                 {openingReconstruction && onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setOpeningReconstructionActionError(''); setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : !openingReconstruction && canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
-                {canCancelPending ? <button type="button" role="menuitem" onClick={() => { setCancelPendingOpen(true); setMenuOpen(false) }}>Cancelar previsão</button> : null}
+                {canCancelPending ? <button type="button" role="menuitem" onClick={() => { setCancelPendingError(''); setCancelPendingOpen(true); setMenuOpen(false) }}>Cancelar previsão</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
                 {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setCancelRefundOpen(true); setMenuOpen(false) }}>Anular devolução</button> : null}
                 {canCancelPurchase ? <button type="button" role="menuitem" onClick={() => { setCancelPurchaseOpen(true); setMenuOpen(false) }}>Anular compra</button> : null}
@@ -252,7 +253,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPendi
       {canCancelPending && onCancelPending ? <ConfirmDialog
         open={cancelPendingOpen}
         title="Cancelar previsão"
-        description="A previsão será marcada como cancelada e deixará de afetar a Rota Financeira. O registo e a data original serão preservados no histórico."
+        description={cancelPendingError || 'A previsão será marcada como cancelada e deixará de afetar a Rota Financeira. O registo e a data original serão preservados no histórico.'}
         confirmLabel={submitting ? 'A cancelar…' : 'Cancelar previsão'}
         danger
         onCancel={() => { if (!submitting) setCancelPendingOpen(false) }}
@@ -261,6 +262,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPendi
           setSubmitting(true)
           void onCancelPending(operation.id)
             .then(() => setCancelPendingOpen(false))
+            .catch((error: unknown) => setCancelPendingError(error instanceof Error ? error.message : 'Não foi possível cancelar a previsão.'))
             .finally(() => setSubmitting(false))
         }}
       /> : null}
