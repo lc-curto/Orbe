@@ -1689,3 +1689,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Compras no cartão apresentam simultaneamente o badge do estado (Pago/Pendente/etc.) e o badge de tipo «Cartão de crédito»; não substituir um pelo outro.
 - O detalhe da prestação apresenta total do plano, valor desta prestação, total já pago, total por pagar, quantidade pendente, vencimento e data original da despesa. Permite pagar escolhendo conta/data, reverter pagamento e reorganizar o valor/calendário das prestações futuras. Não existe página, menu ou separador específico de prestações.
 - A Rota Financeira mantém o seu conceito de projeção: não oferece ações de pagamento nem depende da paginação da listagem de Movimentos.
+
+## Movimentos — itens reconstruídos do saldo inicial de cartão (PR #31)
+
+- A listagem pode apresentar itens reconstruídos associados à operação de saldo inicial do cartão, identificando as compras que compõem a dívida já existente.
+- A apresentação é informativa e distinta de uma compra operacional criada no Orbe. Não deve sugerir que a compra foi registada agora, nem oferecer ações de CRUD/pagamento próprias de uma compra normal.
+- O valor apresentado respeita a prestação atual/futura associada à fatura, e não volta a somar o total original da compra ao saldo financeiro.
+- Itens históricos anteriores à prestação atual não são apresentados como movimentos operacionais nem recriam faturas passadas.
+- A presença de itens reconstruídos não altera os KPIs de Movimentos, o Dashboard, os totais de Relatórios, o saldo das contas ou a Rota Financeira.
+- A informação detalhada deve deixar clara a origem: compra reconstruída a partir do saldo inicial do cartão. A operação financeira de abertura e a obrigação distribuída continuam a ser a única fonte do efeito financeiro.
