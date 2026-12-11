@@ -331,7 +331,25 @@
   .financial-route-page { padding-bottom: 96px; }
 }
 
-/* Overdue state is intentionally confined to the day-detail item, not the day list. */
+/* Overdue obligations remain visually distinct without changing daily cash-flow totals. */
+.route-overdue-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface));
+  color: var(--orbe-danger);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+}
+.route-table tbody tr.has-overdue:not(.route-today) td:first-child .route-day-button { color: var(--orbe-danger); }
+.route-table tbody tr.has-overdue.route-today td:first-child .route-day-button { color: var(--orbe-danger); }
+
 .route-detail-row-overdue .route-detail-description span,
 .route-detail-row-overdue > strong {
   color: var(--orbe-danger);
