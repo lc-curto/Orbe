@@ -961,3 +961,9 @@ Contrato semântico:
 - Resumos de Movimentos, Dashboard e Relatórios excluem o valor dos itens reconstruídos.
 - A Rota Financeira não usa reconstructed_items para calcular saldo nem obrigação. A dívida distribuída na fatura é considerada uma única vez pelo read model da fatura.
 - A resposta não deve apresentar ações de compra normal nos itens reconstruídos. Ações financeiras permanecem nos fluxos próprios de Cartões/Faturas.
+
+
+### Movimentos básicos — cancelar e reverter pagamento
+
+- `POST /api/operations/{operation}/cancel`: elimina definitivamente um movimento `INCOME`/`EXPENSE` pendente, sem lançamentos financeiros, prestação ou ocorrência recorrente associada. Resposta: `{ data: { id, deleted: true } }`.
+- `POST /api/operations/{operation}/reverse-payment`: reverte o lançamento único de um movimento `INCOME`/`EXPENSE` realizado e devolve a operação ao estado `PENDING`. O lançamento anterior é preservado com estado `CANCELLED`; a resposta contém a operação atualizada.
