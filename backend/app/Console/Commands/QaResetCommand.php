@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Database\\Seeder;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Seeder;
 use RuntimeException;
 use Throwable;
 
@@ -56,7 +56,7 @@ final class QaResetCommand extends Command
             return self::FAILURE;
         }
 
-        $seederClass = 'Database\\Seeders\\'.$seeder;
+        $seederClass = 'Database\Seeders\'.$seeder;
 
         if (! class_exists($seederClass) || ! is_subclass_of($seederClass, Seeder::class)) {
             $this->error("Seeder '{$seederClass}' não existe ou não é um seeder Laravel válido.");
