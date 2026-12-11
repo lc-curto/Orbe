@@ -53,10 +53,8 @@ function recurrenceToday(): string {
 }
 
 function recurrenceGenerationLimit(): string {
-  const date = new Date()
-  date.setDate(1)
-  date.setMonth(date.getMonth() + 24)
-  date.setDate(0)
+  const now = new Date()
+  const date = new Date(now.getFullYear(), now.getMonth() + 25, 0)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
