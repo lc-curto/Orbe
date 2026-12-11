@@ -437,9 +437,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
         </section> : null}
 
-        {canDeletePending ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar movimento pendente">
-          <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Cancelar</button>
-        </section> : null}
         {canReversePayment ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Reverter pagamento">
           <button type="button" className="orbe-button orbe-button-danger" onClick={() => { setMovementActionError(''); setPaymentReverseOpen(true) }} disabled={submitting}>Reverter pagamento</button>
         </section> : null}
@@ -459,7 +456,10 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <strong>{isIncome ? 'Recebimento por confirmar' : 'Pagamento por confirmar'}</strong>
             <span>{isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}</span>
           </div>
-          <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
+          <div className="movement-details-primary-actions">
+            {canDeletePending ? <button type="button" className="movement-details-text-action movement-details-text-action-danger" onClick={() => { setMovementActionError(''); setPendingDeleteOpen(true) }} disabled={submitting}>Cancelar movimento</button> : null}
+            <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
+          </div>
         </section> : null}
 
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
