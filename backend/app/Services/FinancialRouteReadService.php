@@ -155,6 +155,12 @@ final class FinancialRouteReadService
                 $recurrenceIdsByDate[$date] ??= [];
                 $recurrenceIdsByDate[$date][] = $recurrenceItem['id'];
 
+                if ($recurrenceItem['state'] === 'REALIZED') {
+                    // Keep the occurrence visible on its scheduled date, but its
+                    // financial effect is already represented by the realized operation.
+                    continue;
+                }
+
                 if ($date < $today) {
                     // Virtual overdue occurrences are obligations, not historical
                     // cash movements. They must not affect any daily balance.
