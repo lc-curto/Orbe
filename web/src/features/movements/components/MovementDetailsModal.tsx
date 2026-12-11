@@ -319,20 +319,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </Box>
       </Box>
       <DialogContent dividers={false} sx={{ p: 2, minHeight: 0, overflowY: 'auto', overscrollBehavior: 'contain', flex: '1 1 auto', '&:first-of-type': { pt: 2 }, pb: 'calc(18px + env(safe-area-inset-bottom, 0px))' }}>
-
-    open
-    title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
-    description={isPurchaseRefund ? undefined : typeName}
-    headerActions={<div className="movement-details-toolbar-actions">
-      {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
-      </button> : null}
-    </div>}
-    onClose={onClose}
-    dirty={confirmationDirty}
-    submitting={submitting}
-  >
-    <div className="movement-details-content">
+        <div className="movement-details-content">
       <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
