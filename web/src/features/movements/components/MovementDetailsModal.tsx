@@ -275,7 +275,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       onClose={requestDialogClose}
       scroll="paper"
       aria-labelledby="movement-details-title"
-      aria-describedby="movement-details-description"
+      aria-describedby={isPurchaseRefund ? undefined : "movement-details-description"}
       sx={{
         '& .MuiDialog-container': {
           alignItems: { xs: 'flex-end', md: 'center' },
