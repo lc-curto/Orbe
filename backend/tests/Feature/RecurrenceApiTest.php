@@ -208,7 +208,9 @@ final class RecurrenceApiTest extends TestCase
         ])->assertOk();
 
         $response = $this->getJson('/api/financial-route?month=2026-12&months=2')->assertOk();
-        $this->assertSame([], $response->json('data.recurrence_items'));
+        $response->assertJsonPath('data.recurrence_items.0.state', 'REALIZED');
+        $response->assertJsonPath('data.recurrence_items.0.date', '2027-01-01');
+        $response->assertJsonPath('data.months.1.days.0.expenses', '0.0000');
         $this->assertDatabaseCount('operations', 1);
         $this->assertDatabaseCount('financial_entries', 1);
     }
