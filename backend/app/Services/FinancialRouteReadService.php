@@ -170,6 +170,7 @@ final class FinancialRouteReadService
                         'amount' => $recurrenceItem['amount'],
                         'nature' => $recurrenceItem['nature'],
                     ];
+
                     continue;
                 }
 
