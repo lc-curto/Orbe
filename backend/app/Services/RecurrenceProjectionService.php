@@ -39,9 +39,10 @@ final class RecurrenceProjectionService
                 static fn (RecurrenceOccurrence $occurrence): string => $occurrence->scheduled_at->toDateString(),
             );
             $date = Carbon::parse($schedule->first_occurrence_at);
-            $end = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->toDateString() < $windowEnd
-                ? Carbon::parse($schedule->end_at)
-                : Carbon::parse($windowEnd);
+            $endDate = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->toDateString() < $windowEnd
+                ? Carbon::parse($schedule->end_at)->toDateString()
+                : $windowEnd;
+            $end = Carbon::parse($endDate)->endOfDay();
 
             while ($date->toDateString() < $windowStart) {
                 $date = $this->nextDate($date, $schedule->frequency);
