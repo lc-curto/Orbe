@@ -11,7 +11,6 @@ use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\PaymentAllocation;
 use App\Models\User;
-use App\Services\CardOpeningBalanceService;
 use App\Services\PaymentAllocationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -32,11 +31,35 @@ final class FinancialApiRemainingTest extends TestCase
         Sanctum::actingAs($user);
         $response = $this->postJson("/api/cards/{$card->id}/opening-balance", [
             'declared_amount' => '8000.0000',
-            'distributions' => [['invoice_id' => $invoice->id, 'amount' => '3800.0000']],
+            'distributions' => [['invoice_id' => $invoice->id, 'amount' => '8000.0000']],
         ]);
 
         $response->assertCreated()->assertJsonStructure(['data' => ['id', 'declared_amount', 'distributions']]);
         $this->assertDatabaseHas('card_opening_balances', ['card_id' => $card->id, 'declared_amount' => '8000.0000']);
+
+        $openingOperation = Operation::query()
+            ->where('user_id', $user->id)
+            ->where('operation_type', 'CARD_OPENING_BALANCE')
+            ->firstOrFail();
+
+        // The technical declaration remains persisted, but must never appear as
+        // a paid movement. The invoice obligation is still visible and projected.
+        $this->getJson('/api/operations')
+            ->assertOk()
+            ->assertJsonMissing(['id' => $openingOperation->id]);
+
+        $this->getJson('/api/operations/page?month=2027-08')
+            ->assertOk()
+            ->assertJsonMissing(['id' => $openingOperation->id]);
+
+        $invoiceResponse = $this->getJson('/api/invoices')->assertOk();
+        $invoiceResponse->assertJsonPath('data.0.summary.obligation_amount', '8000.0000');
+
+        $routeResponse = $this->getJson('/api/financial-route?month=2026-12&months=24')->assertOk();
+        $route = $routeResponse->json('data.months');
+        $august = collect($route)->firstWhere('month', '2027-08');
+        $dueDay = collect($august['days'] ?? [])->firstWhere('date', '2027-08-10');
+        $this->assertSame('8000.0000', $dueDay['expenses'] ?? null);
     }
 
     #[Test]

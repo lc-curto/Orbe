@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const cardsPage = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+const paymentDialog = await readFile(new URL('../src/features/cards/components/CardPaymentDialog.tsx', import.meta.url), 'utf8')
 const cardsStyles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
 const financeApi = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
@@ -34,7 +35,8 @@ test('invoice payment is submitted with account, amount, date and idempotency ke
 test('payment history exposes reversal and payment movement is classified as cash outflow', () => {
   assert.match(cardsPage, /Histórico de pagamentos/)
   assert.match(cardsPage, /Reverter pagamento\?/)
-  assert.match(cardsPage, /role="alertdialog"/)
+  assert.match(cardsPage, /<CardPaymentDialog[\s\S]*?variant="danger"/)
+  assert.match(paymentDialog, /role=\{variant === 'danger' \? 'alertdialog' : 'dialog'\}/)
   assert.doesNotMatch(cardsPage, /window\.confirm\(/)
   assert.match(cardsPage, /cards-payment-history-inline-trigger/)
   assert.match(cardsPage, /cards-payment-balance-header/)
@@ -77,15 +79,14 @@ test('invoice detail uses clear financial status and a single newest-first movem
   assert.match(cardsPage, /showDate/)
 })
 
-test('reversed invoice payment shows original amount and explicitly communicates reversed amount', () => {
-  assert.match(cardsPage, /money\(allocated, symbol\)/)
-  assert.match(cardsPage, /fullyReversed \? 'Revertido integralmente: ' : 'Reversão parcial: '/)
-  assert.doesNotMatch(cardsPage, /payment\.id\} · Original/)
-  assert.match(cardsPage, /money\(reversed, symbol\)/)
-  assert.match(cardsPage, /Reverter saldo de pagamento/)
+test('invoice payment and reversal are shown as separate offsetting history rows', () => {
+  assert.ok(cardsPage.includes('money(allocated, symbol)'))
+  assert.ok(cardsPage.includes('money(reversal.amount, symbol)'))
+  assert.ok(cardsPage.includes('cards-payment-history-entry'))
+  assert.ok(cardsPage.includes('is-reversal'))
+  assert.ok(cardsPage.includes('Reverter pagamento'))
+  assert.doesNotMatch(cardsPage, /Ver detalhes|Ocultar detalhes/)
 })
-
-
 test('global bottom navigation remains accessible while More sheet is open', () => {
   const navigateStart = app.indexOf('function navigateTo(page: string)')
   const navigateEnd = app.indexOf('function changeMovementTab', navigateStart)
@@ -97,7 +98,7 @@ test('global bottom navigation remains accessible while More sheet is open', () 
 
 
 test('dashboard does not render the global create shortcut', () => {
-  assert.match(app, /!\['Início', 'Relatórios', 'Configurações'\]\.includes\(activeKey\) \? <button className="app-add-fab"/)
+  assert.match(app, /\(!\['Início', 'Relatórios', 'Configurações'\]\.includes\(activeKey\) && \(activeKey !== 'Cartões' \|\| cardsListView\)\) \? <button className="app-add-fab"/)
   assert.match(app, /<DashboardPage[\s\S]*?movements=\{movements\} onViewReport=/)
   assert.doesNotMatch(app, /<DashboardPage[^>]*accounts=\{|<MobileDashboard[^>]*onConfirmOperation=/)
 })
@@ -163,7 +164,7 @@ test('bottom navigation uses native click targets and only prompts for unsaved f
 
 
 test('invoice payment modal keeps review and confirmation actions reachable on short mobile screens', () => {
-  assert.match(cardsPage, /cards-payment-modal-scroll/)
+  assert.match(paymentDialog, /cards-payment-modal-scroll/)
   assert.match(cardsStyles, /\.cards-payment-modal-backdrop \{ position: fixed; inset: 0; z-index: 2147483647;/)
   assert.match(cardsStyles, /\.cards-payment-modal-scroll \{ display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; gap: 16px; overflow-y: auto;/)
   assert.match(cardsStyles, /\.cards-payment-modal-scroll > footer \{ position: sticky; bottom: 0;/)

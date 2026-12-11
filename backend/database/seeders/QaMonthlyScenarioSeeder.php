@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\Card;
 use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
 use App\Models\User;
-use App\Services\CardInvoicePaymentService;
-use App\Services\PurchaseRefundService;
-use App\Services\PurchaseService;
+use App\Services\CardRegistrationService;
 use App\Services\TransferService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -31,9 +28,9 @@ final class QaMonthlyScenarioSeeder extends Seeder
             // The dedicated QA reset command clears this user's financial data first.
             $accounts = [];
             foreach ([
-                'Conta à ordem' => ['BANK', '1450.00'],
-                'Dinheiro' => ['CASH', '80.00'],
-                'Poupança' => ['BANK', '2000.00'],
+                'Conta à ordem' => ['BANK', '2450.00'],
+                'Dinheiro' => ['CASH', '120.00'],
+                'Poupança' => ['BANK', '3000.00'],
             ] as $name => [$type, $balance]) {
                 $accounts[$name] = FinancialAccount::query()->create([
                     'user_id' => $user->id, 'name' => $name, 'account_type' => $type, 'status' => 'ACTIVE',
@@ -94,47 +91,50 @@ final class QaMonthlyScenarioSeeder extends Seeder
                 'Reforço da poupança', 'qa:monthly:transfer:savings',
             );
 
-            $card = Card::query()->create([
-                'user_id' => $user->id, 'name' => 'Cartão principal',
-                'credit_limit' => '2000.00', 'closing_day' => 30, 'due_day' => 10, 'status' => 'ACTIVE',
-            ]);
-            $purchaseService = app(PurchaseService::class);
-            $purchase = $purchaseService->createForCard(
-                $user->id, $card->id, '240.00', $today->toDateString(), 3,
-                $categories['Compras e serviços']->id, 'qa:monthly:purchase:installments:3',
-                'Eletrodoméstico — 3 prestações',
+            // Register the card and its existing debt through the same domain flow
+            // used by the application. The debt is distributed over closed, open
+            // and forecast invoices; it never creates a bank-account cash movement.
+            app(CardRegistrationService::class)->create(
+                userId: $user->id,
+                name: 'Cartão principal',
+                creditLimit: '2500.00',
+                closingDay: 30,
+                dueDay: 10,
+                openingAmount: '1200.00',
+                distributions: [
+                    ['invoice_month' => '2026-11', 'amount' => '400.00'],
+                    ['invoice_month' => '2026-12', 'amount' => '400.00'],
+                    ['invoice_month' => '2027-01', 'amount' => '400.00'],
+                ],
+                reconstructions: [
+                    [
+                        'invoice_month' => '2026-11',
+                        'items' => [[
+                            'description' => 'Compra única — eletrodoméstico',
+                            'purchase_amount' => '300.00',
+                            'installments_count' => 1,
+                            'current_installment_number' => 1,
+                            'current_amount' => '300.00',
+                            'schedule' => [['number' => 1, 'amount' => '300.00']],
+                        ]],
+                    ],
+                    [
+                        'invoice_month' => '2026-12',
+                        'items' => [[
+                            'description' => 'Computador — compra em 3 prestações',
+                            'purchase_amount' => '300.00',
+                            'installments_count' => 3,
+                            'current_installment_number' => 2,
+                            'current_amount' => '100.00',
+                            'schedule' => [
+                                ['number' => 1, 'amount' => '100.00'],
+                                ['number' => 2, 'amount' => '100.00'],
+                                ['number' => 3, 'amount' => '100.00'],
+                            ],
+                        ]],
+                    ],
+                ],
             );
-            $purchaseService->createForCard(
-                $user->id, $card->id, '360.00', $today->toDateString(), 6,
-                $categories['Compras e serviços']->id, 'qa:monthly:purchase:installments:6',
-                'Computador — 6 prestações',
-            );
-            $purchaseService->createForCard(
-                $user->id, $card->id, '54.90', $today->toDateString(), 1,
-                $categories['Supermercado']->id, 'qa:monthly:purchase:grocery',
-                'Supermercado — cartão',
-            );
-            $previousPurchase = $purchaseService->createForCard(
-                $user->id, $card->id, '79.90', $today->subMonthNoOverflow()->toDateString(), 1,
-                $categories['Compras e serviços']->id, 'qa:monthly:purchase:previous-cycle',
-                'Compra do ciclo anterior',
-            );
-
-            // Refunds are created through the domain service, not by inserting fake entries.
-            app(PurchaseRefundService::class)->refund(
-                $user->id, $purchase, '40.00', 'ACCOUNT', $bank->id,
-                $today->toDateString(), 'qa:monthly:refund:partial',
-            );
-
-            // Settle the previous-cycle invoice using the real payment allocator.
-            $previousAllocation = $previousPurchase->entries()->first();
-            if ($previousAllocation?->invoice_id) {
-                $invoiceAmount = (string) $previousAllocation->amount;
-                app(CardInvoicePaymentService::class)->pay(
-                    $user->id, $previousAllocation->invoice_id, $bank->id,
-                    $invoiceAmount, $today->toDateString(), 'qa:monthly:invoice-payment:previous',
-                );
-            }
         });
     }
 

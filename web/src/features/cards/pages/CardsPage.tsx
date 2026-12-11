@@ -1,7 +1,10 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
+import { CardRegistrationForm } from '../components/CardRegistrationForm'
+import { CardPaymentDialog } from '../components/CardPaymentDialog'
+import { CardOpeningBalanceReconstructionForm } from '../components/CardOpeningBalanceReconstructionForm'
 import { useEffect, useRef, useState } from 'react'
 import type { Account, Card, CardInvoice, Operation, PurchaseInstallment } from '../../../api/types'
-import { fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
+import { cancelOpeningBalanceReconstruction as cancelOpeningReconstruction, fetchCardInvoicePayments, fetchInvoices, fetchOperationsPage, fetchPurchaseInstallments, payCardInvoice, reverseCardInvoicePayment, type CardInvoicePayment, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import type { CurrencySymbol } from '../../currency/types'
@@ -21,6 +24,9 @@ type Props = {
   onViewOperation?: (operation: Operation) => void
   initialPurchaseNavigation?: { cardId: number; invoiceId: number; purchaseId: number } | null
   onPurchaseNavigationHandled?: () => void
+  registrationOpen?: boolean
+  onRegistrationClose?: () => void
+  onListViewChange?: (isListView: boolean) => void
 }
 
 type CardFilter = 'ACTIVE' | 'CLOSED'
@@ -102,10 +108,14 @@ function CardIcon() {
   return <span className="accounts-row-icon cards-row-icon" aria-hidden="true">▣</span>
 }
 
-export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled }: Props) {
+export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, onCancelPurchase, onRefundPurchase, onCancelRefund, onViewOperation, initialPurchaseNavigation, onPurchaseNavigationHandled, registrationOpen = false, onRegistrationClose, onListViewChange }: Props) {
   const { symbol } = useCurrency()
   const [filter, setFilter] = useState<CardFilter>('ACTIVE')
   const [selectedCardId, setSelectedCardId] = useState<number | null>(null)
+  useEffect(() => {
+    const page = pageRef.current
+    if (page && page.getClientRects().length > 0) onListViewChange?.(selectedCardId === null)
+  }, [selectedCardId, onListViewChange])
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<number | null>(null)
   const [selectedPurchaseId, setSelectedPurchaseId] = useState<number | null>(null)
   const [paymentModalOpen, setPaymentModalOpen] = useState(false)
@@ -136,11 +146,12 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   const [reversalPayment, setReversalPayment] = useState<{ id: number; amount: number; paidAt: string | null; account: string | null } | null>(null)
   const [reversalError, setReversalError] = useState('')
   const [expandedPaymentHistoryInvoiceId, setExpandedPaymentHistoryInvoiceId] = useState<number | null>(null)
-  const reversalCancelRef = useRef<HTMLButtonElement | null>(null)
   const reversalTriggerRef = useRef<HTMLButtonElement | null>(null)
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [openPaymentMenuId, setOpenPaymentMenuId] = useState<number | null>(null)
   const [expandedCardId, setExpandedCardId] = useState<number | null>(null)
+  const [editingCard, setEditingCard] = useState<Card | null>(null)
+  const [reconstructionTarget, setReconstructionTarget] = useState<{ card: Card; invoice: CardInvoice } | null>(null)
   const expandedCardRef = useRef<HTMLElement | null>(null)
   const carouselRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLElement | null>(null)
@@ -276,7 +287,21 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       && !adjustedPurchaseIds.has(refund.source_operation_id ?? -1)
       && (!refund.plan_adjustment || refund.plan_adjustment.action === 'KEEP'))
     : []
+  const invoicePeriodEnd = selectedInvoice?.period_end ?? ''
+  const unidentifiedOpeningBalance = selectedInvoice?.opening_balance_summary?.unidentified_amount ?? '0'
+  const hasUnidentifiedOpeningBalance = Boolean(selectedCard && selectedInvoice && Number(unidentifiedOpeningBalance) > 0)
   const invoiceActivityItems = [
+    ...(hasUnidentifiedOpeningBalance ? [{
+      kind: 'opening-balance-residual' as const,
+      date: invoicePeriodEnd,
+      key: `opening-balance-residual-${selectedInvoice?.id}`,
+    }] : []),
+    ...(selectedInvoice?.opening_balance_reconstructions ?? []).map((item) => ({
+      kind: 'opening-reconstruction' as const,
+      date: invoicePeriodEnd,
+      key: `opening-reconstruction-${item.id}`,
+      reconstruction: item,
+    })),
     ...selectedInvoiceInstallments.flatMap((installment) => {
       const operation = installment.operation
       if (!operation) return []
@@ -423,7 +448,6 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
       reversalTriggerRef.current?.focus()
       return
     }
-    reversalCancelRef.current?.focus()
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === 'Escape' && reversingPaymentId === null) setReversalPayment(null)
     }
@@ -534,6 +558,13 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
   }
 
   return <section ref={pageRef} className="accounts-page cards-page" aria-labelledby="cards-page-title">
+    {reconstructionTarget ? <CardOpeningBalanceReconstructionForm
+      card={reconstructionTarget.card}
+      invoice={reconstructionTarget.invoice}
+      remainingAmount={reconstructionTarget.invoice.opening_balance_summary?.unidentified_amount ?? '0'}
+      onClose={() => setReconstructionTarget(null)}
+      onCreated={() => { setReconstructionTarget(null); onPaymentComplete?.() }}
+    /> : null}
     {selectedCard && selectedInvoice ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
@@ -593,28 +624,48 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           }, {})).sort(([, left], [, right]) => (right[0].payment.paid_at ?? '').localeCompare(left[0].payment.paid_at ?? '')).map(([paymentId, allocations]) => {
             const payment = allocations[0].payment
             const allocated = allocations.reduce((sum, item) => sum + Number(item.amount), 0)
-            const reversed = allocations.reduce((sum, item) => sum + Number(item.reversed_amount), 0)
             const reversible = allocations.reduce((sum, item) => sum + Number(item.reversible_amount), 0)
+            const reversals = Object.values(allocations.flatMap((item) => item.reversals ?? []).reduce<Record<number, { operationId: number; amount: number; effectiveAt: string | null }>>((groups, reversal) => {
+              const current = groups[reversal.operation_id] ?? { operationId: reversal.operation_id, amount: 0, effectiveAt: reversal.effective_at }
+              current.amount += Number(reversal.amount)
+              groups[reversal.operation_id] = current
+              return groups
+            }, {})).sort((left, right) => (right.effectiveAt ?? '').localeCompare(left.effectiveAt ?? ''))
             const menuOpen = openPaymentMenuId === Number(paymentId)
-            const fullyReversed = allocated > 0 && reversed >= allocated
-            return <article className="cards-payment-history-row" key={paymentId}>
-              <div className="cards-payment-history-main">
-                <div className="cards-payment-history-primary">
-                  <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
-                  <span>{money(allocated, symbol)}</span>
+            return <div className="cards-payment-history-entry" key={paymentId}>
+              <article className={`cards-payment-history-row${reversals.length > 0 ? ' is-reversed-payment' : ''}`}>
+                <div className="cards-payment-history-main">
+                  <div className="cards-payment-history-primary">
+                    <strong>{payment.paid_at ? date(payment.paid_at) : 'Pagamento'}</strong>
+                    <strong className="cards-payment-history-net">{money(allocated, symbol)}</strong>
+                  </div>
+                  <div className="cards-payment-history-meta">
+                    <span>{payment.account ?? 'Conta'}</span>
+                    <span>Pagamento</span>
+                  </div>
                 </div>
-                <span className="cards-payment-history-account">{payment.account ?? 'Conta'}</span>
-                {reversed > 0 ? <span className="cards-payment-reversal-detail">{fullyReversed ? 'Revertido integralmente: ' : 'Reversão parcial: '}{money(reversed, symbol)}</span> : null}
-              </div>
-              <div className="cards-payment-history-actions">
-                {reversible > 0 ? <>
-                  <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
-                  {menuOpen ? <div className="cards-payment-history-menu" role="menu">
-                    <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter saldo de pagamento</button>
-                  </div> : null}
-                </> : null}
-              </div>
-            </article>
+                <div className="cards-payment-history-actions">
+                  {reversible > 0 ? <>
+                    <button type="button" className="cards-payment-history-menu-trigger" aria-label={`Ações do pagamento ${payment.id}`} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setOpenPaymentMenuId(menuOpen ? null : Number(paymentId))}>⋮</button>
+                    {menuOpen ? <div className="cards-payment-history-menu" role="menu">
+                      <button type="button" role="menuitem" onClick={(event) => requestReverseInvoicePayment(Number(paymentId), event.currentTarget)} disabled={reversingPaymentId === Number(paymentId)}>Reverter pagamento</button>
+                    </div> : null}
+                  </> : null}
+                </div>
+              </article>
+              {reversals.map((reversal) => <article className="cards-payment-history-row is-reversal" key={reversal.operationId}>
+                <div className="cards-payment-history-main">
+                  <div className="cards-payment-history-primary">
+                    <strong>{reversal.effectiveAt ? date(reversal.effectiveAt) : 'Reversão'}</strong>
+                    <strong className="cards-payment-history-net">−{money(reversal.amount, symbol)}</strong>
+                  </div>
+                  <div className="cards-payment-history-meta">
+                    <span>{payment.account ?? 'Conta'}</span>
+                    <span className="is-reversed">Reversão</span>
+                  </div>
+                </div>
+              </article>)}
+            </div>
           }) : null}
         </div> : null}
         {paymentAction ? <button type="button" className="cards-advance-payment" onClick={openInvoicePayment} disabled={activePaymentAccounts.length === 0}>{paymentAction}</button> : null}
@@ -622,7 +673,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         <div className="cards-invoice-movements" aria-label="Movimentos da fatura">
         {invoiceInstallments.loading && selectedInvoiceInstallments.length === 0 ? <div className="accounts-state" role="status">A carregar movimentos da fatura…</div> : null}
         {invoiceInstallments.error ? <div className="accounts-state" role="alert">{invoiceInstallments.error}</div> : null}
-        {!invoiceInstallments.loading && !invoiceInstallments.error && selectedInvoiceInstallments.length === 0 ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
+        {!invoiceInstallments.loading && !invoiceInstallments.error && selectedInvoiceInstallments.length === 0 && !selectedInvoice?.opening_balance_reconstructions?.length ? <div className="cards-invoice-empty"><strong>Sem movimentos nesta fatura</strong><span>As compras e prestações associadas a esta fatura serão apresentadas aqui.</span></div> : null}
         <div className="movement-day-list cards-invoice-day-list">
           {invoiceActivityGroups.map((group) => <section className="movement-day-group cards-invoice-day-group" key={group.date}>
             <header className="movement-day-heading">
@@ -631,6 +682,47 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             </header>
             <div className="movement-day-items">
               {group.items.map((item) => {
+                if (item.kind === 'opening-balance-residual') {
+                  return <MovementRow
+                    key={item.key}
+                    operation={{
+                      id: selectedInvoice!.id,
+                      operation_type: 'PURCHASE',
+                      state: 'REALIZED',
+                      amount: unidentifiedOpeningBalance,
+                      description: 'Saldo inicial restante',
+                      installments_count: 1,
+                    }}
+                    amountOverride={unidentifiedOpeningBalance}
+                    showDate={false}
+                    showMoreActions
+                    showPurchaseCardBadge={false}
+                    openingBalanceResidual
+                    onIdentifyOpeningBalance={() => setReconstructionTarget({ card: selectedCard!, invoice: selectedInvoice! })}
+                  />
+                }
+                if (item.kind === 'opening-reconstruction') {
+                  const reconstruction = item.reconstruction
+                  return <MovementRow
+                    key={item.key}
+                    operation={{
+                      id: reconstruction.id,
+                      operation_type: 'PURCHASE',
+                      state: 'REALIZED',
+                      amount: reconstruction.purchase_amount,
+                      description: reconstruction.description,
+                      installments_count: reconstruction.installments_count,
+                    }}
+                    amountOverride={reconstruction.current_amount}
+                    installmentLabel={reconstruction.installments_count > 1 ? `${reconstruction.current_installment_number}/${reconstruction.installments_count}` : null}
+                    showDate={false}
+                    showMoreActions
+                    dateOverride={invoicePeriodEnd || null}
+                    showPurchaseCardBadge={false}
+                    openingReconstruction
+                    onCancelOpeningReconstruction={() => cancelOpeningReconstruction(reconstruction.id)}
+                  />
+                }
                 if (item.kind === 'refund') {
                   return <MovementRow key={item.key} operation={item.refund} showDate={false} showMoreActions onViewDetails={onViewOperation} onCancelRefund={cancelPurchaseRefundFromInvoice} />
                 }
@@ -652,6 +744,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
                     action: installment.plan_adjustment_action,
                   } : null}
                   dateOverride={installmentDate ?? installment.invoice?.due_date ?? null}
+                  showPurchaseCardBadge={false}
                   onCancelPurchase={onCancelPurchase ? cancelPurchaseFromInvoice : undefined}
                   onRefundPurchase={onRefundPurchase ? refundPurchaseFromInvoice : undefined}
                   allowPurchaseActions={Boolean(onCancelPurchase || onRefundPurchase)}
@@ -670,45 +763,52 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
         </nav> : null}
       </div>
       </div>
-      {paymentModalOpen && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && !paymentSaving) setPaymentModalOpen(false) }}>
-          <section className="cards-payment-modal" role="dialog" aria-modal="true" aria-labelledby="cards-payment-modal-title">
-            <header><h2 id="cards-payment-modal-title">{paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction}</h2><button type="button" aria-label="Fechar" onClick={() => setPaymentModalOpen(false)} disabled={paymentSaving}>×</button></header>
-            <div className="cards-payment-modal-scroll">
-            {paymentStep === 'form' ? <>
-              <p className="cards-payment-note">Escolha como pretende liquidar esta fatura:</p>
-              <div className="cards-payment-mode" role="group" aria-label="Tipo de pagamento">
-                <button type="button" aria-pressed={paymentMode === 'full'} className={paymentMode === 'full' ? 'is-active' : ''} onClick={() => { setPaymentMode('full'); setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2)) }}>Pagar total</button>
-                <button type="button" aria-pressed={paymentMode === 'partial'} className={paymentMode === 'partial' ? 'is-active' : ''} onClick={() => { setPaymentMode('partial'); setPaymentAmount('') }}>Pagar parcialmente</button>
-              </div>
-              {paymentMode === 'partial' ? <label>Valor do pagamento (€)<input type="number" min="0.01" max={selectedInvoice.summary.open_amount} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required autoFocus /></label> : <p className="cards-payment-amount-summary">Pagamento total: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>}
-              <label>Conta<select value={paymentAccountId} onChange={(event) => setPaymentAccountId(event.target.value)} required><option value="">Selecionar conta</option>{activePaymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
-              <label>Data do pagamento<input type="date" max={todayLocalDate()} value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required /></label>
-              <p className="cards-payment-note">Saldo em aberto: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>
-              {paymentError ? <p className="cards-payment-error" role="alert">{paymentError}</p> : null}
-              <footer><button type="button" onClick={() => setPaymentModalOpen(false)}>Cancelar</button><button type="button" className="cards-advance-payment" disabled={!paymentAccountId || !paymentDate || Number(paymentAmount) <= 0 || Number(paymentAmount) > Number(selectedInvoice.summary.open_amount) || !/^\d+(?:\.\d{1,2})?$/.test(paymentAmount)} onClick={() => setPaymentStep('review')}>Rever pagamento</button></footer>
-            </> : <>
-              <p>Vai registar um pagamento de <strong>{money(paymentAmount, symbol)}</strong> da fatura {invoiceMonth(selectedInvoice.period_end)}.</p>
-              <p>Conta: <strong>{activePaymentAccounts.find((account) => String(account.id) === paymentAccountId)?.name}</strong></p>
-              <p>Data: <strong>{date(paymentDate)}</strong></p>
-              <p>Saldo restante: <strong>{money(Math.max(0, Number(selectedInvoice.summary.open_amount) - Number(paymentAmount)), symbol)}</strong></p>
-              {paymentError ? <p className="cards-payment-error" role="alert">{paymentError}</p> : null}
-              <footer><button type="button" onClick={() => setPaymentStep('form')} disabled={paymentSaving}>Voltar</button><button type="button" className="cards-advance-payment" onClick={() => void submitInvoicePayment()} disabled={paymentSaving}>{paymentSaving ? 'A registar…' : 'Confirmar pagamento'}</button></footer>
-            </>}
-            </div>
-          </section>
-        </div> : null}
-        {reversalPayment && selectedInvoice ? <div className="cards-payment-modal-backdrop" onClick={(event) => { if (event.target === event.currentTarget && reversingPaymentId === null) setReversalPayment(null) }}>
-          <section className="cards-payment-modal cards-payment-reversal-modal" role="alertdialog" aria-modal="true" aria-labelledby="cards-reversal-modal-title" aria-describedby="cards-reversal-modal-description">
-            <header><h2 id="cards-reversal-modal-title">Reverter pagamento?</h2><button type="button" aria-label="Fechar" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>×</button></header>
-            <p id="cards-reversal-modal-description">O valor será devolvido à conta e reaberto na fatura. O registo original será mantido no histórico.</p>
-            <div className="cards-payment-reversal-amount"><span>Valor a reverter</span><strong>{money(reversalPayment.amount, symbol)}</strong></div>
-            <p>Fatura: <strong>{invoiceMonth(selectedInvoice.period_end)}</strong></p>
-            <p>Conta: <strong>{reversalPayment.account ?? 'Conta'}</strong></p>
-            {reversalPayment.paidAt ? <p>Data do pagamento: <strong>{date(reversalPayment.paidAt)}</strong></p> : null}
-            {reversalError ? <p className="cards-payment-error" role="alert">{reversalError}</p> : null}
-            <footer><button ref={reversalCancelRef} type="button" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>Cancelar</button><button type="button" className="cards-advance-payment cards-payment-danger-action" onClick={() => void reverseInvoicePayment()} disabled={reversingPaymentId !== null}>{reversingPaymentId !== null ? 'A reverter…' : 'Reverter pagamento'}</button></footer>
-          </section>
-        </div> : null}
+      {paymentModalOpen && selectedInvoice ? <CardPaymentDialog
+        title={paymentStep === 'review' ? 'Confirmar pagamento' : paymentAction ?? 'Pagar fatura'}
+        titleId="cards-payment-modal-title"
+        closeDisabled={paymentSaving}
+        onClose={() => setPaymentModalOpen(false)}
+      >
+        {paymentStep === 'form' ? <>
+          <p className="cards-payment-note">Escolha como pretende liquidar esta fatura:</p>
+          <div className="cards-payment-mode" role="group" aria-label="Tipo de pagamento">
+            <button type="button" aria-pressed={paymentMode === 'full'} className={paymentMode === 'full' ? 'is-active' : ''} onClick={() => { setPaymentMode('full'); setPaymentAmount(Number(selectedInvoice.summary.open_amount).toFixed(2)) }}>Pagar total</button>
+            <button type="button" aria-pressed={paymentMode === 'partial'} className={paymentMode === 'partial' ? 'is-active' : ''} onClick={() => { setPaymentMode('partial'); setPaymentAmount('') }}>Pagar parcialmente</button>
+          </div>
+          {paymentMode === 'partial' ? <label>Valor do pagamento (€)<input type="number" min="0.01" max={selectedInvoice.summary.open_amount} step="0.01" value={paymentAmount} onChange={(event) => setPaymentAmount(event.target.value)} required autoFocus /></label> : <p className="cards-payment-amount-summary">Pagamento total: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>}
+          <label>Conta<select value={paymentAccountId} onChange={(event) => setPaymentAccountId(event.target.value)} required><option value="">Selecionar conta</option>{activePaymentAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label>
+          <label>Data do pagamento<input type="date" max={todayLocalDate()} value={paymentDate} onChange={(event) => setPaymentDate(event.target.value)} required /></label>
+          <p className="cards-payment-note">Saldo em aberto: <strong>{money(selectedInvoice.summary.open_amount, symbol)}</strong></p>
+          {paymentError ? <p className="cards-payment-error" role="alert">{paymentError}</p> : null}
+          <footer><button type="button" onClick={() => setPaymentModalOpen(false)}>Cancelar</button><button type="button" className="cards-advance-payment" disabled={!paymentAccountId || !paymentDate || Number(paymentAmount) <= 0 || Number(paymentAmount) > Number(selectedInvoice.summary.open_amount) || !/^\\d+(?:\\.\\d{1,2})?$/.test(paymentAmount)} onClick={() => setPaymentStep('review')}>Rever pagamento</button></footer>
+        </> : <>
+          <p>Vai registar um pagamento de <strong>{money(paymentAmount, symbol)}</strong> da fatura {invoiceMonth(selectedInvoice.period_end)}.</p>
+          <p>Conta: <strong>{activePaymentAccounts.find((account) => String(account.id) === paymentAccountId)?.name}</strong></p>
+          <p>Data: <strong>{date(paymentDate)}</strong></p>
+          <p>Saldo restante: <strong>{money(Math.max(0, Number(selectedInvoice.summary.open_amount) - Number(paymentAmount)), symbol)}</strong></p>
+          {paymentError ? <p className="cards-payment-error" role="alert">{paymentError}</p> : null}
+          <footer><button type="button" onClick={() => setPaymentStep('form')} disabled={paymentSaving}>Voltar</button><button type="button" className="cards-advance-payment" onClick={() => void submitInvoicePayment()} disabled={paymentSaving}>{paymentSaving ? 'A registar…' : 'Confirmar pagamento'}</button></footer>
+        </>}
+      </CardPaymentDialog> : null}
+      {reversalPayment && selectedInvoice ? <CardPaymentDialog
+        title="Reverter pagamento?"
+        titleId="cards-reversal-modal-title"
+        descriptionId="cards-reversal-modal-description"
+        closeDisabled={reversingPaymentId !== null}
+        onClose={() => setReversalPayment(null)}
+        variant="danger"
+      >
+        <p id="cards-reversal-modal-description" className="cards-payment-dialog-description">O valor será devolvido à conta e reaberto na fatura. O registo original será mantido no histórico.</p>
+        <div className="cards-payment-reversal-amount"><span>Valor a reverter</span><strong>{money(reversalPayment.amount, symbol)}</strong></div>
+        <dl className="cards-payment-details">
+          <div><dt>Cartão</dt><dd>{selectedCard?.name ?? 'Cartão'}</dd></div>
+          <div><dt>Fatura</dt><dd>{invoiceMonth(selectedInvoice.period_end)}</dd></div>
+          <div><dt>Conta</dt><dd>{reversalPayment.account ?? 'Conta'}</dd></div>
+          {reversalPayment.paidAt ? <div><dt>Data do pagamento</dt><dd>{date(reversalPayment.paidAt)}</dd></div> : null}
+        </dl>
+        {reversalError ? <p className="cards-payment-error" role="alert">{reversalError}</p> : null}
+        <footer><button type="button" onClick={() => setReversalPayment(null)} disabled={reversingPaymentId !== null}>Cancelar</button><button type="button" className="cards-advance-payment cards-payment-danger-action" onClick={() => void reverseInvoicePayment()} disabled={reversingPaymentId !== null}>{reversingPaymentId !== null ? 'A reverter…' : 'Reverter pagamento'}</button></footer>
+      </CardPaymentDialog> : null}
     </> : selectedCard ? <>
       <header className="accounts-page-header cards-detail-header">
         <div>
@@ -731,7 +831,7 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           <span>Fecho {selectedCard.closing_day ?? '—'} · Vence {selectedCard.due_day ?? '—'}</span>
         </div>
       </div>
-      <div className="cards-detail-facts"><h2>Detalhes do cartão <span>{selectedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</span></h2><div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(selectedCard.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(selectedCard.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(selectedCard.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{selectedCard.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{selectedCard.due_day ?? '—'}</strong></div><div><span>Conta associada</span><strong>—</strong></div></div><div className="cards-facts-footer"><div><span>Nome do cartão</span><strong>{selectedCard.name}</strong></div><div><span>Estado</span><strong>{selectedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</strong></div></div></div>
+      <div className="cards-detail-facts"><h2>Detalhes do cartão <span>{selectedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</span></h2><div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(selectedCard.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(selectedCard.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(selectedCard.summary.used_amount, symbol)}</strong></div>{Number(selectedCard.summary.over_limit_amount ?? 0) > 0 ? <div><span>Excesso de utilização</span><strong className="cards-over-limit-value">{money(selectedCard.summary.over_limit_amount ?? '0', symbol)}</strong></div> : null}<div><span>Dia de fecho</span><strong>{selectedCard.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{selectedCard.due_day ?? '—'}</strong></div><div><span>Conta associada</span><strong>—</strong></div></div><div className="cards-facts-footer"><div><span>Nome do cartão</span><strong>{selectedCard.name}</strong></div><div><span>Estado</span><strong>{selectedCard.status === 'ACTIVE' ? 'Ativo' : 'Encerrado'}</strong></div></div></div>
       <h2 className="accounts-section-title">Faturas deste cartão</h2>
       <div className="cards-invoices-list">
         {loading ? <div className="accounts-state" role="status">A carregar faturas…</div> : null}
@@ -748,7 +848,11 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
           <option value="CLOSED">Encerrados ({closedCards.length})</option>
         </select>
       </div>
-      <h2 className="accounts-section-title">Os meus cartões</h2>
+      <div className="cards-registration-heading">
+        <h2 className="accounts-section-title">Os meus cartões</h2>
+      </div>
+      {registrationOpen ? <CardRegistrationForm onClose={() => onRegistrationClose?.()} onCreated={() => { onRegistrationClose?.(); onPaymentComplete?.() }} /> : null}
+      {editingCard ? <CardRegistrationForm card={editingCard} onClose={() => setEditingCard(null)} onCreated={() => { setEditingCard(null); onPaymentComplete?.() }} /> : null}
       <div className="accounts-list cards-list">
         {loading ? <div className="accounts-state" role="status">A carregar cartões…</div> : null}
         {!loading && error ? <div className="accounts-state" role="alert">Não foi possível carregar os cartões. {error}</div> : null}
@@ -774,8 +878,10 @@ export function CardsPage({ cards, accounts, loading, error, onPaymentComplete, 
             {expandedCardId !== card.id ? <button className="cards-row-details" type="button" onClick={() => { setExpandedCardId(card.id); setOpenMenuId(null) }} aria-expanded={false}>Detalhes ⌄</button> : null}
             {expandedCardId === card.id ? <div className="cards-row-expanded-details">
               <div className="cards-row-expanded-heading"><h3>Detalhes do cartão</h3><button className="cards-row-details cards-row-details-inline" type="button" onClick={() => setExpandedCardId(null)} aria-expanded={true}>Detalhes ⌃</button></div>
-              <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div><div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
-              <button className="cards-row-edit" type="button" disabled title="A edição de cartões ainda não está disponível na API">Editar cartão</button>
+              <div className="cards-facts-grid"><div><span>Limite total</span><strong>{money(card.credit_limit, symbol)}</strong></div><div><span>Disponível</span><strong>{money(card.summary.available_amount, symbol)}</strong></div><div><span>Utilizado</span><strong>{money(card.summary.used_amount, symbol)}</strong></div>{Number(card.summary.over_limit_amount ?? 0) > 0 ? <div><span>Excesso de utilização</span><strong className="cards-over-limit-value">{money(card.summary.over_limit_amount ?? '0', symbol)}</strong></div> : null}<div><span>Dia de fecho</span><strong>{card.closing_day ?? '—'}</strong></div><div><span>Dia de vencimento</span><strong>{card.due_day ?? '—'}</strong></div><div><span>Estado</span><strong>{isActive ? 'Ativo' : 'Encerrado'}</strong></div></div>
+              <div className="cards-row-edit-actions">
+                <button className="cards-row-edit" type="button" onClick={() => setEditingCard(card)}>Editar cartão</button>
+              </div>
             </div> : null}
             <div className="accounts-row-actions">
               <button className="accounts-menu-button" type="button" aria-label={`Ações do cartão ${card.name}`} aria-haspopup="menu" aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setOpenMenuId(menuOpen ? null : card.id)}>⋮</button>

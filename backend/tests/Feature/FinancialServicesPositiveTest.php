@@ -25,7 +25,7 @@ final class FinancialServicesPositiveTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function opening_balance_can_be_distributed_without_consuming_undistributed_exposure(): void
+    public function opening_balance_must_be_fully_distributed_across_invoices(): void
     {
         $user = User::factory()->create();
         $card = $this->card($user->id, 'Cartão saldo');
@@ -33,11 +33,11 @@ final class FinancialServicesPositiveTest extends TestCase
 
         $opening = app(CardOpeningBalanceService::class)->create(
             $user->id, $card, '8000.0000',
-            [['invoice_id' => $invoice->id, 'amount' => '3800.0000']]
+            [['invoice_id' => $invoice->id, 'amount' => '8000.0000']]
         );
 
         self::assertSame('8000.0000', (string) $opening->declared_amount);
-        self::assertDatabaseHas('opening_balance_distributions', ['opening_balance_id' => $opening->id, 'amount' => '3800.0000']);
+        self::assertDatabaseHas('opening_balance_distributions', ['opening_balance_id' => $opening->id, 'amount' => '8000.0000']);
         self::assertSame(1, CardOpeningBalance::query()->where('card_id', $card->id)->count());
     }
 

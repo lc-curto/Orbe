@@ -82,10 +82,20 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 ### Saldo inicial de cartões
 - O saldo já utilizado antes da entrada no Orbe é registado por uma operação própria, sem natureza de receita/despesa e sem saída de conta.
 - Saldo inicial zero não exige distribuição; saldo inicial positivo exige distribuição integral por faturas/ciclos, com soma exatamente igual ao valor informado.
+- A distribuição do saldo inicial representa a dívida total já contraída ao longo dos ciclos: pode abranger faturas anteriores, a fatura atual e faturas futuras quando estas contêm prestações ainda por vencer. Cada mês recebe o valor efetivo informado; não existe divisão igualitária automática. A soma de todas as distribuições deve corresponder exatamente ao saldo declarado.
+
 - Cada efeito de reconhecimento aponta diretamente para uma fatura (`invoice_id`); não existe parcela por distribuir nem novo destino financeiro.
 - A operação original é única por cartão. Distribuições iniciais são históricas e imutáveis; redistribuições posteriores são operações corretivas com efeitos de redução na fatura de origem e aumento na fatura de destino.
 - Distribuição histórica, correções e obrigação em aberto são grandezas distintas. A obrigação em aberto é sempre derivada dos lançamentos financeiros válidos; as estruturas de distribuição apenas preservam proveniência e rastreabilidade.
+- A distribuição efetiva por fatura é a distribuição histórica acrescida dos efeitos das operações corretivas `CARD_OPENING_BALANCE_ADJUSTMENT`. A operação original e os valores históricos não são atualizados diretamente.
+- A redistribuição entre faturas cria, na mesma operação corretiva, uma redução da obrigação na origem (`INCREASE`) e um aumento no destino (`DECREASE`), ligados por `opening_balance_adjustments`. Uma correção do total cria apenas o efeito líquido necessário, sempre ligado à operação original por `source_operation_id`.
+- O saldo por identificar é derivado no read model: distribuição efetiva da fatura menos prestações reconstruídas. Nunca é persistido como movimento nem calculado a partir da página de resultados carregada no frontend.
 - Só pode ser redistribuída a obrigação ainda não liquidada e não comprometida por correções anteriores.
+- A reconstrução da origem das compras é opcional e independente da distribuição obrigatória: pode abranger nenhuma, uma ou várias faturas, com múltiplas compras por fatura.
+- Uma compra reconstruída é detalhe de proveniência da obrigação agregada, não uma nova despesa nem uma nova obrigação. A soma dos valores ainda em dívida identificados numa fatura não pode exceder a respetiva distribuição.
+- Para compras parceladas, o calendário completo e o índice da prestação na fatura reconstruída são guardados. Prestações anteriores são apenas históricas e nunca geram lançamentos. O valor da prestação atual é o valor ainda em dívida, podendo ser inferior ao valor previsto quando houve pagamento parcial.
+- O calendário futuro é informativo nesta versão e não cria lançamentos financeiros adicionais. A obrigação agregada distribuída continua a ser a única fonte de valores em aberto; materializar prestações futuras exige reconciliação explícita com as distribuições das faturas correspondentes para impedir duplicação.
+
 
 
 ## Cartões, faturas e projeções
@@ -119,6 +129,10 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Podem existir várias faturas de ciclos anteriores com obrigações pendentes.
 - A regra de unicidade aplica-se à fatura cujo estado de ciclo é `OPEN`, não a todas as faturas com saldo em dívida.
 - Abertura e fecho do ciclo não alteram por si só o valor da obrigação.
+- O utilizador pode alterar o dia de fecho e o dia de vencimento depois de existirem movimentos.
+- Alterar o dia de fecho preserva integralmente o ciclo em curso e todos os ciclos históricos. O novo dia passa a definir os ciclos seguintes, a partir do dia posterior ao fecho do ciclo em curso.
+- As faturas futuras mantêm os seus IDs e as respetivas associações financeiras; apenas os limites dos períodos e os vencimentos são recalculados. Se ainda não existir uma fatura futura, é criado o primeiro ciclo após o ciclo em curso.
+- Alterar o dia de vencimento recalcula o vencimento da fatura em curso quando ainda existe saldo por pagar e os vencimentos dos ciclos futuros. Não altera ciclos históricos.
 
 ## Transferências e contas
 - Transferência tem saída e entrada associadas.

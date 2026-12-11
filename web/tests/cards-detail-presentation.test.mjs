@@ -116,7 +116,7 @@ test('shared movement row places description and overflow menu on first line, st
 })
 
 test('movement details overlay is disabled while confirmation form is open', () => {
-  assert.match(movementRow, /onViewDetails && !confirmOpen \? <button/)
+  assert.match(movementRow, /onViewDetails && !isOpeningReconstruction && !confirmOpen \? <button/)
   assert.match(movementRow, /onCancel=\{\(\) => setConfirmOpen\(false\)\}/)
 })
 
@@ -193,7 +193,8 @@ test('invoice rows display adjusted installment values and do not duplicate dist
 
 
 test('credit-card purchases show only the credit-card badge in Movimentos', () => {
-  assert.ok(movementRow.includes('isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className='))
+  assert.ok(movementRow.includes('showPurchaseCardBadge = true'))
+  assert.ok(movementRow.includes('showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null'))
   assert.doesNotMatch(movementRow, /isPurchase \? <>\s*<em className=/)
 })
 test('purchase badge, purchase value, and installment share one compact status row', () => {
@@ -228,4 +229,120 @@ test('invoice activity distinguishes kept refunds from distributed installment a
   assert.match(movementRow, /movement-installment-cancelled/)
   assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
   assert.match(movementRow, /stateClass.*stateText/)
+})
+
+
+test('opening-balance reconstructed purchases render as standard movement rows inside invoice activity', () => {
+  assert.match(cardsPage, /kind: 'opening-reconstruction' as const/)
+  assert.match(cardsPage, /key: `opening-reconstruction-\$\{item\.id\}`/)
+  assert.match(cardsPage, /operation_type: 'PURCHASE'/)
+  assert.match(cardsPage, /amount: reconstruction\.purchase_amount/)
+  assert.match(cardsPage, /amountOverride=\{reconstruction\.current_amount\}/)
+  assert.match(cardsPage, /installmentLabel=\{reconstruction\.installments_count > 1/)
+  assert.match(cardsPage, /openingReconstruction\s+onCancelOpeningReconstruction=/)
+  assert.doesNotMatch(cardsPage, /cards-opening-reconstruction-list|Compras identificadas no saldo inicial/)
+  assert.match(cardsPage, /selectedInvoiceInstallments\.length === 0 && !selectedInvoice\?\.opening_balance_reconstructions\?\.length/)
+})
+
+
+test('card invoice movement rows omit the redundant credit-card badge', () => {
+  assert.match(movementRow, /showPurchaseCardBadge\?: boolean/)
+  assert.match(movementRow, /showPurchaseCardBadge = true/)
+  assert.match(movementRow, /showPurchaseCardBadge \? <em className="state-badge card-credit">Cartão de crédito<\/em> : null/)
+  assert.match(cardsPage, /showPurchaseCardBadge=\{false\}/)
+})
+
+
+test('unidentified opening balance is rendered as a movement with an identify action that opens the reconstruction form', () => {
+  assert.ok(cardsPage.includes("kind: 'opening-balance-residual'"))
+  assert.ok(cardsPage.includes('openingBalanceResidual'))
+  assert.ok(cardsPage.includes('onIdentifyOpeningBalance'))
+  assert.ok(cardsPage.includes('setReconstructionTarget({ card: selectedCard!, invoice: selectedInvoice! })'))
+  assert.ok(cardsPage.includes('reconstructionTarget ? <CardOpeningBalanceReconstructionForm'))
+  assert.ok(cardsPage.indexOf('reconstructionTarget ? <CardOpeningBalanceReconstructionForm') < cardsPage.indexOf('{selectedCard && selectedInvoice ? <>'))
+  assert.ok(cardsPage.includes('card={reconstructionTarget.card}'))
+  assert.ok(cardsPage.includes('invoice={reconstructionTarget.invoice}'))
+  assert.doesNotMatch(cardsPage, /cards-opening-balance-residual/)
+  assert.ok(movementRow.includes('openingBalanceResidual?: boolean'))
+  assert.ok(movementRow.includes('onIdentifyOpeningBalance?: () => void'))
+  assert.ok(movementRow.includes('>Identificar valor</button>'))
+})
+test('opening balance reconstruction actions use the shared reconstruction form', async () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(movementRow, /openingReconstruction\?: boolean/)
+  assert.match(page, /onCancelOpeningReconstruction=\{\(\) => cancelOpeningReconstruction\(reconstruction\.id\)\}/)
+  assert.match(page, /reconstructionTarget \? <CardOpeningBalanceReconstructionForm/)
+  assert.doesNotMatch(page, /cards-reconstruction-edit-modal/)
+  assert.match(shared, /confirmingCancellation/)
+})
+
+
+test('reconstruction editor is the shared locale-aware euro form', async () => {
+  const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(shared, /inputMode="decimal"/)
+  assert.match(shared, /purchase_amount: amountFromCents\(purchaseCents!\)/)
+  assert.match(shared, /installments_count: count/)
+  assert.match(shared, /current_installment_number: currentNumber/)
+})
+
+
+test('reconstruction plan corrections are blocked after Orbe payments and update allocations atomically', async () => {
+  const service = (await readFile(new URL('../../backend/app/Services/CardOpeningBalanceReconstructionService.php', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(service, /Não é possível corrigir o plano: pelo menos uma prestação já foi paga através do Orbe/)
+  assert.match(service, /O total da compra deve corresponder à soma das prestações/)
+  assert.match(service, /installments\(\)->delete\(\)/)
+})
+
+test('reconstruction deletion is protected when an associated invoice is fully paid and errors remain visible', async () => {
+  const service = (await readFile(new URL('../../backend/app/Services/CardOpeningBalanceReconstructionService.php', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  const row = (await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(service, /Não é possível eliminar uma identificação que inclui prestações de faturas totalmente pagas/)
+  assert.match(row, /openingReconstructionActionError/)
+  assert.match(row, /Não foi possível eliminar esta identificação/)
+})
+
+
+test('unified card editor protects paid and identified opening balance amounts', async () => {
+  const form = (await readFile(new URL('../src/features/cards/components/CardRegistrationForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
+  assert.match(form, /minimumAmount: protectedMinimum\(item\.paid_amount, item\.identified_amount\)/)
+  assert.match(form, /Mínimo protegido/)
+  assert.match(form, /cents\(item\.amount\) >= cents\(item\.minimumAmount \?\? '0'\)/)
+  assert.match(form, /disabled=\{Boolean\(card && item\.locked\)\}/)
+})
+
+
+test('invoice payment and reversal reuse the same accessible dialog shell', async () => {
+  const page = (await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
+  const dialog = (await readFile(new URL('../src/features/cards/components/CardPaymentDialog.tsx', import.meta.url), 'utf8')).replace(/\\r\\n/g, '\\n')
+  assert.equal((page.match(/<CardPaymentDialog/g) ?? []).length, 2)
+  assert.match(page, /title="Reverter pagamento\?"/)
+  assert.match(page, /<dt>Cartão<\/dt><dd>\{selectedCard\?\.name/)
+  assert.match(page, /<dt>Fatura<\/dt><dd>\{invoiceMonth/)
+  assert.match(page, /<dt>Conta<\/dt><dd>\{reversalPayment\.account/)
+  assert.match(page, /Reverter pagamento<\/button>/)
+  assert.match(dialog, /cards-payment-modal-scroll/)
+  assert.match(dialog, /aria-modal="true"/)
+})
+
+test('card editing allows adding a new invoice cycle to the opening-balance distribution', async () => {
+  const form = await readFile(new URL('../src/features/cards/components/CardRegistrationForm.tsx', import.meta.url), 'utf8')
+  assert.match(form, /function addNextDistribution\(/)
+  assert.match(form, /Adicionar próxima fatura/)
+  assert.match(form, /invoice_month: item\.period/)
+  assert.match(form, /updatedCard = await fetchCard\(card\.id\)/)
+})
+
+test('payment history renders original payment and each reversal as offsetting rows', async () => {
+  const page = await readFile(new URL('../src/features/cards/pages/CardsPage.tsx', import.meta.url), 'utf8')
+  const styles = await readFile(new URL('../src/features/cards/styles/cards.css', import.meta.url), 'utf8')
+  const controller = await readFile(new URL('../../backend/app/Http/Controllers/Api/CardInvoicePaymentController.php', import.meta.url), 'utf8')
+  assert.match(page, /cards-payment-history-entry/)
+  assert.match(page, /reversals\.length > 0 \? ' is-reversed-payment'/)
+  assert.match(page, /money\(allocated, symbol\)/)
+  assert.match(page, /money\(reversal.amount, symbol\)/)
+  assert.match(page, /is-reversal/)
+  assert.match(controller, /'reversals' => \$allocation->reversals->map/)
+  assert.match(controller, /'effective_at' => \$reversal->reversalOperation\?->effective_at/)
+  assert.match(styles, /cards-payment-history-row\.is-reversal/)
 })

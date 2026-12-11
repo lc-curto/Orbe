@@ -40,6 +40,12 @@ type MovementRowProps = {
   installmentLabel?: string | null
   installmentAdjustment?: { originalAmount: string; discountAmount: string; action: 'REDUCED' | 'CANCELLED' } | null
   showInstallmentAdjustment?: boolean
+  /** Hide the redundant card-type badge when the row is already inside a card invoice. */
+  showPurchaseCardBadge?: boolean
+  openingReconstruction?: boolean
+  openingBalanceResidual?: boolean
+  onIdentifyOpeningBalance?: () => void
+  onCancelOpeningReconstruction?: () => Promise<void>
   /** Invoice-cycle date used for installment rows in invoice detail. */
   dateOverride?: string | null
 }
@@ -53,11 +59,13 @@ function transferAccountLabel(legs: TransferLeg[] | undefined) {
   return 'Transferência entre contas'
 }
 
-export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, dateOverride }: MovementRowProps) {
+export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurchase, onRefundPurchase, onCancelRefund, refundCardId, statusLabel, onEditOperation, onViewDetails, allowPurchaseActions = false, showMoreActions, showDate = true, amountOverride, installmentLabel, installmentAdjustment, showInstallmentAdjustment = true, showPurchaseCardBadge = true, openingReconstruction = false, openingBalanceResidual = false, onIdentifyOpeningBalance, onCancelOpeningReconstruction, dateOverride }: MovementRowProps) {
   const { symbol } = useCurrency()
   const showRowActions = showMoreActions ?? !onViewDetails
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [cancelPurchaseOpen, setCancelPurchaseOpen] = useState(false)
+  const [cancelOpeningReconstructionOpen, setCancelOpeningReconstructionOpen] = useState(false)
+  const [openingReconstructionActionError, setOpeningReconstructionActionError] = useState('')
   const [cancelRefundOpen, setCancelRefundOpen] = useState(false)
   const [refundPurchaseOpen, setRefundPurchaseOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -82,6 +90,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
   const isTransfer = operation.operation_type === 'TRANSFER'
   const isExpense = operation.operation_type === 'EXPENSE'
+  const isOpeningReconstruction = operation.operation_type === 'OPENING_BALANCE_RECONSTRUCTION'
   const isPurchase = operation.operation_type === 'PURCHASE'
   const isAccountInstallment = Boolean(operation.installment)
   const isPurchaseRefund = operation.operation_type === 'PURCHASE_REFUND'
@@ -91,7 +100,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const isIncome = operation.operation_type === 'INCOME'
   const isAccountRefund = operation.operation_type === 'PURCHASE_REFUND' && operation.entries?.some((entry) => entry.account_id !== null && entry.account_id !== undefined) === true
   const isCashIncrease = isIncome || isInvoicePaymentReversal || isAccountRefund || (isPurchaseRefund && !isAccountRefund)
-  const isOutgoing = isExpense || isPurchase || (isPurchaseCredit && !isAccountRefund && !isPurchaseRefund) || isInvoicePayment
+  const isOutgoing = isExpense || isPurchase || isOpeningReconstruction || (isPurchaseCredit && !isAccountRefund && !isPurchaseRefund) || isInvoicePayment
   const canEdit = Boolean(onEditOperation) && ['EXPENSE', 'INCOME'].includes(operation.operation_type) && ['PENDING', 'REALIZED'].includes(operation.state) && !isAccountInstallment
   const canConfirm = Boolean(onConfirm) && operation.state === 'PENDING' && (isExpense || isIncome) && !isAccountInstallment
   const alreadyRefunded = Number(operation.refunded_amount ?? 0) > 0
@@ -116,7 +125,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
-  const defaultStateText = operation.state === 'REALIZED'
+  const defaultStateText = isOpeningReconstruction ? 'Saldo inicial reconstruído' : operation.state === 'REALIZED'
     ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? (operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura') : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
      : operation.state === 'PENDING'
       ? 'Pendente'
@@ -140,7 +149,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
 
   return (
     <article className={`movement-row movement-row-wrap${onViewDetails ? ' movement-row-clickable' : ''}${!showDate ? ' movement-row-compact' : ''}${menuOpen ? ' movement-row-menu-open' : ''}`}>
-      {onViewDetails && !confirmOpen ? <button
+      {onViewDetails && !isOpeningReconstruction && !confirmOpen ? <button
         className="movement-row-details-overlay"
         type="button"
         onClick={() => onViewDetails(operation)}
@@ -155,7 +164,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
         <div className="movement-content-main">
           <div className="movement-title-line">
             <strong className="movement-description">{movementName(operation) || typeLabel(operation.operation_type)}</strong>
-            {showRowActions ? <div className="movement-more-wrap" ref={menuRef}>
+            {showRowActions && !isOpeningReconstruction ? <div className="movement-more-wrap" ref={menuRef}>
               <button
                 className="movement-more-trigger"
                 type="button"
@@ -171,7 +180,8 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
               </button>
               {menuOpen ? <div className="movement-more-menu" role="menu">
                 {onViewDetails ? <button type="button" role="menuitem" onClick={() => { onViewDetails(operation); setMenuOpen(false) }}>Ver detalhes</button> : null}
-                {canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
+                {openingBalanceResidual && onIdentifyOpeningBalance ? <button type="button" role="menuitem" onClick={() => { onIdentifyOpeningBalance(); setMenuOpen(false) }}>Identificar valor</button> : null}
+                {openingReconstruction && onCancelOpeningReconstruction ? <button type="button" role="menuitem" onClick={() => { setOpeningReconstructionActionError(''); setCancelOpeningReconstructionOpen(true); setMenuOpen(false) }}>Eliminar</button> : !openingReconstruction && canEdit ? <button type="button" role="menuitem" onClick={() => { onEditOperation?.(operation); setMenuOpen(false) }}>Editar movimento</button> : null}
                 {canConfirm ? <button type="button" role="menuitem" onClick={openConfirmation}>{confirmationLabel}</button> : null}
                 {canRefundPurchase ? <button type="button" role="menuitem" onClick={() => { setRefundPurchaseOpen(true); setMenuOpen(false) }}>Devolver compra</button> : null}
                 {canCancelRefund ? <button type="button" role="menuitem" onClick={() => { setCancelRefundOpen(true); setMenuOpen(false) }}>Anular devolução</button> : null}
@@ -181,9 +191,13 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
           </div>
           {<div className="movement-status-line">
             <div className="movement-status-left">
-              {isPurchase ? <em className="state-badge card-credit">Cartão de crédito</em> : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
-              {isPurchase
-                ? <>
+              {isOpeningReconstruction ? <em className="state-badge partial">Saldo inicial</em> : isPurchase ? (openingBalanceResidual ? <em className="state-badge partial">Saldo inicial</em> : showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null) : <em className={`state-badge ${stateClass}`}>{stateText}</em>}
+              {isOpeningReconstruction
+                ? <><span className="movement-meta">{operation.card_name} · Fatura {operation.invoice_period}</span><span className="movement-meta movement-installment">Prestação {operation.installment_number}/{operation.installments_count}</span></>
+                : isPurchase
+                ? openingBalanceResidual
+                  ? null
+                  : <>
                     <span className="movement-meta movement-purchase-total">Compra {formatCurrency(operation.amount, symbol)}</span>
                     {installmentLabel ? <span className="movement-meta movement-installment">Prestação {installmentLabel}</span> : null}
                   </>
@@ -232,6 +246,22 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
       </div>
 
       {canConfirm && onConfirm ? <OperationConfirmationForm open={confirmOpen} operation={operation} accounts={accounts} onConfirm={onConfirm} onCancel={() => setConfirmOpen(false)} onSuccess={() => setConfirmOpen(false)} onSubmittingChange={setSubmitting} /> : null}
+      {cancelOpeningReconstructionOpen && onCancelOpeningReconstruction ? <ConfirmDialog
+        open
+        title="Eliminar identificação"
+        description={openingReconstructionActionError || 'A identificação será eliminada e os valores voltarão a ficar por identificar. A dívida total da fatura não será alterada.'}
+        confirmLabel={submitting ? 'A eliminar…' : 'Eliminar'}
+        danger
+        onCancel={() => { if (!submitting) setCancelOpeningReconstructionOpen(false) }}
+        onConfirm={() => {
+          if (submitting) return
+          setSubmitting(true)
+          void onCancelOpeningReconstruction()
+            .then(() => setCancelOpeningReconstructionOpen(false))
+            .catch((cause) => setOpeningReconstructionActionError(cause instanceof Error ? cause.message : 'Não foi possível eliminar esta identificação.'))
+            .finally(() => setSubmitting(false))
+        }}
+      /> : null}
       {canCancelRefund && onCancelRefund ? <ConfirmDialog open={cancelRefundOpen} title="Anular devolução" description="O crédito será desfeito e a compra original será mantida. A devolução deixará de aparecer nos movimentos." confirmLabel="Anular devolução" danger onCancel={() => setCancelRefundOpen(false)} onConfirm={() => { setSubmitting(true); void onCancelRefund(operation.id).then(() => setCancelRefundOpen(false)).catch(() => undefined).finally(() => setSubmitting(false)) }} /> : null}
       {canCancelPurchase && onCancelPurchase ? <PurchaseCancellationDialog open={cancelPurchaseOpen} purchaseId={operation.id} purchase={operation} onClose={() => setCancelPurchaseOpen(false)} onConfirm={onCancelPurchase} /> : null}
       {refundPurchaseOpen && canRefundPurchase && onRefundPurchase ? <PurchaseRefundDialog open={true} purchase={operation} cardId={refundCardId ?? operation.purchase_allocations?.[0]?.invoice?.card_id ?? null} accounts={accounts} onClose={() => setRefundPurchaseOpen(false)} onConfirm={onRefundPurchase} /> : null}

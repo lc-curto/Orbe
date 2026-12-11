@@ -44,6 +44,12 @@ export type Operation = {
   description?: string | null
   notes?: string | null
   installments_count?: number | null
+  is_opening_balance_reconstruction?: boolean
+  installment_number?: number
+  purchase_amount?: string
+  card_name?: string | null
+  invoice_id?: number
+  invoice_period?: string
   effective_at?: string | null
   planned_at?: string | null
   transaction_at?: string | null
@@ -78,8 +84,26 @@ export type Operation = {
   installment?: Installment
 }
 
+export type ReconstructedMovement = {
+  id: number
+  operation_type: 'OPENING_BALANCE_RECONSTRUCTION'
+  state: 'REALIZED'
+  amount: string
+  description: string
+  transaction_at: string
+  effective_at: string
+  is_opening_balance_reconstruction: true
+  installment_number: number
+  installments_count: number
+  purchase_amount: string
+  card_name: string | null
+  invoice_id: number
+  invoice_period: string
+}
+
 export type OperationPage = {
   items: Operation[]
+  reconstructed_items?: ReconstructedMovement[]
   meta: {
     current_page: number
     last_page: number
@@ -162,7 +186,41 @@ export type CardInvoice = {
     paid_amount: string
     open_amount: string
   }
+  opening_balance_summary?: {
+    distributed_amount: string
+    identified_amount?: string
+    unidentified_amount: string
+  }
+  opening_balance_reconstructions?: Array<{
+    id: number
+    description: string
+    purchase_amount: string
+    installments_count: number
+    current_installment_number: number
+    current_amount: string
+    first_installment_month: string
+    installment_schedule: Array<{ number: number; amount: string }>
+    can_edit_future_schedule?: boolean
+  }>
   card?: Card | null
+}
+
+export type CardOpeningBalanceDistribution = {
+  invoice_id: number
+  invoice_month: string | null
+  amount: string
+  current_amount: string
+  obligation_amount: string
+  paid_amount: string
+  identified_amount: string
+  open_amount: string
+}
+
+export type CardOpeningBalance = {
+  id: number
+  declared_amount: string
+  current_amount: string
+  distributions: CardOpeningBalanceDistribution[]
 }
 
 export type Card = {
@@ -175,7 +233,10 @@ export type Card = {
   summary: {
     used_amount: string
     available_amount: string
+    over_limit_amount?: string
   }
+  opening_balance?: CardOpeningBalance | null
+  can_change_closing_day?: boolean
   invoices?: CardInvoice[]
 }
 

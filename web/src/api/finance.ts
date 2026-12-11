@@ -1,6 +1,75 @@
 import { apiRequest } from './client'
 import type { Account, ApiEnvelope, Card, CardInvoice, Category, DashboardReadModel, FinancialRouteReadModel, Installment, InstallmentPage, InstallmentPlan, InstallmentPlanPage, Operation, OperationPage, PurchaseInstallmentsPage, RecurrenceOccurrence, RecurrenceSchedule } from './types'
 
+export type CreateCardInput = {
+  name: string
+  credit_limit: string
+  closing_day: number
+  due_day: number
+  opening_balance: string
+  distributions: Array<{ invoice_month: string; amount: string }>
+  reconstructions?: Array<{
+    invoice_month: string
+    items: Array<{
+      description: string
+      purchase_amount: string
+      installments_count: number
+      current_installment_number: number
+      current_amount: string
+      schedule: Array<{ number: number; amount: string }>
+    }>
+  }>
+}
+
+export type OpeningBalanceReconstructionUpdate = { description?: string; purchase_amount?: string; installments_count?: number; current_installment_number?: number; current_amount?: string; schedule?: Array<{ number: number; amount: string }> }
+
+export type OpeningBalanceReconstructionCreateInput = {
+  description: string
+  purchase_amount: string
+  installments_count: number
+  current_installment_number: number
+  current_amount: string
+  schedule: Array<{ number: number; amount: string }>
+}
+
+export async function createCardOpeningBalanceReconstruction(cardId: number, invoiceId: number, items: OpeningBalanceReconstructionCreateInput[]): Promise<void> {
+  await apiRequest(`/cards/${cardId}/opening-balance/reconstructions`, {
+    method: 'POST',
+    body: JSON.stringify({ invoice_id: invoiceId, items }),
+  })
+}
+
+export async function updateOpeningBalanceReconstruction(id: number, input: OpeningBalanceReconstructionUpdate): Promise<void> {
+  await apiRequest(`/opening-balance-reconstructions/${id}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export async function cancelOpeningBalanceReconstruction(id: number): Promise<void> {
+  await apiRequest(`/opening-balance-reconstructions/${id}`, { method: 'DELETE' })
+}
+
+export async function createCard(input: CreateCardInput): Promise<Card> {
+  return apiRequest<Card>('/cards', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export type UpdateCardInput = Pick<CreateCardInput, 'name' | 'credit_limit' | 'closing_day' | 'due_day'>
+
+export async function updateCard(cardId: number, input: UpdateCardInput): Promise<Card> {
+  return apiRequest<Card>(`/cards/${cardId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export type UpdateCardOpeningBalanceInput = {
+  declared_amount: string
+  distributions: Array<{ invoice_month: string; amount: string }>
+}
+
+export async function createCardOpeningBalance(cardId: number, input: UpdateCardOpeningBalanceInput): Promise<void> {
+  await apiRequest(`/cards/${cardId}/opening-balance`, { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function updateCardOpeningBalance(cardId: number, input: UpdateCardOpeningBalanceInput): Promise<void> {
+  await apiRequest(`/cards/${cardId}/opening-balance`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
 export async function fetchCards(): Promise<Card[]> {
   return apiRequest<Card[]>('/cards')
 }
@@ -263,6 +332,7 @@ export type CardInvoicePayment = {
   amount: string
   reversed_amount: string
   reversible_amount: string
+  reversals: Array<{ operation_id: number; amount: string; effective_at: string | null }>
   payment: {
     id: number
     amount: string

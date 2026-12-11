@@ -8,6 +8,7 @@ use App\Exceptions\FinancialInvariantViolation;
 use App\Http\Controllers\Controller;
 use App\Models\CardInvoice;
 use App\Models\PaymentAllocation;
+use App\Models\PaymentReversalAllocation;
 use App\Services\CardInvoicePaymentService;
 use App\Services\CardInvoicePaymentReversalService;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,7 @@ final class CardInvoicePaymentController extends Controller
         $allocations = PaymentAllocation::query()
             ->whereHas('obligationEntry', fn ($query) => $query->where('invoice_id', $invoice)->where('user_id', $userId))
             ->whereHas('paymentOperation', fn ($query) => $query->where('user_id', $userId)->where('operation_type', 'INVOICE_PAYMENT'))
-            ->with(['paymentOperation.account', 'reversals'])
+            ->with(['paymentOperation.account', 'reversals.reversalOperation'])
             ->orderByDesc('id')
             ->get();
 
@@ -38,6 +39,11 @@ final class CardInvoicePaymentController extends Controller
                     'amount' => (string) $allocation->amount,
                     'reversed_amount' => bcadd($reversed, '0', 4),
                     'reversible_amount' => bcsub((string) $allocation->amount, $reversed, 4),
+                    'reversals' => $allocation->reversals->map(fn (PaymentReversalAllocation $reversal): array => [
+                        'operation_id' => $reversal->reversal_operation_id,
+                        'amount' => (string) $reversal->amount,
+                        'effective_at' => $reversal->reversalOperation?->effective_at?->toDateString(),
+                    ])->values()->all(),
                     'payment' => [
                         'id' => $payment->id,
                         'amount' => (string) $payment->amount,

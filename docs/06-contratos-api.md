@@ -6,6 +6,172 @@
 
 > Fase 1 autorizada em 2026-11-24. Este contrato cobre apenas contas, categorias, despesas comuns e receitas.
 
+
+## Registo de cartão e saldo inicial
+
+`POST /api/cards`
+
+Payload:
+
+```json
+{
+  "name": "Cartão principal",
+  "credit_limit": "3000.00",
+  "closing_day": 20,
+  "due_day": 5,
+  "opening_balance": "500.00",
+  "distributions": [
+    { "invoice_month": "2026-10", "amount": "300.00" },
+    { "invoice_month": "2026-11", "amount": "200.00" }
+  ],
+  "reconstructions": [
+    {
+      "invoice_month": "2026-12",
+      "items": [
+        {
+          "description": "Ténis",
+          "purchase_amount": "200.00",
+          "installments_count": 4,
+          "current_installment_number": 2,
+          "current_amount": "50.00",
+          "schedule": [
+            { "number": 1, "amount": "50.00" },
+            { "number": 2, "amount": "50.00" },
+            { "number": 3, "amount": "50.00" },
+            { "number": 4, "amount": "50.00" }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- O endpoint cria o cartão, os ciclos mensais necessários e, quando existe dívida, o registo único de saldo inicial, numa única transação.
+- `closing_day` e `due_day` são dias de calendário entre 1 e 31; se o dia não existir num mês, usa-se o último dia desse mês.
+- `invoice_month` identifica o mês de fecho da fatura (`YYYY-MM`). O backend calcula o período real, a data de fecho e o vencimento; o cliente não envia IDs de fatura nem datas calculadas.
+- `opening_balance` aceita zero ou um valor positivo com até duas casas decimais. Zero não cria operação de saldo inicial e exige distribuição vazia.
+- Quando o saldo é positivo, cada mês pode aparecer uma única vez, cada distribuição tem valor positivo e a soma em cêntimos tem de ser **exatamente igual** ao saldo declarado. Distribuições inferiores ou superiores são rejeitadas.
+- A distribuição pode abranger apenas faturas fechadas ainda não pagas, a fatura aberta e faturas futuras que contenham prestações ainda em dívida. Faturas fechadas totalmente pagas são excluídas.
+- A reconstrução associa apenas a prestação atual ainda em dívida e as prestações futuras. Prestações anteriores à atual não são materializadas como movimentos nem provocam a criação de faturas históricas. A associação atual/futura é metadado sobre a distribuição existente e não cria obrigações adicionais.
+- Os valores são informados individualmente por fatura, sem rateio igualitário; a soma deve corresponder exatamente ao saldo inicial declarado.
+- Na interface, a classificação de cada mês usa a data atual e o dia de fecho do cartão. Quando o utilizador seleciona uma fatura fechada e informa um valor, a confirmação é obrigatória: se confirmar que o valor continua por pagar, a linha é elegível; se indicar que já foi pago, a linha é removida da distribuição. O valor pago nunca é enviado no payload.
+- A confirmação é um diálogo bloqueante, renderizado sobre o formulário; não pode ser ignorada por clique no fundo nem por Escape. A confirmação só é solicitada quando existe um valor positivo numa fatura fechada. Faturas abertas não exigem esta confirmação.
+
+- A dívida é representada por uma única operação `CARD_OPENING_BALANCE` e por obrigações efetivas (`financial_entries` com efeito `DECREASE`) nas faturas indicadas. Não cria despesa operacional nem lançamento numa conta bancária.
+- As faturas intermédias entre o primeiro e o último mês distribuído também são criadas, mesmo quando não recebem valor inicial, preservando a sequência mensal.
+- A criação é atómica: qualquer erro reverte cartão, faturas, operação e distribuições. O utilizador autenticado é sempre o proprietário do cartão e das faturas.
+- Erros de regra financeira são devolvidos como `422 Unprocessable Entity` no campo `financial`.
+- `reconstructions` é opcional. O utilizador pode não reconstruir nenhuma fatura, reconstruir uma ou várias e adicionar várias compras por fatura. A reconstrução nunca é requisito para concluir o cadastro.
+- Cada reconstrução referencia o `invoice_month` em que está a prestação atual, que deve existir em `distributions`; o backend deriva o mês da primeira prestação a partir da posição atual e resolve os ciclos seguintes.
+- `current_amount` representa apenas o montante ainda em dívida da prestação na fatura selecionada. O total das compras identificadas nessa fatura não pode exceder a distribuição declarada.
+- `schedule` guarda o calendário completo da compra; a soma deve ser igual a `purchase_amount`. Prestações anteriores à prestação atual são históricas e não criam obrigações. A prestação atual e cada prestação futura são associadas à fatura correspondente através de `card_opening_balance_reconstruction_installments`. Cada prestação futura exige uma distribuição para a respetiva fatura e a soma reconstruída por fatura não pode ultrapassar o valor distribuído. A reconstrução não cria `financial_entries` adicionais. Na interface compacta, cada fatura apresenta apenas o valor da sua prestação e a posição no plano (por exemplo, `3/6`).
+- A reconstrução é metadado de proveniência sobre a obrigação agregada existente: não cria uma segunda operação nem uma segunda obrigação. O read model `GET /api/invoices` e as faturas devolvidas em `GET /api/cards` expõem `opening_balance_reconstructions`.
+- As distribuições por fatura são a fonte financeira da dívida inicial, incluindo ciclos futuros. A reconstrução identifica a composição dessas distribuições e não pode criar obrigações adicionais nem duplicar valores já distribuídos. A associação detalhada das prestações reconstruídas aos ciclos futuros deve ser validada contra os valores distribuídos em cada ciclo.
+
+
+O endpoint legado `POST /api/cards/{card}/opening-balance` permanece disponível para cartões existentes, mas também exige distribuição integral exata.
+A interface de detalhes do cartão disponibiliza este endpoint quando o cartão foi criado sem saldo inicial. Só pode existir um saldo inicial por cartão; a operação não recria o cartão nem os seus ciclos.
+
+
+## Gestão do cartão, correções do saldo inicial e reconstruções
+
+### Editar dados do cartão
+
+PATCH /api/cards/{card}
+
+Payload:
+
+~~~json
+{
+  "name": "Cartão principal",
+  "credit_limit": "2500.00",
+  "closing_day": 20,
+  "due_day": 5
+}
+~~~
+
+- O formulário de edição reutiliza os campos de criação e permite ajustar o saldo inicial, a distribuição pelas faturas e as reconstruções já registadas, preservando pagamentos e mínimos protegidos.
+- A reconstrução usa o mesmo formulário partilhado no editor do cartão e na ação «Identificar valor» da fatura; no editor, as alterações ficam em rascunho até guardar o cartão.
+- O limite pode ficar abaixo da dívida utilizada. Nesse caso, available_amount é zero e over_limit_amount expõe o excesso; a dívida não é reduzida.
+- Alterar `due_day` recalcula o vencimento da fatura em curso quando ainda existe saldo por pagar e os vencimentos das faturas futuras. Vencimentos históricos são preservados.
+- Alterar `closing_day` é permitido mesmo depois de existir atividade financeira. O ciclo em curso e os ciclos históricos preservam os períodos originais; o novo dia aplica-se aos ciclos seguintes, a partir do dia posterior ao fecho do ciclo em curso.
+- As faturas futuras mantêm os mesmos IDs e as associações financeiras existentes. O backend recalcula os períodos e vencimentos sem mover lançamentos entre faturas. Se não existir fatura futura, cria o primeiro ciclo com o novo calendário.
+- A alteração é transacional e respeita o proprietário do cartão.
+- A operação é transacional e respeita o proprietário do cartão.
+
+### Corrigir o saldo inicial e redistribuir
+
+PATCH /api/cards/{card}/opening-balance
+
+Payload:
+
+~~~json
+{
+  "declared_amount": "120.00",
+  "distributions": [
+    { "invoice_id": 42, "amount": "70.00" },
+    { "invoice_id": 43, "amount": "50.00" }
+  ]
+}
+~~~
+
+- declared_amount representa o total atual pretendido; a soma dos valores enviados deve corresponder exatamente a esse total.
+- A edição atua apenas sobre as faturas incluídas na distribuição original. Não cria faturas históricas nem altera a identidade dos ciclos.
+- As distribuições e a operação original são imutáveis. A diferença é registada por operações CARD_OPENING_BALANCE_ADJUSTMENT, ligadas à operação original por source_operation_id.
+- Uma redistribuição entre faturas cria uma redução na origem (financial_entries.effect = INCREASE) e um aumento no destino (effect = DECREASE), ligados por opening_balance_adjustments.
+- Uma correção do total cria o efeito de aumento ou redução necessário, sem alterar a operação original.
+- Pagamentos líquidos e prestações reconstruídas são protegidos: a nova distribuição não pode ficar abaixo de qualquer um desses valores. Faturas totalmente pagas não podem ser alteradas.
+- A soma das distribuições efetivas é devolvida como opening_balance.current_amount; cada distribuição inclui amount original e current_amount efetivo.
+- A resposta de erro de regra financeira é 422, no campo financial.
+
+### Criar reconstrução depois do registo
+
+POST /api/cards/{card}/opening-balance/reconstructions
+
+Payload:
+
+~~~json
+{
+  "invoice_id": 42,
+  "items": [
+    {
+      "description": "Telemóvel",
+      "purchase_amount": "240.00",
+      "installments_count": 4,
+      "current_installment_number": 2,
+      "current_amount": "60.00",
+      "schedule": [
+        { "number": 1, "amount": "60.00" },
+        { "number": 2, "amount": "60.00" },
+        { "number": 3, "amount": "60.00" },
+        { "number": 4, "amount": "60.00" }
+      ]
+    }
+  ]
+}
+~~~
+
+- A criação adiciona uma identificação à parte do saldo ainda não identificada, sem criar operação ou obrigação financeira adicional.
+- O valor da prestação atual não pode exceder o saldo residual da fatura.
+- Cada prestação futura exige distribuição efetiva suficiente na fatura correspondente.
+- A soma das identificações por fatura não pode ultrapassar a distribuição efetiva, incluindo correções já registadas.
+- A operação é atómica e mantém o isolamento por utilizador.
+
+### Leitura dos saldos por identificar
+
+GET /api/cards e GET /api/invoices incluem opening_balance_summary por fatura:
+
+~~~json
+{
+  "distributed_amount": "100.0000",
+  "identified_amount": "80.0000",
+  "unidentified_amount": "20.0000"
+}
+~~~
+
+unidentified_amount é calculado no backend a partir da distribuição efetiva menos as prestações reconstruídas. Não é persistido nem inferido a partir da página de movimentos carregada pelo frontend.
+
 ## Leitura de saldo de contas (read model)
 
 `GET /api/accounts` devolve as contas do utilizador e os campos derivados:

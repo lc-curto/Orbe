@@ -54,9 +54,7 @@ export function formatDay(value: string) {
   return `${day} ${weekday}`
 }
 
-export function formatFullDate(value: string) {
-  return new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`))
-}
+export { formatFullDate } from './projection'
 
 export function operationLabel(operation: Operation) {
   if (operation.description?.trim()) return operation.description.trim()

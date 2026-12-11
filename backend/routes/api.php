@@ -24,6 +24,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::get('/dashboard', [ReadController::class, 'dashboard']);
     Route::get('/operations/summary', [ReadController::class, 'operationsSummary']);
     Route::get('/cards', [ReadController::class, 'cards']);
+    Route::post('/cards', [FinancialController::class, 'createCard']);
+    Route::patch('/cards/{card}', [FinancialController::class, 'updateCard']);
     Route::get('/cards/{card}', [ReadController::class, 'card']);
     Route::get('/invoices', [ReadController::class, 'invoices']);
     Route::get('/invoices/{invoice}/payments', [CardInvoicePaymentController::class, 'index']);
@@ -61,6 +63,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::patch('/recurrence-occurrences/{occurrence}/and-following', [RecurrenceController::class, 'updateAndFollowing']);
     Route::post('/recurrence-occurrences/{occurrence}/cancel', [RecurrenceController::class, 'cancel']);
     Route::post('/cards/{card}/opening-balance', [FinancialController::class, 'openingBalance']);
+    Route::patch('/cards/{card}/opening-balance', [FinancialController::class, 'updateCardOpeningBalance']);
+    Route::post('/cards/{card}/opening-balance/reconstructions', [FinancialController::class, 'createOpeningBalanceReconstruction']);
+    Route::patch('/opening-balance-reconstructions/{reconstruction}', [FinancialController::class, 'updateOpeningBalanceReconstruction'])->whereNumber('reconstruction');
+    Route::delete('/opening-balance-reconstructions/{reconstruction}', [FinancialController::class, 'cancelOpeningBalanceReconstruction'])->whereNumber('reconstruction');
     Route::post('/purchases', [FinancialController::class, 'purchase']);
     Route::post('/purchases/{purchase}/cancel', [FinancialController::class, 'cancelPurchase']);
     Route::post('/purchases/{purchase}/refunds', [FinancialController::class, 'refundPurchase']);

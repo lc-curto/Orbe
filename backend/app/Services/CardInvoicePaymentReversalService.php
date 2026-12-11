@@ -117,7 +117,7 @@ final class CardInvoicePaymentReversalService
                 'operation_type' => 'PAYMENT_REVERSAL',
                 'state' => 'REALIZED',
                 'amount' => $total,
-                'description' => 'Reversão de pagamento de fatura',
+                'description' => sprintf('Reversão pagamento fatura %s — %s', $invoice->period_end->format('m/Y'), $invoice->card()->value('name')),
                 'effective_at' => now(),
                 'transaction_at' => now(),
                 'source_operation_id' => $payment->id,

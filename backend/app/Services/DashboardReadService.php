@@ -135,6 +135,8 @@ final class DashboardReadService
         $recentOperationCandidates = Operation::query()
             ->where('user_id', $userId)
             ->where('state', '!=', 'SUPERSEDED')
+            ->where('operation_type', '!=', 'CARD_OPENING_BALANCE_ADJUSTMENT')
+            ->where('operation_type', '!=', 'CARD_OPENING_BALANCE')
             ->where('operation_type', '!=', 'PURCHASE_REVERSAL')
             ->whereNotExists(function ($reversalQuery): void {
                 $reversalQuery->selectRaw('1')
