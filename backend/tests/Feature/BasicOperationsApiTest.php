@@ -485,4 +485,42 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
     }
+    #[Test]
+    public function movements_page_returns_only_realized_operations_up_to_today(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+
+        $today = now()->toDateString();
+        $future = now()->addDay()->toDateString();
+
+        $todayOperation = Operation::query()->create([
+            'user_id' => $user->id, 'operation_type' => 'EXPENSE', 'state' => 'REALIZED',
+            'amount' => '10.0000', 'category_id' => $category->id,
+            'effective_at' => $today, 'transaction_at' => $today, 'description' => 'Realizado hoje',
+        ]);
+        $futureOperation = Operation::query()->create([
+            'user_id' => $user->id, 'operation_type' => 'EXPENSE', 'state' => 'REALIZED',
+            'amount' => '20.0000', 'category_id' => $category->id,
+            'effective_at' => $future, 'transaction_at' => $future, 'description' => 'Data futura',
+        ]);
+        $pendingOperation = Operation::query()->create([
+            'user_id' => $user->id, 'operation_type' => 'EXPENSE', 'state' => 'PENDING',
+            'amount' => '30.0000', 'category_id' => $category->id,
+            'planned_at' => $today, 'description' => 'Ainda pendente',
+        ]);
+
+        $items = $this->getJson('/api/operations/page?month='.now()->format('Y-m').'&state=REALIZED')
+            ->assertOk()
+            ->json('data.items');
+        $ids = collect($items)->pluck('id')->all();
+
+        $this->assertContains($todayOperation->id, $ids);
+        $this->assertNotContains($futureOperation->id, $ids);
+        $this->assertNotContains($pendingOperation->id, $ids);
+    }
+
 }
