@@ -134,6 +134,5 @@ export function MovementsPage({ refreshVersion, accounts, categories, month, onM
           <button type="button" className="secondary-button" disabled={pageLoading || page >= operationsPage.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(operationsPage.meta.last_page, page + 1) })}>Seguinte</button>
         </div>
       </nav> : null}
-    </>}
   </section>
 }
