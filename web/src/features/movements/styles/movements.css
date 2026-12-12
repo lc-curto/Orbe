@@ -1,4 +1,3 @@
-/* Movimentos e Programações */
 .main-content.movements-mode { max-width: 1360px; }
 .main-content.movements-mode > *:not(.desktop-page-content) { display: none; }
 .main-content.movements-mode > .desktop-page-content > *:not(.movements-page) { display: none; }
@@ -6,10 +5,7 @@
 .movements-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; padding: 10px 0 18px; }
 .movements-header h1 { margin: 0; font-size: clamp(28px, 3vw, 38px); letter-spacing: -1.2px; }
 .movements-header p, .schedules-intro p { margin: 6px 0 0; color: var(--orbe-muted); }
-.movement-tabs { display: flex; gap: 28px; border-bottom: 1px solid var(--orbe-border); margin-bottom: 22px; }
-.movement-tabs button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--orbe-muted); cursor: pointer; font: inherit; font-weight: 700; padding: 0 0 12px; }
-.movement-tabs button.active { border-color: var(--orbe-primary); color: var(--orbe-text); }
-.movement-toolbar, .schedule-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.movement-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
 .month-control, .search-control { display: flex; flex-direction: column; gap: 6px; color: var(--orbe-muted); font-size: 12px; font-weight: 700; }
 .month-control input, .search-control input { min-height: 44px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-surface); color: var(--orbe-text); font: inherit; font-weight: 500; padding: 0 12px; }
 .month-control input { width: 150px; }
@@ -24,7 +20,6 @@
 .primary-button { min-height: 44px; border: 0; border-radius: 10px; background: var(--orbe-primary); color: var(--orbe-primary-button-text, #fff); cursor: pointer; font: inherit; font-size: 13px; font-weight: 800; padding: 0 16px; }
 .primary-button:hover:not(:disabled) { background: #1249aa; }
 .movement-list { display: grid; gap: 12px; border: 0; border-radius: 0; background: transparent; overflow: visible; }
-.schedule-list { border: 1px solid var(--orbe-border); border-radius: 18px; background: var(--orbe-surface); overflow: hidden; }
 .movement-row { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--orbe-border); border-radius: 16px; padding: 14px 16px; background: var(--orbe-surface); }
 .movement-icon { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; border-radius: 13px; font-size: 20px; font-weight: 800; }
 .movement-icon.expense { background: color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface)); color: var(--orbe-danger); }
@@ -42,17 +37,8 @@
 .state-badge.partial { background: #eaf2ff; color: var(--orbe-primary); }
 .movement-amount { min-width: 125px; text-align: right; font-size: 15px; }
 .empty-state { color: var(--orbe-muted); padding: 48px 20px; text-align: center; }
-.schedules-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 6px 0 18px; }
-.schedules-intro h2 { margin: 0; font-size: 20px; }
 .schedule-toolbar { justify-content: flex-end; }
-.schedule-card { border-bottom: 1px solid #f0f2f5; }
-.schedule-card:last-child { border-bottom: 0; }
-.schedule-summary { display: flex; align-items: center; gap: 14px; padding: 18px 20px; }
-.schedule-summary > .state-badge { margin-left: auto; }
 .icon-action { width: 36px; height: 36px; border: 1px solid var(--orbe-border); border-radius: 10px; background: var(--orbe-surface); color: var(--orbe-primary); cursor: pointer; font-size: 20px; }
-.occurrence-panel { display: flex; align-items: center; gap: 16px; margin: 0 20px 16px 74px; border-radius: 12px; background: #f7f9fc; padding: 12px 14px; }
-.occurrence-line { display: flex; align-items: center; gap: 12px; }
-.occurrence-note { margin-left: auto; }
 .muted { color: var(--orbe-muted); font-size: 12px; }
 .mobile-new-button, .mobile-page-shell { display: none; }
 @media (max-width: 1024px) {
@@ -61,21 +47,17 @@
   .mobile-page-shell .movements-header { padding-top: 0; }
   .mobile-page-shell .desktop-new-button { display: none; }
   .main-content.movements-mode { display: none; }
-  .movement-toolbar, .schedule-toolbar { align-items: stretch; flex-direction: column; }
+  .movement-toolbar { align-items: stretch; flex-direction: column; }
   .search-control { max-width: none; }
   .movement-filter-row { align-items: stretch; flex-direction: column; }
   .sort-button { margin-left: 0; }
   .movement-row { padding: 14px; }
   .movement-amount { min-width: 96px; font-size: 13px; }
-  .schedules-intro { align-items: stretch; flex-direction: column; }
-  .occurrence-panel { align-items: flex-start; flex-direction: column; margin-left: 14px; margin-right: 14px; }
-  .occurrence-note { margin-left: 0; }
   .mobile-new-button { display: block; width: 100%; margin-top: 16px; }
 }
 @media (max-width: 420px) {
   .mobile-page-shell .movements-page { padding-left: 14px; padding-right: 14px; }
   .movements-header h1 { font-size: 28px; }
-  .movement-tabs { gap: 20px; }
   .movement-row { gap: 9px; }
   .movement-icon { width: 34px; height: 34px; flex-basis: 34px; border-radius: 10px; font-size: 17px; }
   .movement-main strong { font-size: 13px; }
@@ -93,8 +75,6 @@
 .movement-toolbar { align-items: center; justify-content: flex-start; }
 .movement-toolbar .search-control { max-width: none; }
 .toolbar-filter { flex: 0 0 auto; }
-.schedule-list-header { display: flex; align-items: center; justify-content: space-between; margin: 10px 0 8px; color: var(--orbe-muted); font-size: 12px; font-weight: 700; }
-.schedule-list-header button { border: 0; background: transparent; color: var(--orbe-muted); cursor: pointer; font: inherit; }
 @media (max-width: 1024px) {
   .mobile-page-shell .movements-page { padding-top: 14px; }
   .movements-brand { margin-bottom: 6px; }
@@ -102,11 +82,8 @@
   .movements-header h1 { font-size: 22px; letter-spacing: -0.5px; }
   .month-navigation { font-size: 12px; }
   .month-navigation button { width: 26px; height: 26px; }
-  .movement-tabs { gap: 0; border: 1px solid #e5e7eb; border-radius: 9px; background: #f2f4f7; padding: 3px; margin-bottom: 12px; }
-  .movement-tabs button { flex: 1; border: 0; border-radius: 7px; padding: 8px 5px; font-size: 11px; }
-  .movement-tabs button.active { background: var(--orbe-surface); box-shadow: 0 1px 4px rgba(16, 24, 40, .08); color: var(--orbe-teal); }
   .movement-toolbar, .schedule-toolbar { align-items: center; flex-direction: row; gap: 7px; margin-bottom: 10px; }
-  .movement-toolbar .search-control, .schedule-toolbar .search-control { flex: 1; }
+  .movement-toolbar .search-control { flex: 1; }
   .search-control span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .search-control input { min-height: 36px; border-radius: 8px; font-size: 11px; }
   .toolbar-filter { min-height: 36px; padding: 0 10px; font-size: 11px; }
@@ -131,10 +108,6 @@
   .schedule-summary .movement-main span { font-size: 9px; }
   .schedule-summary > .state-badge { align-self: flex-start; }
   .icon-action { width: 28px; height: 28px; border-radius: 8px; font-size: 16px; }
-  .schedules-intro { gap: 8px; margin: 8px 0 10px; }
-  .schedules-intro h2 { font-size: 15px; }
-  .schedules-intro p { font-size: 10px; }
-  .schedules-intro .primary-button { min-height: 34px; align-self: flex-end; border-radius: 8px; font-size: 11px; }
 }
 
 /* Individual movement cards: date/menu, description/amount, state/action. */
@@ -814,7 +787,6 @@
 
 
 /* Recurrence occurrence management */
-.occurrence-panel {
   display: grid;
   align-items: stretch;
   gap: 12px;
@@ -830,7 +802,6 @@
   padding-bottom: 0;
   border-bottom: 0;
 }
-.occurrence-line {
   flex-wrap: wrap;
   justify-content: space-between;
 }
