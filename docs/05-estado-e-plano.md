@@ -1397,3 +1397,10 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Documentação atualizada: regras financeiras, interface, arquitetura, contratos API e cenário QA F-01.
 - Testes de regressão adicionados para impedir que previsões/faturas vencidas alterem o histórico e o saldo projetado atual, e para validar o cancelamento seguro.
 - Critério de fecho: Backend CI, Web CI e PR Quality Gate aprovados no commit final; QA manual dos casos F-01 executado pelo utilizador; revisão final da PR antes de integração.
+
+### Movimentos — limite temporal e remoção de Programações (alteração em curso)
+
+- A página apresenta apenas operações `REALIZED`, incluindo compras com cartão de crédito e os respetivos itens elegíveis de reconstrução, sem listar previsões ou ocorrências pendentes.
+- A interface de Programações foi removida de Movimentos; a gestão de recorrências e a confirmação de ocorrências permanecem na Rota Financeira.
+- O seletor mensal de Movimentos não permite avançar além do mês local atual. A API filtra também os registos realizados com data posterior a hoje e limita reconstruções de cartão à data efetiva do respetivo ciclo.
+- Esta alteração está na branch `feat/recurrences-end-to-end`; CI e QA manual do head final continuam por validar. Não declarar concluída antes dessas validações.
