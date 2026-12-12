@@ -523,5 +523,4 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertNotContains($futureOperation->id, $ids);
         $this->assertNotContains($pendingOperation->id, $ids);
     }
-
 }
