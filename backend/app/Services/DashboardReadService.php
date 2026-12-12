@@ -201,6 +201,7 @@ final class DashboardReadService
             ->whereIn('operation_type', ['INCOME', 'EXPENSE'])
             ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) >= ?', [$start])
             ->whereRaw('COALESCE(transaction_at, effective_at, planned_at) < ?', [$end])
+            ->when($month === now()->format('Y-m'), fn ($query) => $query->whereRaw('DATE(COALESCE(transaction_at, effective_at, planned_at)) <= ?', [now()->toDateString()]))
             ->selectRaw('operation_type, SUM(amount) as total')
             ->groupBy('operation_type')
             ->get()
