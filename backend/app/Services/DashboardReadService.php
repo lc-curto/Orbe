@@ -276,11 +276,16 @@ final class DashboardReadService
         $monthStart = substr($start, 0, 10);
         $monthEnd = substr($end, 0, 10);
 
-        $total = DB::table('operations')
+        $query = DB::table('operations')
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
-            ->where('operation_type', 'PURCHASE')
-            ->whereDate('transaction_at', '<=', now()->toDateString())
+            ->where('operation_type', 'PURCHASE');
+
+        if (substr($monthStart, 0, 7) === now()->format('Y-m')) {
+            $query->whereDate('transaction_at', '<=', now()->toDateString());
+        }
+
+        $total = $query
             ->selectRaw('COALESCE(SUM((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?)), 0) as total', [$monthStart, $monthEnd])
             ->value('total');
 
