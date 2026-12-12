@@ -517,8 +517,10 @@ export default function App() {
           ]
 
   function changeMovementMonth(value: string) {
-    periodMonthFollowsCurrent.current = value === currentMonthKey()
-    setPeriodMonth(value)
+    const currentMonth = currentMonthKey()
+    const boundedMonth = value > currentMonth ? currentMonth : value
+    periodMonthFollowsCurrent.current = boundedMonth === currentMonth
+    setPeriodMonth(boundedMonth)
   }
 
   function changeReportsMonth(value: string) {
