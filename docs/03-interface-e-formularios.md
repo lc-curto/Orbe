@@ -76,6 +76,8 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 ## Movimentos — aprovado
 - Página única de movimentos consolidados; não apresenta aba/página de Programações.
 - A lista apresenta exclusivamente operações realizadas, incluindo compras com cartão de crédito. Operações pendentes, previsões recorrentes e restantes compromissos futuros não aparecem em Movimentos.
+- O seletor mensal de Movimentos termina no mês local atual. Não permite navegar para meses futuros; a consulta do mês atual termina na data local de hoje. O backend aplica também o limite temporal, pelo que a regra não depende apenas do controlo visual.
+- A gestão e consulta de programações/ocorrências não pertence a Movimentos. As ocorrências pendentes são consultadas e confirmadas exclusivamente na Rota Financeira; depois de materializadas, a operação realizada passa a integrar Movimentos.
 - Todas as previsões e obrigações futuras são apresentadas exclusivamente na Rota Financeira.
 - Em Movimentos, apresentar três KPIs compactos do mês selecionado: Receitas, Despesas e Resultado (Receitas − Despesas).
 - Os KPIs de Movimentos consideram apenas operações realizadas, excluem canceladas, pendentes e transferências, e não substituem o saldo atual do Dashboard.
