@@ -317,6 +317,10 @@ final class ReadController extends Controller
 
         if (isset($filters['state'])) {
             $query->where('state', $filters['state']);
+            if ($filters['state'] === 'REALIZED') {
+                // A realized record must never be exposed in a future-dated history view.
+                $query->whereRaw('DATE(COALESCE(transaction_at, effective_at)) <= ?', [now()->toDateString()]);
+            }
         }
         if (isset($filters['type'])) {
             match ($filters['type']) {
@@ -388,6 +392,8 @@ final class ReadController extends Controller
 
         if (isset($filters['state']) && $filters['state'] !== 'REALIZED') {
             $reconstructedQuery->whereRaw('1 = 0');
+        } elseif (($filters['state'] ?? null) === 'REALIZED') {
+            $reconstructedQuery->whereDate('card_invoices.period_end', '<=', now()->toDateString());
         }
         if (isset($filters['type']) && ! in_array($filters['type'], ['CARD', 'INSTALLMENT'], true)) {
             $reconstructedQuery->whereRaw('1 = 0');
