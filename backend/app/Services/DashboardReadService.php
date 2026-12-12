@@ -280,6 +280,7 @@ final class DashboardReadService
             ->where('user_id', $userId)
             ->where('state', 'REALIZED')
             ->where('operation_type', 'PURCHASE')
+            ->whereDate('transaction_at', '<=', now()->toDateString())
             ->selectRaw('COALESCE(SUM((SELECT SUM(pa.amount) FROM purchase_allocations pa JOIN card_invoices ci ON ci.id = pa.invoice_id WHERE pa.purchase_operation_id = operations.id AND ci.user_id = operations.user_id AND ci.period_end >= ? AND ci.period_end < ?)), 0) as total', [$monthStart, $monthEnd])
             ->value('total');
 
