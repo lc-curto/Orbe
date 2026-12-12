@@ -40,6 +40,7 @@ Quando uma operação planeada é realizada, o seu efeito projetado corresponden
 - A associação de um gasto ou ganho pendente a uma conta não é condição para o incluir na projeção. A operação entra na Rota com base no seu valor, natureza, estado e data prevista, mesmo sem conta associada.
 - Operações já realizadas e refletidas no saldo de referência não podem ser novamente aplicadas como saídas/entradas projetadas. A projeção futura acrescenta apenas efeitos ainda pendentes e faturas ainda por pagar.
 - Canceladas não permanecem projetadas. Pendentes não alteram o saldo efetivo das contas.
+- A listagem de Movimentos é um histórico com limite temporal: só consulta operações `REALIZED` e nunca apresenta datas posteriores à data local atual. A navegação mensal não permite selecionar meses futuros; no mês atual, a API também aplica o limite diário para impedir que registos com data futura sejam apresentados.
 
 A separação operação/lançamentos (1:N) está aprovada. O destino de cada lançamento também está decidido: referência específica a uma conta, fatura ou dívida, com exatamente um destino por lançamento (ARC-001). O modelo conceptual e as relações entre entidades estão detalhados em [07 — Modelo ER](04-arquitetura-modelo-e-auditoria.md); o esquema físico continua por validar.
 
