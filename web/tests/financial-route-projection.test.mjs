@@ -37,5 +37,7 @@ test('recurring forecasts are confirmed from Financial Route and excluded from M
   assert.match(routeModal, /onRecurrencesChange\(\)/)
   assert.match(occurrenceRow, /Confirmar realização/)
   assert.match(movements, /state: 'REALIZED'/)
+  assert.match(movements, /maxMonth=\{currentLocalMonth\(\)\}/)
+  assert.doesNotMatch(movements, /RecurrenceOccurrenceRow|Programações|schedule-list/)
   assert.doesNotMatch(movements, /<button[^>]*>Programações<\/button>/)
 })
