@@ -524,6 +524,8 @@ Parâmetros opcionais:
 
 A resposta segue o envelope `data` e contém `items` e `meta`: `current_page`, `last_page`, `per_page`, `total`, `from` e `to`. A implementação usa paginação numerada Laravel (`paginate()`), não cursor pagination.
 
+Para a listagem de Movimentos, o cliente envia sempre `state=REALIZED`. Quando esse estado é pedido, o backend exclui também registos cuja data financeira (`COALESCE(transaction_at, effective_at)`) seja posterior à data local atual. A consulta de itens reconstruídos do saldo inicial do cartão aplica igualmente `period_end <= hoje`. Este limite é aplicado no servidor e não depende da restrição visual do seletor mensal. O seletor de Movimentos só permite meses até ao mês local atual.
+
 Frontend:
 - Movimentos usa 25 operações por página; ao mudar mês/filtros/pesquisa, a página efetiva volta a 1.
 - O detalhe diário da Rota usa 20 operações por página e consulta a data selecionada diretamente à API; não depende de paginar apenas o array global carregado.
