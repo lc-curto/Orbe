@@ -1468,7 +1468,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ## Rota Financeira — detalhe diário reutiliza Movimentos (2026-11-29)
 - O detalhe de um dia deve renderizar o componente compartilhado `MovementRow` da página Movimentos; não manter uma segunda marcação/estilo para operações.
-- Cada operação mantém a mesma estrutura, menu contextual e ações elegíveis da lista Movimentos. A confirmação de receita/despesa pendente usa o mesmo callback da aplicação, cliente API e fluxo transacional; após sucesso, o read model financeiro é atualizado e a Rota recalcula.
+- Cada operação mantém a estrutura visual e o componente `MovementRow` partilhado com Movimentos, mas as ações dependem do contexto. A confirmação de receita/despesa pendente é disponibilizada exclusivamente no detalhe diário da Rota; após sucesso, o read model financeiro é atualizado e a Rota recalcula.
 - A Rota fornece contas ativas para o formulário de confirmação e pode fornecer um rótulo contextual de estado (por exemplo, «Vencido») sem duplicar a lógica do componente.
 - Faturas de cartão continuam em linha específica de projeção: são obrigações consolidadas e não usam o fluxo genérico de confirmação de operação.
 - Os filtros diários e o agrupamento por data permanecem próprios da Rota; a apresentação e as ações das operações são compartilhadas.
