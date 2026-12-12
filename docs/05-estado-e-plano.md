@@ -1393,7 +1393,7 @@ Critério de estado: especificado não significa implementado; implementado numa
 - O read model da Rota exclui operações, recorrências e faturas vencidas dos fluxos diários e dos acumulados de saldo. Mantém os itens em `overdue_items`/`overdue_total` para apresentação separada.
 - Saldos históricos são reconstruídos apenas com efeitos realizados. O saldo projetado atual/futuro inclui apenas fluxos com data de hoje ou futura.
 - A Rota identifica dias vencidos, apresenta resumo compacto das obrigações em atraso e marca operações/faturas/recorrências no detalhe.
-- Operações comuns `EXPENSE`/`INCOME` pendentes podem ser canceladas pelo endpoint `POST /api/operations/{operation}/cancel`. O cancelamento preserva o registo em `CANCELLED` e rejeita operações com efeitos financeiros ou vínculo a prestação. A ação está disponível em Movimentos e no detalhe diário da Rota.
+- Operações comuns `EXPENSE`/`INCOME` pendentes podem ser canceladas pelo endpoint `POST /api/operations/{operation}/cancel`. O cancelamento preserva o registo em `CANCELLED` e rejeita operações com efeitos financeiros ou vínculo a prestação. A ação é disponibilizada no detalhe diário da Rota; Movimentos não apresenta operações pendentes.
 - Documentação atualizada: regras financeiras, interface, arquitetura, contratos API e cenário QA F-01.
 - Testes de regressão adicionados para impedir que previsões/faturas vencidas alterem o histórico e o saldo projetado atual, e para validar o cancelamento seguro.
 - Critério de fecho: Backend CI, Web CI e PR Quality Gate aprovados no commit final; QA manual dos casos F-01 executado pelo utilizador; revisão final da PR antes de integração.
