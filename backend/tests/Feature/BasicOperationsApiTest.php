@@ -485,6 +485,7 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
     }
+
     #[Test]
     public function movements_page_returns_only_realized_operations_up_to_today(): void
     {
