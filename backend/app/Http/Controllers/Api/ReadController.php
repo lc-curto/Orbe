@@ -385,6 +385,9 @@ final class ReadController extends Controller
                 if (isset($filters['invoice_id'])) {
                     $invoiceQuery->whereKey((int) $filters['invoice_id']);
                 }
+                if (($filters['state'] ?? null) === 'REALIZED') {
+                    $invoiceQuery->whereDate('period_end', '<=', now()->toDateString());
+                }
             })
             ->whereHas('reconstruction.openingBalance', fn ($openingQuery) => $openingQuery->where('user_id', $request->user()->id))
             ->with(['reconstruction.openingBalance.card', 'invoice.card'])
@@ -392,8 +395,6 @@ final class ReadController extends Controller
 
         if (isset($filters['state']) && $filters['state'] !== 'REALIZED') {
             $reconstructedQuery->whereRaw('1 = 0');
-        } elseif (($filters['state'] ?? null) === 'REALIZED') {
-            $reconstructedQuery->whereDate('card_invoices.period_end', '<=', now()->toDateString());
         }
         if (isset($filters['type']) && ! in_array($filters['type'], ['CARD', 'INSTALLMENT'], true)) {
             $reconstructedQuery->whereRaw('1 = 0');
