@@ -334,12 +334,14 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Reconstruções não geram receita, despesa, transferência, lançamento em conta ou nova obrigação; não entram em KPIs nem no saldo de referência.
 - A Rota Financeira considera a obrigação agregada da fatura uma única vez. Não adiciona as prestações reconstruídas à obrigação já reconhecida.
 
-## Previsões vencidas e saldos — F-01
+## Previsões vencidas e saldos — F-01 (registo histórico, regra substituída)
+
+**A regra de exclusão de vencidos descrita nesta secção foi substituída pela regra vigente no «Princípio fundamental da Rota Financeira» e em «Planos de pagamento e Rota Financeira».** O texto seguinte preserva o racional histórico da F-01, não deve ser usado como contrato funcional atual.
 
 - Uma operação pendente cuja data prevista já passou continua pendente e passa a ser apresentada como obrigação vencida. A data original não é alterada automaticamente.
-- Previsões vencidas não são prova de pagamento/recebimento: não criam lançamentos, não alteram saldos históricos, não alteram o saldo efetivo das contas e não são incorporadas ao saldo projetado atual/futuro como se tivessem ocorrido.
-- O saldo histórico é calculado exclusivamente com efeitos financeiros realizados na data efetiva. O saldo projetado de hoje parte do saldo efetivo de referência e considera apenas fluxos previstos para hoje ou datas futuras.
-- Obrigações vencidas são apresentadas separadamente, com data, natureza, descrição e valor. Não são incluídas nos totais diários/mensais de fluxo enquanto não forem realizadas.
+- Previsões vencidas não são prova de pagamento/recebimento: não criam lançamentos nem alteram o saldo efetivo das contas. Contudo, continuam a afetar a linha temporal projetada na data original.
+- O saldo efetivo das contas deriva exclusivamente de efeitos realizados. A Rota reconstrói dinamicamente a linha temporal com os efeitos realizados e os compromissos ainda pendentes, incluindo os vencidos.
+- Obrigações vencidas são identificadas com data, natureza, descrição e valor. O resumo de vencidos é informativo; os valores já incluídos nos fluxos diários não podem ser somados novamente.
 - A resolução é explícita: confirmar como realizado, corrigir a previsão ou cancelar quando o tipo/estado/dependências permitirem. Cancelamento preserva o registo e a data original em estado `CANCELLED`; nunca elimina fisicamente o histórico.
 - Recorrências, prestações e faturas de cartão mantêm os respetivos contratos e ações de domínio; não podem ser canceladas pelo endpoint genérico de operação pendente.
 
