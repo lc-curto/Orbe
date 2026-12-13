@@ -481,7 +481,7 @@ Campos da resposta `data`:
 - `overdue_items[]`: operações/faturas vencidas ou sem data válida, com tipo, IDs, data, descrição, valor e natureza.
 - `overdue_total`: total das saídas vencidas, como string decimal.
 
-A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Apenas operações pendentes e faturas com data de hoje ou futura entram nos fluxos e prefixos do saldo. Pendências vencidas permanecem exclusivamente em `overdue_items`/`overdue_total`: não alteram saldos históricos, o saldo projetado atual/futuro nem os totais diários/mensais; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez quando o vencimento é hoje ou futuro.
+A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Operações pendentes, ocorrências, prestações e faturas entram nos fluxos e prefixos do saldo na respetiva data original, mesmo quando vencida. `overdue_items`/`overdue_total` identificam e resumem os itens em atraso, mas não os retiram dos fluxos nem voltam a somá-los ao acumulado. Itens vencidos não são realizados nem reagendados automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez; a data de vencimento original mantém-se até pagamento, alteração ou cancelamento válido. Quando há pagamento posterior total/parcial, apenas o montante pago substitui a previsão original pelo efeito efetivo na data `effective_at`; o remanescente continua na data original. O read model recalcula a sequência diária, incluindo dias anteriores.
 
 
 
@@ -495,7 +495,7 @@ O contrato `POST /api/operations/{operation}/confirm` recebe `account_id` e `eff
 
 A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O total agrega todas as contas do utilizador, ativas e encerradas; o filtro da interface não altera o total. Se algum lançamento realizado impedir um cálculo seguro, o saldo afetado e o total são `null` (indisponível), nunca zero presumido.
 
-A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula separadamente a projeção: movimentos pendentes com data prevista hoje ou futura afetam o saldo projetado nessa data. Movimentos vencidos ficam fora do acumulado e são apresentados como obrigações em atraso, sem alterar o saldo atual, o histórico ou o saldo projetado atual/futuro.
+A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula a linha temporal incluindo movimentos pendentes na data prevista original, mesmo quando vencida. Os vencidos permanecem pendentes e não alteram o saldo efetivo da conta, mas afetam o acumulado da Rota desde a data original. A realização posterior substitui o valor correspondente na data original pelo lançamento efetivo em `effective_at`; pagamentos parciais deslocam apenas a parcela paga e mantêm o remanescente na data original.
 
 
 ### Datas financeiras e timezone — 2026-11-29
@@ -530,6 +530,7 @@ Frontend:
 - Movimentos usa 25 operações por página; ao mudar mês/filtros/pesquisa, a página efetiva volta a 1.
 - O detalhe diário da Rota usa 20 operações por página e consulta a data selecionada diretamente à API; não depende de paginar apenas o array global carregado.
 - Totais e projeção diária da Rota são independentes da página visível e não devem ser calculados a partir de `items`.
+- `overdue_items` e `overdue_total` são metadados/resumos de apresentação; os valores correspondentes permanecem incluídos uma única vez nos fluxos diários e prefixos de saldo na data original.
 - `GET /api/operations` continua a existir como leitura completa usada pelo loader financeiro partilhado. A paginação deste endpoint de ecrã não significa que o carregamento global/projeção esteja totalmente escalável; a migração do loader para read models por ecrã/cursor permanece trabalho separado.
 
 
