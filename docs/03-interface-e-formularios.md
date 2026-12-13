@@ -1457,14 +1457,14 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O formulário mantém a conta efetiva selecionada e data como dados da confirmação; sucesso atualiza o read model financeiro.
 
 
-### Resolução de previsões vencidas — F-01
+### Resolução de previsões vencidas — F-01 (comportamento visual e ações)
 
-- O detalhe diário identifica explicitamente como **Vencido** cada operação, recorrência ou fatura com vencimento anterior à data local atual.
-- A tabela diária assinala dias que contêm itens vencidos; o indicador não representa entrada/saída e não altera os totais nem o saldo.
+- O detalhe diário identifica explicitamente como **Vencido** cada operação, recorrência ou fatura com vencimento anterior à data local atual. A etiqueta não remove o valor dos fluxos nem do saldo acumulado.
+- A tabela diária assinala dias que contêm itens vencidos. O indicador é apenas visual; o valor do compromisso continua incluído na entrada/saída do dia original e no saldo acumulado.
 - Uma operação comum pendente pode ser confirmada como realizada, editada para corrigir a previsão ou cancelada. Cancelar preserva o registo, a data original e o histórico; não elimina fisicamente dados.
 - O cancelamento só é permitido para operações `EXPENSE`/`INCOME` em estado `PENDING`, sem lançamentos financeiros e sem vínculo a prestação. O backend valida novamente as condições sob bloqueio transacional.
 - Recorrências e prestações seguem os respetivos fluxos de domínio. Faturas vencidas são geridas em Cartões/Faturas, não pelo cancelamento genérico de operações.
-- QA obrigatório: previsão vencida não altera qualquer saldo histórico nem o saldo projetado atual; confirmação cria um único efeito na data efetiva; edição atualiza a data sem duplicar; cancelamento remove a previsão do read model e preserva o registo como `CANCELLED`; faturas/recorrências mantêm ações próprias.
+- QA obrigatório: previsão vencida mantém impacto na data original; confirmação total/parcial substitui apenas o montante realizado pela data efetiva e recalcula os dias anteriores; o remanescente parcial continua na data original; edição altera a data explicitamente; cancelamento remove o impacto e preserva o registo como `CANCELLED`; faturas/recorrências mantêm ações próprias.
 
 ## Rota Financeira — detalhe diário reutiliza Movimentos (2026-11-29)
 - O detalhe de um dia deve renderizar o componente compartilhado `MovementRow` da página Movimentos; não manter uma segunda marcação/estilo para operações.
