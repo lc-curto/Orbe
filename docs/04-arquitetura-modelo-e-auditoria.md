@@ -704,16 +704,17 @@ A Rota não é outra lista de operações nem outro livro contabilístico. É um
 - Exclui ocorrências canceladas ou materializadas; a operação efetiva substitui a projeção pela data efetiva.
 - Considera prestações futuras e faturas por pagar com vencimento conhecido, segundo os contratos específicos.
 - Não grava estes valores como lançamentos reais nem escreve ocorrências durante a leitura.
-- A confirmação de um evento cria os lançamentos efetivos e retira o respetivo valor da projeção, sem duplicação.
+- A confirmação de um evento cria os lançamentos efetivos e substitui o valor projetado correspondente na data original pelo efeito realizado na data efetiva, sem duplicação. A sequência diária, incluindo dias anteriores, é recalculada.
+- Em realizações parciais, apenas o montante realizado é substituído na data efetiva; o saldo ainda pendente mantém-se projetado na data original.
 
 **Distinção crítica para cartões:**
 - A compra é reconhecida como despesa na data da compra e aparece em Movimentos/Relatórios.
 - A compra não é saída imediata de uma conta bancária.
 - A saída de dinheiro é projetada na data prevista de pagamento da fatura e só passa a efetiva quando o pagamento é confirmado.
 - Se já existir um pagamento pendente explícito para a fatura, a Rota não pode somar também uma segunda saída automática pela mesma obrigação.
-- Planos não confirmados na data prevista passam a vencidos; deixam de ser eventos futuros na data passada, mas a obrigação continua vencida e visível.
+- Planos não confirmados na data prevista passam a vencidos, mas mantêm o impacto projetado na data original e no acumulado diário a partir dela.
 - A liquidação residual automática cobre apenas o saldo não reservado por planos explícitos.
-- Sem regra aprovada de débito automático/reagendamento, a Rota não inventa uma nova data futura para obrigações vencidas.
+- Sem regra aprovada de débito automático/reagendamento, a Rota não inventa uma nova data futura para obrigações vencidas. O vencimento não elimina o fluxo original.
 
 **Distinção crítica para dívidas:**
 - A obrigação e a agenda de prestações permitem identificar compromissos futuros.
@@ -775,7 +776,7 @@ As regras conceptuais do saldo inicial distribuído, das correções, dos pagame
 - Os comandos de criação do saldo inicial, redistribuição e reversão devem ter chave de idempotência com unicidade no âmbito do utilizador e do tipo de comando; a repetição devolve o resultado original sem gerar novos efeitos.
 - Para uma fatura `OPEN` por cartão no MySQL 8.4: coluna gerada nullable com índice `UNIQUE`, combinada com `SELECT ... FOR UPDATE` na linha do cartão; unicidade adicional de cartão/período.
 - Não criar tabelas para Dashboard, Movimentos ou Rota Financeira. São consultas/read models sobre as entidades acima.
-- A Rota Financeira usa o endpoint autenticado `GET /api/financial-route?month=YYYY-MM`, implementado como read model Laravel (`FinancialRouteReadService`) numa transação de leitura. O endpoint não persiste saldos projetados: deriva o histórico e o saldo de referência exclusivamente de lançamentos realizados; acumula apenas operações pendentes e faturas com vencimento hoje ou futuro. Operações, recorrências e faturas vencidas são devolvidas em `overdue_items`, fora dos fluxos diários e dos prefixos de saldo, para que não reescrevam o histórico nem sejam presumidas como pagas/recebidas. Os valores DECIMAL são devolvidos como strings.
+- A Rota Financeira usa o endpoint autenticado `GET /api/financial-route?month=YYYY-MM`, implementado como read model Laravel (`FinancialRouteReadService`) numa transação de leitura. O endpoint não persiste saldos projetados. O saldo efetivo de referência deriva exclusivamente de lançamentos realizados; a linha temporal diária combina esses efeitos com operações, ocorrências, prestações e faturas ainda pendentes nas respetivas datas originais, incluindo datas vencidas. Um item vencido não é presumido como pago/recebido nem reagendado. `overdue_items` pode identificar e resumir os itens em atraso, mas não os pode excluir dos fluxos diários nem voltar a somá-los ao acumulado. Quando há realização total/parcial posterior, o valor realizado substitui a previsão correspondente na data original e é aplicado na data efetiva; a sequência diária é recalculada. Os valores DECIMAL são devolvidos como strings.
 - O resumo de faturas é uma regra comum (`CardInvoiceSummaryService`) e é agregado em lote para os read models de cartões, faturas e Rota; não duplicar a fórmula de saldo aberto nem consultar individualmente cada fatura.
 - React apresenta o read model e associa IDs a detalhes já carregados; não implementa cálculo financeiro de saldo/projeção. A API suporta até 24 meses por compatibilidade, mas a web pede 3 meses visíveis no desktop e 1 no mobile; o buffer seguinte (3/1) é pedido separadamente e cacheado por mês. React monta apenas os meses visíveis. A aplicação segue automaticamente o mês atual enquanto o período estiver no modo de acompanhamento; uma seleção manual de outro mês é preservada até o utilizador regressar ao mês atual. A janela é uma consulta parametrizada, não uma tabela ou entidade de projeção.
 - Índices devem decorrer dos filtros reais: user, estado, tipo, datas, categoria, destino e relações de recorrência.
