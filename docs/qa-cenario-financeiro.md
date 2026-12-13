@@ -109,7 +109,9 @@ Estas credenciais destinam-se exclusivamente ao ambiente local de QA.
 - Executar testes backend, Web CI e PR Quality Gate aplicáveis; QA manual funcional deve cobrir desktop e mobile. Registar separadamente resultados de CI e aprovação manual.
 
 
-# QA — previsões vencidas e integridade de saldos (F-01)
+## QA — compromissos vencidos, substituição por data efetiva e pagamentos parciais
+
+**Regra vigente:** previsões vencidas ainda pendentes continuam a afetar a Rota na data original. A realização posterior substitui apenas o montante pago pela saída/entrada efetiva na data real. O remanescente de um pagamento parcial continua na data original. Os testes antigos F-01 que esperavam excluir vencidos dos fluxos estão obsoletos.
 
 ## Preparação
 
@@ -117,13 +119,16 @@ Usar uma base local de QA e criar saldo efetivo inicial conhecido, uma despesa p
 
 ## Verificações obrigatórias
 
-- [ ] Consultar a Rota em datas anteriores e confirmar que os saldos históricos consideram apenas lançamentos realizados; pendências vencidas não alteram nenhum dia passado.
-- [ ] Confirmar que os totais diários/mensais de entradas e saídas não incluem previsões vencidas.
-- [ ] Confirmar que o saldo projetado de hoje parte do saldo efetivo e inclui apenas previsões com data de hoje; vencidos são apresentados separadamente.
+- [ ] Criar saldo inicial de 2.000,00 € e despesa pendente de 800,00 € com vencimento no dia 10. Enquanto não paga, confirmar que a saída aparece no dia 10 e que o saldo acumulado passa a 1.200,00 € nesse dia e nos seguintes.
+- [ ] Confirmar que o item continua identificado como vencido, sem ser marcado como realizado nem reagendado automaticamente; o resumo de vencidos não duplica a saída nem o saldo.
+- [ ] Confirmar pagamento integral de 800,00 € no dia 13: a saída deixa de afetar o dia 10; dias 10, 11 e 12 são recalculados para 2.000,00 €; o débito realizado de 800,00 € aparece no dia 13 e o saldo passa a 1.200,00 €.
+- [ ] Confirmar pagamento parcial de 300,00 € no dia 13: 500,00 € permanecem projetados no dia 10; dias 10–12 apresentam 1.500,00 €; a saída realizada de 300,00 € aparece no dia 13 e o saldo passa a 1.200,00 €.
+- [ ] Confirmar que totais diários/mensais incluem os valores vencidos na data original e os pagamentos realizados na data efetiva, sem contar duas vezes a parcela paga.
 - [ ] Confirmar que previsões futuras continuam a afetar os respetivos dias e o saldo projetado acumulado.
+- [ ] Repetir os casos para prestações de planos por conta e faturas de cartão: cada obrigação deve ser projetada uma única vez; pagamento total/parcial substitui apenas o valor efetivamente liquidado.
 - [ ] Confirmar que operações e recorrências vencidas aparecem com indicação explícita no detalhe da data original; dias com vencidos têm indicador acessível na tabela.
 - [ ] Confirmar que faturas vencidas aparecem identificadas como vencidas e continuam a ser geridas em Cartões/Faturas.
-- [ ] Editar uma previsão vencida para uma data futura e confirmar que desaparece da data anterior e só afeta a nova data.
+- [ ] Editar uma previsão vencida para outra data através de ação explícita e confirmar que o impacto deixa a data original e passa apenas para a nova data.
 - [ ] Confirmar uma operação pendente como realizada; verificar exatamente um lançamento na data efetiva, sem duplicação com a previsão.
 - [ ] Cancelar uma previsão pendente comum; verificar estado `CANCELLED`, preservação da data e dos dados originais e ausência de efeito em saldos.
 - [ ] Tentar cancelar uma operação realizada, uma prestação, uma operação com lançamento e uma operação de outro utilizador; todas devem ser rejeitadas sem alterações.
@@ -132,7 +137,7 @@ Usar uma base local de QA e criar saldo efetivo inicial conhecido, uma despesa p
 
 ## Critério de aprovação
 
-Não pode existir diferença entre saldo efetivo, histórico realizado e projeção causada pela simples passagem do tempo. Uma previsão vencida nunca pode ser tratada como pagamento/recebimento ocorrido. Confirmação, edição ou cancelamento atualiza o read model sem duplicação nem perda de histórico.
+Uma previsão vencida nunca pode ser tratada como pagamento/recebimento ocorrido nem alterar o saldo efetivo da conta. Enquanto pendente, mantém impacto na data original da linha temporal da Rota. Confirmação total/parcial, edição ou cancelamento recalcula o read model sem duplicação nem perda de rastreabilidade.
 
 ---
 
