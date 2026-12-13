@@ -14,7 +14,8 @@ Aplicação de gestão financeira pessoal para compreender e gerir contas, movim
 - Receitas e despesas realizadas ou pendentes.
 - Transferências, cartões, faturas, dívidas, prestações, pagamentos parciais e recorrências.
 - Relatórios de operações realizadas.
-- Rota Financeira para projeções futuras.
+- Rota Financeira para consulta do histórico reconstruído, saldo do dia e projeção dos compromissos futuros e vencidos.
+- A Rota recalcula dinamicamente a linha temporal: compromissos pendentes mantêm impacto na data original; pagamentos parciais/totais substituem apenas a parcela paga pela saída efetiva na data do pagamento.
 
 **Fora do âmbito atual**
 - Multiutilizador/família.
