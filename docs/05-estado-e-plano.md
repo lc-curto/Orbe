@@ -237,10 +237,10 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 - O saldo de referência é a soma dos saldos atuais de contas bancárias e dinheiro; cartões de crédito ficam excluídos.
 - Gastos/ganhos pendentes entram na projeção mesmo sem conta associada. Efeitos realizados já refletidos no saldo atual não podem ser reaplicados.
 - Movimentos apresenta compras de cartão individualmente. A Rota projeta cada fatura uma única vez pelo total ainda por pagar, na data prevista, sem projetar também as compras que a compõem.
-- Plano vencido sem confirmação permanece vencido; não recebe nova data automática.
+- Plano vencido sem confirmação permanece vencido, continua a afetar a projeção na data original e não recebe nova data automática.
 - Faturas de ciclos anteriores com saldo em dívida são agrupadas como vencidas no resumo, mantendo cada fatura consultável.
 - Plano parcial projeta parcelas nas datas planeadas e apenas o residual não reservado no vencimento da fatura.
-- Não existe débito automático nem reagendamento automático; o utilizador regista o pagamento quando ocorre e a obrigação permanece vencida até confirmação.
+- Não existe débito automático nem reagendamento automático; o utilizador regista o pagamento quando ocorre. Até à confirmação, a obrigação vencida mantém o impacto na data original. A confirmação total/parcial substitui apenas o montante pago pela saída efetiva na data do pagamento e recalcula a linha temporal, incluindo dias anteriores.
 - Compra no dia do fecho segue a configuração/ciclo do cartão e a fatura efetivamente atribuída pelo sistema.
 - Crédito/estorno segue o extrato e as regras reais do emissor: o Orbe regista o crédito na fatura/ciclo ou conta em que o emissor efetivamente o liquidou, sem abatimento automático à fatura mais antiga nem transferência fictícia para conta.
 - Pagamento realizado só pode ter data de hoje ou passada. A Rota considera a data efetiva real; efeitos anteriores à data de referência já estão incluídos no saldo atual e não são reaplicados na projeção.
@@ -1388,14 +1388,15 @@ Critério de estado: especificado não significa implementado; implementado numa
 
 ## F-01 — Separação de previsões vencidas e saldos (PR #33)
 
-**Estado:** implementação na branch `feat/recurrences-end-to-end`; ainda não integrada. QA local/manual pendente.
+**Estado:** registo histórico da implementação F-01 na branch `feat/recurrences-end-to-end`; a regra funcional abaixo foi posteriormente substituída por decisão aprovada nesta revisão.
 
-- O read model da Rota exclui operações, recorrências e faturas vencidas dos fluxos diários e dos acumulados de saldo. Mantém os itens em `overdue_items`/`overdue_total` para apresentação separada.
-- Saldos históricos são reconstruídos apenas com efeitos realizados. O saldo projetado atual/futuro inclui apenas fluxos com data de hoje ou futura.
+- **Regra vigente:** compromissos vencidos ainda pendentes continuam a afetar a linha temporal na data original; não são removidos dos fluxos nem do acumulado. `overdue_items`/`overdue_total` são apenas informativos e não duplicam o valor.
+- Quando um pagamento total ou parcial é confirmado numa data posterior, o montante realizado deixa de afetar a data original e passa a afetar a data efetiva. O remanescente não pago permanece na data original. A linha temporal inteira é recalculada, incluindo dias anteriores.
+- O saldo efetivo das contas continua a ser calculado apenas a partir de lançamentos realizados. A Rota é uma reconstrução dinâmica do cenário atual, não um extrato bancário imutável.
 - A Rota identifica dias vencidos, apresenta resumo compacto das obrigações em atraso e marca operações/faturas/recorrências no detalhe.
 - Operações comuns `EXPENSE`/`INCOME` pendentes podem ser canceladas pelo endpoint `POST /api/operations/{operation}/cancel`. O cancelamento preserva o registo em `CANCELLED` e rejeita operações com efeitos financeiros ou vínculo a prestação. A ação é disponibilizada no detalhe diário da Rota; Movimentos não apresenta operações pendentes.
 - Documentação atualizada: regras financeiras, interface, arquitetura, contratos API e cenário QA F-01.
-- Testes de regressão adicionados para impedir que previsões/faturas vencidas alterem o histórico e o saldo projetado atual, e para validar o cancelamento seguro.
+- Os testes F-01 que esperavam excluir previsões/faturas vencidas dos fluxos e dos saldos estão obsoletos face à regra funcional posterior e devem ser substituídos por testes de manutenção do impacto na data original, substituição pela data efetiva e pagamento parcial.
 - Critério de fecho: Backend CI, Web CI e PR Quality Gate aprovados no commit final; QA manual dos casos F-01 executado pelo utilizador; revisão final da PR antes de integração.
 
 ### Movimentos — limite temporal e remoção de Programações (alteração em curso)
