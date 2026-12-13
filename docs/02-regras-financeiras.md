@@ -32,6 +32,30 @@ Exemplo: com saldo efetivo de 2.000 €, uma despesa vencida e não paga de 800 
 
 Quando uma operação planeada é realizada, o seu efeito projetado correspondente é substituído pelo efeito efetivo na data efetiva, sem duplicação. Alterações e cancelamentos válidos recalculam a projeção segundo as regras centrais do sistema.
 
+### QA manual — saldo atual, vencidos e liquidação (2026-12-13)
+
+Cenário executado numa base local descartável, após reset integral das tabelas da aplicação e execução exclusiva de `QaFinancialRouteCurrentDayOverdueSeeder`:
+
+- Saldo efetivo inicial da conta: 2.000,00 €.
+- Despesa pendente vencida em 12/12/2026: 150,00 €.
+- Despesa pendente com vencimento em 13/12/2026: 800,00 €.
+
+Resultados observados antes da liquidação:
+
+- Saldo projetado em 12/12: 1.850,00 €; a despesa de 150,00 € aparece identificada como `Vencido`.
+- Saldo projetado em 13/12: 1.050,00 €; a despesa de 800,00 € aparece como `Pendente`.
+- A conta manteve o saldo efetivo de 2.000,00 € enquanto ambas as despesas estavam pendentes.
+
+Depois, a despesa vencida de 150,00 € foi liquidada em 13/12/2026 (data efetiva permitida, não futura). Resultados observados:
+
+- O saldo projetado de 12/12 foi recalculado para 2.000,00 €, retirando a previsão vencida dessa data.
+- Em 13/12, a saída efetiva de 150,00 € e a despesa ainda pendente de 800,00 € totalizam 950,00 €; o saldo projetado permanece em 1.050,00 €.
+- A despesa de 150,00 € aparece como `Pago`; a de 800,00 € permanece `Pendente`.
+- O saldo efetivo da conta passou para 1.850,00 €.
+- Não foi observada duplicação do valor liquidado.
+
+**Conclusão do QA:** o comportamento observado confirma a inclusão de compromissos vencidos e do próprio dia, bem como a substituição da previsão pelo efeito efetivo na data real de liquidação, sem duplicação. Não foi necessária implementação adicional para esta regra neste cenário. Esta validação manual não substitui a execução da suite automatizada nem cobre todos os tipos de operação.
+
 ### Janela temporal, histórico e atualização da projeção
 
 - A abertura padrão usa o mês local atual como início da janela. A interface mostra 3 meses consecutivos no desktop e um mês no mobile; pré-carrega, respetivamente, os 3 meses seguintes ou o mês seguinte.
