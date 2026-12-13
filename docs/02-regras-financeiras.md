@@ -16,7 +16,7 @@ Estas invariantes são obrigatórias. Uma implementação que as viole está inc
 
 **Saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas.**
 
-A Rota Financeira representa a evolução acumulada do cenário financeiro. Parte do saldo efetivo de referência e incorpora, em cada data, os fluxos pendentes com vencimento nessa data ou numa data futura. Previsões vencidas permanecem obrigações em aberto, mas são apresentadas separadamente e não são tratadas como fluxos ocorridos nem reaplicadas ao saldo de referência. Cada saldo diário resulta do saldo projetado do dia anterior acrescido das entradas e deduzido das saídas previstas elegíveis para o dia.
+A Rota Financeira representa a evolução acumulada do cenário financeiro e mantém uma linha temporal dinâmica, incluindo compromissos pendentes vencidos. Cada fluxo pendente afeta a projeção na sua data original, mesmo que essa data já tenha passado; o seu vencimento não o transforma num pagamento/recebimento realizado, não altera o saldo efetivo da conta e não cria um reagendamento automático. O saldo diário resulta do saldo do dia anterior acrescido das entradas e deduzido das saídas previstas elegíveis para essa data. O resumo de vencidos é informativo e não pode voltar a somar ao saldo os valores que já estão refletidos na linha diária.
 
 Este cálculo é uma projeção, não um saldo efetivo nem uma nova regra de negócio. A Rota consulta e calcula exclusivamente a partir dos dados, entidades, efeitos e regras financeiras comuns do Orbe, na mesma base de dados que alimenta as restantes páginas. Não cria uma base de dados, um motor financeiro, operações ou regras exclusivas.
 
@@ -29,7 +29,10 @@ Quando uma operação planeada é realizada, o seu efeito projetado corresponden
 - A janela acompanha o mês local atual quando está nesse modo; a seleção manual de outro período é preservada. A cache mensal tem TTL de 60 segundos e é invalidada quando o read model de operações/faturas é atualizado. A API mantém 24 meses como default compatível, mas a interface não carrega/renderiza 24 meses no arranque.
 - Meses anteriores não são apagados nem convertidos em projeções fixas. Permanecem consultáveis através da navegação mensal e refletem os efeitos efetivos registados.
 - A edição, realização ou cancelamento de uma operação histórica válida atualiza os dados financeiros comuns e provoca novo cálculo do read model. O futuro é recalculado a partir do saldo de referência atualizado e dos efeitos ainda não incorporados nele.
-- Um efeito realizado já incluído no saldo de referência não pode ser aplicado novamente. Operações pendentes vencidas continuam pendentes/vencidas; não são automaticamente realizadas nem reagendadas.
+- Um efeito realizado já incluído no saldo de referência não pode ser aplicado novamente. Operações pendentes vencidas continuam pendentes/vencidas e mantêm o impacto projetado na data original; não são automaticamente realizadas nem reagendadas.
+- Quando uma operação vencida é paga/recebida posteriormente, o valor realizado deixa de afetar a data prevista original e passa a afetar a data efetiva. A Rota recalcula a sequência diária, incluindo dias anteriores, para substituir a previsão pelo efeito realizado sem duplicação.
+- Num pagamento parcial, apenas a parcela paga é transferida da data original para a data efetiva. O remanescente continua pendente e mantém o impacto na data original. O remanescente não é automaticamente deslocado nem eliminado.
+- A linha temporal da Rota é uma reconstrução dinâmica do cenário à luz do estado atual das operações; não é um extrato bancário histórico imutável. O saldo efetivo das contas continua a derivar exclusivamente de lançamentos realizados.
 
 ## Dados partilhados entre Movimentos e Rota Financeira
 
@@ -118,9 +121,9 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 ### Planos de pagamento e Rota Financeira
 - Um plano de pagamento é uma intenção/projeção, não um lançamento efetivo.
 - A projeção explícita reserva apenas a parcela da obrigação que lhe está associada. A liquidação residual automática cobre apenas o valor não reservado.
-- Um plano não confirmado até à data prevista passa a vencido; deixa de ser uma saída futura na data passada, mas a obrigação permanece em aberto/vencida.
-- Não existe débito automático na Rota Financeira. O sistema não presume execução nem cria reagendamento automático; o utilizador deve registar a ação efetiva de pagamento. Até essa confirmação, a obrigação permanece vencida e não é deslocada para uma nova data projetada.
-- A Rota mantém o item vencido visível na data original e identificado como vencido, mas fora dos fluxos diários e dos acumulados de saldo. Não altera o saldo histórico nem o saldo projetado atual/futuro. O valor permanece no resumo separado de obrigações vencidas até ser realizado, corrigido ou cancelado. Continua pendente no sistema: não altera o saldo efetivo atual da conta, não é marcado como realizado e não é reagendado automaticamente.
+- Um plano não confirmado até à data prevista passa a vencido; mantém a saída projetada na data original e continua a afetar o acumulado a partir dessa data, sem ser tratado como pagamento realizado.
+- Não existe débito automático na Rota Financeira. O sistema não presume execução nem cria reagendamento automático; o utilizador deve registar a ação efetiva de pagamento. Até essa confirmação, a obrigação permanece vencida e afeta a projeção na data original.
+- A Rota mantém o item vencido na data original, identificado como vencido, e inclui o valor pendente nos fluxos diários e no acumulado a partir dessa data. O resumo separado de obrigações vencidas é apenas informativo e não pode duplicar esse impacto. O item continua pendente: não altera o saldo efetivo atual da conta, não é marcado como realizado e não é reagendado automaticamente.
 - A data de uma compra no cartão segue a regra e a configuração do ciclo do próprio cartão. A Rota utiliza a fatura à qual a compra foi efetivamente alocada pelo sistema, sem impor uma regra universal para compras no dia do fecho.
 - Um pagamento confirmado substitui o valor correspondente da projeção por lançamentos efetivos, sem duplicação.
 - Pagamento realizado não pode ter data efetiva futura. A data efetiva é a data real em que o pagamento aconteceu (hoje ou no passado); a Rota considera essa data, nunca uma data futura prevista nem o vencimento como se fossem pagamento.
