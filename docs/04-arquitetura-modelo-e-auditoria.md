@@ -691,15 +691,15 @@ A lista de atividade recente pode apresentar o estado da operação; o âmbito e
 
 A Rota não é outra lista de operações nem outro livro contabilístico. É uma consulta de fluxo de caixa por dia, com saldo acumulado.
 
-**Componente realizado:**
-- Parte dos saldos reais no início do período.
-- Usa os lançamentos efetivos dirigidos a contas, agrupados pela data efetiva.
-- O saldo de cada dia é o saldo anterior mais entradas menos saídas efetivas.
-- Dias sem movimentos mantêm o saldo acumulado.
+**Componente efetivo e reconstrução temporal:**
+- Parte do saldo efetivo de referência, calculado a partir dos lançamentos realizados dirigidos a contas.
+- Para cada dia anterior à referência, reverte os efeitos realizados posteriores a esse dia para reconstruir o saldo daquele momento.
+- Sobre a linha temporal reconstruída, aplica os compromissos ainda pendentes nas respetivas datas originais, incluindo datas vencidas.
+- Dias sem fluxos mantêm o saldo acumulado. O saldo diário da Rota não deve ser confundido com o saldo efetivo da conta: pode incluir obrigações pendentes ainda não pagas.
 - Transferências usam os efeitos de cada perna na respetiva conta/data; no total agregado, as duas pernas concluídas compensam-se.
 
 **Componente projetado:**
-- Considera operações pendentes com data/valor previstos.
+- Considera operações pendentes com data/valor previstos, incluindo as que já ultrapassaram a data prevista; o vencimento não retira o efeito da data original.
 - Considera ocorrências de programações recorrentes ACTIVE, calculadas virtualmente na janela solicitada; ocorrências pendentes persistidas substituem os valores predefinidos da programação.
 - Exclui ocorrências canceladas ou materializadas; a operação efetiva substitui a projeção pela data efetiva.
 - Considera prestações futuras e faturas por pagar com vencimento conhecido, segundo os contratos específicos.
@@ -721,7 +721,7 @@ A Rota não é outra lista de operações nem outro livro contabilístico. É um
 - Um pagamento pendente já associado à prestação deve substituir, e não duplicar, a projeção dessa prestação.
 - A confirmação do pagamento cria efeitos na conta e na dívida; apenas o efeito da conta entra no fluxo de caixa.
 
-A Rota produz uma grelha diária e um saldo projetado no fim do mês. A camada de projeção deve ser um serviço/consulta derivada, não uma segunda fonte de verdade nem uma tabela de lançamentos projetados.
+A Rota produz uma grelha diária e um saldo de cenário no fim do mês. A camada de projeção deve ser um serviço/consulta derivada, não uma segunda fonte de verdade nem uma tabela de lançamentos projetados. O saldo efetivo de referência continua a ser o valor real das contas; os saldos diários da Rota incorporam os compromissos pendentes, inclusive vencidos.
 
 ### 5.4 Outras páginas — fontes de leitura
 
