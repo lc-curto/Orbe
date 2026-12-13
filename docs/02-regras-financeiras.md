@@ -20,6 +20,16 @@ A Rota Financeira representa a evolução acumulada do cenário financeiro. Part
 
 Este cálculo é uma projeção, não um saldo efetivo nem uma nova regra de negócio. A Rota consulta e calcula exclusivamente a partir dos dados, entidades, efeitos e regras financeiras comuns do Orbe, na mesma base de dados que alimenta as restantes páginas. Não cria uma base de dados, um motor financeiro, operações ou regras exclusivas.
 
+### Saldo projetado do dia atual e compromissos vencidos
+
+O saldo projetado do dia atual parte do saldo efetivo de referência das contas elegíveis e considera também os compromissos financeiros que já venceram e continuam por liquidar, bem como os que têm vencimento no próprio dia e ainda não foram liquidados. Assim, o saldo projetado de hoje corresponde ao saldo efetivo de referência, acrescido das entradas pendentes vencidas ou previstas para hoje e deduzido das saídas pendentes vencidas ou previstas para hoje.
+
+Compromissos com vencimento posterior ao dia atual não são antecipados para este cálculo; entram na projeção na respetiva data. Os compromissos vencidos continuam pendentes: esta consideração não altera o saldo efetivo das contas, não os marca como pagos e não os reagenda.
+
+Quando um compromisso é liquidado, a projeção pendente correspondente deixa de produzir efeito e o lançamento efetivo passa a ser considerado na data real do pagamento/recebimento. A previsão e a realização nunca podem ser contabilizadas simultaneamente.
+
+Exemplo: com saldo efetivo de 2.000 €, uma despesa vencida e não paga de 800 € e outra despesa de 150 € com vencimento hoje, o saldo projetado de hoje é 1.050 €. Uma despesa de 50 € com vencimento futuro não é deduzida hoje.
+
 Quando uma operação planeada é realizada, o seu efeito projetado correspondente é substituído pelo efeito efetivo na data efetiva, sem duplicação. Alterações e cancelamentos válidos recalculam a projeção segundo as regras centrais do sistema.
 
 ### Janela temporal, histórico e atualização da projeção
