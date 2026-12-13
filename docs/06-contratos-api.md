@@ -476,8 +476,8 @@ Casos mínimos de aceitação para a decisão:
 Campos da resposta `data`:
 
 - `reference_date`: data local de referência (`YYYY-MM-DD`).
-- `reference_balance`: saldo efetivo agregado das contas elegíveis, como string decimal; `null` quando não é possível determinar um saldo válido.
-- `months[]`: `month` (`YYYY-MM`), `days[]`, `totals`, `opening_balance` e `ending_balance`. Cada dia contém `date`, `income`, `expenses`, `balance` (string decimal ou `null`), `operation_ids[]` e `invoice_ids[]`. Valores monetários são strings DECIMAL, sem conversão para `number` no frontend.
+- `reference_balance`: saldo efetivo agregado das contas elegíveis, como string decimal; `null` quando não é possível determinar um saldo válido. Representa o saldo real das contas, não o saldo de cenário após compromissos pendentes.
+- `months[]`: `month` (`YYYY-MM`), `days[]`, `totals`, `opening_balance` e `ending_balance`. Cada dia contém `date`, `income`, `expenses`, `balance` (string decimal ou `null`), `operation_ids[]` e `invoice_ids[]`. `balance` é o saldo da linha temporal da Rota após efeitos realizados e compromissos pendentes na data original; pode diferir do saldo efetivo de referência quando existem vencidos por liquidar. Valores monetários são strings DECIMAL, sem conversão para `number` no frontend.
 - `overdue_items[]`: operações/faturas vencidas ou sem data válida, com tipo, IDs, data, descrição, valor e natureza.
 - `overdue_total`: total das saídas vencidas, como string decimal.
 
@@ -495,7 +495,7 @@ O contrato `POST /api/operations/{operation}/confirm` recebe `account_id` e `eff
 
 A resposta inclui `meta.total_current_balance` e `meta.balance_available`. O total agrega todas as contas do utilizador, ativas e encerradas; o filtro da interface não altera o total. Se algum lançamento realizado impedir um cálculo seguro, o saldo afetado e o total são `null` (indisponível), nunca zero presumido.
 
-A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. A partir desse saldo, calcula a linha temporal incluindo movimentos pendentes na data prevista original, mesmo quando vencida. Os vencidos permanecem pendentes e não alteram o saldo efetivo da conta, mas afetam o acumulado da Rota desde a data original. A realização posterior substitui o valor correspondente na data original pelo lançamento efetivo em `effective_at`; pagamentos parciais deslocam apenas a parcela paga e mantêm o remanescente na data original.
+A Rota Financeira usa o mesmo serviço para obter o saldo efetivo de referência. Para dias anteriores à referência, reconstrói o saldo revertendo os efeitos realizados posteriores ao dia e aplicando os compromissos ainda pendentes na data original. O saldo da Rota para hoje/futuro inclui o acumulado desses compromissos, pelo que pode diferir do saldo efetivo da conta. Os vencidos permanecem pendentes e não alteram o saldo efetivo da conta, mas afetam o acumulado da Rota desde a data original. A realização posterior substitui o valor correspondente na data original pelo lançamento efetivo em `effective_at`; pagamentos parciais deslocam apenas a parcela paga e mantêm o remanescente na data original.
 
 
 ### Datas financeiras e timezone — 2026-11-29
