@@ -195,12 +195,13 @@ Este contrato documenta a resposta implementada; não autoriza cache persistente
 
 - `classification` é obrigatória na criação de categorias personalizadas.
 - `classification = null` é aceite apenas para categorias legadas existentes, até serem classificadas pelo utilizador. Não inferir classificação a partir do nome, recorrência ou histórico.
-- `is_system` é definido pelo servidor. Categorias de sistema não podem ser editadas nem arquivadas; categorias personalizadas têm `is_system = false`.
-- `PATCH /api/categories/{category}` permite alterar `name` e/ou `classification` de categorias personalizadas.
-- `DELETE /api/categories/{category}` arquiva uma categoria personalizada (preserva referências históricas). Categorias de sistema são protegidas.
-- `GET /api/categories?include_archived=true` inclui categorias arquivadas para gestão; por omissão devolve apenas categorias ativas.
+- `is_system` e `system_key` são definidos pelo servidor e identificam a origem/identidade estável das categorias padrão; não impedem a gestão pelo utilizador.
+- `GET /api/categories` devolve categorias ativas e inclui contagens de referências em operações, programações/ocorrências de recorrência e planos de prestações (`operations_count`, `recurrence_schedules_count`, `recurrence_occurrences_count`, `installment_plans_count`).
+- `PATCH /api/categories/{category}` permite alterar `name` e/ou `classification` apenas quando a categoria não tem qualquer referência financeira. Categorias utilizadas respondem com HTTP 409.
+- `DELETE /api/categories/{category}` elimina categorias sem utilização. Se houver referências, arquiva a categoria e preserva o histórico. Categorias padrão eliminadas sem utilização mantêm um registo interno `DELETED` para não serem recriadas no próximo início de sessão.
+- `GET /api/categories?include_archived=true` inclui categorias ativas e arquivadas para gestão; por omissão devolve apenas as ativas. Categorias `DELETED` não são expostas.
 - A classificação não altera, por si só, a fórmula nem os valores de projeção da Rota Financeira.
-- No registo e no início de sessão, o servidor provisiona as oito categorias padrão de despesas aprovadas (Habitação/FIXED, Alimentação/VARIABLE, Transportes/VARIABLE, Saúde/VARIABLE, Educação/FIXED, Lazer/VARIABLE, Seguros/FIXED e Subscrições/FIXED), sem substituir categorias preexistentes com o mesmo nome. O catálogo padrão de receitas ainda não foi aprovado; receitas devem usar categorias personalizadas até essa decisão.
+- No registo e no início de sessão, o servidor provisiona idempotentemente 13 categorias padrão: oito despesas e cinco receitas. As categorias padrão já provisionadas não são recriadas quando renomeadas, arquivadas ou eliminadas.
 
 A unicidade é por utilizador, nome e natureza.
 
