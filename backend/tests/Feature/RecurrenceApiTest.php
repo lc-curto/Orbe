@@ -187,7 +187,7 @@ final class RecurrenceApiTest extends TestCase
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'state' => 'PENDING']);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'state' => 'CANCELLED']);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[3]->id, 'state' => 'CANCELLED']);
-        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ACTIVE', 'end_at' => '2027-01-31 08:59:59']);
+        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ENDED', 'end_at' => '2027-01-31 08:59:59']);
     }
 
     private function context(string $nature): array
