@@ -210,7 +210,7 @@ Estas decisões não reabrem o núcleo financeiro; devem ser aprovadas antes de 
 
 | Tema | Decisão pendente |
 |---|---|
-| Estimativa variável da Rota | Categorias iniciais, janela histórica, fórmula, distribuição diária e comunicação de dados `UNCLASSIFIED`. |
+| Classificação fixa/variável das categorias | Regras funcionais aprovadas: classificação pertence à categoria, aplica-se a receitas e despesas e é usada apenas para organizar os fluxos conhecidos na Rota. Implementação ainda pendente. |
 | Moeda | Se a moeda principal pode mudar depois de existirem movimentos. A precisão e o arredondamento do núcleo estão aprovados em ARC-003 (`DECIMAL(19,4)`, aritmética decimal exata e apresentação half-up a duas casas). |
 
 ### Rota Financeira — princípio consolidado e decisões (2026-11-27)
@@ -243,7 +243,7 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 **Estado: integrada na main.** A PR concluiu os fluxos de edição de operações comuns e transferências, correções transacionais rastreáveis por `source_operation_id`, edição compartilhada em Movimentos/Rota e paginação da lista/detalhe diário. Notas continuam sem persistência. QA manual foi aprovado pelo utilizador e todos os checks CI passaram no head final. Merge commit: `eb62aa458c493812076797e54f517b6fbb597e60`.
 
 ## Trabalho funcional pendente
-- Read model de saldo/projeção da Rota implementado nesta PR; testes de integração e CI passaram no estado validado do PR. A classificação fixa/variável e a estimativa variável continuam pendentes.
+- Read model de saldo/projeção da Rota implementado nesta PR; testes de integração e CI passaram no estado validado do PR. A definição funcional da classificação fixa/variável foi aprovada posteriormente; a respetiva implementação continua pendente. Não existe estimativa de valores por médias ou histórico.
 - Formulários de escrita — estado verificado em 2026-11-28: gasto por conta imediato e rendimento pendente/recebido usam `POST /expenses`/`POST /incomes`, com validação, transação e testes API. Nesta branch, gasto por conta com data futura também foi integrado: `planned_account_id` referencia a conta ativa prevista, `transaction_at` separa a data do gasto de `planned_at` (vencimento) e `effective_at` (pagamento), e a conta efetiva permanece nula até confirmação. Migration, read model, frontend e testes foram acrescentados; aguardar CI. Prestações, compra de cartão e notas continuam explicitamente bloqueadas até os contratos correspondentes serem implementados.
 - Dívidas/obrigações: não existe página principal autónoma. O código da página foi removido pelo PR #7, integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`). Obrigações associadas a gastos permanecem no modelo financeiro e são consultadas/liquidadas a partir dos movimentos/faturas relacionados. Financiamentos ou obrigações preexistentes exigem fluxo específico ainda por definir; isso não autoriza reintroduzir uma página autónoma. Nenhum valor é simulado.
 - Definir subpáginas e modais das páginas primárias, sem inventar campos ou regras funcionais.
@@ -267,7 +267,7 @@ A Rota não cria regras de negócio, entidades, operações, motor ou base de da
 - PR #4: página Cartões e detalhe de faturas em modo de leitura publicados na `main`.
 - PR #5: navegação responsiva, painel Mais e FAB global contextual publicados na `main` (merge commit `6b6efea51122de0d648ece393d7cc2e6a82e0f73`).
 - Movimentos/Programações: leitura implementada; formulários de programação continuam indisponíveis.
-- Rota Financeira: nesta PR, a interface desktop apresenta a janela móvel de 24 meses (mês atual + 23 seguintes por defeito) em grelha de três colunas; mobile apresenta um mês de cada vez dentro da janela. Enquanto acompanha o mês atual, a janela avança automaticamente ao mudar o mês, inclusive com a aplicação aberta; a navegação manual para outro período é preservada até regressar ao mês atual. A navegação mensal permite consultar meses anteriores sem apagar o histórico. O backend Laravel fornece o read model e recalcula a projeção com os dados financeiros atualizados, incluindo alterações a operações passadas, sem duplicar efeitos incorporados no saldo de referência. A página posiciona inicialmente o dia atual no ecrã e aplica-lhe um destaque subtil. O QA visual manual continua necessário em 320 px, tablet e desktop, em temas claro/escuro. A classificação fixa/variável e a estimativa variável continuam indisponíveis.
+- Rota Financeira: nesta PR, a interface desktop apresenta a janela móvel de 24 meses (mês atual + 23 seguintes por defeito) em grelha de três colunas; mobile apresenta um mês de cada vez dentro da janela. Enquanto acompanha o mês atual, a janela avança automaticamente ao mudar o mês, inclusive com a aplicação aberta; a navegação manual para outro período é preservada até regressar ao mês atual. A navegação mensal permite consultar meses anteriores sem apagar o histórico. O backend Laravel fornece o read model e recalcula a projeção com os dados financeiros atualizados, incluindo alterações a operações passadas, sem duplicar efeitos incorporados no saldo de referência. A página posiciona inicialmente o dia atual no ecrã e aplica-lhe um destaque subtil. O QA visual manual continua necessário em 320 px, tablet e desktop, em temas claro/escuro. A classificação fixa/variável foi definida funcionalmente após esta etapa e continua por implementar. A Rota não estima valores com base em médias, tendências ou histórico.
 - PR #7 foi integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`): remove Dívidas da navegação e o placeholder, usa o FAB fixo **Novo gasto**, **Novo rendimento**, **Nova transferência** em Dashboard/Movimentos/Rota e mantém as mesmas ações na aba Programações. O título dos formulários comuns também usa a terminologia aprovada.
 - Backend da branch: gasto/rendimento pendente sem destino financeiro; realizado exige conta ativa; confirmação recolhe conta e cria lançamento; recorrências pendentes não guardam destino até à materialização.
 - Validação local reportada pelo utilizador: **52 testes backend passaram (217 assertions)** e Pint `--test` passou nos 7 ficheiros PHP alterados. O Pint global reporta 63 problemas de estilo em 98 ficheiros preexistentes/abrangidos; não foi aplicada formatação global.
@@ -308,7 +308,7 @@ As PRs #19 (modal de detalhe) e #20 (paginação/rodapé) estão integradas na `
 3. **PR seguinte — integração dos read models:** consistência entre Movimentos, Cartões/Faturas, Contas e Rota Financeira, sem duplicação da obrigação.
 4. **PR seguinte — devoluções/cancelamentos avançados:** créditos associados à compra original, reversões e compras já liquidadas.
 5. Concluir gastos por conta em prestações e recorrências (edição/cancelamento/materialização/projeção) conforme contratos de domínio/API e dependências verificadas antes de cada PR.
-6. Manter classificação fixa/variável e estimativa variável bloqueadas até aprovação da fórmula, janela histórica, categorias e tratamento de `UNCLASSIFIED`.
+6. Implementar a classificação fixa/variável nas categorias conforme as regras aprovadas em `docs/02-regras-financeiras.md`, incluindo categorias padrão protegidas, categorias personalizadas obrigatoriamente classificadas e gestão em Configurações → Categorias. Não implementar médias históricas, estimativas ou valores inferidos na Rota.
 7. **Relatórios e Configurações ficam para a fase final**, seguidos pela auditoria de consistência entre documentação, API, frontend e modelo ER.
 
 Fase 3 (gestão de Contas e Cartões, incluindo detalhes/criação/edição) só deve avançar após fechar os fluxos de escrita de Movimentos da Fase 2, salvo correção técnica bloqueante.
@@ -533,12 +533,12 @@ Antes de implementar os formulários concretos, o produto deve completar as subp
 
 A sequência de páginas/subpáginas é: Movimentos/Programações, Contas, Cartões e faturas, Rota Financeira, Relatórios e Configurações. Não existe página autónoma de Dívidas; os detalhes de obrigações são acessados a partir dos movimentos/faturas relacionados. Os formulários de escrita avançam respeitando os contratos backend confirmados.
 
-**Estado anterior, supersedido pela implementação do PR #13:** nesta etapa de 25/11, a Rota ainda não tinha read model diário e não deveria usar projeções fictícias. O PR #13 implementa agora o read model diário real e a janela de 24 meses; continuam fora do âmbito a classificação fixa/variável/excluída, a estimativa variável e os contratos completos de obrigações/recorrências futuras.
+**Estado anterior, supersedido pela implementação do PR #13 e pelas decisões funcionais posteriores:** nesta etapa de 25/11, a Rota ainda não tinha read model diário e não deveria usar projeções fictícias. O PR #13 implementou o read model diário real e a janela de 24 meses. A classificação fixa/variável foi definida posteriormente e está pendente de implementação; a antiga proposta de classificação `EXCLUDED` e estimativa variável foi abandonada. A Rota utiliza apenas dados disponibilizados pelo utilizador.
 
 ## 12. Subpáginas
 
 - [x] Implementar Movimentos e a aba Programações em modo de leitura.
-- [x] Implementar a interface da Rota Financeira no PR #13 (integrado na `main`): desktop com 24 meses em grelha de três colunas e mobile com mês selecionado. Saldo diário/final e projeção são fornecidos pelo read model; classificação fixa/variável e estimativa variável continuam pendentes.
+- [x] Implementar a interface da Rota Financeira no PR #13 (integrado na `main`): desktop com 24 meses em grelha de três colunas e mobile com mês selecionado. Saldo diário/final e projeção são fornecidos pelo read model. A classificação fixa/variável foi aprovada posteriormente e permanece pendente de implementação; não há estimativas baseadas em histórico.
 - [x] Implementar e validar localmente a página Contas em modo de leitura (hierarquia do saldo total, secção As minhas contas e menu contextual por conta). Os saldos apresentados continuam condicionados aos dados/read model disponíveis.
 - [x] Implementar Cartões e detalhe de faturas em modo de leitura (lista reutiliza hierarquia de Contas; faturas consultadas dentro do cartão selecionado; detalhe da fatura lista os movimentos associados, agrupados por dia e reutilizando a linha de Movimentos, sem filtros de estado).
 - [x] Decisão de produto: descontinuar a página autónoma de Dívidas.
@@ -1271,7 +1271,7 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - Testes de regressão cobrem índice da prestação, detalhe do read model da Rota e alteração da obrigação projetada após pagamento parcial e reversão.
 
 ### Fora do escopo
-Devoluções/cancelamentos avançados, prestações por conta, recorrências, classificação fixa/variável e estimativa variável permanecem nas etapas seguintes. Não iniciar a Fase 3 antes do fecho da Fase 2.
+Devoluções/cancelamentos avançados, prestações por conta, recorrências e implementação da classificação fixa/variável das categorias permanecem nas etapas seguintes. A estimativa de receitas/despesas por médias históricas foi descartada. Não iniciar a Fase 3 antes do fecho da Fase 2.
 
 ## PR #25 — Rota Financeira: detalhe diário e ajustes (2026-12-01)
 
