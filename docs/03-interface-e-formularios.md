@@ -74,28 +74,25 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Seletor mensal filtra receitas, despesas e atividade histórica, mas não altera saldo atual.
 
 ## Movimentos — aprovado
-- Abas Movimentos e Programações; seletor mensal compacto.
-- Em Movimentos, apresentar três KPIs compactos do mês selecionado: Receitas, Despesas e Resultado (Receitas − Despesas).
-- Os KPIs de Movimentos consideram apenas operações realizadas, excluem canceladas, pendentes e transferências, e não substituem o saldo atual do Dashboard.
-- Lista única, uma linha por operação.
-- Filtros horizontais: Todos, Pendentes, Realizados, Cancelados; acessos a Filtros e ordenação/Recentes.
-- Pesquisa e filtros por tipo, estado, período, conta e categoria.
+
+Movimentos representa as movimentações efetivas das contas, não o histórico completo de compras, obrigações ou compromissos futuros.
+
+- Não existe aba, página ou navegação independente de Programações/Recorrências.
+- A recorrência é configurada no fluxo de criação de receita/despesa, como condição da operação. As ocorrências são compromissos individuais geridos no contexto da operação e não numa área funcional autónoma.
+- Apresentar três KPIs compactos do mês selecionado: Receitas, Despesas e Resultado (Receitas − Despesas). Considerar apenas efeitos efetivos elegíveis; excluir pendentes, canceladas e transferências. Os KPIs não substituem o saldo atual do Dashboard.
+- Lista única de movimentações efetivas, sem duplicar uma operação com vários lançamentos.
+- Incluir receitas recebidas, despesas pagas, transferências realizadas (com as duas pernas identificadas como transferência), pagamentos de faturas e outros efeitos efetivos dirigidos a contas.
+- Não incluir compras com cartão, prestações individuais de compras com cartão, compras a prazo ainda não pagas, receitas/despesas pendentes ou operações canceladas. Compras e prestações de cartão são consultadas em Cartões/Faturas.
+- Filtros e pesquisa aplicam-se ao conjunto de movimentações efetivas; não apresentar filtros/estados de pendentes como se estes fossem movimentos de caixa.
+- Pesquisa e filtros por tipo, período, conta e categoria, quando aplicáveis.
 - Cartão compacto compartilhado `MovementRow`, usado em Movimentos e no detalhe diário da Rota Financeira.
-- Primeira linha: data à esquerda e menu contextual `⋮` à direita.
-- Segunda linha: descrição à esquerda e valor monetário completo à direita.
-- O check de confirmar pagamento/recebimento, quando elegível, fica diretamente abaixo do valor, alinhado à direita; não fica na linha de status/conta.
-- Linha inferior: estado e conta/metadado à esquerda. O estado é sempre visível; parcial aparece como badge, sem valores detalhados na lista.
+- Primeira linha: data à esquerda e menu contextual `⋮` à direita. Segunda linha: descrição à esquerda e valor monetário completo à direita. Linha inferior: conta/metadado à esquerda.
 - A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
-- Não quebrar linhas no título/valor nem no estado/metadado. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar valor ou estado.
-- O botão flutuante global (+) é o ponto de entrada para ações de criação na página; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- Operação com vários lançamentos não pode aparecer duplicada. O modal de detalhes partilhado entre Movimentos e Rota apresenta o valor da prestação do período em destaque para compras parceladas; o total da compra é informação secundária.
-- Compra no cartão: o modal tem apenas a ação principal «Ver compra», que abre Cartões/Faturas na fatura e prestação correspondentes. Não apresenta ações de edição, anulação ou devolução; essas ações pertencem à área Cartões/Faturas.
-- Transferência: o modal apresenta «Cancelar transferência» como única ação. Não expõe edição, confirmação nem estados pendente/realizada; o cancelamento pede confirmação e só é aceite se a conta de destino mantiver saldo suficiente.
+- Não quebrar linhas no título/valor nem nos metadados. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar o valor.
+- O botão flutuante global (+) é o ponto de entrada para criar operações; não duplicar botão de criação no cabeçalho ou dentro da lista.
+- O detalhe de um pagamento de fatura deve permitir navegar para a fatura correspondente em Cartões/Faturas. A composição da fatura e as compras que a originaram permanecem nessa área.
+- Transferência: apresentar a operação como transferência, sem a classificar como receita ou despesa. O detalhe e as ações seguem o contrato específico de transferências.
 - Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
-- Em compras parceladas, a linha mostra apenas o valor da prestação correspondente ao período; o valor total da compra fica oculto no cartão compacto e será consultado no futuro modal de detalhes. A indicação de prestações pagas é secundária e discreta.
-- A aba Programações mostra as regras recorrentes, com natureza, valor, periodicidade, conta, categoria, estado e a data da primeira ocorrência; a próxima ocorrência é consultada através das ocorrências reais.
-- As ocorrências de uma programação são consultadas numa área de detalhe própria; uma ocorrência materializada também aparece em Movimentos como operação única, sem duplicação.
-- A edição e as ações sobre programações/ocorrências usam botões dedicados e não permitem edição inline.
 
 ## Rota Financeira — aprovado
 - Desktop: apresentar uma janela de 3 meses consecutivos em grelha de três colunas, iniciada no mês atual por defeito. Navegação anterior/seguinte desloca a janela 3 meses. A aplicação acompanha a mudança de mês automaticamente enquanto estiver a seguir o mês atual; se o utilizador navegar manualmente, preserva a seleção.
@@ -112,7 +109,8 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Entradas e saídas representam efeitos de caixa em contas elegíveis. Transferências não alteram os totais agregados (as duas pernas compensam-se), mas aparecem no detalhe diário como operação neutra. Saldo inicial de conta não é entrada/saída do período.
 - Operações realizadas já incluídas no saldo de referência não voltam a alterar o saldo projetado. Os seus efeitos de caixa aparecem na data efetiva para consulta histórica.
 - Operações pendentes de gasto/ganho entram na projeção pela data prevista, mesmo sem conta associada. Pendentes com data passada permanecem vencidas/por confirmar; não são deslocadas automaticamente para hoje ou para uma data futura.
-- Em Movimentos, compras do cartão são apresentadas individualmente. Na Rota, compra do cartão não é saída de caixa individual: cada fatura é projetada uma única vez pelo seu valor ainda por pagar (`open_amount`), na data de vencimento, esteja aberta ou fechada. A fatura é apresentada no detalhe do dia. Faturas vencidas permanecem vencidas, aparecem agrupadas no resumo e não são reagendadas automaticamente.
+- Ocorrências recorrentes futuras em estado pendente devem entrar na projeção pela respetiva data prevista. Quando uma ocorrência é materializada como operação realizada, a projeção da ocorrência pendente é substituída pelo efeito efetivo na data real; a ocorrência permanece identificável no histórico da Rota e a movimentação efetiva também aparece em Movimentos, sem duplicação.
+- Compras com cartão e prestações individuais são apresentadas em Cartões/Faturas, não em Movimentos. Na Rota, cada fatura é projetada uma única vez pelo seu valor ainda por pagar (`open_amount`), na data de vencimento, esteja aberta ou fechada. A fatura é apresentada no detalhe do dia. Faturas vencidas permanecem vencidas, aparecem agrupadas no resumo e não são reagendadas automaticamente.
 - O saldo de referência é calculado a partir dos lançamentos realizados válidos dirigidos a contas bancárias, dinheiro e carteiras digitais (tratadas como equivalentes de caixa); cartões de crédito ficam excluídos. A referência considera efeitos efetivos até à data local de cálculo.
 - **Regra central do saldo projetado:** saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas. O saldo projetado de hoje parte do saldo efetivo de referência e considera compromissos pendentes vencidos ou com vencimento hoje que ainda não foram liquidados. Compromissos com vencimento futuro só entram na respetiva data. Quando há liquidação, a previsão é substituída pelo efeito efetivo na data real, sem duplicação.
 - Para dias anteriores à referência, o saldo histórico é reconstruído retrocedendo os efeitos realizados posteriores à data. Para dias futuros, a projeção avança a partir do saldo de referência. A passagem entre meses é uma sequência contínua: o saldo final de um mês é o saldo de partida do dia seguinte, sem reinicialização mensal.
