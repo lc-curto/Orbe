@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
+use App\Models\RecurrenceOccurrence;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -79,7 +80,7 @@ final class FinancialRouteReadApiTest extends TestCase
         ])->assertOk();
 
         $response = $this->getJson('/api/financial-route?month=2026-11&months=1')->assertOk();
-        $operationId = (int) \App\Models\RecurrenceOccurrence::query()->findOrFail($occurrence['id'])->operation_id;
+        $operationId = (int) RecurrenceOccurrence::query()->findOrFail($occurrence['id'])->operation_id;
 
         $response
             ->assertJsonPath('data.months.0.days.26.expenses', '125.0000')
