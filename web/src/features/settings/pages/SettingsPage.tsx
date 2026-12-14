@@ -235,14 +235,14 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
         </div> : <>
           <div className="category-card-top">
             <span className={item.nature === 'EXPENSE' ? 'category-card-icon expense' : 'category-card-icon income'}><AppIcon name={item.nature === 'EXPENSE' ? 'expense' : 'income'} size={21} /></span>
-            <div className="category-card-copy"><strong>{item.name}</strong><span>{item.classification === 'FIXED' ? 'Despesa/receita fixa' : item.classification === 'VARIABLE' ? 'Despesa/receita variável' : 'Sem classificação'}</span></div>
+            <div className="category-card-copy"><strong>{item.name}</strong><span>{item.classification === 'FIXED' ? (item.nature === 'EXPENSE' ? 'Despesa fixa' : 'Receita fixa') : item.classification === 'VARIABLE' ? (item.nature === 'EXPENSE' ? 'Despesa variável' : 'Receita variável') : 'Sem classificação'}</span></div>
             <span className={item.status === 'ARCHIVED' ? 'category-status archived' : 'category-status'}>{item.status === 'ARCHIVED' ? 'Arquivada' : 'Ativa'}</span>
           </div>
           <div className="category-card-footer">
             <span className={item.is_system ? 'category-origin system' : 'category-origin'}>{item.is_system ? 'Predefinida' : 'Personalizada'}</span>
             {!item.is_system && item.status !== 'ARCHIVED' ? <div className="category-card-actions">
-              <button type="button" onClick={() => beginEdit(item)} aria-label={`Editar ${item.name}`} title="Editar"><AppIcon name="settings" size={17} /></button>
-              <button type="button" className="danger" onClick={() => void archive(item)} disabled={busy} aria-label={`Arquivar ${item.name}`} title="Arquivar"><AppIcon name="database" size={17} /></button>
+              <button type="button" onClick={() => beginEdit(item)} aria-label={`Editar ${item.name}`} title="Editar"><AppIcon name="settings" size={16} /><span>Editar</span></button>
+              <button type="button" className="danger" onClick={() => void archive(item)} disabled={busy} aria-label={`Arquivar ${item.name}`} title="Arquivar"><AppIcon name="tag" size={16} /><span>Arquivar</span></button>
             </div> : null}
           </div>
         </>}
