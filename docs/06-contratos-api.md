@@ -265,7 +265,7 @@ Existe uma unicidade por programação e data prevista. Uma ocorrência pode ref
 
 ## Geração
 
-A criação de uma programação cria a primeira ocorrência. A geração adicional é feita com uma data limite explícita através de `POST /api/recurrences/{schedule}/generate`. A geração é idempotente e não duplica ocorrências. O endpoint GET de listagem/leitura deve ser puro e nunca criar ocorrências. **Finding de implementação em 2026-12-14:** a implementação atual de `RecurrenceService::listOccurrences()` ainda chama `generate()` quando recebe `until`; o comportamento do código diverge deste contrato e deve ser corrigido antes de considerar a leitura conforme.
+A criação de uma programação cria a primeira ocorrência. A geração adicional é feita com uma data limite explícita através de `POST /api/recurrences/{schedule}/generate`. A geração é idempotente, incremental e não duplica ocorrências: começa após a última ocorrência já gerada, respeita a data final da programação e rejeita limites além do horizonte máximo de 24 meses a partir do mês atual. O endpoint GET de listagem/leitura é puro e nunca cria ocorrências.
 
 Ocorrências `PENDING` não têm destino financeiro e não criam `financial_entries`. A materialização/confirmacão como realizada é explícita, exige destino válido (conta ativa nesta Fase 1) e reutiliza o serviço de despesas/receitas existente, numa transação. A chave `recurrence-occurrence-{id}` impede a criação de duas operações para a mesma ocorrência.
 
@@ -467,8 +467,9 @@ Campos da resposta `data`:
 
 - `reference_date`: data local de referência (`YYYY-MM-DD`).
 - `reference_balance`: saldo efetivo agregado das contas elegíveis, como string decimal; `null` quando não é possível determinar um saldo válido.
-- `months[]`: `month` (`YYYY-MM`), `days[]`, `totals`, `opening_balance` e `ending_balance`. Cada dia contém `date`, `income`, `expenses`, `balance` (string decimal ou `null`), `operation_ids[]` e `invoice_ids[]`. Valores monetários são strings DECIMAL, sem conversão para `number` no frontend.
-- `overdue_items[]`: operações/faturas vencidas ou sem data válida, com tipo, IDs, data, descrição, valor e natureza.
+- `months[]`: `month` (`YYYY-MM`), `days[]`, `totals`, `opening_balance` e `ending_balance`. Cada dia contém `date`, `income`, `expenses`, `balance` (string decimal ou `null`), `operation_ids[]`, `invoice_ids[]` e `occurrence_ids[]`. Valores monetários são strings DECIMAL, sem conversão para `number` no frontend.
+- `operations[]`, `invoices[]` e `occurrences[]` contêm os detalhes associados aos IDs diários. A coleção `occurrences[]` contém apenas ocorrências pendentes elegíveis na janela consultada.
+- `overdue_items[]`: operações, faturas e ocorrências vencidas ou sem data válida, com tipo, IDs, data, descrição, valor e natureza.
 - `overdue_total`: total das saídas vencidas, como string decimal.
 
 A projeção começa no saldo de referência e não reaplica efeitos realizados já incluídos nele. Pendentes vencidas permanecem no resumo de vencidos; não são realizadas nem reagendadas automaticamente. Faturas são agregadas pelo serviço comum de resumo e projetadas uma única vez.
