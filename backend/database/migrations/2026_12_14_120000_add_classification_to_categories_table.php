@@ -41,7 +41,7 @@ return new class extends Migration {
     public function down(): void
     {
         Schema::table('categories', function (Blueprint $table): void {
-            $table->dropUnique(['categories_user_id_system_key_unique']);
+            $table->dropUnique('categories_user_id_system_key_unique');
             $table->dropColumn(['classification', 'is_system', 'system_key']);
         });
     }
