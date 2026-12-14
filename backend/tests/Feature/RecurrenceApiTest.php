@@ -20,6 +20,7 @@ final class RecurrenceApiTest extends TestCase
     #[Test]
     public function it_creates_and_generates_occurrences_without_financial_entries(): void
     {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
         [$user, $account, $category] = $this->context('EXPENSE');
         Sanctum::actingAs($user);
 
