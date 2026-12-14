@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { Account, CardInvoice, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
+import type { Account, CardInvoice, Category, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { fetchInstallments } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
+import { RecurrenceOccurrenceEditForm } from '../../financial-route/components/RecurrenceOccurrenceEditForm'
 import { ConfirmDialog, DateInput, FormField, MoneyInput, ResponsiveFormContainer, SelectInput } from './MovementForm'
 import '../styles/movement-details.css'
 
@@ -77,7 +78,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -92,9 +93,17 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onViewPurchase?: (cardId: number, invoiceId: number, purchaseId: number) => void
   recurrenceOccurrence?: RecurrenceOccurrence
   onConfirmOccurrence?: (occurrenceId: number, accountId: number, effectiveAt: string) => Promise<void>
+  categories?: Category[]
+  onUpdateOccurrence?: (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => Promise<void>
+  onCancelOccurrence?: (occurrenceId: number, andFollowing: boolean) => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
+  const [recurrenceMenuOpen, setRecurrenceMenuOpen] = useState(false)
+  const [recurrenceEditMode, setRecurrenceEditMode] = useState<'single' | 'following' | null>(null)
+  const [recurrenceCancelMode, setRecurrenceCancelMode] = useState<'single' | 'following' | null>(null)
+  const [recurrenceActionError, setRecurrenceActionError] = useState('')
+  const [recurrenceActionSubmitting, setRecurrenceActionSubmitting] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
@@ -262,7 +271,21 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
     description={isPurchaseRefund ? undefined : typeName}
     headerActions={<div className="movement-details-toolbar-actions">
-      {canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+      {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <div className="movement-more-wrap">
+        <button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais opções da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+        </button>
+        {recurrenceMenuOpen ? <div className="movement-more-menu" role="menu">
+          {onUpdateOccurrence ? <>
+            <button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('single'); setRecurrenceMenuOpen(false) }}>Editar esta ocorrência</button>
+            <button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('following'); setRecurrenceMenuOpen(false) }}>Editar esta e as seguintes</button>
+          </> : null}
+          {onCancelOccurrence ? <>
+            <button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('single'); setRecurrenceMenuOpen(false) }}>Cancelar ocorrência</button>
+            <button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</button>
+          </> : null}
+        </div> : null}
+      </div> : canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
       </button> : null}
     </div>}
@@ -457,6 +480,37 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
+      {recurrenceEditMode && recurrenceOccurrence && onUpdateOccurrence ? <RecurrenceOccurrenceEditForm
+        occurrence={recurrenceOccurrence}
+        categories={categories}
+        mode={recurrenceEditMode}
+        onClose={() => setRecurrenceEditMode(null)}
+        onSave={async (input, andFollowing) => {
+          await onUpdateOccurrence(recurrenceOccurrence.id, input, andFollowing)
+          setRecurrenceEditMode(null)
+          onClose()
+        }}
+      /> : null}
+      {recurrenceCancelMode && recurrenceOccurrence && onCancelOccurrence ? <ConfirmDialog
+        open
+        title={recurrenceCancelMode === 'single' ? 'Cancelar esta ocorrência?' : 'Cancelar esta e as seguintes?'}
+        description={recurrenceCancelMode === 'single'
+          ? 'Apenas esta ocorrência será cancelada. As restantes continuam programadas.'
+          : 'Esta ocorrência e todas as futuras pendentes serão canceladas. A programação termina nesta data; ocorrências anteriores e já realizadas serão preservadas.'}
+        confirmLabel={recurrenceActionSubmitting ? 'A cancelar…' : 'Confirmar cancelamento'}
+        danger
+        onCancel={() => setRecurrenceCancelMode(null)}
+        onConfirm={() => {
+          if (recurrenceActionSubmitting) return
+          setRecurrenceActionSubmitting(true)
+          setRecurrenceActionError('')
+          void onCancelOccurrence(recurrenceOccurrence.id, recurrenceCancelMode === 'following')
+            .then(() => { setRecurrenceCancelMode(null); onClose() })
+            .catch((error) => setRecurrenceActionError(error instanceof Error ? error.message : 'Não foi possível cancelar a ocorrência.'))
+            .finally(() => setRecurrenceActionSubmitting(false))
+        }}
+      /> : null}
+      {recurrenceActionError ? <p className="movement-details-info" role="alert">{recurrenceActionError}</p> : null}
     </div>
   </ResponsiveFormContainer>
 }
