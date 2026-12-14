@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation } from '../../../api/types'
+import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatInvoicePeriod, formatMoneyUnits, parseMoneyUnits } from '../projection'
@@ -22,7 +22,7 @@ function formatDayModalTitle(value: string): string {
   return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
 }
 
-export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], recurrenceOccurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
   accounts: Account[]
@@ -30,6 +30,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   invoices?: CardInvoice[]
+  recurrenceOccurrences?: RecurrenceOccurrence[]
   overdueItems?: FinancialRouteOverdueItem[]
   filter: RouteFilter
   onFilterChange: (filter: RouteFilter) => void
@@ -41,6 +42,8 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
   const page = pageState.key === filtersKey ? pageState.page : 1
   const pageSize = 20
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
+  const overdueOccurrenceIds = new Set(overdueItems.flatMap((item) => item.occurrence_id == null ? [] : [item.occurrence_id]))
+  const visibleOccurrences = recurrenceOccurrences.filter((occurrence) => filter !== 'ADJUSTMENTS' && filter !== 'FIXED' && filter !== 'VARIABLE' && (filter !== 'INCOME' || occurrence.schedule?.nature === 'INCOME'))
   const detailOperations = useMemo(() => [...operations]
     .sort((left, right) => {
       const leftDate = left.transaction_at ?? left.effective_at ?? left.planned_at ?? ''
@@ -64,7 +67,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
-      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailOperations.length || detailInvoices.length ? <>
+      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailOperations.length || detailInvoices.length || visibleOccurrences.length ? <>
         <div className="route-detail-list">
           {visibleOperations.map((operation) => operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
             ? <article className="route-detail-row route-detail-adjustment" key={'operation-' + operation.id}>
@@ -82,6 +85,14 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
                 statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
                 showDate={false}
               />)}
+          {visibleOccurrences.map((occurrence) => <article className="route-detail-row" key={'occurrence-' + occurrence.id}>
+            <div className={`route-detail-icon ${occurrence.schedule?.nature === 'INCOME' ? 'income' : 'expense'}`} aria-hidden="true">{occurrence.schedule?.nature === 'INCOME' ? '↑' : '↓'}</div>
+            <div className="route-detail-description">
+              <strong>{occurrence.description || occurrence.category?.name || (occurrence.schedule?.nature === 'INCOME' ? 'Receita' : 'Despesa')}</strong>
+              <span>{overdueOccurrenceIds.has(occurrence.id) ? 'Vencido' : 'Pendente'}</span>
+            </div>
+            <strong className={occurrence.schedule?.nature === 'INCOME' ? 'route-detail-income' : 'route-detail-expense'}>{occurrence.schedule?.nature === 'INCOME' ? '+' : '−'} {displayAmount(occurrence.amount, symbol)}</strong>
+          </article>)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
             <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fat {formatInvoicePeriod(invoice.period_end)}</strong></div>
