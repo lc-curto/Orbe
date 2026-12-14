@@ -38,6 +38,19 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function listing_occurrences_does_not_generate_records_even_when_until_is_supplied(): void
+    {
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+
+        $this->getJson('/api/recurrences/'.$schedule['id'].'/occurrences?until=2027-02-01 09:00:00')
+            ->assertOk()->assertJsonCount(1, 'data');
+
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
+    }
+
+    #[Test]
     public function materialization_is_idempotent_and_creates_one_realized_entry(): void
     {
         [$user, $account, $category] = $this->context('INCOME');
