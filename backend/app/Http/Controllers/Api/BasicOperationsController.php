@@ -118,11 +118,7 @@ final class BasicOperationsController extends Controller
         abort_unless($category->user_id === $request->user()->id, 404);
         abort_if($category->is_system, 403, 'As categorias padrão não podem ser arquivadas.');
 
-        if ($category->operations()->exists()) {
-            $category->update(['status' => 'ARCHIVED']);
-        } else {
-            $category->delete();
-        }
+        $category->update(['status' => 'ARCHIVED']);
 
         return response()->json(['data' => ['id' => $category->id, 'status' => 'ARCHIVED']]);
     }
