@@ -151,6 +151,7 @@ final class FinancialRouteReadService
             }
 
             $pendingOccurrences = RecurrenceOccurrence::query()
+                ->with('schedule:id,nature,status')
                 ->where('user_id', $userId)
                 ->where('state', 'PENDING')
                 ->where('scheduled_at', '<=', $windowEnd.' 23:59:59')
