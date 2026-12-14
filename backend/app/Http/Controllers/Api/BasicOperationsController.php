@@ -13,6 +13,7 @@ use App\Services\AccountBalanceService;
 use App\Services\BasicOperationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class BasicOperationsController extends Controller
@@ -63,7 +64,10 @@ final class BasicOperationsController extends Controller
     {
         $query = Category::query()
             ->where('user_id', $request->user()->id)
-            ->where('status', 'ACTIVE')
+            ->where('status', '!=', 'DELETED')
+            ->withCount(['operations', 'recurrenceSchedules', 'recurrenceOccurrences', 'installmentPlans'])
+            ->when(! $request->boolean('include_archived'), fn ($builder) => $builder->where('status', 'ACTIVE'))
+            ->orderBy('nature')
             ->orderBy('name');
 
         if ($request->filled('nature')) {
@@ -78,6 +82,7 @@ final class BasicOperationsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'nature' => ['required', 'in:INCOME,EXPENSE'],
+            'classification' => ['required', 'in:FIXED,VARIABLE'],
         ]);
 
         $category = Category::query()->create([
@@ -85,9 +90,74 @@ final class BasicOperationsController extends Controller
             'name' => $data['name'],
             'nature' => $data['nature'],
             'status' => 'ACTIVE',
+            'classification' => $data['classification'],
+            'is_system' => false,
         ]);
 
         return response()->json(['data' => $category], 201);
+    }
+
+    public function updateCategory(Request $request, Category $category): JsonResponse
+    {
+        abort_unless($category->user_id === $request->user()->id, 404);
+        abort_if($category->status !== 'ACTIVE', 409, 'Categorias arquivadas não podem ser editadas.');
+
+        $usageCount = $category->operations()->count()
+            + $category->recurrenceSchedules()->count()
+            + $category->recurrenceOccurrences()->count()
+            + $category->installmentPlans()->count();
+        abort_if($usageCount > 0, 409, 'Esta categoria já foi utilizada e não pode ser editada. Podes arquivá-la.');
+
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'classification' => ['sometimes', 'required', 'in:FIXED,VARIABLE'],
+        ]);
+
+        if ($data === []) {
+            return response()->json(['data' => $category]);
+        }
+
+        $category->update($data);
+
+        return response()->json(['data' => $category->fresh()]);
+    }
+
+    public function archiveCategory(Request $request, Category $category): JsonResponse
+    {
+        abort_unless($category->user_id === $request->user()->id, 404);
+        abort_if($category->status !== 'ACTIVE', 409, 'Esta categoria já não está ativa.');
+
+        return DB::transaction(function () use ($category): JsonResponse {
+            $lockedCategory = Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
+            $usageCount = $lockedCategory->operations()->count()
+                + $lockedCategory->recurrenceSchedules()->count()
+                + $lockedCategory->recurrenceOccurrences()->count()
+                + $lockedCategory->installmentPlans()->count();
+
+            if ($usageCount > 0) {
+                $lockedCategory->update(['status' => 'ARCHIVED']);
+
+                return response()->json(['data' => [
+                    'id' => $lockedCategory->id,
+                    'status' => 'ARCHIVED',
+                    'action' => 'ARCHIVED',
+                ]]);
+            }
+
+            // Keep a tombstone for default categories so login provisioning does not recreate
+            // a category the user intentionally deleted. Custom unused categories are removed.
+            if ($lockedCategory->system_key !== null) {
+                $lockedCategory->update(['status' => 'DELETED']);
+            } else {
+                $lockedCategory->delete();
+            }
+
+            return response()->json(['data' => [
+                'id' => $lockedCategory->id,
+                'status' => 'DELETED',
+                'action' => 'DELETED',
+            ]]);
+        });
     }
 
     public function store(Request $request, BasicOperationService $service, string $nature): JsonResponse

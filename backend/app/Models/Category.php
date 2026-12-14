@@ -10,7 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 
 final class Category extends Model
 {
-    protected $fillable = ['user_id', 'name', 'nature', 'status'];
+    protected $fillable = ['user_id', 'name', 'nature', 'status', 'classification', 'is_system', 'system_key'];
+
+    protected function casts(): array
+    {
+        return ['is_system' => 'boolean'];
+    }
 
     public function user(): BelongsTo
     {
@@ -20,5 +25,20 @@ final class Category extends Model
     public function operations(): HasMany
     {
         return $this->hasMany(Operation::class);
+    }
+
+    public function recurrenceSchedules(): HasMany
+    {
+        return $this->hasMany(RecurrenceSchedule::class);
+    }
+
+    public function recurrenceOccurrences(): HasMany
+    {
+        return $this->hasMany(RecurrenceOccurrence::class);
+    }
+
+    public function installmentPlans(): HasMany
+    {
+        return $this->hasMany(InstallmentPlan::class);
     }
 }

@@ -223,21 +223,40 @@ A recorrência é uma condição de repetição associada à criação de uma re
 - Conferência compara saldo calculado com saldo real informado, regista diferença/data e não cria movimentos nem altera o saldo calculado.
 
 
-## Classificação para estimativas da Rota
+## Classificação fixa/variável das categorias
 
-A classificação fixa/variável/excluída serve a estimativa de despesas variáveis na Rota Financeira; não altera a natureza económica da operação nem os seus efeitos nos saldos ou relatórios.
+A classificação fixa/variável é uma propriedade da categoria e serve para organizar os fluxos apresentados na Rota Financeira. Não é um mecanismo de estimativa e não altera a natureza económica da operação, os seus efeitos nos saldos ou os relatórios de movimentos realizados.
 
-- A categoria fornece a classificação predefinida.
-- Uma programação pode substituir o padrão da categoria.
-- Uma ocorrência pode substituir a classificação da programação.
-- A operação pode definir a classificação final.
-- A precedência é: operação → ocorrência → programação → categoria → não classificada.
-- A classificação resolvida deve ficar preservada na operação para que alterações posteriores à categoria/programação não reescrevam o histórico.
-- `EXCLUDED` significa excluída da estimativa variável, não excluída dos movimentos, saldos ou relatórios.
-- `UNCLASSIFIED` significa classificação desconhecida; não deve ser silenciosamente tratada como zero nem como despesa variável.
-- Transferências, liquidações de fatura/dívida e efeitos técnicos não entram na estimativa variável por natureza.
+### Âmbito da classificação
 
-A fórmula, janela histórica, distribuição diária e tratamento visual de estimativas incompletas continuam dependentes de decisão de produto.
+A classificação aplica-se a receitas e despesas:
+
+- **Receita fixa:** rendimento previsível que tende a manter-se estável em cada período, como salário base, pensão ou renda recebida.
+- **Receita variável:** rendimento cujo valor oscila conforme atividade, vendas ou resultados, como comissões, bónus, trabalhos extra ou faturação variável.
+- **Despesa fixa:** compromisso recorrente ou difícil de alterar no curto prazo, que existe mesmo com pouca ou nenhuma atividade, como renda/prestação, seguros, telecomunicações, assinaturas ou salários de estrutura.
+- **Despesa variável:** despesa que muda conforme consumo, utilização ou volume de vendas/produção, como supermercado, combustível, água/eletricidade, lazer, matérias-primas ou comissões pagas.
+
+### Regras de configuração
+
+- O sistema disponibiliza um catálogo padrão de despesas e receitas, provisionado automaticamente no registo e no início de sessão. O catálogo inicial contém oito categorias de despesas e cinco de receitas, todas classificadas.
+- Categorias sem qualquer utilização podem ser editadas ou eliminadas, sejam padrão ou personalizadas.
+- Categorias associadas a operações, programações/ocorrências de recorrência ou planos de prestações não podem ser editadas nem eliminadas; podem ser arquivadas. O arquivo preserva as referências e o histórico financeiro.
+- Categorias arquivadas deixam de estar disponíveis para novas operações, mas continuam consultáveis no histórico.
+- O utilizador pode criar categorias personalizadas, mas tem de definir obrigatoriamente se cada uma é fixa ou variável.
+- A gestão de categorias personalizadas pertence a **Configurações → Categorias**.
+- A classificação pertence à categoria. Não existe classificação individual por operação, ocorrência ou programação, nem precedência entre esses níveis.
+- Recorrência e classificação são dimensões independentes. Uma receita pode ser fixa e recorrente; uma comissão pode ser variável mesmo quando recebida mensalmente. Uma renda pode ser fixa e recorrente; eletricidade pode ser variável mesmo quando paga mensalmente.
+- A classificação não determina, por si só, a regra ou o valor de uma projeção.
+
+### Utilização na Rota Financeira
+
+A Rota utiliza a classificação da categoria para distinguir os fluxos conhecidos em quatro grupos: receitas fixas, receitas variáveis, despesas fixas e despesas variáveis. A classificação deve alimentar a apresentação já aprovada, sem introduzir novos indicadores ou alterar a UX aprovada.
+
+A Rota Financeira trabalha exclusivamente com dados disponibilizados pelo utilizador e com as regras financeiras comuns do Orbe. Considera operações futuras registadas, obrigações e parcelas planeadas, bem como ocorrências futuras geradas por recorrências configuradas pelo utilizador. Não estima nem inventa operações ou montantes a partir de médias históricas, tendências, sazonalidade ou padrões de consumo.
+
+Quando não existe uma operação, obrigação, parcela ou ocorrência configurada para determinado fluxo/período, não é criado qualquer valor estimado para preencher essa ausência. A classificação fixa/variável organiza os dados existentes; não gera novos dados nem altera valores ou datas.
+
+Não existe taxonomia `EXCLUDED` para esta classificação. Uma operação sem categoria mantém as regras normais de inclusão financeira; a ausência de classificação não transforma o seu valor em zero nem autoriza a criação de estimativas.
 ## Precisão e invariantes de teste
 Valores monetários exigem aritmética decimal exata; o núcleo financeiro persiste `DECIMAL(19,4)` e nunca usa `float/double`. Valores com mais de quatro casas são rejeitados. Somatórios e alocações não fazem arredondamento intermédio; divisões distribuem o resto em unidades de `0,0001` por ordem determinística para preservar a soma. A apresentação a duas casas usa arredondamento half-up e não altera o valor persistido. Esta decisão é o ARC-003 aprovado para o núcleo financeiro.
 

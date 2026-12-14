@@ -62,7 +62,7 @@ export function RouteDayModal({ date, operations, accounts, categories, onUpdate
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
-      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailItems.length ? <>
+      {detailItems.length ? <>
         <div className="route-detail-list">
           {visibleItems.map((item) => {
             if (item.type === 'operation') {

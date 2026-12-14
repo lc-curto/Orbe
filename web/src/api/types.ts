@@ -33,7 +33,14 @@ export type Category = {
   user_id: number
   name: string
   nature: 'EXPENSE' | 'INCOME'
+  classification: 'FIXED' | 'VARIABLE' | null
+  is_system: boolean
   status: string
+  operations_count?: number
+  recurrence_schedules_count?: number
+  recurrence_occurrences_count?: number
+  installment_plans_count?: number
+  usage_count?: number
 }
 
 export type Operation = {

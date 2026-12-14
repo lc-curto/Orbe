@@ -179,8 +179,28 @@ export async function fetchAccounts(): Promise<Account[]> {
   return apiRequest<Account[]>('/accounts')
 }
 
-export async function fetchCategories(): Promise<Category[]> {
-  return apiRequest<Category[]>('/categories')
+export async function fetchCategories(includeArchived = false): Promise<Category[]> {
+  return apiRequest<Category[]>(includeArchived ? '/categories?include_archived=true' : '/categories')
+}
+
+export type CategoryWriteInput = {
+  name: string
+  nature: 'EXPENSE' | 'INCOME'
+  classification: 'FIXED' | 'VARIABLE'
+}
+
+export async function createCategory(input: CategoryWriteInput): Promise<Category> {
+  return apiRequest<Category>('/categories', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export async function updateCategory(categoryId: number, input: Partial<Pick<CategoryWriteInput, 'name' | 'classification'>>): Promise<Category> {
+  return apiRequest<Category>(`/categories/${categoryId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export type DeleteCategoryResult = { id: number; status: 'DELETED' | 'ARCHIVED'; action: 'DELETED' | 'ARCHIVED' }
+
+export async function deleteCategory(categoryId: number): Promise<DeleteCategoryResult> {
+  return apiRequest<DeleteCategoryResult>(`/categories/${categoryId}`, { method: 'DELETE' })
 }
 
 const RECURRENCE_SCHEDULE_CACHE_TTL_MS = 30_000

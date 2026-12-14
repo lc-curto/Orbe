@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +32,7 @@ final class AuthController extends Controller
             'email' => strtolower($data['email']),
             'password' => Hash::make($data['password']),
         ]);
+        $this->ensureDefaultCategories($user);
 
         return response()->json([
             'token' => $user->createToken('web')->plainTextToken,
@@ -49,10 +51,44 @@ final class AuthController extends Controller
         if ($user === null || !Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => 'As credenciais são inválidas.']);
         }
+        $this->ensureDefaultCategories($user);
+
         return response()->json([
             'token' => $user->createToken($data['device_name'] ?? 'api')->plainTextToken,
             'user' => $user,
         ]);
+    }
+
+    private function ensureDefaultCategories(User $user): void
+    {
+        $categories = [
+            ['key' => 'expense_housing', 'name' => 'Habitação', 'nature' => 'EXPENSE', 'classification' => 'FIXED'],
+            ['key' => 'expense_food', 'name' => 'Alimentação', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE'],
+            ['key' => 'expense_transport', 'name' => 'Transportes', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE'],
+            ['key' => 'expense_health', 'name' => 'Saúde', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE'],
+            ['key' => 'expense_education', 'name' => 'Educação', 'nature' => 'EXPENSE', 'classification' => 'FIXED'],
+            ['key' => 'expense_leisure', 'name' => 'Lazer', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE'],
+            ['key' => 'expense_insurance', 'name' => 'Seguros', 'nature' => 'EXPENSE', 'classification' => 'FIXED'],
+            ['key' => 'expense_subscriptions', 'name' => 'Subscrições', 'nature' => 'EXPENSE', 'classification' => 'FIXED'],
+            ['key' => 'income_salary', 'name' => 'Salário', 'nature' => 'INCOME', 'classification' => 'FIXED'],
+            ['key' => 'income_self_employment', 'name' => 'Atividade independente', 'nature' => 'INCOME', 'classification' => 'VARIABLE'],
+            ['key' => 'income_investments', 'name' => 'Investimentos', 'nature' => 'INCOME', 'classification' => 'VARIABLE'],
+            ['key' => 'income_rentals', 'name' => 'Rendimentos de imóveis', 'nature' => 'INCOME', 'classification' => 'FIXED'],
+            ['key' => 'income_other', 'name' => 'Outros rendimentos', 'nature' => 'INCOME', 'classification' => 'VARIABLE'],
+        ];
+
+        foreach ($categories as $category) {
+            Category::query()->firstOrCreate(
+                ['user_id' => $user->id, 'system_key' => $category['key']],
+                [
+                    'name' => $category['name'],
+                    'nature' => $category['nature'],
+                    'classification' => $category['classification'],
+                    'is_system' => true,
+                    'status' => 'ACTIVE',
+                ],
+            );
+        }
     }
 
     public function forgotPassword(Request $request): JsonResponse
@@ -101,6 +137,8 @@ final class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $this->ensureDefaultCategories($request->user());
+
         return response()->json(['user' => $request->user()]);
     }
 }
