@@ -140,10 +140,10 @@ export function FinancialRoutePage({ accounts, categories, onConfirmOperation, o
 
   return <section className="financial-route-page">
     <PageHeader title="Rota Financeira" className="financial-route-header" onHelpClick={() => setIsHelpOpen(true)} actions={<div className="route-period-selector route-desktop-period">
-      <button type="button" aria-label="Período anterior" disabled={month <= todayMonth} onClick={() => changePeriod(-1)}>‹</button>
+      <button type="button" aria-label="Período anterior" onClick={() => changePeriod(-1)}>‹</button>
       <span>{formatMonthRange(month, shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1))}</span>
       <button type="button" aria-label="Período seguinte" disabled={!canNavigateForward} onClick={() => changePeriod(1)}>›</button>
-    </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} minMonth={todayMonth} maxMonth={maxNavigableMonth} nextDisabledReason={`Limite de projeção: ${formatMonth(projectionHorizonEnd, true)}`} className="route-month-selector-mobile" />} />
+    </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} maxMonth={maxNavigableMonth} nextDisabledReason={`Limite de projeção: ${formatMonth(projectionHorizonEnd, true)}`} className="route-month-selector-mobile" />} />
 
     {loading ? <div className="route-status" role="status">A carregar projeção financeira…</div> : null}
     {!loading && error ? <div className="route-status route-status-error" role="alert">Não foi possível carregar a projeção financeira. {error}</div> : null}
