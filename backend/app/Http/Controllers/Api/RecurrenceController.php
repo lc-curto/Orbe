@@ -145,6 +145,7 @@ final class RecurrenceController extends Controller
             'amount' => ['sometimes', 'regex:/^\d+(\.\d{1,4})?$/'],
             'category_id' => ['sometimes', 'integer'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'scheduled_at' => ['sometimes', 'date'],
         ]);
     }
 
