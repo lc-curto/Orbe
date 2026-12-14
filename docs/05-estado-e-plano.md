@@ -210,7 +210,7 @@ Estas decisões não reabrem o núcleo financeiro; devem ser aprovadas antes de 
 
 | Tema | Estado / decisão |
 |---|---|
-| Classificação fixa/variável das categorias | Regras funcionais aprovadas: classificação pertence à categoria, aplica-se a receitas e despesas e é usada apenas para organizar os fluxos conhecidos na Rota. Implementação concluída na PR #37: metadados/API, catálogo padrão aprovado de despesas, gestão de categorias e filtros FIXED/VARIABLE nos detalhes da Rota. O catálogo padrão de receitas continua por definir. |
+| Classificação fixa/variável das categorias | Regras funcionais aprovadas: classificação pertence à categoria, aplica-se a receitas e despesas e é usada apenas para organizar os fluxos conhecidos na Rota. Implementação em conclusão na PR #37: metadados/API, catálogo padrão de despesas e receitas, gestão de categorias por utilização e filtros FIXED/VARIABLE nos detalhes da Rota. |
 | Moeda | Se a moeda principal pode mudar depois de existirem movimentos. A precisão e o arredondamento do núcleo estão aprovados em ARC-003 (`DECIMAL(19,4)`, aritmética decimal exata e apresentação half-up a duas casas). |
 
 ### Rota Financeira — princípio consolidado e decisões (2026-11-27)
