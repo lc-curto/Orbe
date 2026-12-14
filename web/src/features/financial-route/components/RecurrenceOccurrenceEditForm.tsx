@@ -19,6 +19,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
   const [description, setDescription] = useState(occurrence.description ?? '')
   const [scheduledAt, setScheduledAt] = useState(occurrence.scheduled_at.slice(0, 10))
   const [fieldErrors, setFieldErrors] = useState<{ amount?: string; categoryId?: string; scheduledAt?: string }>({})
+  const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const nature = occurrence.schedule?.nature ?? 'EXPENSE'
   const categoryOptions = categories
@@ -26,8 +27,8 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
     .map((category) => ({ value: String(category.id), label: category.name }))
 
   function validateAmount(value: string) {
-    const normalized = value.trim().replace(/\\s/g, '').replace(',', '.')
-    return /^\\d+(\\.\\d{1,2})?$/.test(normalized) && Number(normalized) > 0
+    const normalized = value.trim().replace(/\s/g, '').replace(',', '.')
+    return /^\d+(\.\d{1,2})?$/.test(normalized) && Number(normalized) > 0
       ? ''
       : 'Introduz um valor superior a zero, com até duas casas decimais.'
   }
@@ -64,9 +65,10 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
     }
     setFieldErrors(errors)
     if (Object.values(errors).some(Boolean)) return
-    const normalizedAmount = amount.trim().replace(/\\s/g, '').replace(',', '.')
+    const normalizedAmount = amount.trim().replace(/\s/g, '').replace(',', '.')
 
     setSubmitting(true)
+    setSubmitError('')
     try {
       await onSave({
         amount: Number(normalizedAmount).toFixed(2),
@@ -75,7 +77,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
         scheduled_at: scheduledAt,
       }, mode === 'following')
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : 'Não foi possível guardar a ocorrência.')
+      setSubmitError(saveError instanceof Error ? saveError.message : 'Não foi possível guardar a ocorrência.')
     } finally {
       setSubmitting(false)
     }
@@ -89,6 +91,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
     submitting={submitting}
   >
     <form className="orbe-movement-form orbe-edit-movement-form" onSubmit={(event) => void submit(event)} noValidate>
+      {submitError ? <p className="orbe-form-error" role="alert">{submitError}</p> : null}
       <FormField label="Valor" name="recurrence-edit-amount" required error={fieldErrors.amount}>
         <MoneyInput id="recurrence-edit-amount" value={amount} onChange={handleAmountChange} disabled={submitting} />
       </FormField>
