@@ -10,7 +10,12 @@ use Illuminate\Database\Eloquent\Model;
 
 final class Category extends Model
 {
-    protected $fillable = ['user_id', 'name', 'nature', 'status'];
+    protected $fillable = ['user_id', 'name', 'nature', 'status', 'classification', 'is_system'];
+
+    protected function casts(): array
+    {
+        return ['is_system' => 'boolean'];
+    }
 
     public function user(): BelongsTo
     {
