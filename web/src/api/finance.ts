@@ -160,6 +160,14 @@ export async function fetchFinancialRouteReadModel(month: string, signal?: Abort
   return apiRequest<FinancialRouteReadModel>(`/financial-route?month=${encodeURIComponent(month)}&months=${months}`, { signal })
 }
 
+export async function generateRecurrenceSchedule(scheduleId: number, until: string, signal?: AbortSignal): Promise<RecurrenceSchedule> {
+  return apiRequest<RecurrenceSchedule>(`/recurrences/${scheduleId}/generate`, {
+    method: 'POST',
+    body: JSON.stringify({ until }),
+    signal,
+  })
+}
+
 export async function fetchAccounts(): Promise<Account[]> {
   return apiRequest<Account[]>('/accounts')
 }
@@ -168,8 +176,8 @@ export async function fetchCategories(): Promise<Category[]> {
   return apiRequest<Category[]>('/categories')
 }
 
-export async function fetchRecurrences(): Promise<RecurrenceSchedule[]> {
-  return apiRequest<RecurrenceSchedule[]>('/recurrences')
+export async function fetchRecurrences(signal?: AbortSignal): Promise<RecurrenceSchedule[]> {
+  return apiRequest<RecurrenceSchedule[]>('/recurrences', { signal })
 }
 
 export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<RecurrenceOccurrence[]> {
