@@ -271,11 +271,13 @@ Ocorrências `PENDING` não têm destino financeiro e não criam `financial_entr
 
 ## Alterações e cancelamento
 
-`PATCH /api/recurrence-occurrences/{occurrence}` altera apenas uma ocorrência pendente futura.
+`PATCH /api/recurrence-occurrences/{occurrence}` altera apenas uma ocorrência pendente futura, incluindo valor, categoria, descrição e data prevista. A nova data não pode colidir com outra ocorrência da mesma programação.
 
 `PATCH /api/recurrence-occurrences/{occurrence}/and-following` atualiza a programação e a ocorrência selecionada, bem como todas as ocorrências seguintes que ainda estejam `PENDING`. Ocorrências `REALIZED` e `CANCELLED` são preservadas.
 
 `POST /api/recurrence-occurrences/{occurrence}/cancel` cancela apenas a ocorrência selecionada e não a programação inteira.
+
+`POST /api/recurrence-occurrences/{occurrence}/cancel-and-following` cancela a ocorrência selecionada e todas as ocorrências futuras pendentes, ajusta `end_at` da programação para imediatamente antes da data selecionada e preserva ocorrências anteriores, realizadas e canceladas.
 
 Ocorrências realizadas ou passadas não podem ser reescritas. Todas as operações exigem Sanctum e respeitam o isolamento por utilizador.
 
@@ -293,6 +295,7 @@ Ocorrências realizadas ou passadas não podem ser reescritas. Todas as operaç�
 - `PATCH /api/recurrence-occurrences/{occurrence}`
 - `PATCH /api/recurrence-occurrences/{occurrence}/and-following`
 - `POST /api/recurrence-occurrences/{occurrence}/cancel`
+- `POST /api/recurrence-occurrences/{occurrence}/cancel-and-following`
 
 ## Formulário de gasto — contratos de escrita (atualizado 2026-12-07)
 
