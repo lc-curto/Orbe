@@ -63,7 +63,8 @@ final class BasicOperationsController extends Controller
     {
         $query = Category::query()
             ->where('user_id', $request->user()->id)
-            ->where('status', 'ACTIVE')
+            ->when(! $request->boolean('include_archived'), fn ($builder) => $builder->where('status', 'ACTIVE'))
+            ->orderBy('nature')
             ->orderBy('name');
 
         if ($request->filled('nature')) {
@@ -78,6 +79,7 @@ final class BasicOperationsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'nature' => ['required', 'in:INCOME,EXPENSE'],
+            'classification' => ['required', 'in:FIXED,VARIABLE'],
         ]);
 
         $category = Category::query()->create([
@@ -85,9 +87,44 @@ final class BasicOperationsController extends Controller
             'name' => $data['name'],
             'nature' => $data['nature'],
             'status' => 'ACTIVE',
+            'classification' => $data['classification'],
+            'is_system' => false,
         ]);
 
         return response()->json(['data' => $category], 201);
+    }
+
+    public function updateCategory(Request $request, Category $category): JsonResponse
+    {
+        abort_unless($category->user_id === $request->user()->id, 404);
+        abort_if($category->is_system, 403, 'As categorias padrão não podem ser alteradas.');
+
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'classification' => ['sometimes', 'required', 'in:FIXED,VARIABLE'],
+        ]);
+
+        if ($data === []) {
+            return response()->json(['data' => $category]);
+        }
+
+        $category->update($data);
+
+        return response()->json(['data' => $category->fresh()]);
+    }
+
+    public function archiveCategory(Request $request, Category $category): JsonResponse
+    {
+        abort_unless($category->user_id === $request->user()->id, 404);
+        abort_if($category->is_system, 403, 'As categorias padrão não podem ser arquivadas.');
+
+        if ($category->operations()->exists()) {
+            $category->update(['status' => 'ARCHIVED']);
+        } else {
+            $category->delete();
+        }
+
+        return response()->json(['data' => ['id' => $category->id, 'status' => 'ARCHIVED']]);
     }
 
     public function store(Request $request, BasicOperationService $service, string $nature): JsonResponse
