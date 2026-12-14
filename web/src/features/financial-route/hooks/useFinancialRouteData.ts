@@ -29,6 +29,7 @@ type CachedMonth = {
 const MONTH_CACHE_TTL_MS = 60_000
 const monthCache = new Map<string, CachedMonth>()
 let cacheRefreshKey: number | null = null
+let recurrenceSnapshot: string | null = null
 
 function isCached(month: string): boolean {
   const cached = monthCache.get(month)
@@ -98,6 +99,17 @@ function monthWindowEnd(month: string, count: number): string {
 async function prepareRecurrences(month: string, count: number, signal: AbortSignal): Promise<void> {
   const schedules = await fetchRecurrences(signal)
   if (signal.aborted) return
+  const snapshot = JSON.stringify(schedules.map((schedule) => ({
+    id: schedule.id,
+    status: schedule.status,
+    firstOccurrenceAt: schedule.first_occurrence_at,
+    endAt: schedule.end_at,
+    updatedAt: schedule.updated_at,
+  })))
+  if (recurrenceSnapshot !== snapshot) {
+    monthCache.clear()
+    recurrenceSnapshot = snapshot
+  }
   const until = monthWindowEnd(month, count)
   const eligible = schedules.filter((schedule) =>
     schedule.status === 'ACTIVE' && schedule.first_occurrence_at.slice(0, 10) <= until,
@@ -142,10 +154,10 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     let cancelled = false
     const load = async () => {
       try {
+        await prepareRecurrences(month, visibleCount, controller.signal)
+        if (controller.signal.aborted) return
         let visibleResponse = cachedResponse(month, visibleCount)
         if (!visibleResponse) {
-          await prepareRecurrences(month, visibleCount, controller.signal)
-          if (controller.signal.aborted) return
           const response = await fetchFinancialRouteReadModel(month, controller.signal, visibleCount)
           if (controller.signal.aborted) return
           storeResponse(response)
@@ -154,13 +166,14 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         if (!cancelled) setState({ month, visibleCount, refreshKey, response: visibleResponse, loading: false, error: null })
         if (prefetchCount > 0) {
           const prefetchMonth = shiftMonth(month, visibleCount)
-          if (!cachedResponse(prefetchMonth, prefetchCount)) {
-            try {
-              await prepareRecurrences(prefetchMonth, prefetchCount, controller.signal)
-              if (controller.signal.aborted) return
+          try {
+            await prepareRecurrences(prefetchMonth, prefetchCount, controller.signal)
+            if (controller.signal.aborted) return
+            if (!cachedResponse(prefetchMonth, prefetchCount)) {
               const response = await fetchFinancialRouteReadModel(prefetchMonth, controller.signal, prefetchCount)
               if (!controller.signal.aborted) storeResponse(response)
-            } catch {
+            }
+          } catch {
               // A falha no pré-carregamento não deve ocultar o mês visível já carregado.
             }
           }
