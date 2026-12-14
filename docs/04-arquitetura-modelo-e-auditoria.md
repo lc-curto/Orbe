@@ -952,3 +952,30 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 - O saldo em aberto continua a ser derivado dos lançamentos financeiros válidos das faturas. Não somar os itens reconstruídos ao agregado.
 - O read model deve manter isolamento por utilizador, ordenação determinística e carregamento sem N+1. A ausência de reconstruções deve resultar numa coleção vazia, sem alterar a semântica da operação de abertura.
 - Histórico anterior à prestação atual permanece metadado do plano; não gera operações nem ciclos históricos.
+
+
+## Auditoria da integração de recorrências na Rota Financeira — 2026-12-14
+
+**Estado: findings confirmados na main; implementação pendente.** Esta auditoria deve ser reavaliada após a consolidação do modelo conceptual de recorrências: a recorrência é uma condição configurada no fluxo de criação de receita/despesa, não uma página independente. As entidades internas `RecurrenceSchedule` e `RecurrenceOccurrence` podem continuar a existir para representar a regra e as suas ocorrências.
+
+### Findings
+
+1. **Ocorrências pendentes ausentes da projeção.** `FinancialRouteReadService::build()` consulta operações pendentes `EXPENSE`/`INCOME` e faturas, mas não consulta `RecurrenceOccurrence`. Uma ocorrência recorrente pendente não é adicionada aos fluxos planeados, não aparece no detalhe diário e não altera o saldo projetado.
+2. **Leitura com efeito colateral.** `RecurrenceService::listOccurrences()` chama `generate()` quando recebe `until`; por isso, `GET /api/recurrences/{schedule}/occurrences?until=...` pode criar registos. Uma leitura não deve materializar novas ocorrências. A geração deve ser uma ação explícita e idempotente, ou ser executada por um mecanismo de domínio claramente definido fora do GET.
+3. **Ausência de teste integrado.** Existem testes separados para recorrências e para a Rota, mas não foi identificado teste de integração que valide uma ocorrência pendente na projeção, a sua realização, a permanência da referência histórica e a não duplicação do efeito financeiro.
+
+### Invariante para a integração
+
+- Ocorrência `PENDING`: entra na Rota uma vez, pela data prevista, como compromisso projetado; não cria lançamento efetivo nem altera saldo de conta.
+- Ocorrência `REALIZED`: a operação e os seus lançamentos efetivos são a fonte do efeito financeiro. Não adicionar também a ocorrência como fluxo pendente. A ocorrência deve continuar identificável no histórico/detalhe da Rota, sem gerar segundo efeito.
+- Ocorrência `CANCELLED`: não produz fluxo nem impacto no saldo projetado.
+- O mesmo compromisso não pode ser contado simultaneamente como ocorrência pendente, operação realizada e/ou outro fluxo derivado.
+
+### Ordem de resolução
+
+1. Definir o contrato de geração/horizonte de ocorrências e tornar GET de leitura puro.
+2. Integrar ocorrências pendentes no read model da Rota, preservando a separação entre ocorrência (compromisso) e operação/lançamento (efeito efetivo).
+3. Expor detalhes diários suficientes para identificar ocorrências sem duplicar operações.
+4. Cobrir com testes a projeção pendente, realização em data efetiva diferente da prevista, cancelamento, histórico e não duplicação.
+
+Não implementar pausa/retoma, término, edição de ocorrência ou edição de ocorrência e seguintes nesta entrega: a semântica desses comandos continua por decidir. Não criar página autónoma de recorrências como parte da integração.
