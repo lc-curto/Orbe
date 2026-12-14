@@ -26,7 +26,7 @@ final class BasicOperationsApiTest extends TestCase
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $account = $this->postJson('/api/accounts', ['name' => 'Conta principal', 'account_type' => 'BANK'])->assertCreated()->json('data');
-        $category = $this->postJson('/api/categories', ['name' => 'Casa', 'nature' => 'EXPENSE'])->assertCreated()->json('data');
+        $category = $this->postJson('/api/categories', ['name' => 'Casa', 'nature' => 'EXPENSE', 'classification' => 'FIXED'])->assertCreated()->json('data');
         $response = $this->postJson('/api/expenses', [
             'amount' => '12.5000', 'account_id' => $account['id'], 'category_id' => $category['id'],
             'state' => 'REALIZED', 'effective_at' => '2026-11-24 10:00:00', 'idempotency_key' => 'expense-001',
