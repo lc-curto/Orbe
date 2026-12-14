@@ -238,8 +238,10 @@ A classificação aplica-se a receitas e despesas:
 
 ### Regras de configuração
 
-- O sistema disponibiliza o catálogo padrão de despesas aprovado, previamente classificado como fixo ou variável. O catálogo padrão de receitas permanece por definir; até essa decisão, receitas usam categorias personalizadas.
-- Categorias padrão não podem ser editadas, eliminadas ou reclassificadas pelo utilizador. Categorias personalizadas podem ser geridas em Configurações → Categorias.
+- O sistema disponibiliza um catálogo padrão de despesas e receitas, provisionado automaticamente no registo e no início de sessão. O catálogo inicial contém oito categorias de despesas e cinco de receitas, todas classificadas.
+- Categorias sem qualquer utilização podem ser editadas ou eliminadas, sejam padrão ou personalizadas.
+- Categorias associadas a operações, programações/ocorrências de recorrência ou planos de prestações não podem ser editadas nem eliminadas; podem ser arquivadas. O arquivo preserva as referências e o histórico financeiro.
+- Categorias arquivadas deixam de estar disponíveis para novas operações, mas continuam consultáveis no histórico.
 - O utilizador pode criar categorias personalizadas, mas tem de definir obrigatoriamente se cada uma é fixa ou variável.
 - A gestão de categorias personalizadas pertence a **Configurações → Categorias**.
 - A classificação pertence à categoria. Não existe classificação individual por operação, ocorrência ou programação, nem precedência entre esses níveis.
