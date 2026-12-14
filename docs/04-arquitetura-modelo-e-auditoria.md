@@ -957,7 +957,7 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 
 ## Integração de recorrências na Rota Financeira — 2026-12-14
 
-**Estado nesta branch: implementação desenvolvida; validação automatizada/CI pendente.** A recorrência é uma condição configurada no fluxo de criação de receita/despesa, não uma página independente. As entidades internas `RecurrenceSchedule` e `RecurrenceOccurrence` representam a regra e as suas ocorrências.
+**Estado nesta branch: implementação desenvolvida; CI em execução para a última atualização.** A recorrência é uma condição configurada no fluxo de criação de receita/despesa, não uma página independente. As entidades internas `RecurrenceSchedule` e `RecurrenceOccurrence` representam a regra e as suas ocorrências.
 
 ### Implementação
 
@@ -965,7 +965,8 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 2. **Read model próprio para ocorrências.** `FinancialRouteReadService` consulta ocorrências `PENDING` de programações `ACTIVE`, agrega os seus valores no fluxo planeado e inclui `occurrence_ids` por dia e uma coleção `occurrences` na resposta. Não cria operações fictícias nem lançamentos.
 3. **Ocorrências realizadas.** A ocorrência materializada fica associada à operação por `recurrence_occurrence`. O efeito é lido apenas através dos lançamentos da operação; a ocorrência não é adicionada ao fluxo pendente. A relação é carregada no read model da Rota e nas consultas de Movimentos.
 4. **Ocorrências canceladas.** Não entram no read model nem produzem impacto no saldo.
-5. **Interface.** O detalhe diário apresenta compromissos pendentes sem rótulo de recorrência. A origem recorrente só aparece no modal partilhado de detalhe do próprio movimento realizado; não aparece na linha da Rota nem no `RouteDayModal`.
+5. **Interface.** O detalhe diário apresenta compromissos pendentes sem rótulo de recorrência. Ao abrir uma ocorrência, é reutilizado o `MovementDetailsModal` partilhado com Movimentos. A origem recorrente aparece nesse modal; não aparece na linha da Rota nem no `RouteDayModal`.
+6. **Gestão de ocorrências.** A edição individual permite alterar valor, categoria, descrição e data prevista sem alterar a periodicidade nem as restantes ocorrências. A edição desta e das seguintes atualiza a programação e apenas ocorrências futuras pendentes. O cancelamento individual preserva a programação; o cancelamento desta e das seguintes cancela as ocorrências futuras pendentes e ajusta o fim da programação, preservando anteriores e realizadas.
 
 ### Invariantes preservados
 
@@ -976,8 +977,8 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 - Ocorrências vencidas permanecem na data prevista e são identificadas no resumo de vencidos, sem reagendamento automático.
 - A mesma obrigação nunca pode ser contabilizada simultaneamente como ocorrência pendente e operação realizada.
 
-### Cobertura adicionada e validação pendente
+### Cobertura adicionada e validação
 
-Foram adicionados testes de integração para projeção de ocorrências pendentes, materialização com data efetiva, cancelamento e leitura de ocorrências sem geração colateral. A execução local/CI ainda deve confirmar os resultados antes de considerar a integração concluída.
+Foram adicionados testes de integração para projeção de ocorrências pendentes, materialização com data efetiva, cancelamento individual e em cadeia, edição individual com reagendamento, edição desta e das seguintes e leitura sem geração colateral. A CI da última atualização deve confirmar os resultados antes da aprovação final.
 
-Não fazem parte desta entrega pausa/retoma, término, edição de ocorrência ou edição de ocorrência e seguintes: a semântica desses comandos continua por decidir. Não criar página autónoma de recorrências.
+Pausa/retoma da programação continua fora do escopo. Não criar página autónoma de recorrências.
