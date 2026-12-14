@@ -953,15 +953,16 @@ Contrato semântico:
 - A resposta não deve apresentar ações de compra normal nos itens reconstruídos. Ações financeiras permanecem nos fluxos próprios de Cartões/Faturas.
 
 
-### Integração de recorrências com a Rota Financeira — pendente
+### Integração de recorrências com a Rota Financeira
 
-- O horizonte máximo da Rota é de 24 meses a partir do mês de referência. Para cada intervalo consultado, devem estar disponíveis todas as ocorrências elegíveis das programações ativas dentro desse intervalo, respeitando a periodicidade e `end_at`; não basta disponibilizar apenas a próxima ocorrência.
-- A geração deve acompanhar a janela solicitada e terminar no seu limite. Programações sem `end_at` geram apenas as ocorrências necessárias até ao fim do horizonte consultado; não há geração infinita nem materialização antecipada fora da janela.
-- A geração é incremental e idempotente. O fluxo de consulta deve solicitar explicitamente a geração necessária através de `POST /api/recurrences/{schedule}/generate` antes de ler o read model da Rota. Os endpoints GET da Rota e de listagem de ocorrências permanecem puros e não podem criar registos. Navegar, repetir pedidos ou recarregar meses não pode duplicar ocorrências.
-- A Rota deve incluir cada ocorrência recorrente `PENDING` uma única vez, na data prevista, no fluxo projetado e no detalhe diário.
-- A ocorrência `REALIZED` deve ser representada financeiramente pela operação e pelos lançamentos criados na materialização. Não deve ser somada como fluxo pendente adicional. A ocorrência permanece identificável no histórico da Rota.
-- A ocorrência `CANCELLED` não produz projeção.
-- A materialização substitui o compromisso pendente pelo efeito efetivo na data real, sem duplicação, mesmo quando a data efetiva difere da data prevista.
-- O read model da Rota deve obter ocorrências através de leitura sem efeitos colaterais. A geração de novas ocorrências deve ocorrer por comando explícito ou mecanismo de domínio idempotente definido separadamente.
+**Estado nesta branch: contrato implementado; validação automatizada pendente.**
+
+- O horizonte máximo da Rota é de 24 meses a partir do mês de referência. Para cada intervalo consultado, devem estar disponíveis todas as ocorrências elegíveis das programações ativas dentro desse intervalo, respeitando a periodicidade e `end_at`.
+- Antes de consultar o read model de cada janela, o cliente consulta as programações e executa `POST /api/recurrences/{schedule}/generate` para cada programação ativa cuja primeira ocorrência não ultrapasse o fim da janela. O payload contém `until` com a última data da janela. A geração é incremental e idempotente.
+- `GET /api/financial-route` e `GET /api/recurrences/{schedule}/occurrences` são leituras puras. O GET de ocorrências não aceita nem executa geração através de `until`; a criação de ocorrências pertence exclusivamente à ação explícita de geração.
+- Cada dia da Rota inclui `occurrence_ids: number[]`. A resposta inclui `occurrences: RecurrenceOccurrence[]`, limitada às ocorrências pendentes associadas aos dias devolvidos. Cada ocorrência inclui a sua categoria, conta (quando existente) e metadados mínimos da programação (`nature`, `frequency`).
+- Ocorrências pendentes entram uma única vez no fluxo projetado, na data prevista, e são apresentadas no detalhe diário como compromissos pendentes comuns, sem etiqueta visual de recorrência. Ocorrências pendentes vencidas também entram em `overdue_items` com `type: "occurrence"` e `occurrence_id`.
+- Ocorrências realizadas não integram a coleção de compromissos pendentes. O efeito financeiro vem exclusivamente da operação e dos lançamentos efetivos. A operação expõe a relação `recurrence_occurrence` para rastreabilidade; a origem recorrente é apresentada apenas no modal de detalhe do próprio movimento.
+- Ocorrências canceladas não entram na projeção. Materializar uma ocorrência substitui o compromisso pendente pelo efeito efetivo na data real, sem duplicação, mesmo quando a data real difere da prevista.
 - Não existe página autónoma de Recorrências/Programações. As regras são configuradas no fluxo de criação da receita/despesa; endpoints e entidades de recorrência são contratos internos de domínio/API.
-- A cobertura de integração da Rota com ocorrências pendentes, realizadas e canceladas ainda não está implementada.
+- A cobertura automatizada adicionada valida ocorrências pendentes, realizadas, canceladas e a ausência de efeitos colaterais no GET de listagem. A execução dos testes e do CI ainda está pendente.
