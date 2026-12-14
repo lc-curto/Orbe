@@ -31,6 +31,7 @@ final class AuthController extends Controller
             'email' => strtolower($data['email']),
             'password' => Hash::make($data['password']),
         ]);
+        $this->ensureDefaultExpenseCategories($user);
 
         return response()->json([
             'token' => $user->createToken('web')->plainTextToken,
@@ -49,10 +50,37 @@ final class AuthController extends Controller
         if ($user === null || !Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => 'As credenciais são inválidas.']);
         }
+        $this->ensureDefaultExpenseCategories($user);
+
         return response()->json([
             'token' => $user->createToken($data['device_name'] ?? 'api')->plainTextToken,
             'user' => $user,
         ]);
+    }
+
+    private function ensureDefaultExpenseCategories(User $user): void
+    {
+        $categories = [
+            ['name' => 'Habitação', 'classification' => 'FIXED'],
+            ['name' => 'Alimentação', 'classification' => 'VARIABLE'],
+            ['name' => 'Transportes', 'classification' => 'VARIABLE'],
+            ['name' => 'Saúde', 'classification' => 'VARIABLE'],
+            ['name' => 'Educação', 'classification' => 'FIXED'],
+            ['name' => 'Lazer', 'classification' => 'VARIABLE'],
+            ['name' => 'Seguros', 'classification' => 'FIXED'],
+            ['name' => 'Subscrições', 'classification' => 'FIXED'],
+        ];
+
+        foreach ($categories as $category) {
+            Category::query()->firstOrCreate(
+                ['user_id' => $user->id, 'name' => $category['name'], 'nature' => 'EXPENSE'],
+                [
+                    'classification' => $category['classification'],
+                    'is_system' => true,
+                    'status' => 'ACTIVE',
+                ],
+            );
+        }
     }
 
     public function forgotPassword(Request $request): JsonResponse
