@@ -38,6 +38,8 @@ export type Category = {
   status: string
   operations_count?: number
   recurrence_schedules_count?: number
+  recurrence_occurrences_count?: number
+  installment_plans_count?: number
   usage_count?: number
 }
 
