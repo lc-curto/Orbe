@@ -289,6 +289,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </div>
         </section> : <dl className="movement-details-fields">
           <div className="movement-details-field-description"><dt>Descrição</dt><dd>{movementName(operation) || typeName}</dd></div>
+          {operation.recurrence_occurrence ? <div><dt>Origem</dt><dd>Programação recorrente · {operation.recurrence_occurrence.schedule?.frequency === 'DAILY' ? 'Diária' : operation.recurrence_occurrence.schedule?.frequency === 'WEEKLY' ? 'Semanal' : 'Mensal'}</dd></div> : null}
           {isPurchase ? null : <>
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
             <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
