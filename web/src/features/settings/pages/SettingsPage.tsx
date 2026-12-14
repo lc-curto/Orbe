@@ -106,19 +106,17 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
   const [editName, setEditName] = useState('')
   const [editClassification, setEditClassification] = useState<'FIXED' | 'VARIABLE' | ''>('')
   const [showArchived, setShowArchived] = useState(false)
-  const [items, setItems] = useState<Category[]>(categories)
+  const [archivedItems, setArchivedItems] = useState<Category[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => setItems(categories), [categories])
+  const items = showArchived ? archivedItems : categories
   useEffect(() => {
     let active = true
     if (showArchived) {
-      void fetchCategories(true).then((result) => { if (active) setItems(result) }).catch((cause: unknown) => {
+      void fetchCategories(true).then((result) => { if (active) setArchivedItems(result) }).catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar as categorias arquivadas.')
       })
-    } else {
-      setItems(categories)
     }
     return () => { active = false }
   }, [showArchived, categories])
@@ -154,7 +152,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
       await updateCategory(categoryId, { name: editName.trim(), classification: editClassification })
       setEditingId(null)
       onCategoriesChanged()
-      if (showArchived) setItems(await fetchCategories(true))
+      if (showArchived) setArchivedItems(await fetchCategories(true))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar a categoria.')
     } finally {
@@ -168,8 +166,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     setError(null)
     try {
       await archiveCategory(category.id)
-      if (showArchived) setItems(await fetchCategories(true))
-      else setItems((current) => current.filter((item) => item.id !== category.id))
+      if (showArchived) setArchivedItems(await fetchCategories(true))
       onCategoriesChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível arquivar a categoria.')
