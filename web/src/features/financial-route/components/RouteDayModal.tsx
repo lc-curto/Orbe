@@ -4,6 +4,7 @@ import { MovementRow } from '../../movements/components/MovementRow'
 import { RecurrenceOccurrenceRow } from './RecurrenceOccurrenceRow'
 import { MovementDetailsModal } from '../../movements/components/MovementDetailsModal'
 import { routeFilterOptions, type RouteFilter } from '../types'
+import { buildRouteDayDetailItems } from './routeDayDetails'
 import { formatInvoicePeriod, formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
 
@@ -50,23 +51,10 @@ export function RouteDayModal({ date, operations, accounts, categories, onUpdate
   const pageSize = 20
   const overdueOperationIds = new Set(overdueItems.flatMap((item) => item.operation_id === null ? [] : [item.operation_id]))
   const overdueOccurrenceIds = new Set(overdueItems.flatMap((item) => item.occurrence_id == null ? [] : [item.occurrence_id]))
-  const visibleOccurrences = recurrenceOccurrences.filter((occurrence) => filter !== 'ADJUSTMENTS' && filter !== 'FIXED' && filter !== 'VARIABLE' && (filter !== 'INCOME' || occurrence.schedule?.nature === 'INCOME'))
-  const detailOperations = useMemo(() => [...operations]
-    .sort((left, right) => {
-      const leftDate = left.transaction_at ?? left.effective_at ?? left.planned_at ?? ''
-      const rightDate = right.transaction_at ?? right.effective_at ?? right.planned_at ?? ''
-      return rightDate.localeCompare(leftDate) || right.id - left.id
-    })
-    .filter((operation) => {
-      if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'].includes(operation.operation_type)) return false
-      if (filter === 'INCOME') return operation.operation_type === 'INCOME'
-      if (filter === 'ADJUSTMENTS') return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
-      return true
-    }), [operations, filter])
-  const lastPage = Math.max(1, Math.ceil(detailOperations.length / pageSize))
+  const detailItems = useMemo(() => buildRouteDayDetailItems({ operations, invoices, recurrenceOccurrences, filter }), [operations, invoices, recurrenceOccurrences, filter])
+  const lastPage = Math.max(1, Math.ceil(detailItems.length / pageSize))
   const currentPage = Math.min(page, lastPage)
-  const visibleOperations = detailOperations.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-  const detailInvoices = currentPage === 1 && filter !== 'INCOME' && filter !== 'FIXED' && filter !== 'VARIABLE' && filter !== 'ADJUSTMENTS' ? invoices : []
+  const visibleItems = detailItems.slice((currentPage - 1) * pageSize, currentPage * pageSize)
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="route-day-modal" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
@@ -74,38 +62,43 @@ export function RouteDayModal({ date, operations, accounts, categories, onUpdate
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
         {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
       </nav>
-      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailOperations.length || detailInvoices.length || visibleOccurrences.length ? <>
+      {filter === 'FIXED' || filter === 'VARIABLE' ? <div className="route-detail-notice">A classificação entre gastos fixos e variáveis ainda não está disponível nos dados financeiros.</div> : detailItems.length ? <>
         <div className="route-detail-list">
-          {visibleOperations.map((operation) => operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
-            ? <article className="route-detail-row route-detail-adjustment" key={'operation-' + operation.id}>
-                <div className="route-detail-icon adjustment" aria-hidden="true">↔</div>
-                <div className="route-detail-description"><strong>Saldo inicial</strong><span>{operation.account?.name ?? 'Conta'}</span></div>
-                <strong className="route-detail-adjustment-amount">{openingBalanceSign(operation)} {displayAmount(operation.amount, symbol)}</strong>
-              </article>
-            : <MovementRow
-                key={'operation-' + operation.id}
-                operation={operation}
-                accounts={accounts}
-                onConfirm={onConfirmOperation}
-                onEditOperation={onEditOperation}
-                onViewDetails={onViewOperation}
-                statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
-                showDate={false}
-              />)}
-          {visibleOccurrences.map((occurrence) => <RecurrenceOccurrenceRow
-            key={'occurrence-' + occurrence.id}
-            occurrence={occurrence}
-            isOverdue={overdueOccurrenceIds.has(occurrence.id)}
-            onViewDetails={setSelectedOccurrence}
-          />)}
-          {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
-            <div className="route-detail-icon expense" aria-hidden="true">↓</div>
-            <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fat {formatInvoicePeriod(invoice.period_end)}</strong></div>
-            <strong className="route-detail-expense">− {displayAmount(invoice.summary.open_amount, symbol)}</strong>
-          </article>)}
+          {visibleItems.map((item) => {
+            if (item.type === 'operation') {
+              const operation = item.operation
+              return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
+                ? <article className="route-detail-row route-detail-adjustment" key={'operation-' + operation.id}>
+                    <div className="route-detail-icon adjustment" aria-hidden="true">↔</div>
+                    <div className="route-detail-description"><strong>Saldo inicial</strong><span>{operation.account?.name ?? 'Conta'}</span></div>
+                    <strong className="route-detail-adjustment-amount">{openingBalanceSign(operation)} {displayAmount(operation.amount, symbol)}</strong>
+                  </article>
+                : <MovementRow
+                    key={'operation-' + operation.id}
+                    operation={operation}
+                    accounts={accounts}
+                    onConfirm={onConfirmOperation}
+                    onEditOperation={onEditOperation}
+                    onViewDetails={onViewOperation}
+                    statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
+                    showDate={false}
+                  />
+            }
+            if (item.type === 'occurrence') return <RecurrenceOccurrenceRow
+              key={'occurrence-' + item.occurrence.id}
+              occurrence={item.occurrence}
+              isOverdue={overdueOccurrenceIds.has(item.occurrence.id)}
+              onViewDetails={setSelectedOccurrence}
+            />
+            return <article className="route-detail-row" key={'invoice-' + item.invoice.id}>
+              <div className="route-detail-icon expense" aria-hidden="true">↓</div>
+              <div className="route-detail-description"><strong>{item.invoice.card?.name ?? 'Cartão'} · Fat {formatInvoicePeriod(item.invoice.period_end)}</strong></div>
+              <strong className="route-detail-expense">− {displayAmount(item.invoice.summary.open_amount, symbol)}</strong>
+            </article>
+          })}
         </div>
         {lastPage > 1 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
-          <span>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, detailOperations.length)} de {detailOperations.length}</span>
+          <span>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, detailItems.length)} de {detailItems.length}</span>
           <span>Página {currentPage}/{lastPage}</span>
           <button type="button" aria-label="Página anterior" disabled={currentPage <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, currentPage - 1) })}>‹</button>
           <button type="button" aria-label="Página seguinte" disabled={currentPage >= lastPage} onClick={() => setPageState({ key: filtersKey, page: Math.min(lastPage, currentPage + 1) })}>›</button>

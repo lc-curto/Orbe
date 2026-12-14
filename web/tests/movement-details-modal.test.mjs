@@ -8,6 +8,7 @@ const formContainer = await readFile(new URL('../src/features/movements/componen
 const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
 const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
 const routeDay = await readFile(new URL('../src/features/financial-route/components/RouteDayModal.tsx', import.meta.url), 'utf8')
+const routeDayDetails = await readFile(new URL('../src/features/financial-route/components/routeDayDetails.ts', import.meta.url), 'utf8')
 const routePage = await readFile(new URL('../src/features/financial-route/pages/FinancialRoutePage.tsx', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
@@ -72,7 +73,8 @@ test('movement list only exposes purchase actions that are currently eligible', 
 })
 
 test('Movements and Financial Route share the same operation detail callback', () => {
-  assert.match(routeDay, /\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'\]\.includes\(operation\.operation_type\)/)
+  assert.match(routeDay, /buildRouteDayDetailItems/)
+  assert.match(routeDayDetails, /\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'\]\.includes\(operation\.operation_type\)/)
   assert.match(app, /confirmDiscardOpenOverlay/)
   assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
   assert.match(movements, /onViewDetails=\{onViewOperation\}/)
@@ -82,9 +84,9 @@ test('Movements and Financial Route share the same operation detail callback', (
 
 test('Financial Route daily details use the projection read model for all filters', () => {
   assert.match(routePage, /operations=\{activeDay\.operations\}/)
-  assert.match(routeDay, /const detailOperations = useMemo\(\(\) => \[\.\.\.operations\]/)
-  assert.match(routeDay, /filter === 'INCOME'\) return operation\.operation_type === 'INCOME'/)
-  assert.match(routeDay, /filter === 'ADJUSTMENTS'\) return operation\.operation_type === 'ACCOUNT_OPENING_BALANCE'/)
+  assert.match(routeDay, /buildRouteDayDetailItems/)
+  assert.match(routeDayDetails, /filter === 'INCOME'\) return operation\.operation_type === 'INCOME'/)
+  assert.match(routeDayDetails, /filter === 'ADJUSTMENTS'\) return operation\.operation_type === 'ACCOUNT_OPENING_BALANCE'/)
   assert.match(routeDay, /Saldo inicial/)
   assert.match(routeDay, /route-detail-adjustment/)
   assert.doesNotMatch(routeDay, /fetchOperationsPage/)

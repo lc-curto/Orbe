@@ -1,4 +1,5 @@
 import type { RouteDay, RouteFlowFilter } from '../types'
+import { hasRouteDayMovements } from './routeDayDetails'
 import { formatCompactDay, formatDay } from '../utils'
 import { formatMoneyUnits, isDisplayedNegative, localDateKey, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
@@ -21,8 +22,7 @@ export function RouteDailyTable({ days, flowFilter, onSelectDay }: {
       <thead><tr><th>Dia</th><th>Entradas</th><th>Saídas</th><th>Saldo</th></tr></thead>
       <tbody>
         {days.map((day) => {
-          const hasOverdueMovement = day.overdueItems.some((item) => flowFilter === 'ALL' || item.nature === flowFilter)
-          const hasMovements = day.operations.length > 0 || day.invoices.length > 0 || hasOverdueMovement
+          const hasMovements = hasRouteDayMovements(day, flowFilter)
           const balanceUnits = day.balance === null ? null : parseMoneyUnits(day.balance)
           const balanceNegative = balanceUnits !== null && isDisplayedNegative(balanceUnits)
           const incomeUnits = parseMoneyUnits(day.income) ?? 0n
