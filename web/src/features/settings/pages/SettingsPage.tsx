@@ -1,5 +1,5 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { AuthUser, Category } from '../../../api/types'
 import { archiveCategory, createCategory, fetchCategories, updateCategory } from '../../../api/finance'
 import { AppIcon } from '../../../shared/components/AppIcon'
@@ -123,7 +123,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     return () => { active = false }
   }, [showArchived, categories])
 
-  async function submitNewCategory(event: React.FormEvent<HTMLFormElement>) {
+  async function submitNewCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!name.trim()) return
     setBusy(true)
