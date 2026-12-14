@@ -8,10 +8,11 @@ function todayValue() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-export function RecurrenceOccurrenceRow({ occurrence, accounts, onConfirm }: {
+export function RecurrenceOccurrenceRow({ occurrence, accounts, onConfirm, isOverdue = false }: {
   occurrence: RecurrenceOccurrence
   accounts: Account[]
   onConfirm: (occurrenceId: number, accountId: number, effectiveAt: string) => Promise<void>
+  isOverdue?: boolean
 }) {
   const { symbol } = useCurrency()
   const [open, setOpen] = useState(false)
@@ -41,7 +42,7 @@ export function RecurrenceOccurrenceRow({ occurrence, accounts, onConfirm }: {
     <div className={`route-detail-icon ${isIncome ? 'income' : 'expense'}`} aria-hidden="true">{isIncome ? '↑' : '↓'}</div>
     <div className="route-detail-description">
       <strong>{occurrence.description || occurrence.category?.name || (isIncome ? 'Receita' : 'Despesa')}</strong>
-      <span>{'Pendente'}</span>
+      <span>{isOverdue ? 'Vencido' : 'Pendente'}</span>
       {open ? <form className="movement-confirm-panel" onSubmit={submit}>
         <label>Conta efetiva
           <select value={accountId} onChange={(event) => setAccountId(event.target.value)} required disabled={submitting}>
