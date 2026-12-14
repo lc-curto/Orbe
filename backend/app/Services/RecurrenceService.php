@@ -141,12 +141,11 @@ final class RecurrenceService
             $this->assertEditable($occurrence);
             $this->validateOverride($userId, $data, $occurrence->schedule->nature);
             $fields = $this->editableFields($data);
-            if (isset($fields['scheduled_at']) && RecurrenceOccurrence::query()
-                ->where('recurrence_schedule_id', $occurrence->recurrence_schedule_id)
-                ->where('scheduled_at', $fields['scheduled_at'])
-                ->where('id', '!=', $occurrence->id)
-                ->exists()) {
-                throw new FinancialInvariantViolation('Já existe uma ocorrência nesta data.');
+            if (isset($fields['scheduled_at'])) {
+                $newDate = Carbon::parse($fields['scheduled_at']);
+                $this->assertNotPast($newDate);
+                $this->assertNoOccurrenceDateConflict($occurrence, $newDate);
+                $fields['scheduled_at'] = $newDate;
             }
             $occurrence->update($fields);
 
@@ -161,14 +160,51 @@ final class RecurrenceService
             $this->assertEditable($occurrence);
             $schedule = $occurrence->schedule()->lockForUpdate()->firstOrFail();
             $this->validateOverride($userId, $data, $schedule->nature);
-            $fields = array_diff_key($this->editableFields($data), ['scheduled_at' => true]);
-
-            $schedule->update(array_intersect_key($fields, array_flip(['amount', 'account_id', 'category_id', 'description'])));
-            RecurrenceOccurrence::query()
+            $fields = $this->editableFields($data);
+            $pending = RecurrenceOccurrence::query()
                 ->where('recurrence_schedule_id', $schedule->id)
                 ->where('scheduled_at', '>=', $occurrence->scheduled_at)
                 ->where('state', 'PENDING')
-                ->update($fields);
+                ->orderBy('scheduled_at')
+                ->lockForUpdate()
+                ->get();
+
+            if (isset($fields['scheduled_at'])) {
+                $anchor = Carbon::parse($fields['scheduled_at']);
+                $this->assertNotPast($anchor);
+                if ($schedule->end_at !== null && $anchor->gt($schedule->end_at)) {
+                    throw new FinancialInvariantViolation('A nova data não pode ultrapassar o fim da programação.');
+                }
+
+                $pendingIds = $pending->modelKeys();
+                foreach ($pending as $index => $item) {
+                    $newDate = $this->dateAt($anchor, $index, $schedule->frequency);
+                    if ($schedule->end_at !== null && $newDate->gt($schedule->end_at)) {
+                        $item->update(['state' => 'CANCELLED']);
+                        continue;
+                    }
+                    $conflict = RecurrenceOccurrence::query()
+                        ->where('recurrence_schedule_id', $schedule->id)
+                        ->where('scheduled_at', $newDate)
+                        ->whereNotIn('id', $pendingIds)
+                        ->exists();
+                    if ($conflict) {
+                        throw new FinancialInvariantViolation('A alteração cria conflito com uma ocorrência anterior, realizada ou cancelada.');
+                    }
+                    $item->update(array_merge($fields, ['scheduled_at' => $newDate]));
+                }
+
+                $schedule->first_occurrence_at = $anchor;
+            } else {
+                foreach ($pending as $item) {
+                    $item->update($fields);
+                }
+            }
+
+            $schedule->update(array_intersect_key($fields, array_flip(['amount', 'category_id', 'description'])));
+            if (isset($fields['scheduled_at'])) {
+                $schedule->save();
+            }
 
             return $occurrence->fresh();
         });
@@ -246,14 +282,35 @@ final class RecurrenceService
         }
     }
 
-    private function nextDate(Carbon $date, string $frequency): Carbon
+    private function dateAt(Carbon $anchor, int $index, string $frequency): Carbon
     {
+        $month = $anchor->copy()->startOfMonth()->addMonths($index);
+
         return match ($frequency) {
-            'DAILY' => $date->copy()->addDay(),
-            'WEEKLY' => $date->copy()->addWeek(),
-            'MONTHLY' => $date->copy()->addMonthNoOverflow(),
+            'DAILY' => $anchor->copy()->addDays($index),
+            'WEEKLY' => $anchor->copy()->addWeeks($index),
+            'MONTHLY' => $month->day(min($anchor->day, $month->daysInMonth))->setTimeFrom($anchor),
             default => throw new InvalidArgumentException('Periodicidade inválida.'),
         };
+    }
+
+    private function assertNotPast(Carbon $date): void
+    {
+        if ($date->copy()->startOfDay()->lt(now()->startOfDay())) {
+            throw new FinancialInvariantViolation('A data da ocorrência não pode estar no passado.');
+        }
+    }
+
+    private function assertNoOccurrenceDateConflict(RecurrenceOccurrence $occurrence, Carbon $date): void
+    {
+        $conflict = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $occurrence->recurrence_schedule_id)
+            ->where('scheduled_at', $date)
+            ->where('id', '!=', $occurrence->id)
+            ->exists();
+        if ($conflict) {
+            throw new FinancialInvariantViolation('Já existe outra ocorrência nesta data.');
+        }
     }
 
     private function editableFields(array $data): array
