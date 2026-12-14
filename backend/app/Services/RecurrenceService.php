@@ -166,6 +166,36 @@ final class RecurrenceService
         });
     }
 
+    public function cancelAndFollowing(int $userId, RecurrenceOccurrence $occurrence): RecurrenceOccurrence
+    {
+        return DB::transaction(function () use ($userId, $occurrence): RecurrenceOccurrence {
+            $occurrence = $this->lockOccurrence($userId, $occurrence);
+            if ($occurrence->state !== 'PENDING') {
+                throw new FinancialInvariantViolation('Apenas ocorrências pendentes podem ser canceladas.');
+            }
+
+            $schedule = $occurrence->schedule()->lockForUpdate()->firstOrFail();
+            $this->assertScheduleOwner($userId, $schedule);
+
+            RecurrenceOccurrence::query()
+                ->where('recurrence_schedule_id', $schedule->id)
+                ->where('scheduled_at', '>=', $occurrence->scheduled_at)
+                ->where('state', 'PENDING')
+                ->update(['state' => 'CANCELLED']);
+
+            $previousEnd = Carbon::parse($occurrence->scheduled_at)->subSecond();
+            if ($schedule->end_at === null || Carbon::parse($schedule->end_at)->gt($previousEnd)) {
+                $schedule->end_at = $previousEnd;
+            }
+            if ($schedule->first_occurrence_at->gte($occurrence->scheduled_at)) {
+                $schedule->status = 'ENDED';
+            }
+            $schedule->save();
+
+            return $occurrence->fresh();
+        });
+    }
+
     public function cancel(int $userId, RecurrenceOccurrence $occurrence): RecurrenceOccurrence
     {
         return DB::transaction(function () use ($userId, $occurrence): RecurrenceOccurrence {
