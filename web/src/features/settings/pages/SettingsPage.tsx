@@ -133,7 +133,10 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
 
   async function submitNewCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!name.trim() || !classification) return
+    if (!name.trim() || !classification) {
+      setError('Preenche o nome e seleciona uma classificação para criar a categoria.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
@@ -209,7 +212,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
           <label className="settings-select-label"><span>Natureza</span><select value={nature} onChange={(event) => setNature(event.target.value as 'EXPENSE' | 'INCOME')}><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option></select></label>
           <label className="settings-select-label"><span>Classificação</span><select value={classification} required onChange={(event) => setClassification(event.target.value as 'FIXED' | 'VARIABLE' | '')}><option value="">Selecionar classificação</option><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
         </div>
-        <button type="submit" className="settings-category-primary-button" disabled={busy || !name.trim() || !classification}>{busy ? 'A guardar…' : 'Adicionar categoria'}</button>
+        <button type="submit" className="settings-category-primary-button" disabled={busy}>{busy ? 'A guardar…' : 'Adicionar categoria'}</button>
       </form>
     </section> : null}
 
