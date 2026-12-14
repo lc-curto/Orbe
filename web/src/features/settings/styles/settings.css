@@ -287,3 +287,13 @@ button.settings-inline-navigation:hover:not(:disabled) { background: var(--orbe-
 .category-card-edit .settings-category-actions button {
   min-width: 82px;
 }
+
+
+.settings-category-removal-form { display: grid; gap: 18px; }
+.settings-category-removal-form > p { margin: 0; color: var(--orbe-text); font-size: 13px; line-height: 1.6; }
+.settings-category-removal-form .orbe-form-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.settings-category-removal-form .orbe-button { min-width: 120px; }
+@media (max-width: 480px) {
+  .settings-category-removal-form .orbe-form-actions { flex-direction: column-reverse; }
+  .settings-category-removal-form .orbe-button { width: 100%; }
+}
