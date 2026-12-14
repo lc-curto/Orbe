@@ -197,8 +197,11 @@ export async function updateCategory(categoryId: number, input: Partial<Pick<Cat
   return apiRequest<Category>(`/categories/${categoryId}`, { method: 'PATCH', body: JSON.stringify(input) })
 }
 
-export async function archiveCategory(categoryId: number): Promise<void> {
-  await apiRequest(`/categories/${categoryId}`, { method: 'DELETE' })
+export type DeleteCategoryResult = { id: number; status: 'DELETED' | 'ARCHIVED'; action: 'DELETED' | 'ARCHIVED' }
+
+export async function deleteCategory(categoryId: number): Promise<DeleteCategoryResult> {
+  const result = await apiRequest<{ data: DeleteCategoryResult }>(`/categories/${categoryId}`, { method: 'DELETE' })
+  return result.data
 }
 
 const RECURRENCE_SCHEDULE_CACHE_TTL_MS = 30_000
