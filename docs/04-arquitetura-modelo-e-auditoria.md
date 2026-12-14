@@ -777,6 +777,7 @@ As regras conceptuais do saldo inicial distribuído, das correções, dos pagame
 - A Rota Financeira usa o endpoint autenticado `GET /api/financial-route?month=YYYY-MM`, implementado como read model Laravel (`FinancialRouteReadService`) numa transação de leitura. O endpoint não persiste saldos projetados: deriva o saldo de lançamentos realizados e acumula operações pendentes/faturas ainda por pagar, devolvendo valores DECIMAL em strings.
 - O resumo de faturas é uma regra comum (`CardInvoiceSummaryService`) e é agregado em lote para os read models de cartões, faturas e Rota; não duplicar a fórmula de saldo aberto nem consultar individualmente cada fatura.
 - React apresenta o read model e associa IDs a detalhes já carregados; não implementa cálculo financeiro de saldo/projeção. A API suporta até 24 meses por compatibilidade, mas a web pede 3 meses visíveis no desktop e 1 no mobile; o buffer seguinte (3/1) é pedido separadamente e cacheado por mês. React monta apenas os meses visíveis. A aplicação segue automaticamente o mês atual enquanto o período estiver no modo de acompanhamento; uma seleção manual de outro mês é preservada até o utilizador regressar ao mês atual. A janela é uma consulta parametrizada, não uma tabela ou entidade de projeção.
+- O horizonte máximo da Rota é de 24 meses a partir do mês de referência. A integração de recorrências deve disponibilizar todas as ocorrências elegíveis dentro da janela mensal solicitada, respeitando frequência, estado da programação e `end_at`. A geração é incremental, limitada ao fim da janela necessária e idempotente; não cria ocorrências infinitas nem antecipa períodos fora do horizonte. A geração deve ser executada por ação/comando explícito antes da leitura do read model; o GET da Rota e os GET de listagem permanecem sem efeitos colaterais. O carregamento incremental da UI não deve regenerar nem duplicar ocorrências já existentes.
 - Índices devem decorrer dos filtros reais: user, estado, tipo, datas, categoria, destino e relações de recorrência.
 
 ## 9. Fontes técnicas de referência
@@ -963,6 +964,12 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 1. **Ocorrências pendentes ausentes da projeção.** `FinancialRouteReadService::build()` consulta operações pendentes `EXPENSE`/`INCOME` e faturas, mas não consulta `RecurrenceOccurrence`. Uma ocorrência recorrente pendente não é adicionada aos fluxos planeados, não aparece no detalhe diário e não altera o saldo projetado.
 2. **Leitura com efeito colateral.** `RecurrenceService::listOccurrences()` chama `generate()` quando recebe `until`; por isso, `GET /api/recurrences/{schedule}/occurrences?until=...` pode criar registos. Uma leitura não deve materializar novas ocorrências. A geração deve ser uma ação explícita e idempotente, ou ser executada por um mecanismo de domínio claramente definido fora do GET.
 3. **Ausência de teste integrado.** Existem testes separados para recorrências e para a Rota, mas não foi identificado teste de integração que valide uma ocorrência pendente na projeção, a sua realização, a permanência da referência histórica e a não duplicação do efeito financeiro.
+
+### Horizonte e geração de ocorrências
+
+- O horizonte máximo da Rota é de 24 meses a partir do mês de referência. A Rota considera todas as ocorrências elegíveis dentro do intervalo pedido, não apenas a próxima ocorrência.
+- A geração acompanha a janela consultada e é limitada ao seu fim. Para recorrências sem `end_at`, são geradas apenas as ocorrências necessárias até esse limite; não existe geração infinita nem materialização antecipada de períodos não solicitados.
+- A geração é incremental e idempotente. Deve ocorrer por comando/ação explícita antes da leitura do read model, mantendo os endpoints GET sem efeitos colaterais. Consultar novamente ou navegar entre meses não pode duplicar ocorrências.
 
 ### Invariante para a integração
 
