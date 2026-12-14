@@ -51,6 +51,21 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function generation_rejects_dates_beyond_the_24_month_projection_horizon(): void
+    {
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+        $beyondHorizon = now()->startOfMonth()->addMonths(24)->toDateString();
+
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => $beyondHorizon])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('recurrence_occurrences', 1);
+    }
+
+    #[Test]
     public function materialization_is_idempotent_and_creates_one_realized_entry(): void
     {
         [$user, $account, $category] = $this->context('INCOME');
