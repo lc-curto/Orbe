@@ -183,8 +183,37 @@ export async function fetchCategories(): Promise<Category[]> {
   return apiRequest<Category[]>('/categories')
 }
 
+const RECURRENCE_SCHEDULE_CACHE_TTL_MS = 30_000
+let recurrenceSchedulesCache: { data: RecurrenceSchedule[]; loadedAt: number } | null = null
+let recurrenceSchedulesRequest: Promise<RecurrenceSchedule[]> | null = null
+
+function invalidateRecurrenceSchedulesCache(): void {
+  recurrenceSchedulesCache = null
+  recurrenceSchedulesRequest = null
+}
+
 export async function fetchRecurrences(signal?: AbortSignal): Promise<RecurrenceSchedule[]> {
-  return apiRequest<RecurrenceSchedule[]>('/recurrences', { signal })
+  // Requests with an AbortSignal belong to the caller's lifecycle and must not
+  // share a promise that another consumer could cancel.
+  if (signal) return apiRequest<RecurrenceSchedule[]>('/recurrences', { signal })
+
+  if (recurrenceSchedulesCache && Date.now() - recurrenceSchedulesCache.loadedAt < RECURRENCE_SCHEDULE_CACHE_TTL_MS) {
+    return recurrenceSchedulesCache.data
+  }
+
+  if (!recurrenceSchedulesRequest) {
+    const request = apiRequest<RecurrenceSchedule[]>('/recurrences')
+      .then((schedules) => {
+        recurrenceSchedulesCache = { data: schedules, loadedAt: Date.now() }
+        return schedules
+      })
+      .finally(() => {
+        if (recurrenceSchedulesRequest === request) recurrenceSchedulesRequest = null
+      })
+    recurrenceSchedulesRequest = request
+  }
+
+  return recurrenceSchedulesRequest
 }
 
 export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<RecurrenceOccurrence[]> {
@@ -331,7 +360,9 @@ export type RecurrenceWriteInput = {
 }
 
 export async function createRecurrence(input: RecurrenceWriteInput): Promise<RecurrenceSchedule> {
-  return apiRequest<RecurrenceSchedule>('/recurrences', { method: 'POST', body: JSON.stringify(input) })
+  const recurrence = await apiRequest<RecurrenceSchedule>('/recurrences', { method: 'POST', body: JSON.stringify(input) })
+  invalidateRecurrenceSchedulesCache()
+  return recurrence
 }
 
 export type RecurrenceOccurrenceUpdateInput = {
