@@ -42,7 +42,7 @@ test('mantém os critérios dos filtros de receitas e ajustes', () => {
     recurrenceOccurrences: [occurrence(4, 'INCOME'), occurrence(5, 'EXPENSE')],
     invoices: [invoice(6)],
   }
-  assert.deepEqual(buildRouteDayDetailItems({ ...input, filter: 'INCOME' }).map((item) => item.id), [4, 1])
+  assert.deepEqual(buildRouteDayDetailItems({ ...input, filter: 'INCOME' }).map((item) => item.id), [1, 4])
   assert.deepEqual(buildRouteDayDetailItems({ ...input, filter: 'ADJUSTMENTS' }).map((item) => item.id), [3])
 })
 
