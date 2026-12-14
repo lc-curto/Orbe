@@ -95,7 +95,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Na compra parcelada, as alocações das parcelas são criadas na confirmação da compra e associadas aos respetivos períodos de faturação, mesmo que estejam em estado `PLANNED`.
 - Cada alocação de compra produz no máximo um lançamento de obrigação dirigido à respetiva fatura/período. A abertura operacional da fatura não cria novos lançamentos.
 - Os períodos `PLANNED` podem conter obrigações efetivas já reconhecidas; não são projeções nem faturas abertas na interface.
-- Movimentos apresenta as compras/lançamentos do cartão individualmente, incluindo as parcelas individuais que pertencem à operação.
+- Movimentos não apresenta compras com cartão nem prestações individuais: estas pertencem à área Cartões/Faturas. Movimentos apresenta apenas efeitos efetivos nas contas, incluindo o pagamento de faturas.
 - A Rota Financeira não projeta cada compra do cartão como uma saída individual. Para cada fatura, projeta uma única saída consolidada pelo valor total a pagar da fatura: para fatura aberta, o total acumulado até ao momento; para fatura fechada, o total final. O estado aberto/fechado não determina se a fatura é incluída na projeção.
 - A projeção consolidada é colocada na data prevista de pagamento/vencimento da respetiva fatura. A mesma fatura não pode ser projetada mais de uma vez, nem em conjunto com as compras individuais que a compõem.
 - O total projetado da fatura deve refletir reduções de obrigação por pagamentos efetivamente confirmados. O pagamento confirmado é refletido como saída realizada na conta e redução da fatura; o mesmo valor não pode continuar projetado como pagamento futuro.
@@ -196,13 +196,19 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Reverter um pagamento parcial não reverte os restantes.
 
 ## Recorrências
-- Programação e ocorrências são conceitos distintos.
-- Cada ocorrência é individualizada e não pode ser duplicada.
-- “Apenas esta ocorrência” altera só a selecionada.
-- “Esta e todas as seguintes” altera a selecionada e futuras, atualizando a programação a partir dela.
-- Ocorrências passadas/realizadas são preservadas; futuras pendentes podem ser atualizadas.
-- Cancelar ocorrência não cancela a programação inteira.
-- Rota Financeira recalcula após alterações válidas.
+
+A recorrência é uma condição de repetição associada à criação de uma receita ou despesa; não é uma área funcional nem uma página independente de Programações.
+
+- A configuração da recorrência integra o fluxo de criação da operação, tal como a configuração de um parcelamento.
+- Parcelamento divide uma obrigação em prestações com quantidade definida. Recorrência repete uma obrigação segundo uma periodicidade e pode ter data final definida ou duração indeterminada.
+- A regra de recorrência (condição) e cada ocorrência (compromisso individual) são conceitos distintos. Cada ocorrência tem identidade, data prevista, valor, estado e, quando realizada, ligação à operação financeira correspondente.
+- Cada ocorrência deve ser gerada no máximo uma vez para a respetiva regra e data.
+- Ocorrências futuras pendentes são compromissos elegíveis para a Rota Financeira, na respetiva data prevista.
+- Uma ocorrência realizada continua consultável na Rota Financeira e também aparece em Movimentos como movimentação efetiva, sem duplicar o efeito financeiro. A operação/lançamento efetivo é a única origem do efeito de caixa.
+- Cancelar uma ocorrência retira apenas essa ocorrência da projeção; não cancela implicitamente as restantes nem apaga histórico.
+- A implementação pode manter entidades internas de regra e ocorrência; isso não implica expor uma página ou navegação independente.
+
+**Regras ainda por decidir:** edição apenas da ocorrência ou da ocorrência e seguintes; pausa/retoma; término de recorrência sem data final; tratamento de ocorrências já geradas após alteração da regra; horizonte e mecanismo de geração. Estas regras não devem ser inferidas nem implementadas até aprovação explícita.
 
 ## Correções e conferência
 - Operações com efeitos confirmados não são apagadas.
