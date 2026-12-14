@@ -955,6 +955,9 @@ Contrato semântico:
 
 ### Integração de recorrências com a Rota Financeira — pendente
 
+- O horizonte máximo da Rota é de 24 meses a partir do mês de referência. Para cada intervalo consultado, devem estar disponíveis todas as ocorrências elegíveis das programações ativas dentro desse intervalo, respeitando a periodicidade e `end_at`; não basta disponibilizar apenas a próxima ocorrência.
+- A geração deve acompanhar a janela solicitada e terminar no seu limite. Programações sem `end_at` geram apenas as ocorrências necessárias até ao fim do horizonte consultado; não há geração infinita nem materialização antecipada fora da janela.
+- A geração é incremental e idempotente. O fluxo de consulta deve solicitar explicitamente a geração necessária através de `POST /api/recurrences/{schedule}/generate` antes de ler o read model da Rota. Os endpoints GET da Rota e de listagem de ocorrências permanecem puros e não podem criar registos. Navegar, repetir pedidos ou recarregar meses não pode duplicar ocorrências.
 - A Rota deve incluir cada ocorrência recorrente `PENDING` uma única vez, na data prevista, no fluxo projetado e no detalhe diário.
 - A ocorrência `REALIZED` deve ser representada financeiramente pela operação e pelos lançamentos criados na materialização. Não deve ser somada como fluxo pendente adicional. A ocorrência permanece identificável no histórico da Rota.
 - A ocorrência `CANCELLED` não produz projeção.
