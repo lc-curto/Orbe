@@ -51,7 +51,7 @@ final class AuthController extends Controller
         if ($user === null || !Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => 'As credenciais são inválidas.']);
         }
-        $this->ensureDefaultExpenseCategories($user);
+        $this->ensureDefaultCategories($user);
 
         return response()->json([
             'token' => $user->createToken($data['device_name'] ?? 'api')->plainTextToken,
