@@ -64,7 +64,8 @@ final class FinancialRouteReadApiTest extends TestCase
     #[Test]
     public function realized_recurrence_is_represented_only_by_its_operation_and_effective_entry(): void
     {
-        $this->travelTo(now()->setDate(2026, 11, 27)->setTime(12, 0));
+        // Create the schedule while its first occurrence is still in the future.
+        $this->travelTo(now()->setDate(2026, 11, 24)->setTime(12, 0));
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $account = $this->account($user);
@@ -76,6 +77,9 @@ final class FinancialRouteReadApiTest extends TestCase
             'nature' => 'EXPENSE', 'amount' => '125.0000', 'category_id' => $category->id,
             'frequency' => 'MONTHLY', 'first_occurrence_at' => '2026-11-25 09:00:00',
         ])->assertCreated()->json('data');
+
+        // Simulate the passage of time until the scheduled occurrence is realized.
+        $this->travelTo(now()->setDate(2026, 11, 27)->setTime(12, 0));
         $occurrence = $schedule['occurrences'][0];
         $this->postJson('/api/recurrence-occurrences/'.$occurrence['id'].'/materialize', [
             'account_id' => $account->id, 'effective_at' => '2026-11-27 10:00:00',
