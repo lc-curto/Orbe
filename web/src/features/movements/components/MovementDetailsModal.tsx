@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import type { Account, CardInvoice, Installment, Operation } from '../../../api/types'
+import type { Account, CardInvoice, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { fetchInstallments } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -77,7 +77,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -90,6 +90,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
   onUpdateInstallmentPlan?: (planId: number, remainingAmount: string, nextDueAt: string) => Promise<void>
   onViewPurchase?: (cardId: number, invoiceId: number, purchaseId: number) => void
+  recurrenceOccurrence?: RecurrenceOccurrence
+  onConfirmOccurrence?: (occurrenceId: number, accountId: number, effectiveAt: string) => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
@@ -116,8 +118,10 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
-  const canEdit = (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
-  const canConfirm = (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
+  const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
+  const canConfirm = recurrenceOccurrence
+    ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
+    : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const allocations = operation.purchase_allocations ?? []
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
@@ -441,8 +445,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
           operation={operation}
+          occurrenceId={recurrenceOccurrence?.id}
+          nature={recurrenceOccurrence?.schedule?.nature}
           accounts={accounts}
           onConfirm={onConfirmOperation}
+          onConfirmOccurrence={onConfirmOccurrence}
           onCancel={() => { setConfirmationOpen(false); setConfirmationDirty(false) }}
           onSuccess={onClose}
           onSubmittingChange={setSubmitting}
