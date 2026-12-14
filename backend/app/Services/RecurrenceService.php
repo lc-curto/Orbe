@@ -290,9 +290,9 @@ final class RecurrenceService
     private function nextIndex(Carbon $anchor, Carbon $lastGenerated, string $frequency): int
     {
         return match ($frequency) {
-            'DAILY' => $anchor->copy()->startOfDay()->diffInDays($lastGenerated->copy()->startOfDay()) + 1,
-            'WEEKLY' => $anchor->copy()->startOfDay()->diffInWeeks($lastGenerated->copy()->startOfDay()) + 1,
-            'MONTHLY' => $anchor->copy()->startOfMonth()->diffInMonths($lastGenerated->copy()->startOfMonth()) + 1,
+            'DAILY' => (int) $anchor->copy()->startOfDay()->diffInDays($lastGenerated->copy()->startOfDay()) + 1,
+            'WEEKLY' => (int) $anchor->copy()->startOfDay()->diffInWeeks($lastGenerated->copy()->startOfDay()) + 1,
+            'MONTHLY' => (int) $anchor->copy()->startOfMonth()->diffInMonths($lastGenerated->copy()->startOfMonth()) + 1,
             default => throw new InvalidArgumentException('Periodicidade inválida.'),
         };
     }
