@@ -31,4 +31,14 @@ final class Category extends Model
     {
         return $this->hasMany(RecurrenceSchedule::class);
     }
+
+    public function recurrenceOccurrences(): HasMany
+    {
+        return $this->hasMany(RecurrenceOccurrence::class);
+    }
+
+    public function installmentPlans(): HasMany
+    {
+        return $this->hasMany(InstallmentPlan::class);
+    }
 }
