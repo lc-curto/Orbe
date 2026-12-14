@@ -265,7 +265,7 @@ Existe uma unicidade por programação e data prevista. Uma ocorrência pode ref
 
 ## Geração
 
-A criação de uma programação cria a primeira ocorrência. A geração adicional é feita com uma data limite explícita através de `POST /api/recurrences/{schedule}/generate` ou do parâmetro `until` da listagem. Repetições são idempotentes e não duplicam ocorrências.
+A criação de uma programação cria a primeira ocorrência. A geração adicional é feita com uma data limite explícita através de `POST /api/recurrences/{schedule}/generate`. A geração é idempotente e não duplica ocorrências. O endpoint GET de listagem/leitura deve ser puro e nunca criar ocorrências. **Finding de implementação em 2026-12-14:** a implementação atual de `RecurrenceService::listOccurrences()` ainda chama `generate()` quando recebe `until`; o comportamento do código diverge deste contrato e deve ser corrigido antes de considerar a leitura conforme.
 
 Ocorrências `PENDING` não têm destino financeiro e não criam `financial_entries`. A materialização/confirmacão como realizada é explícita, exige destino válido (conta ativa nesta Fase 1) e reutiliza o serviço de despesas/receitas existente, numa transação. A chave `recurrence-occurrence-{id}` impede a criação de duas operações para a mesma ocorrência.
 
@@ -288,7 +288,7 @@ Ocorrências realizadas ou passadas não podem ser reescritas. Todas as operaç�
 - `POST /api/recurrences`
 - `GET /api/recurrences`
 - `POST /api/recurrences/{schedule}/generate`
-- `GET /api/recurrences/{schedule}/occurrences?until=...`
+- `GET /api/recurrences/{schedule}/occurrences` (somente leitura; não aceita parâmetro que provoque geração)
 - `POST /api/recurrence-occurrences/{occurrence}/materialize`
 - `PATCH /api/recurrence-occurrences/{occurrence}`
 - `PATCH /api/recurrence-occurrences/{occurrence}/and-following`
@@ -951,3 +951,14 @@ Contrato semântico:
 - Resumos de Movimentos, Dashboard e Relatórios excluem o valor dos itens reconstruídos.
 - A Rota Financeira não usa reconstructed_items para calcular saldo nem obrigação. A dívida distribuída na fatura é considerada uma única vez pelo read model da fatura.
 - A resposta não deve apresentar ações de compra normal nos itens reconstruídos. Ações financeiras permanecem nos fluxos próprios de Cartões/Faturas.
+
+
+### Integração de recorrências com a Rota Financeira — pendente
+
+- A Rota deve incluir cada ocorrência recorrente `PENDING` uma única vez, na data prevista, no fluxo projetado e no detalhe diário.
+- A ocorrência `REALIZED` deve ser representada financeiramente pela operação e pelos lançamentos criados na materialização. Não deve ser somada como fluxo pendente adicional. A ocorrência permanece identificável no histórico da Rota.
+- A ocorrência `CANCELLED` não produz projeção.
+- A materialização substitui o compromisso pendente pelo efeito efetivo na data real, sem duplicação, mesmo quando a data efetiva difere da data prevista.
+- O read model da Rota deve obter ocorrências através de leitura sem efeitos colaterais. A geração de novas ocorrências deve ocorrer por comando explícito ou mecanismo de domínio idempotente definido separadamente.
+- Não existe página autónoma de Recorrências/Programações. As regras são configuradas no fluxo de criação da receita/despesa; endpoints e entidades de recorrência são contratos internos de domínio/API.
+- A cobertura de integração da Rota com ocorrências pendentes, realizadas e canceladas ainda não está implementada.
