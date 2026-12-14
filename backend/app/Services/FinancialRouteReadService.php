@@ -163,12 +163,14 @@ final class FinancialRouteReadService
                 $amount = (string) $occurrence->amount;
                 if ($date === null || bccomp($amount, '0', 4) <= 0) {
                     $projectionValid = false;
+
                     continue;
                 }
 
                 $nature = $occurrence->schedule?->nature;
                 if (! in_array($nature, ['EXPENSE', 'INCOME'], true)) {
                     $projectionValid = false;
+
                     continue;
                 }
 
