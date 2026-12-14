@@ -142,7 +142,7 @@ final class RecurrenceService
             $this->validateOverride($userId, $data, $occurrence->schedule->nature);
             $fields = $this->editableFields($data);
             if (isset($fields['scheduled_at'])) {
-                $newDate = Carbon::parse($fields['scheduled_at']);
+                $newDate = Carbon::parse($fields['scheduled_at'])->setTimeFrom($occurrence->scheduled_at);
                 $this->assertNotPast($newDate);
                 $this->assertNoOccurrenceDateConflict($occurrence, $newDate);
                 $fields['scheduled_at'] = $newDate;
@@ -170,7 +170,7 @@ final class RecurrenceService
                 ->get();
 
             if (isset($fields['scheduled_at'])) {
-                $anchor = Carbon::parse($fields['scheduled_at']);
+                $anchor = Carbon::parse($fields['scheduled_at'])->setTimeFrom($occurrence->scheduled_at);
                 $this->assertNotPast($anchor);
                 if ($schedule->end_at !== null && $anchor->gt($schedule->end_at)) {
                     throw new FinancialInvariantViolation('A nova data não pode ultrapassar o fim da programação.');
