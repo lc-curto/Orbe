@@ -175,6 +175,13 @@ final class RecurrenceService
                 if ($schedule->end_at !== null && $anchor->gt($schedule->end_at)) {
                     throw new FinancialInvariantViolation('A nova data não pode ultrapassar o fim da programação.');
                 }
+                $previousOccurrenceDate = RecurrenceOccurrence::query()
+                    ->where('recurrence_schedule_id', $schedule->id)
+                    ->where('scheduled_at', '<', $occurrence->scheduled_at)
+                    ->max('scheduled_at');
+                if ($previousOccurrenceDate !== null && $anchor->lte(Carbon::parse($previousOccurrenceDate))) {
+                    throw new FinancialInvariantViolation('A nova data deve ser posterior à ocorrência anterior.');
+                }
 
                 $pendingIds = $pending->modelKeys();
                 foreach ($series as $index => $item) {
