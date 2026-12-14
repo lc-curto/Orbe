@@ -161,13 +161,16 @@ final class RecurrenceService
             $schedule = $occurrence->schedule()->lockForUpdate()->firstOrFail();
             $this->validateOverride($userId, $data, $schedule->nature);
             $fields = $this->editableFields($data);
+
+            // The edit scope is the selected pending occurrence and later pending
+            // occurrences. Realized and cancelled records are immutable history.
             $series = RecurrenceOccurrence::query()
                 ->where('recurrence_schedule_id', $schedule->id)
                 ->where('scheduled_at', '>=', $occurrence->scheduled_at)
                 ->orderBy('scheduled_at')
                 ->lockForUpdate()
                 ->get();
-            $pending = $series->where('state', 'PENDING');
+            $pending = $series->where('state', 'PENDING')->values();
 
             if (isset($fields['scheduled_at'])) {
                 $anchor = Carbon::parse($fields['scheduled_at'])->setTimeFrom($occurrence->scheduled_at);
@@ -175,6 +178,7 @@ final class RecurrenceService
                 if ($schedule->end_at !== null && $anchor->gt($schedule->end_at)) {
                     throw new FinancialInvariantViolation('A nova data não pode ultrapassar o fim da programação.');
                 }
+
                 $previousOccurrenceDate = RecurrenceOccurrence::query()
                     ->where('recurrence_schedule_id', $schedule->id)
                     ->where('scheduled_at', '<', $occurrence->scheduled_at)
@@ -183,31 +187,24 @@ final class RecurrenceService
                     throw new FinancialInvariantViolation('A nova data deve ser posterior à ocorrência anterior.');
                 }
 
-                $seriesIds = $series->modelKeys();
-                foreach ($series as $index => $item) {
+                $pendingIds = $pending->modelKeys();
+                foreach ($pending as $index => $item) {
                     $newDate = $this->dateAt($anchor, $index, $schedule->frequency);
+
+                    if ($schedule->end_at !== null && $newDate->gt($schedule->end_at)) {
+                        $item->update(['state' => 'CANCELLED']);
+                        continue;
+                    }
+
                     $conflict = RecurrenceOccurrence::query()
                         ->where('recurrence_schedule_id', $schedule->id)
                         ->where('scheduled_at', $newDate)
-                        ->whereNotIn('id', $seriesIds)
+                        ->whereNotIn('id', $pendingIds)
                         ->exists();
                     if ($conflict) {
-                        throw new FinancialInvariantViolation('A alteração cria conflito com uma ocorrência anterior.');
+                        throw new FinancialInvariantViolation('A alteração cria conflito com uma ocorrência anterior ou já preservada.');
                     }
-                    if ($item->state === 'REALIZED') {
-                        if (! $item->scheduled_at->equalTo($newDate)) {
-                            throw new FinancialInvariantViolation('A nova periodicidade entraria em conflito com uma ocorrência já realizada.');
-                        }
-                        continue;
-                    }
-                    if ($item->state === 'CANCELLED') {
-                        $item->update(['scheduled_at' => $newDate]);
-                        continue;
-                    }
-                    if ($schedule->end_at !== null && $newDate->gt($schedule->end_at)) {
-                        $item->update(['state' => 'CANCELLED', 'scheduled_at' => $newDate]);
-                        continue;
-                    }
+
                     $item->update(array_merge($fields, ['scheduled_at' => $newDate]));
                 }
 
