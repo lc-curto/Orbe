@@ -79,11 +79,16 @@ final class FinancialRouteReadApiTest extends TestCase
         ])->assertOk();
 
         $response = $this->getJson('/api/financial-route?month=2026-11&months=1')->assertOk();
+        $operationId = (int) \App\Models\RecurrenceOccurrence::query()->findOrFail($occurrence['id'])->operation_id;
+
         $response
             ->assertJsonPath('data.months.0.days.26.expenses', '125.0000')
             ->assertJsonPath('data.months.0.days.26.balance', '875.0000')
             ->assertJsonCount(0, 'data.occurrences')
-            ->assertJsonPath('data.operations.0.recurrence_occurrence.id', $occurrence['id']);
+            ->assertJsonFragment([
+                'id' => $operationId,
+                'recurrence_occurrence' => ['id' => $occurrence['id']],
+            ]);
         $this->assertDatabaseCount('financial_entries', 2);
     }
 
