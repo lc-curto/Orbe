@@ -62,6 +62,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::patch('/recurrence-occurrences/{occurrence}', [RecurrenceController::class, 'update']);
     Route::patch('/recurrence-occurrences/{occurrence}/and-following', [RecurrenceController::class, 'updateAndFollowing']);
     Route::post('/recurrence-occurrences/{occurrence}/cancel', [RecurrenceController::class, 'cancel']);
+    Route::post('/recurrence-occurrences/{occurrence}/cancel-and-following', [RecurrenceController::class, 'cancelAndFollowing']);
     Route::post('/cards/{card}/opening-balance', [FinancialController::class, 'openingBalance']);
     Route::patch('/cards/{card}/opening-balance', [FinancialController::class, 'updateCardOpeningBalance']);
     Route::post('/cards/{card}/opening-balance/reconstructions', [FinancialController::class, 'createOpeningBalanceReconstruction']);
