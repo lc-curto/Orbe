@@ -253,3 +253,37 @@ button.settings-inline-navigation:hover:not(:disabled) { background: var(--orbe-
 [data-theme="dark"] .category-search { background: var(--orbe-surface); border-color: var(--orbe-border); }
 
 .category-card-actions button { width: auto; min-width: 34px; padding: 0 9px; gap: 5px; font: inherit; font-size: 10px; font-weight: 700; }
+
+
+/* Keep inline category editing usable inside narrow cards and split panels. */
+.category-card-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 12px;
+}
+.category-card-edit .settings-select-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+}
+.category-card-edit .settings-select-label > span {
+  position: static;
+  display: block;
+  line-height: 1.35;
+}
+.category-card-edit .settings-select-label input,
+.category-card-edit .settings-select-label select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+.category-card-edit .settings-category-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+}
+.category-card-edit .settings-category-actions button {
+  min-width: 82px;
+}
