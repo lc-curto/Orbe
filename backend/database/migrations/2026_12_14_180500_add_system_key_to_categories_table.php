@@ -53,7 +53,7 @@ return new class extends Migration {
     {
         if ($this->hasSystemKeyUniqueIndex()) {
             Schema::table('categories', function (Blueprint $table): void {
-                $table->dropUnique(['categories_user_id_system_key_unique']);
+                $table->dropUnique('categories_user_id_system_key_unique');
             });
         }
 
