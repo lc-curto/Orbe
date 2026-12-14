@@ -1,6 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useState } from 'react'
 import type { AuthUser, Category } from '../../../api/types'
+import { archiveCategory, createCategory, fetchCategories, updateCategory } from '../../../api/finance'
 import { AppIcon } from '../../../shared/components/AppIcon'
 import type { AppIconName } from '../../../shared/components/AppIcon'
 import { useCurrency } from '../../currency/useCurrency'
@@ -9,13 +10,13 @@ import { useTheme } from '../../theme/useTheme'
 import type { ThemeMode } from '../../theme/types'
 import { colorPaletteOptions } from '../../theme/colorPalettes'
 
-type Props = { user: AuthUser; categories: Category[] }
+type Props = { user: AuthUser; categories: Category[]; onCategoriesChanged: () => void }
 type SettingsCategory = 'preferences' | 'account' | 'security' | 'data' | 'about' | 'categories'
-
 type CategoryItem = { id: SettingsCategory; title: string; description: string; icon: AppIconName }
 
 const settingsCategories: CategoryItem[] = [
   { id: 'preferences', title: 'Preferências', description: 'Moeda e aparência', icon: 'settings' },
+  { id: 'categories', title: 'Categorias', description: 'Classificação e organização', icon: 'tag' },
   { id: 'account', title: 'Conta', description: 'Perfil e dados de acesso', icon: 'user' },
   { id: 'security', title: 'Segurança', description: 'Proteção da conta', icon: 'shield' },
   { id: 'data', title: 'Dados e privacidade', description: 'Exportação e cópias de segurança', icon: 'database' },
@@ -64,7 +65,7 @@ function SettingsPageTitle({ title }: { title: string }) {
   return <header className="settings-category-header"><h2>{title}</h2></header>
 }
 
-function PreferencesContent({ categories, onSelectCategories }: { categories: Category[]; onSelectCategories: () => void }) {
+function PreferencesContent() {
   const { symbol, setSymbol } = useCurrency()
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
 
@@ -93,17 +94,125 @@ function PreferencesContent({ categories, onSelectCategories }: { categories: Ca
         </button>)}
       </div>
     </section>
-    <button type="button" className="settings-inline-navigation" onClick={onSelectCategories}>
-      <span className="settings-inline-icon"><AppIcon name="tag" size={20} /></span>
-      <span className="settings-inline-copy"><strong>Categorias</strong><small>{categories.length} categorias disponíveis · consulta</small></span>
-      <AppIcon name="chevronRight" size={18} />
-    </button>
     <p className="settings-note">Moeda, modo de aparência e paleta são preferências locais deste navegador. A moeda altera apenas o símbolo; não modifica os dados financeiros.</p>
   </div>
 }
 
-function SettingsCategoryContent({ category, user, categories, onSelectCategory }: { category: SettingsCategory; user: AuthUser; categories: Category[]; onSelectCategory: (category: SettingsCategory) => void }) {
-  if (category === 'preferences') return <PreferencesContent categories={categories} onSelectCategories={() => onSelectCategory('categories')} />
+function CategoryManagement({ categories, onCategoriesChanged }: { categories: Category[]; onCategoriesChanged: () => void }) {
+  const [name, setName] = useState('')
+  const [nature, setNature] = useState<'EXPENSE' | 'INCOME'>('EXPENSE')
+  const [classification, setClassification] = useState<'FIXED' | 'VARIABLE'>('VARIABLE')
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editName, setEditName] = useState('')
+  const [editClassification, setEditClassification] = useState<'FIXED' | 'VARIABLE'>('VARIABLE')
+  const [showArchived, setShowArchived] = useState(false)
+  const [items, setItems] = useState<Category[]>(categories)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => setItems(categories), [categories])
+  useEffect(() => {
+    let active = true
+    if (showArchived) {
+      void fetchCategories(true).then((result) => { if (active) setItems(result) }).catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar as categorias arquivadas.')
+      })
+    } else {
+      setItems(categories)
+    }
+    return () => { active = false }
+  }, [showArchived, categories])
+
+  async function submitNewCategory(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!name.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      await createCategory({ name: name.trim(), nature, classification })
+      setName('')
+      onCategoriesChanged()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível criar a categoria.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function beginEdit(category: Category) {
+    setEditingId(category.id)
+    setEditName(category.name)
+    setEditClassification(category.classification ?? 'VARIABLE')
+    setError(null)
+  }
+
+  async function saveEdit(categoryId: number) {
+    if (!editName.trim()) return
+    setBusy(true)
+    setError(null)
+    try {
+      await updateCategory(categoryId, { name: editName.trim(), classification: editClassification })
+      setEditingId(null)
+      onCategoriesChanged()
+      if (showArchived) setItems(await fetchCategories(true))
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível atualizar a categoria.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function archive(category: Category) {
+    if (!window.confirm(`Arquivar a categoria "${category.name}"? O histórico financeiro será preservado.`)) return
+    setBusy(true)
+    setError(null)
+    try {
+      await archiveCategory(category.id)
+      setItems((current) => current.filter((item) => item.id !== category.id))
+      onCategoriesChanged()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Não foi possível arquivar a categoria.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <div className="settings-content-stack">
+    <section className="settings-category-form">
+      <div className="settings-preference-copy"><h3>Nova categoria personalizada</h3><p>Define a natureza e a classificação. A classificação é obrigatória.</p></div>
+      <form className="settings-category-create-form" onSubmit={(event) => void submitNewCategory(event)}>
+        <label className="settings-select-label"><span>Nome</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Supermercado" /></label>
+        <div className="settings-category-form-fields">
+          <label className="settings-select-label"><span>Natureza</span><select value={nature} onChange={(event) => setNature(event.target.value as 'EXPENSE' | 'INCOME')}><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option></select></label>
+          <label className="settings-select-label"><span>Classificação</span><select value={classification} onChange={(event) => setClassification(event.target.value as 'FIXED' | 'VARIABLE')}><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
+        </div>
+        <button type="submit" className="settings-category-primary-button" disabled={busy || !name.trim()}>{busy ? 'A guardar…' : 'Adicionar categoria'}</button>
+      </form>
+    </section>
+    <div className="settings-category-toolbar">
+      <div><h3>Categorias existentes</h3><p>As categorias padrão são protegidas. As personalizadas podem ser editadas ou arquivadas.</p></div>
+      <label className="settings-category-archived-toggle"><input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /><span>Mostrar arquivadas</span></label>
+    </div>
+    {error ? <p className="settings-category-error" role="alert">{error}</p> : null}
+    {items.length ? <div className="settings-category-list">
+      {items.map((item) => <div className="settings-category-item settings-category-managed" key={item.id}>
+        {editingId === item.id ? <div className="settings-category-edit">
+          <label className="settings-select-label"><span>Nome</span><input value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={120} /></label>
+          <label className="settings-select-label"><span>Classificação</span><select value={editClassification} onChange={(event) => setEditClassification(event.target.value as 'FIXED' | 'VARIABLE')}><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
+          <div className="settings-category-actions"><button type="button" onClick={() => void saveEdit(item.id)} disabled={busy || !editName.trim()}>Guardar</button><button type="button" className="secondary" onClick={() => setEditingId(null)} disabled={busy}>Cancelar</button></div>
+        </div> : <>
+          <div className="settings-category-item-main"><strong className="settings-category-item-name">{item.name}</strong><span className="settings-category-item-type">{item.nature === 'EXPENSE' ? 'Despesa' : 'Receita'} · {item.classification === 'FIXED' ? 'Fixa' : item.classification === 'VARIABLE' ? 'Variável' : 'Sem classificação'}</span><span className={item.is_system ? 'settings-category-origin system' : 'settings-category-origin'}>{item.is_system ? 'Padrão do sistema' : 'Personalizada'}{item.status === 'ARCHIVED' ? ' · Arquivada' : ''}</span></div>
+          {!item.is_system && item.status !== 'ARCHIVED' ? <div className="settings-category-actions"><button type="button" onClick={() => beginEdit(item)}>Editar</button><button type="button" className="secondary danger" onClick={() => void archive(item)} disabled={busy}>Arquivar</button></div> : null}
+        </>}
+      </div>)}
+    </div> : <div className="settings-empty-state"><AppIcon name="tag" size={24} /><strong>Sem categorias</strong><p>Não existem categorias para apresentar nesta seleção.</p></div>}
+    <p className="settings-note">Categorias antigas sem classificação são apresentadas como “Sem classificação”. Ao editá-las, define explicitamente se são fixas ou variáveis. Arquivar preserva as referências e o histórico financeiro.</p>
+  </div>
+}
+
+function SettingsCategoryContent({ category, user, categories, onCategoriesChanged }: { category: SettingsCategory; user: AuthUser; categories: Category[]; onCategoriesChanged: () => void }) {
+  if (category === 'preferences') return <PreferencesContent />
+  if (category === 'categories') return <CategoryManagement categories={categories} onCategoriesChanged={onCategoriesChanged} />
   if (category === 'account') return <div className="settings-content-stack">
     <section className="settings-detail-card"><span className="settings-detail-label">Nome</span><strong>{user.name}</strong></section>
     <section className="settings-detail-card"><span className="settings-detail-label">Email</span><strong className="settings-break-word">{user.email}</strong></section>
@@ -111,13 +220,10 @@ function SettingsCategoryContent({ category, user, categories, onSelectCategory 
   </div>
   if (category === 'security') return <div className="settings-content-stack"><section className="settings-information-panel"><span className="settings-information-icon"><AppIcon name="shield" size={22} /></span><div><h3>Segurança da conta</h3><p>As opções de segurança e autenticação são geridas pela conta.</p></div></section></div>
   if (category === 'data') return <div className="settings-content-stack"><section className="settings-information-panel"><span className="settings-information-icon"><AppIcon name="database" size={22} /></span><div><h3>Exportação e cópias de segurança</h3><p>Exportação, cópias de segurança e restauro ainda não estão disponíveis no Orbe.</p><span className="settings-status">Indisponível</span></div></section></div>
-  if (category === 'categories') return <div className="settings-content-stack">
-    {categories.length ? <div className="settings-category-list">{categories.map((item) => <div className="settings-category-item" key={item.id}><span className="settings-category-item-name">{item.name}</span><span className="settings-category-item-type">{item.nature === 'EXPENSE' ? 'Despesa' : 'Receita'}</span></div>)}</div> : <div className="settings-empty-state"><AppIcon name="tag" size={24} /><strong>Sem categorias</strong><p>Não existem categorias disponíveis para consulta.</p></div>}
-  </div>
   return <div className="settings-content-stack"><section className="settings-detail-card"><span className="settings-detail-label">Aplicação</span><strong>Orbe</strong><span>Gestão financeira pessoal</span></section><section className="settings-detail-card"><span className="settings-detail-label">Plataforma</span><strong>Web</strong></section></div>
 }
 
-export function SettingsPage({ user, categories }: Props) {
+export function SettingsPage({ user, categories, onCategoriesChanged }: Props) {
   const [activeCategory, setActiveCategory] = useState<SettingsCategory>('preferences')
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches)
@@ -150,7 +256,7 @@ export function SettingsPage({ user, categories }: Props) {
         ? <div className="settings-mobile-detail">
             <div className="settings-mobile-back"><button type="button" onClick={returnToOverview} aria-label="Voltar às configurações"><AppIcon name="chevronLeft" size={20} /><span>Configurações</span></button></div>
             <SettingsPageTitle title={activeItem.title} />
-            <SettingsCategoryContent category={activeCategory} user={user} categories={categories} onSelectCategory={selectCategory} />
+            <SettingsCategoryContent category={activeCategory} user={user} categories={categories} onCategoriesChanged={onCategoriesChanged} />
           </div>
         : <div className="settings-mobile-overview">
             <SettingsProfile user={user} onSelect={() => selectCategory('account')} />
@@ -163,7 +269,7 @@ export function SettingsPage({ user, categories }: Props) {
             <SettingsProfile user={user} onSelect={() => selectCategory('account')} />
             <nav className="settings-sidebar-nav">{settingsCategories.map((item) => <SettingsNavItem key={item.id} item={item} selected={activeCategory === item.id} onSelect={() => selectCategory(item.id)} />)}</nav>
           </aside>
-          <div className="settings-category-panel"><SettingsPageTitle title={activeItem.title} /><SettingsCategoryContent category={activeCategory} user={user} categories={categories} onSelectCategory={selectCategory} /></div>
+          <div className="settings-category-panel"><SettingsPageTitle title={activeItem.title} /><SettingsCategoryContent category={activeCategory} user={user} categories={categories} onCategoriesChanged={onCategoriesChanged} /></div>
         </div>}
   </section>
 }
