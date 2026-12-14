@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
 import type { Account, Operation } from '../../../api/types'
+import { materializeRecurrenceOccurrence } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
 import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
@@ -52,6 +53,11 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
   const prefetchMonthCount = isDesktopRoute ? DESKTOP_PREFETCH_MONTHS : MOBILE_PREFETCH_MONTHS
   const routeData = useFinancialRouteData(month, visibleMonthCount, prefetchMonthCount, refreshKey)
   const projection = routeData.projection
+
+  async function confirmRecurrenceOccurrence(occurrenceId: number, accountId: number, effectiveAt: string) {
+    await materializeRecurrenceOccurrence(occurrenceId, { account_id: accountId, effective_at: effectiveAt })
+    routeData.refresh()
+  }
   const months = projection?.months
 
   useEffect(() => {
@@ -167,6 +173,6 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
 
     {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} recurrenceOccurrences={activeDay.recurrenceOccurrences} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} onConfirmOccurrence={confirmRecurrenceOccurrence} invoices={activeDay.invoices} recurrenceOccurrences={activeDay.recurrenceOccurrences} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }
