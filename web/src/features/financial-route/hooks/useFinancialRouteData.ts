@@ -104,7 +104,9 @@ async function prepareRecurrences(month: string, count: number, signal: AbortSig
     status: schedule.status,
     firstOccurrenceAt: schedule.first_occurrence_at,
     endAt: schedule.end_at,
-    updatedAt: schedule.updated_at,
+    amount: schedule.amount,
+    categoryId: schedule.category_id,
+    description: schedule.description,
   })))
   if (recurrenceSnapshot !== snapshot) {
     monthCache.clear()
