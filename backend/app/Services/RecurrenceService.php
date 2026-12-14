@@ -140,7 +140,15 @@ final class RecurrenceService
             $occurrence = $this->lockOccurrence($userId, $occurrence);
             $this->assertEditable($occurrence);
             $this->validateOverride($userId, $data, $occurrence->schedule->nature);
-            $occurrence->update($this->editableFields($data));
+            $fields = $this->editableFields($data);
+            if (isset($fields['scheduled_at']) && RecurrenceOccurrence::query()
+                ->where('recurrence_schedule_id', $occurrence->recurrence_schedule_id)
+                ->where('scheduled_at', $fields['scheduled_at'])
+                ->whereKeyNot($occurrence->id)
+                ->exists()) {
+                throw new FinancialInvariantViolation('Já existe uma ocorrência nesta data.');
+            }
+            $occurrence->update($fields);
 
             return $occurrence->fresh();
         });
@@ -153,7 +161,7 @@ final class RecurrenceService
             $this->assertEditable($occurrence);
             $schedule = $occurrence->schedule()->lockForUpdate()->firstOrFail();
             $this->validateOverride($userId, $data, $schedule->nature);
-            $fields = $this->editableFields($data);
+            $fields = array_diff_key($this->editableFields($data), ['scheduled_at' => true]);
 
             $schedule->update(array_intersect_key($fields, array_flip(['amount', 'account_id', 'category_id', 'description'])));
             RecurrenceOccurrence::query()
@@ -256,6 +264,7 @@ final class RecurrenceService
             'amount' => $data['amount'] ?? null,
             'category_id' => isset($data['category_id']) ? (int) $data['category_id'] : null,
             'description' => array_key_exists('description', $data) ? $data['description'] : null,
+            'scheduled_at' => isset($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null,
         ], static fn ($value): bool => $value !== null);
     }
 
