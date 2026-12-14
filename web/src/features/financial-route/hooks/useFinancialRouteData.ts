@@ -33,6 +33,7 @@ let cacheRefreshKey: number | null = null
 let recurrenceSnapshot: string | null = null
 let recurrenceSchedulesCache: { schedules: Awaited<ReturnType<typeof fetchRecurrences>>; loadedAt: number } | null = null
 let recurrenceSchedulesRequest: Promise<Awaited<ReturnType<typeof fetchRecurrences>>> | null = null
+let recurrenceCacheVersion = 0
 const recurrenceGeneration = new Map<number, { until: string; request: Promise<unknown> | null }>()
 
 function isCached(month: string): boolean {
@@ -105,17 +106,22 @@ async function getRecurrenceSchedules(): Promise<Awaited<ReturnType<typeof fetch
     return recurrenceSchedulesCache.schedules
   }
   if (!recurrenceSchedulesRequest) {
-    recurrenceSchedulesRequest = fetchRecurrences()
+    const version = recurrenceCacheVersion
+    const request = fetchRecurrences()
       .then((schedules) => {
-        recurrenceSchedulesCache = { schedules, loadedAt: Date.now() }
+        if (version === recurrenceCacheVersion) recurrenceSchedulesCache = { schedules, loadedAt: Date.now() }
         return schedules
       })
-      .finally(() => { recurrenceSchedulesRequest = null })
+      .finally(() => {
+        if (recurrenceSchedulesRequest === request) recurrenceSchedulesRequest = null
+      })
+    recurrenceSchedulesRequest = request
   }
   return recurrenceSchedulesRequest
 }
 
 function invalidateRecurrencePreparation(): void {
+  recurrenceCacheVersion += 1
   recurrenceSchedulesCache = null
   recurrenceSchedulesRequest = null
   recurrenceGeneration.clear()
@@ -124,10 +130,11 @@ function invalidateRecurrencePreparation(): void {
 
 async function ensureRecurrenceGenerated(scheduleId: number, until: string): Promise<void> {
   const current = recurrenceGeneration.get(scheduleId)
-  if (current && current.until >= until) {
-    if (current.request) await current.request
-    return
+  if (current?.request) {
+    await current.request
+    return ensureRecurrenceGenerated(scheduleId, until)
   }
+  if (current && current.until >= until) return
 
   const request = generateRecurrenceSchedule(scheduleId, until)
   recurrenceGeneration.set(scheduleId, { until, request })
@@ -178,6 +185,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
   useEffect(() => {
     if (cacheRefreshKey !== refreshKey) {
       monthCache.clear()
+      invalidateRecurrencePreparation()
       cacheRefreshKey = refreshKey
     }
   }, [refreshKey])
