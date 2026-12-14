@@ -91,6 +91,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
             key={'occurrence-' + occurrence.id}
             occurrence={occurrence}
             accounts={accounts}
+            isOverdue={overdueOccurrenceIds.has(occurrence.id)}
             onConfirm={onConfirmOccurrence}
           />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
