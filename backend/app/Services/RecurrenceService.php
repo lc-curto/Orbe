@@ -257,16 +257,19 @@ final class RecurrenceService
             return;
         }
 
+        $anchor = Carbon::parse($schedule->first_occurrence_at);
         $lastGenerated = RecurrenceOccurrence::query()
             ->where('recurrence_schedule_id', $schedule->id)
             ->max('scheduled_at');
-        $date = $lastGenerated !== null
-            ? $this->nextDate(Carbon::parse($lastGenerated), $schedule->frequency)
-            : Carbon::parse($schedule->first_occurrence_at);
+        $index = $lastGenerated === null ? 0 : $this->nextIndex($anchor, Carbon::parse($lastGenerated), $schedule->frequency);
         $end = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->lt($until)
             ? Carbon::parse($schedule->end_at) : $until;
 
-        while ($date->lte($end)) {
+        for (; ; $index++) {
+            $date = $this->dateAt($anchor, $index, $schedule->frequency);
+            if ($date->gt($end)) {
+                break;
+            }
             RecurrenceOccurrence::query()->firstOrCreate(
                 ['recurrence_schedule_id' => $schedule->id, 'scheduled_at' => $date],
                 [
@@ -278,8 +281,17 @@ final class RecurrenceService
                     'description' => $schedule->description,
                 ],
             );
-            $date = $this->nextDate($date, $schedule->frequency);
         }
+    }
+
+    private function nextIndex(Carbon $anchor, Carbon $lastGenerated, string $frequency): int
+    {
+        return match ($frequency) {
+            'DAILY' => $anchor->copy()->startOfDay()->diffInDays($lastGenerated->copy()->startOfDay()) + 1,
+            'WEEKLY' => $anchor->copy()->startOfDay()->diffInWeeks($lastGenerated->copy()->startOfDay()) + 1,
+            'MONTHLY' => $anchor->copy()->startOfMonth()->diffInMonths($lastGenerated->copy()->startOfMonth()) + 1,
+            default => throw new InvalidArgumentException('Periodicidade inválida.'),
+        };
     }
 
     private function dateAt(Carbon $anchor, int $index, string $frequency): Carbon
