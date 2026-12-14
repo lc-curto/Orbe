@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ApiError } from '../../../api/client'
-import { fetchFinancialRouteReadModel } from '../../../api/finance'
-import type { FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation } from '../../../api/types'
+import { fetchFinancialRouteReadModel, fetchRecurrences, generateRecurrenceSchedule } from '../../../api/finance'
+import type { FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation, RecurrenceOccurrence } from '../../../api/types'
 import type { RouteDay, RouteMonth, RouteProjection } from '../types'
 import { shiftMonth } from '../utils'
 
@@ -20,6 +20,7 @@ type CachedMonth = {
   referenceBalance: string | null
   operations: Operation[]
   invoices: FinancialRouteReadModel['invoices']
+  occurrences: RecurrenceOccurrence[]
   overdueItems: FinancialRouteReadModel['overdue_items']
   overdueTotal: string
   loadedAt: number
@@ -47,9 +48,11 @@ function cachedResponse(month: string, count: number): FinancialRouteReadModel |
   if (!first) return null
   const operations = new Map<number, Operation>()
   const invoices = new Map<number, FinancialRouteReadModel['invoices'][number]>()
+  const occurrences = new Map<number, RecurrenceOccurrence>()
   cached.forEach((item) => {
     item.operations.forEach((operation) => operations.set(operation.id, operation))
     item.invoices.forEach((invoice) => invoices.set(invoice.id, invoice))
+    item.occurrences.forEach((occurrence) => occurrences.set(occurrence.id, occurrence))
   })
   return {
     reference_date: first.referenceDate,
@@ -57,6 +60,7 @@ function cachedResponse(month: string, count: number): FinancialRouteReadModel |
     months: cached.map((item) => item.month),
     operations: [...operations.values()],
     invoices: [...invoices.values()],
+    occurrences: [...occurrences.values()],
     overdue_items: first.overdueItems,
     overdue_total: first.overdueTotal,
   }
@@ -71,6 +75,7 @@ function storeResponse(response: FinancialRouteReadModel) {
       referenceBalance: response.reference_balance,
       operations: response.operations,
       invoices: response.invoices,
+      occurrences: response.occurrences,
       overdueItems: response.overdue_items,
       overdueTotal: response.overdue_total,
       loadedAt,
@@ -81,6 +86,23 @@ function storeResponse(response: FinancialRouteReadModel) {
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) return error.message
   return error instanceof Error ? error.message : 'Não foi possível carregar a projeção financeira.'
+}
+
+function monthWindowEnd(month: string, count: number): string {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const lastDay = new Date(year, monthNumber - 1 + count, 0).getDate()
+  const endMonth = new Date(year, monthNumber - 1 + count - 1, 1)
+  return `${endMonth.getFullYear()}-${String(endMonth.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+}
+
+async function prepareRecurrences(month: string, count: number, signal: AbortSignal): Promise<void> {
+  const schedules = await fetchRecurrences(signal)
+  if (signal.aborted) return
+  const until = monthWindowEnd(month, count)
+  const eligible = schedules.filter((schedule) =>
+    schedule.status === 'ACTIVE' && schedule.first_occurrence_at.slice(0, 10) <= until,
+  )
+  await Promise.all(eligible.map((schedule) => generateRecurrenceSchedule(schedule.id, until, signal)))
 }
 
 export function useFinancialRouteData(month: string, visibleCount: number, prefetchCount: number, refreshKey = 0) {
@@ -122,6 +144,8 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
       try {
         let visibleResponse = cachedResponse(month, visibleCount)
         if (!visibleResponse) {
+          await prepareRecurrences(month, visibleCount, controller.signal)
+          if (controller.signal.aborted) return
           const response = await fetchFinancialRouteReadModel(month, controller.signal, visibleCount)
           if (controller.signal.aborted) return
           storeResponse(response)
@@ -132,6 +156,8 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
           const prefetchMonth = shiftMonth(month, visibleCount)
           if (!cachedResponse(prefetchMonth, prefetchCount)) {
             try {
+              await prepareRecurrences(prefetchMonth, prefetchCount, controller.signal)
+              if (controller.signal.aborted) return
               const response = await fetchFinancialRouteReadModel(prefetchMonth, controller.signal, prefetchCount)
               if (!controller.signal.aborted) storeResponse(response)
             } catch {
@@ -156,6 +182,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     if (!response) return null
     const operationById = new Map(response.operations.map((operation) => [operation.id, operation]))
     const invoiceById = new Map(response.invoices.map((invoice) => [invoice.id, invoice]))
+    const occurrenceById = new Map(response.occurrences.map((occurrence) => [occurrence.id, occurrence]))
     const months: RouteMonth[] = response.months.map((monthData) => {
       const days: RouteDay[] = monthData.days.map((day) => ({
         date: day.date,
@@ -165,6 +192,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         balance: day.balance,
         operations: day.operation_ids.map((id) => operationById.get(id)).filter((operation): operation is Operation => operation !== undefined),
         invoices: day.invoice_ids.map((id) => invoiceById.get(id)).filter((invoice) => invoice !== undefined),
+        recurrenceOccurrences: day.occurrence_ids.map((id) => occurrenceById.get(id)).filter((occurrence) => occurrence !== undefined),
       }))
       return {
         month: monthData.month,
