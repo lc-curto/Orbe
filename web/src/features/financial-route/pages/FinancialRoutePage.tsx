@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
-import type { Account, Operation } from '../../../api/types'
-import { materializeRecurrenceOccurrence } from '../../../api/finance'
+import type { Account, Category, Operation } from '../../../api/types'
+import { cancelRecurrenceOccurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
 import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
@@ -27,8 +27,9 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
+export function FinancialRoutePage({ accounts, categories, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
   accounts: Account[]
+  categories: Category[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
@@ -56,6 +57,16 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
 
   async function confirmRecurrenceOccurrence(occurrenceId: number, accountId: number, effectiveAt: string) {
     await materializeRecurrenceOccurrence(occurrenceId, { account_id: accountId, effective_at: effectiveAt })
+    routeData.refresh()
+  }
+
+  async function updateOccurrence(occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) {
+    await updateRecurrenceOccurrence(occurrenceId, input, andFollowing)
+    routeData.refresh()
+  }
+
+  async function cancelOccurrence(occurrenceId: number, andFollowing: boolean) {
+    await cancelRecurrenceOccurrence(occurrenceId, andFollowing)
     routeData.refresh()
   }
   const months = projection?.months
@@ -173,6 +184,6 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
 
     {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} onConfirmOccurrence={confirmRecurrenceOccurrence} invoices={activeDay.invoices} recurrenceOccurrences={activeDay.recurrenceOccurrences} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} categories={categories} onUpdateOccurrence={updateOccurrence} onCancelOccurrence={cancelOccurrence} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} onConfirmOccurrence={confirmRecurrenceOccurrence} invoices={activeDay.invoices} recurrenceOccurrences={activeDay.recurrenceOccurrences} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }
