@@ -46,6 +46,8 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('/accounts', [BasicOperationsController::class, 'storeAccount']);
     Route::get('/categories', [BasicOperationsController::class, 'categories']);
     Route::post('/categories', [BasicOperationsController::class, 'storeCategory']);
+    Route::patch('/categories/{category}', [BasicOperationsController::class, 'updateCategory'])->whereNumber('category');
+    Route::delete('/categories/{category}', [BasicOperationsController::class, 'archiveCategory'])->whereNumber('category');
     Route::post('/expenses', [BasicOperationsController::class, 'store'])->defaults('nature', 'EXPENSE');
     Route::post('/incomes', [BasicOperationsController::class, 'store'])->defaults('nature', 'INCOME');
     Route::patch('/operations/{operation}', [BasicOperationsController::class, 'update']);
