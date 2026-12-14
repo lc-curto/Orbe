@@ -213,6 +213,40 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function an_occurrence_scheduled_for_today_remains_editable_after_its_scheduled_hour(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->setTime(11, 44));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '30.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-14 09:00:00',
+        ])->assertCreated()->json('data');
+
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', [
+            'until' => '2027-02-14 09:00:00',
+        ])->assertOk();
+
+        $occurrence = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule['id'])
+            ->whereDate('scheduled_at', '2026-12-14')
+            ->firstOrFail();
+
+        $this->patchJson('/api/recurrence-occurrences/'.$occurrence->id.'/and-following', [
+            'scheduled_at' => '2026-12-20',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrence->id,
+            'scheduled_at' => '2026-12-20 09:00:00',
+        ]);
+    }
+
+    #[Test]
     public function cancellation_is_individual_and_data_isolated_by_user(): void
     {
         [$user, $account, $category] = $this->context('EXPENSE');
