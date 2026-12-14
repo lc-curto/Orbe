@@ -1,7 +1,7 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { AuthUser, Category } from '../../../api/types'
-import { archiveCategory, createCategory, fetchCategories, updateCategory } from '../../../api/finance'
+import { createCategory, deleteCategory, fetchCategories, updateCategory } from '../../../api/finance'
 import { AppIcon } from '../../../shared/components/AppIcon'
 import type { AppIconName } from '../../../shared/components/AppIcon'
 import { useCurrency } from '../../currency/useCurrency'
@@ -113,7 +113,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const activeItems = showArchived ? archivedItems : categories
+  const activeItems = showArchived ? archivedItems.filter((item) => item.status === 'ARCHIVED') : categories.filter((item) => item.status === 'ACTIVE')
   const expenseCount = categories.filter((item) => item.nature === 'EXPENSE').length
   const incomeCount = categories.filter((item) => item.nature === 'INCOME').length
   const visibleItems = useMemo(() => activeItems
@@ -175,16 +175,21 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     }
   }
 
-  async function archive(category: Category) {
-    if (!window.confirm(`Arquivar a categoria "${category.name}"? O histórico financeiro será preservado.`)) return
+  async function removeOrArchive(category: Category) {
+    const usageCount = (category.operations_count ?? 0) + (category.recurrence_schedules_count ?? 0)
+    const action = usageCount > 0 ? 'arquivar' : 'excluir'
+    const confirmation = usageCount > 0
+      ? 'A categoria já está associada a ' + usageCount + ' utilização(ões). Será arquivada e continuará disponível no histórico. Continuar?'
+      : 'Excluir a categoria "' + category.name + '"? Esta ação não pode ser desfeita.'
+    if (!window.confirm(confirmation)) return
     setBusy(true)
     setError(null)
     try {
-      await archiveCategory(category.id)
+      await deleteCategory(category.id)
       if (showArchived) setArchivedItems(await fetchCategories(true))
       onCategoriesChanged()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível arquivar a categoria.')
+      setError(cause instanceof Error ? cause.message : 'Não foi possível ' + action + ' a categoria.')
     } finally {
       setBusy(false)
     }
@@ -225,7 +230,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     </div>
 
     <div className="settings-category-toolbar category-list-toolbar">
-      <div><h3>{showArchived ? 'Categorias arquivadas' : 'Categorias existentes'}</h3><p>As categorias padrão são protegidas. As personalizadas podem ser editadas ou arquivadas.</p></div>
+      <div><h3>{showArchived ? 'Categorias arquivadas' : 'Categorias existentes'}</h3><p>As categorias sem utilização podem ser editadas ou excluídas. As já utilizadas são arquivadas para preservar o histórico.</p></div>
       <label className="settings-category-archived-toggle"><input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /><span>Mostrar arquivadas</span></label>
     </div>
     {error ? <p className="settings-category-error" role="alert">{error}</p> : null}
@@ -242,10 +247,10 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
             <span className={item.status === 'ARCHIVED' ? 'category-status archived' : 'category-status'}>{item.status === 'ARCHIVED' ? 'Arquivada' : 'Ativa'}</span>
           </div>
           <div className="category-card-footer">
-            <span className={item.is_system ? 'category-origin system' : 'category-origin'}>{item.is_system ? 'Predefinida' : 'Personalizada'}</span>
-            {!item.is_system && item.status !== 'ARCHIVED' ? <div className="category-card-actions">
-              <button type="button" onClick={() => beginEdit(item)} aria-label={`Editar ${item.name}`} title="Editar"><AppIcon name="settings" size={16} /><span>Editar</span></button>
-              <button type="button" className="danger" onClick={() => void archive(item)} disabled={busy} aria-label={`Arquivar ${item.name}`} title="Arquivar"><AppIcon name="tag" size={16} /><span>Arquivar</span></button>
+            <span className={item.is_system ? 'category-origin system' : 'category-origin'}>{item.is_system ? 'Predefinida' : 'Personalizada'} · {((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0)) > 0 ? ((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0)) + ' utilização(ões)' : 'Não utilizada'}</span>
+            {item.status === 'ACTIVE' ? <div className="category-card-actions">
+              {((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0)) === 0 ? <button type="button" onClick={() => beginEdit(item)} aria-label={`Editar ${item.name}`} title="Editar"><AppIcon name="settings" size={16} /><span>Editar</span></button> : null}
+              <button type="button" className="danger" onClick={() => void removeOrArchive(item)} disabled={busy} aria-label={`${((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'} ${item.name}`} title={((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'}><AppIcon name="tag" size={16} /><span>{((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'}</span></button>
             </div> : null}
           </div>
         </>}
