@@ -183,6 +183,8 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     error: null,
   })
 
+  const lastRefreshAt = useRef(0)
+
   useEffect(() => {
     if (cacheRefreshKey !== refreshKey) {
       monthCache.clear()
@@ -190,8 +192,6 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
       cacheRefreshKey = refreshKey
     }
   }, [refreshKey])
-
-  const lastRefreshAt = useRef(0)
 
   useEffect(() => {
     const refresh = () => {
