@@ -274,6 +274,7 @@ export type FinancialRouteDayReadModel = {
   balance: string | null
   operation_ids: number[]
   invoice_ids: number[]
+  occurrence_ids: number[]
 }
 
 export type FinancialRouteMonthReadModel = {
@@ -286,9 +287,10 @@ export type FinancialRouteMonthReadModel = {
 
 export type FinancialRouteOverdueItem = {
   id: string
-  type: 'operation' | 'invoice'
+  type: 'operation' | 'invoice' | 'occurrence'
   operation_id: number | null
   invoice_id: number | null
+  occurrence_id?: number | null
   date: string | null
   label: string
   amount: string
@@ -301,6 +303,7 @@ export type FinancialRouteReadModel = {
   months: FinancialRouteMonthReadModel[]
   operations: Operation[]
   invoices: CardInvoice[]
+  occurrences: RecurrenceOccurrence[]
   overdue_items: FinancialRouteOverdueItem[]
   overdue_total: string
 }
