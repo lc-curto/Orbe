@@ -14,7 +14,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
   onClose: () => void
   onSave: (input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => Promise<void>
 }) {
-  const [amount, setAmount] = useState(String(occurrence.amount).replace('.', ','))
+  const [amount, setAmount] = useState(Number(occurrence.amount).toFixed(2).replace('.', ','))
   const [categoryId, setCategoryId] = useState(String(occurrence.category_id))
   const [description, setDescription] = useState(occurrence.description ?? '')
   const [scheduledAt, setScheduledAt] = useState(occurrence.scheduled_at.slice(0, 10))
@@ -36,7 +36,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
       setError('Seleciona uma categoria.')
       return
     }
-    if (mode === 'single' && (!scheduledAt || scheduledAt < todayKey())) {
+    if (!scheduledAt || scheduledAt < todayKey()) {
       setError('A data da ocorrência deve ser hoje ou uma data futura.')
       return
     }
@@ -48,7 +48,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
         amount: Number(normalizedAmount).toFixed(2),
         category_id: Number(categoryId),
         description: description.trim(),
-        ...(mode === 'single' ? { scheduled_at: scheduledAt } : {}),
+        scheduled_at: scheduledAt,
       }, mode === 'following')
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Não foi possível guardar a ocorrência.')
@@ -75,9 +75,10 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
       <FormField label="Categoria" name="recurrence-edit-category" required>
         <SelectInput id="recurrence-edit-category" value={categoryId} onChange={setCategoryId} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
       </FormField>
-      {mode === 'single' ? <FormField label="Data prevista" name="recurrence-edit-date" required>
+      <FormField label={mode === 'single' ? 'Data prevista' : 'Nova data de referência'} name="recurrence-edit-date" required>
         <DateInput id="recurrence-edit-date" value={scheduledAt} onChange={setScheduledAt} min={todayKey()} disabled={submitting} />
-      </FormField> : <p className="orbe-form-helper">A data e a periodicidade das ocorrências seguintes são preservadas.</p>}
+      </FormField>
+      {mode === 'following' ? <p className="orbe-form-helper">Esta data passa a ser a referência. As ocorrências futuras pendentes serão recalculadas mantendo a periodicidade; ocorrências anteriores e realizadas não serão alteradas.</p> : null}
       <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
     </form>
   </ResponsiveFormContainer>
