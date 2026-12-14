@@ -203,12 +203,14 @@ A recorrência é uma condição de repetição associada à criação de uma re
 - Parcelamento divide uma obrigação em prestações com quantidade definida. Recorrência repete uma obrigação segundo uma periodicidade e pode ter data final definida ou duração indeterminada.
 - A regra de recorrência (condição) e cada ocorrência (compromisso individual) são conceitos distintos. Cada ocorrência tem identidade, data prevista, valor, estado e, quando realizada, ligação à operação financeira correspondente.
 - Cada ocorrência deve ser gerada no máximo uma vez para a respetiva regra e data.
+- O horizonte máximo da Rota Financeira é de 24 meses a partir do mês de referência; todas as ocorrências recorrentes elegíveis dentro da janela consultada devem estar disponíveis e ser consideradas, respeitando a periodicidade e a data final da regra.
+- A geração é limitada ao horizonte solicitado e incremental: não se materializam ocorrências infinitas nem se geram antecipadamente períodos fora da janela necessária. A geração deve ser explícita e idempotente, separada da leitura do read model da Rota.
 - Ocorrências futuras pendentes são compromissos elegíveis para a Rota Financeira, na respetiva data prevista.
 - Uma ocorrência realizada continua consultável na Rota Financeira e também aparece em Movimentos como movimentação efetiva, sem duplicar o efeito financeiro. A operação/lançamento efetivo é a única origem do efeito de caixa.
 - Cancelar uma ocorrência retira apenas essa ocorrência da projeção; não cancela implicitamente as restantes nem apaga histórico.
 - A implementação pode manter entidades internas de regra e ocorrência; isso não implica expor uma página ou navegação independente.
 
-**Regras ainda por decidir:** edição apenas da ocorrência ou da ocorrência e seguintes; pausa/retoma; término de recorrência sem data final; tratamento de ocorrências já geradas após alteração da regra; horizonte e mecanismo de geração. Estas regras não devem ser inferidas nem implementadas até aprovação explícita.
+**Regras ainda por decidir:** edição apenas da ocorrência ou da ocorrência e seguintes; pausa/retoma; término de recorrência sem data final; tratamento de ocorrências já geradas após alteração da regra. Estas regras não devem ser inferidas nem implementadas até aprovação explícita.
 
 ## Correções e conferência
 - Operações com efeitos confirmados não são apagadas.
