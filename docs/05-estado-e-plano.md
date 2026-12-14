@@ -208,7 +208,7 @@ Foi criado [07 — Modelo ER](04-arquitetura-modelo-e-auditoria.md), que contém
 ## Decisões de produto ainda pendentes
 Estas decisões não reabrem o núcleo financeiro; devem ser aprovadas antes de especificar os comportamentos finais correspondentes.
 
-| Tema | Decisão pendente |
+| Tema | Estado / decisão |
 |---|---|
 | Classificação fixa/variável das categorias | Regras funcionais aprovadas: classificação pertence à categoria, aplica-se a receitas e despesas e é usada apenas para organizar os fluxos conhecidos na Rota. Implementação ainda pendente. |
 | Moeda | Se a moeda principal pode mudar depois de existirem movimentos. A precisão e o arredondamento do núcleo estão aprovados em ARC-003 (`DECIMAL(19,4)`, aritmética decimal exata e apresentação half-up a duas casas). |
