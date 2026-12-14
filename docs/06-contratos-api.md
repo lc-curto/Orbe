@@ -273,7 +273,7 @@ Ocorrências `PENDING` não têm destino financeiro e não criam `financial_entr
 
 `PATCH /api/recurrence-occurrences/{occurrence}` altera apenas uma ocorrência pendente futura, incluindo valor, categoria, descrição e data prevista. A nova data não pode colidir com outra ocorrência da mesma programação.
 
-`PATCH /api/recurrence-occurrences/{occurrence}/and-following` atualiza a programação e a ocorrência selecionada, bem como todas as ocorrências seguintes que ainda estejam `PENDING`. Ocorrências `REALIZED` e `CANCELLED` são preservadas.
+`PATCH /api/recurrence-occurrences/{occurrence}/and-following` atualiza a programação e a ocorrência selecionada, bem como todas as ocorrências seguintes que ainda estejam `PENDING`. Aceita `scheduled_at` como nova data de referência; as datas pendentes seguintes são recalculadas segundo a frequência original (diária, semanal ou mensal), preservando horário e fim da programação. Ocorrências anteriores, `REALIZED` e `CANCELLED` são preservadas. A geração posterior continua a partir da nova referência; colisões e alterações que quebrem a ordem cronológica são rejeitadas.
 
 `POST /api/recurrence-occurrences/{occurrence}/cancel` cancela apenas a ocorrência selecionada e não a programação inteira.
 
