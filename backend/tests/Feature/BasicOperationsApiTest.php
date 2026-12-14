@@ -21,6 +21,60 @@ final class BasicOperationsApiTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
+    public function custom_categories_require_classification_and_can_be_edited_or_archived(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/categories', ['name' => 'Casa', 'nature' => 'EXPENSE'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['classification']);
+
+        $category = $this->postJson('/api/categories', [
+            'name' => 'Casa',
+            'nature' => 'EXPENSE',
+            'classification' => 'FIXED',
+        ])->assertCreated()
+            ->assertJsonPath('data.classification', 'FIXED')
+            ->assertJsonPath('data.is_system', false)
+            ->json('data');
+
+        $this->patchJson('/api/categories/'.$category['id'], [
+            'name' => 'Habitação',
+            'classification' => 'VARIABLE',
+        ])->assertOk()
+            ->assertJsonPath('data.name', 'Habitação')
+            ->assertJsonPath('data.classification', 'VARIABLE');
+
+        $this->deleteJson('/api/categories/'.$category['id'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'ARCHIVED');
+
+        $this->getJson('/api/categories')->assertOk()->assertJsonMissing(['id' => $category['id']]);
+        $this->getJson('/api/categories?include_archived=true')->assertOk()
+            ->assertJsonPath('data.0.status', 'ARCHIVED');
+    }
+
+    #[Test]
+    public function system_categories_cannot_be_edited_or_archived(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create([
+            'user_id' => $user->id,
+            'name' => 'Habitação',
+            'nature' => 'EXPENSE',
+            'classification' => 'FIXED',
+            'is_system' => true,
+            'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->patchJson('/api/categories/'.$category->id, ['name' => 'Alterada'])->assertForbidden();
+        $this->deleteJson('/api/categories/'.$category->id)->assertForbidden();
+        $this->assertDatabaseHas('categories', ['id' => $category->id, 'name' => 'Habitação', 'status' => 'ACTIVE']);
+    }
+
+    #[Test]
     public function user_can_create_account_category_and_realized_expense(): void
     {
         $user = User::factory()->create();
