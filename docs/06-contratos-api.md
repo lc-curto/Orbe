@@ -191,7 +191,18 @@ Este contrato documenta a resposta implementada; não autoriza cache persistente
 
 ### Categoria
 
-`categories` mantém `user_id`, `name`, `nature` e `status`. A natureza é `EXPENSE` ou `INCOME`; uma operação só pode usar categoria da mesma natureza. A unicidade é por utilizador, nome e natureza.
+`categories` mantém `user_id`, `name`, `nature`, `classification`, `is_system` e `status`. A natureza é `EXPENSE` ou `INCOME`; uma operação só pode usar categoria da mesma natureza. A classificação é `FIXED` ou `VARIABLE` e pertence à categoria, nunca à operação ou à recorrência.
+
+- `classification` é obrigatória na criação de categorias personalizadas.
+- `classification = null` é aceite apenas para categorias legadas existentes, até serem classificadas pelo utilizador. Não inferir classificação a partir do nome, recorrência ou histórico.
+- `is_system` é definido pelo servidor. Categorias de sistema não podem ser editadas nem arquivadas; categorias personalizadas têm `is_system = false`.
+- `PATCH /api/categories/{category}` permite alterar `name` e/ou `classification` de categorias personalizadas.
+- `DELETE /api/categories/{category}` arquiva uma categoria personalizada (preserva referências históricas). Categorias de sistema são protegidas.
+- `GET /api/categories?include_archived=true` inclui categorias arquivadas para gestão; por omissão devolve apenas categorias ativas.
+- A classificação não altera, por si só, a fórmula nem os valores de projeção da Rota Financeira.
+- O catálogo de categorias padrão de receitas ainda não está definido; não deve ser criado por inferência.
+
+A unicidade é por utilizador, nome e natureza.
 
 ### Operação base
 
