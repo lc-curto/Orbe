@@ -8,8 +8,8 @@ function todayKey() {
 }
 
 function validateAmount(value: string) {
-  const normalized = value.trim().replace(/\\s/g, '').replace(',', '.')
-  return /^\\d+(\\.\\d{1,2})?$/.test(normalized) && Number(normalized) > 0
+  const normalized = value.trim().replace(/\s/g, '').replace(',', '.')
+  return /^\d+(\.\d{1,2})?$/.test(normalized) && Number(normalized) > 0
     ? ''
     : 'Introduz um valor superior a zero, com até duas casas decimais.'
 }
@@ -72,7 +72,7 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
     // prevents invalid data from being sent if the form is submitted anyway.
     if (!formIsValid || submitting) return
 
-    const normalizedAmount = amount.trim().replace(/\\s/g, '').replace(',', '.')
+    const normalizedAmount = amount.trim().replace(/\s/g, '').replace(',', '.')
     setSubmitting(true)
     setSubmitError('')
     try {
