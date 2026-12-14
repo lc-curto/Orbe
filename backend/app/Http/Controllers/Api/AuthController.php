@@ -130,6 +130,8 @@ final class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
+        $this->ensureDefaultExpenseCategories($request->user());
+
         return response()->json(['user' => $request->user()]);
     }
 }
