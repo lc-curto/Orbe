@@ -128,6 +128,17 @@ final class RecurrenceController extends Controller
         }
     }
 
+    public function cancelAndFollowing(Request $request, RecurrenceOccurrence $occurrence, RecurrenceService $service): JsonResponse
+    {
+        $this->assertOccurrenceOwner($request, $occurrence);
+
+        try {
+            return response()->json(['data' => $service->cancelAndFollowing((int) $request->user()->id, $occurrence)]);
+        } catch (FinancialInvariantViolation|InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     private function validatedUpdate(Request $request): array
     {
         return $request->validate([
