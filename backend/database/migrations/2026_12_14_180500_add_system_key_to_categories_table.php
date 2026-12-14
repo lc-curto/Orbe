@@ -10,11 +10,10 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
-        if (! Schema::hasColumn('categories', 'system_key')) {
-            Schema::table('categories', function (Blueprint $table): void {
-                $table->string('system_key', 40)->nullable()->after('is_system');
-            });
-        }
+        Schema::table('categories', function (Blueprint $table): void {
+            $table->string('system_key', 40)->nullable()->after('is_system');
+            $table->unique(['user_id', 'system_key']);
+        });
 
         $systemKeys = [
             'Habitação' => 'expense_housing',
@@ -35,32 +34,14 @@ return new class extends Migration {
                 ->update(['system_key' => $key]);
         }
 
-        if (! $this->hasSystemKeyUniqueIndex()) {
-            Schema::table('categories', function (Blueprint $table): void {
-                $table->unique(['user_id', 'system_key']);
-            });
-        }
-    }
 
-    private function hasSystemKeyUniqueIndex(): bool
-    {
-        $indexes = DB::select("SHOW INDEX FROM categories WHERE Key_name = 'categories_user_id_system_key_unique'");
-
-        return $indexes !== [];
     }
 
     public function down(): void
     {
-        if ($this->hasSystemKeyUniqueIndex()) {
-            Schema::table('categories', function (Blueprint $table): void {
-                $table->dropUnique('categories_user_id_system_key_unique');
-            });
-        }
-
-        if (Schema::hasColumn('categories', 'system_key')) {
-            Schema::table('categories', function (Blueprint $table): void {
-                $table->dropColumn('system_key');
-            });
-        }
+        Schema::table('categories', function (Blueprint $table): void {
+            $table->dropUnique('categories_user_id_system_key_unique');
+            $table->dropColumn('system_key');
+        });
     }
 };
