@@ -64,7 +64,7 @@ final class FinancialRouteReadApiTest extends TestCase
     #[Test]
     public function realized_recurrence_is_represented_only_by_its_operation_and_effective_entry(): void
     {
-        $this->travelTo(now()->setDate(2026, 11, 24)->setTime(12, 0));
+        $this->travelTo(now()->setDate(2026, 11, 27)->setTime(12, 0));
         $user = User::factory()->create();
         Sanctum::actingAs($user);
         $account = $this->account($user);
