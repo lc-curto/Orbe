@@ -6,11 +6,14 @@ function todayValue() {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
-export function OperationConfirmationForm({ open = true, operation, accounts, onConfirm, onCancel, onSuccess, onSubmittingChange, onDirtyChange }: {
+export function OperationConfirmationForm({ open = true, operation, occurrenceId, nature, accounts, onConfirm, onConfirmOccurrence, onCancel, onSuccess, onSubmittingChange, onDirtyChange }: {
   open?: boolean
-  operation: Operation
+  operation?: Operation
+  occurrenceId?: number
+  nature?: 'EXPENSE' | 'INCOME'
   accounts: Account[]
-  onConfirm: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onConfirm?: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onConfirmOccurrence?: (occurrenceId: number, accountId: number, effectiveAt: string) => Promise<void>
   onCancel: () => void
   onSuccess: () => void
   onSubmittingChange?: (submitting: boolean) => void
@@ -28,7 +31,7 @@ export function OperationConfirmationForm({ open = true, operation, accounts, on
     onDirtyChange?.(true)
   }
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE')
-  const isIncome = operation.operation_type === 'INCOME'
+  const isIncome = (operation?.operation_type === 'INCOME') || nature === 'INCOME'
   const label = isIncome ? 'recebimento' : 'pagamento'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -38,7 +41,13 @@ export function OperationConfirmationForm({ open = true, operation, accounts, on
     onSubmittingChange?.(true)
     setError(null)
     try {
-      await onConfirm(operation.id, Number(accountId), effectiveAt)
+      if (occurrenceId !== undefined && onConfirmOccurrence) {
+        await onConfirmOccurrence(occurrenceId, Number(accountId), effectiveAt)
+      } else if (operation && onConfirm) {
+        await onConfirm(operation.id, Number(accountId), effectiveAt)
+      } else {
+        throw new Error('Não foi possível identificar o movimento a confirmar.')
+      }
       onSuccess()
     } catch (confirmationError) {
       setError(confirmationError instanceof Error ? confirmationError.message : `Não foi possível confirmar o ${label}.`)
