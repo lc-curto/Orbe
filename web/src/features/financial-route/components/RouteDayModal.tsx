@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, RecurrenceOccurrence } from '../../../api/types'
+import type { Account, CardInvoice, Category, FinancialRouteOverdueItem, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { RecurrenceOccurrenceRow } from './RecurrenceOccurrenceRow'
 import { MovementDetailsModal } from '../../movements/components/MovementDetailsModal'
@@ -24,10 +24,13 @@ function formatDayModalTitle(value: string): string {
   return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
 }
 
-export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, onConfirmOccurrence, invoices = [], recurrenceOccurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, categories, onUpdateOccurrence, onCancelOccurrence, onConfirmOperation, onEditOperation, onViewOperation, onConfirmOccurrence, invoices = [], recurrenceOccurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
   accounts: Account[]
+  categories: Category[]
+  onUpdateOccurrence: (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => Promise<void>
+  onCancelOccurrence: (occurrenceId: number, andFollowing: boolean) => Promise<void>
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
@@ -127,6 +130,9 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
       }}
       recurrenceOccurrence={selectedOccurrence}
       accounts={accounts}
+      categories={categories}
+      onUpdateOccurrence={onUpdateOccurrence}
+      onCancelOccurrence={onCancelOccurrence}
       onClose={() => setSelectedOccurrence(null)}
       onEditOperation={onEditOperation}
       onConfirmOperation={onConfirmOperation}
