@@ -121,9 +121,15 @@ final class RecurrenceApiTest extends TestCase
         $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-02-01 09:00:00'])->assertOk();
         $occurrences = RecurrenceOccurrence::query()->orderBy('scheduled_at')->get();
 
-        $this->patchJson('/api/recurrence-occurrences/'.$occurrences[0]->id, ['amount' => '30.0000'])
-            ->assertOk();
-        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'amount' => '30.0000']);
+        $this->patchJson('/api/recurrence-occurrences/'.$occurrences[0]->id, [
+            'amount' => '30.0000',
+            'scheduled_at' => '2026-12-05',
+        ])->assertOk();
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrences[0]->id,
+            'amount' => '30.0000',
+            'scheduled_at' => '2026-12-05 09:00:00',
+        ]);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'amount' => '10.0000']);
 
         $this->patchJson('/api/recurrence-occurrences/'.$occurrences[1]->id.'/and-following', [
@@ -131,6 +137,31 @@ final class RecurrenceApiTest extends TestCase
         ])->assertOk();
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'amount' => '40.0000', 'category_id' => $otherCategory->id]);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'amount' => '40.0000', 'category_id' => $otherCategory->id]);
+    }
+
+    #[Test]
+    public function changing_this_and_following_dates_reanchors_monthly_schedule_without_changing_previous_occurrences(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-02-01 09:00:00'])->assertOk();
+        $occurrences = RecurrenceOccurrence::query()->orderBy('scheduled_at')->get();
+
+        $this->patchJson('/api/recurrence-occurrences/'.$occurrences[1]->id.'/and-following', [
+            'scheduled_at' => '2027-01-31',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'scheduled_at' => '2026-12-01 09:00:00']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'scheduled_at' => '2027-01-31 09:00:00']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'scheduled_at' => '2027-02-28 09:00:00']);
+        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'first_occurrence_at' => '2027-01-31 09:00:00']);
+
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-04-30 09:00:00'])->assertOk();
+        $this->assertDatabaseHas('recurrence_occurrences', ['recurrence_schedule_id' => $schedule['id'], 'scheduled_at' => '2027-03-31 09:00:00']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['recurrence_schedule_id' => $schedule['id'], 'scheduled_at' => '2027-04-30 09:00:00']);
+        $this->assertDatabaseMissing('recurrence_occurrences', ['recurrence_schedule_id' => $schedule['id'], 'scheduled_at' => '2027-03-28 09:00:00']);
     }
 
     #[Test]
