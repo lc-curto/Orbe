@@ -207,7 +207,7 @@ A recorrência é uma condição de repetição associada à criação de uma re
 - A geração é limitada ao horizonte solicitado e incremental: não se materializam ocorrências infinitas nem se geram antecipadamente períodos fora da janela necessária. A geração deve ser explícita e idempotente, separada da leitura do read model da Rota.
 - Ocorrências futuras pendentes são compromissos elegíveis para a Rota Financeira, na respetiva data prevista.
 - Uma ocorrência realizada continua consultável na Rota Financeira e também aparece em Movimentos como movimentação efetiva, sem duplicar o efeito financeiro. A operação/lançamento efetivo é a única origem do efeito de caixa.
-- A listagem da Rota não deve identificar visualmente que um compromisso pertence a uma recorrência. A relação com a recorrência é informação de contexto consultável no detalhe do movimento/operação; a listagem apresenta apenas a descrição normal e o estado financeiro aplicável.
+- A listagem da Rota não deve identificar visualmente que um compromisso pertence a uma recorrência. A relação com a recorrência é informação de contexto consultável apenas ao abrir o próprio movimento/operação; não é apresentada no detalhe do dia da Rota. A listagem apresenta apenas a descrição normal e o estado financeiro aplicável.
 - Cancelar uma ocorrência retira apenas essa ocorrência da projeção; não cancela implicitamente as restantes nem apaga histórico.
 - A implementação pode manter entidades internas de regra e ocorrência; isso não implica expor uma página ou navegação independente.
 
