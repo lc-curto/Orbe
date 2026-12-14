@@ -334,6 +334,26 @@ export async function createRecurrence(input: RecurrenceWriteInput): Promise<Rec
   return apiRequest<RecurrenceSchedule>('/recurrences', { method: 'POST', body: JSON.stringify(input) })
 }
 
+export type RecurrenceOccurrenceUpdateInput = {
+  amount: string
+  category_id: number
+  description: string
+  scheduled_at?: string
+}
+
+export async function updateRecurrenceOccurrence(occurrenceId: number, input: RecurrenceOccurrenceUpdateInput, andFollowing = false): Promise<RecurrenceOccurrence> {
+  const suffix = andFollowing ? '/and-following' : ''
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}${suffix}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function cancelRecurrenceOccurrence(occurrenceId: number, andFollowing = false): Promise<RecurrenceOccurrence> {
+  const suffix = andFollowing ? '/cancel-and-following' : '/cancel'
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}${suffix}`, { method: 'POST' })
+}
+
 
 export type CardInvoicePaymentInput = {
   account_id: number
