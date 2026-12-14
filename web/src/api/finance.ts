@@ -168,6 +168,13 @@ export async function generateRecurrenceSchedule(scheduleId: number, until: stri
   })
 }
 
+export async function materializeRecurrenceOccurrence(occurrenceId: number, input: { account_id: number; effective_at: string }): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/materialize`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
 export async function fetchAccounts(): Promise<Account[]> {
   return apiRequest<Account[]>('/accounts')
 }
