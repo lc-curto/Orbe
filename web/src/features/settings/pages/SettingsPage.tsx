@@ -101,10 +101,10 @@ function PreferencesContent() {
 function CategoryManagement({ categories, onCategoriesChanged }: { categories: Category[]; onCategoriesChanged: () => void }) {
   const [name, setName] = useState('')
   const [nature, setNature] = useState<'EXPENSE' | 'INCOME'>('EXPENSE')
-  const [classification, setClassification] = useState<'FIXED' | 'VARIABLE'>('VARIABLE')
+  const [classification, setClassification] = useState<'FIXED' | 'VARIABLE' | ''>('')
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
-  const [editClassification, setEditClassification] = useState<'FIXED' | 'VARIABLE'>('VARIABLE')
+  const [editClassification, setEditClassification] = useState<'FIXED' | 'VARIABLE' | ''>('')
   const [showArchived, setShowArchived] = useState(false)
   const [items, setItems] = useState<Category[]>(categories)
   const [error, setError] = useState<string | null>(null)
@@ -125,7 +125,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
 
   async function submitNewCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!name.trim()) return
+    if (!name.trim() || !classification) return
     setBusy(true)
     setError(null)
     try {
@@ -142,12 +142,12 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
   function beginEdit(category: Category) {
     setEditingId(category.id)
     setEditName(category.name)
-    setEditClassification(category.classification ?? 'VARIABLE')
+    setEditClassification(category.classification ?? '')
     setError(null)
   }
 
   async function saveEdit(categoryId: number) {
-    if (!editName.trim()) return
+    if (!editName.trim() || !editClassification) return
     setBusy(true)
     setError(null)
     try {
@@ -185,9 +185,9 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
         <label className="settings-select-label"><span>Nome</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Supermercado" /></label>
         <div className="settings-category-form-fields">
           <label className="settings-select-label"><span>Natureza</span><select value={nature} onChange={(event) => setNature(event.target.value as 'EXPENSE' | 'INCOME')}><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option></select></label>
-          <label className="settings-select-label"><span>Classificação</span><select value={classification} onChange={(event) => setClassification(event.target.value as 'FIXED' | 'VARIABLE')}><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
+          <label className="settings-select-label"><span>Classificação</span><select value={classification} required onChange={(event) => setClassification(event.target.value as 'FIXED' | 'VARIABLE' | '')}><option value="">Selecionar classificação</option><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
         </div>
-        <button type="submit" className="settings-category-primary-button" disabled={busy || !name.trim()}>{busy ? 'A guardar…' : 'Adicionar categoria'}</button>
+        <button type="submit" className="settings-category-primary-button" disabled={busy || !name.trim() || !classification}>{busy ? 'A guardar…' : 'Adicionar categoria'}</button>
       </form>
     </section>
     <div className="settings-category-toolbar">
@@ -199,8 +199,8 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
       {items.map((item) => <div className="settings-category-item settings-category-managed" key={item.id}>
         {editingId === item.id ? <div className="settings-category-edit">
           <label className="settings-select-label"><span>Nome</span><input value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={120} /></label>
-          <label className="settings-select-label"><span>Classificação</span><select value={editClassification} onChange={(event) => setEditClassification(event.target.value as 'FIXED' | 'VARIABLE')}><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
-          <div className="settings-category-actions"><button type="button" onClick={() => void saveEdit(item.id)} disabled={busy || !editName.trim()}>Guardar</button><button type="button" className="secondary" onClick={() => setEditingId(null)} disabled={busy}>Cancelar</button></div>
+          <label className="settings-select-label"><span>Classificação</span><select value={editClassification} required onChange={(event) => setEditClassification(event.target.value as 'FIXED' | 'VARIABLE' | '')}><option value="">Selecionar classificação</option><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
+          <div className="settings-category-actions"><button type="button" onClick={() => void saveEdit(item.id)} disabled={busy || !editName.trim() || !editClassification}>Guardar</button><button type="button" className="secondary" onClick={() => setEditingId(null)} disabled={busy}>Cancelar</button></div>
         </div> : <>
           <div className="settings-category-item-main"><strong className="settings-category-item-name">{item.name}</strong><span className="settings-category-item-type">{item.nature === 'EXPENSE' ? 'Despesa' : 'Receita'} · {item.classification === 'FIXED' ? 'Fixa' : item.classification === 'VARIABLE' ? 'Variável' : 'Sem classificação'}</span><span className={item.is_system ? 'settings-category-origin system' : 'settings-category-origin'}>{item.is_system ? 'Padrão do sistema' : 'Personalizada'}{item.status === 'ARCHIVED' ? ' · Arquivada' : ''}</span></div>
           {!item.is_system && item.status !== 'ARCHIVED' ? <div className="settings-category-actions"><button type="button" onClick={() => beginEdit(item)}>Editar</button><button type="button" className="secondary danger" onClick={() => void archive(item)} disabled={busy}>Arquivar</button></div> : null}
