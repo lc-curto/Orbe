@@ -51,6 +51,7 @@ final class AuthApiTest extends TestCase
         $token = $user->createToken('test-device');
 
         $this->withToken($token->plainTextToken)->getJson('/api/auth/me')->assertOk()->assertJsonPath('user.id', $user->id);
+        self::assertDatabaseCount('categories', 8);
         $this->withToken($token->plainTextToken)->postJson('/api/auth/logout')->assertOk();
         self::assertDatabaseCount('personal_access_tokens', 0);
 
