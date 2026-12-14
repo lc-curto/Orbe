@@ -385,8 +385,8 @@ export function MovementForm({
   function toggleRecurrence(enabled: boolean) {
     setEntryMode(enabled ? 'recurrence' : 'single')
     if (enabled) {
-      // Preserve the date already entered for the expense as the first recurrence date.
-      setDate(expenseDate)
+      // Preserve the expense date as the first recurrence date without overwriting an income date.
+      if (kind === 'expense') setDate(expenseDate)
       setAccount('')
       setOperationState('PENDING')
       setMoreOptionsOpen(true)
