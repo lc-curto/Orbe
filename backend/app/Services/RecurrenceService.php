@@ -360,7 +360,10 @@ final class RecurrenceService
             throw new FinancialInvariantViolation('Apenas ocorrências pendentes podem ser alteradas.');
         }
 
-        if ($occurrence->scheduled_at->isPast()) {
+        // A regra da interface permite editar ocorrências agendadas para hoje.
+        // Compare apenas a data civil: uma hora de agendamento já ultrapassada
+        // não transforma a ocorrência de hoje numa ocorrência histórica.
+        if ($occurrence->scheduled_at->copy()->startOfDay()->lt(now()->startOfDay())) {
             throw new FinancialInvariantViolation('Ocorrências passadas não podem ser reescritas.');
         }
     }
