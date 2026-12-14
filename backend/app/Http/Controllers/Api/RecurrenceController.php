@@ -146,7 +146,6 @@ final class RecurrenceController extends Controller
             'category_id' => ['sometimes', 'integer'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
             'scheduled_at' => ['sometimes', 'date'],
-            'scheduled_at' => ['sometimes', 'date'],
         ]);
     }
 
