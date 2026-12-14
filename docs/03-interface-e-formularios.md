@@ -1466,7 +1466,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O check de confirmação mantém tamanho fixo e não empurra o texto para uma segunda linha.
 - O comportamento deve ser consistente em Movimentos e no detalhe da Rota Financeira, pois ambos reutilizam `MovementRow` e o mesmo CSS.
 - QA responsivo: testar modal da Rota e lista de Movimentos a 320, 360, 390 e 420 px; confirmar sem quebra horizontal, valor/status legíveis, menu e confirmação acessíveis, desktop e temas claro/escuro.
-- Modal de detalhes do movimento foi deliberadamente adiado. Futuramente será um componente único reutilizado nas duas páginas, acionado pelo cartão; não duplicar modais nem regras de negócio. Planejar contrato, acessibilidade (foco/teclado/escape), carregamento/erro e testes antes da implementação.
+- Nota histórica de 2026-11-29, superada pela especificação «Modal de detalhe do movimento — 2026-11-30»: o modal partilhado de detalhe do movimento já está especificado; a origem recorrente deve ser consultada ao abrir o próprio movimento, nunca no modal de detalhe do dia da Rota.
 
 
 ## Ação de confirmação sob o valor — Movimentos e Rota (2026-11-29)
@@ -1539,8 +1539,8 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ## Modal de detalhe do movimento — 2026-11-30
 
-- O mesmo modal é aberto a partir da descrição de um movimento em Movimentos e no detalhe diário da Rota Financeira; o callback e o componente são partilhados.
-- Para ocorrências recorrentes, a relação com a programação deve ser apresentada neste modal de detalhe do movimento, aberto ao clicar no próprio movimento. Não mostrar a origem recorrente no modal de detalhe do dia da Rota (`RouteDayModal`) nem na linha da listagem.
+- O modal partilhado é aberto ao clicar no próprio movimento, a partir da respetiva linha/cartão em Movimentos ou na listagem da Rota Financeira; o callback e o componente são partilhados. Abrir o detalhe do dia (`RouteDayModal`) não deve, por si só, apresentar nem abrir o detalhe da recorrência.
+- Para ocorrências recorrentes, a relação com a programação deve ser apresentada exclusivamente no modal de detalhe do próprio movimento. Não mostrar a origem recorrente no modal de detalhe do dia da Rota (`RouteDayModal`) nem na linha da listagem.
 - O cabeçalho apresenta a descrição do movimento e o controlo «×». O modal usa o contentor responsivo de formulários já existente, que bloqueia o scroll do fundo, permite fechar pelo «×», clique no backdrop ou Esc e aplica a confirmação de saída quando há alterações no formulário de confirmação.
 - Abas acessíveis por teclado (setas esquerda/direita): Resumo, Histórico e Observações. O resumo mostra apenas campos presentes no read model Operation: valor, tipo, estado, descrição, datas, categoria, conta e relações de transferência disponíveis.
 - A ação «Editar movimento» encaminha para o formulário de edição já existente; não duplica a lógica de edição no modal. A confirmação de gasto/rendimento pendente reutiliza o mesmo componente de confirmação partilhado com Movimentos.
