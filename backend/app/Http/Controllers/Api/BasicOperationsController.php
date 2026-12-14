@@ -13,6 +13,7 @@ use App\Services\AccountBalanceService;
 use App\Services\BasicOperationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class BasicOperationsController extends Controller
@@ -64,7 +65,7 @@ final class BasicOperationsController extends Controller
         $query = Category::query()
             ->where('user_id', $request->user()->id)
             ->where('status', '!=', 'DELETED')
-            ->withCount(['operations', 'recurrenceSchedules'])
+            ->withCount(['operations', 'recurrenceSchedules', 'recurrenceOccurrences', 'installmentPlans'])
             ->when(! $request->boolean('include_archived'), fn ($builder) => $builder->where('status', 'ACTIVE'))
             ->orderBy('nature')
             ->orderBy('name');
@@ -101,7 +102,10 @@ final class BasicOperationsController extends Controller
         abort_unless($category->user_id === $request->user()->id, 404);
         abort_if($category->status !== 'ACTIVE', 409, 'Categorias arquivadas não podem ser editadas.');
 
-        $usageCount = $category->operations()->count() + $category->recurrenceSchedules()->count();
+        $usageCount = $category->operations()->count()
+            + $category->recurrenceSchedules()->count()
+            + $category->recurrenceOccurrences()->count()
+            + $category->installmentPlans()->count();
         abort_if($usageCount > 0, 409, 'Esta categoria já foi utilizada e não pode ser editada. Podes arquivá-la.');
 
         $data = $request->validate([
@@ -125,7 +129,10 @@ final class BasicOperationsController extends Controller
 
         return DB::transaction(function () use ($category): JsonResponse {
             $lockedCategory = Category::query()->whereKey($category->id)->lockForUpdate()->firstOrFail();
-            $usageCount = $lockedCategory->operations()->count() + $lockedCategory->recurrenceSchedules()->count();
+            $usageCount = $lockedCategory->operations()->count()
+                + $lockedCategory->recurrenceSchedules()->count()
+                + $lockedCategory->recurrenceOccurrences()->count()
+                + $lockedCategory->installmentPlans()->count();
 
             if ($usageCount > 0) {
                 $lockedCategory->update(['status' => 'ARCHIVED']);
