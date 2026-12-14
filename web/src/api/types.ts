@@ -33,6 +33,8 @@ export type Category = {
   user_id: number
   name: string
   nature: 'EXPENSE' | 'INCOME'
+  classification: 'FIXED' | 'VARIABLE' | null
+  is_system: boolean
   status: string
 }
 
