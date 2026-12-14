@@ -195,9 +195,7 @@ final class RecurrenceService
             if ($schedule->end_at === null || Carbon::parse($schedule->end_at)->gt($previousEnd)) {
                 $schedule->end_at = $previousEnd;
             }
-            if ($schedule->first_occurrence_at->gte($occurrence->scheduled_at)) {
-                $schedule->status = 'ENDED';
-            }
+            $schedule->status = 'ENDED';
             $schedule->save();
 
             return $occurrence->fresh();
