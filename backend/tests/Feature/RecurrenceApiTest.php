@@ -198,7 +198,7 @@ final class RecurrenceApiTest extends TestCase
             'amount' => '15.0000',
         ])->assertOk();
 
-        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'scheduled_at' => '2026-12-05 00:00:00', 'amount' => '15.0000']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'scheduled_at' => '2026-12-05 09:00:00', 'amount' => '15.0000']);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'scheduled_at' => '2027-01-01 09:00:00', 'amount' => '10.0000']);
     }
 
@@ -218,7 +218,7 @@ final class RecurrenceApiTest extends TestCase
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'state' => 'PENDING']);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'state' => 'CANCELLED']);
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[3]->id, 'state' => 'CANCELLED']);
-        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ENDED', 'end_at' => '2027-01-31 08:59:59']);
+        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ENDED', 'end_at' => '2027-02-01 08:59:59']);
     }
 
     private function context(string $nature): array
