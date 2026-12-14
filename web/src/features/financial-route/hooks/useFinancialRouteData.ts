@@ -164,6 +164,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
           visibleResponse = cachedResponse(month, visibleCount) ?? response
         }
         if (!cancelled) setState({ month, visibleCount, refreshKey, response: visibleResponse, loading: false, error: null })
+
         if (prefetchCount > 0) {
           const prefetchMonth = shiftMonth(month, visibleCount)
           try {
@@ -174,8 +175,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
               if (!controller.signal.aborted) storeResponse(response)
             }
           } catch {
-              // A falha no pré-carregamento não deve ocultar o mês visível já carregado.
-            }
+            // A falha no pré-carregamento não deve ocultar o mês visível já carregado.
           }
         }
       } catch (error) {
