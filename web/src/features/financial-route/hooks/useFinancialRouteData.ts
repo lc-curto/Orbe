@@ -215,6 +215,6 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     projection,
     loading: !stateMatchesRequest || state.loading,
     error: stateMatchesRequest ? state.error : null,
-    refresh: () => setRefreshTick((tick) => tick + 1),
+    refresh: () => { monthCache.clear(); setRefreshTick((tick) => tick + 1) },
   }
 }
