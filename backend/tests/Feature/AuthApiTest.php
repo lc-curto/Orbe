@@ -52,7 +52,7 @@ final class AuthApiTest extends TestCase
         $token = $user->createToken('test-device');
 
         $this->withToken($token->plainTextToken)->getJson('/api/auth/me')->assertOk()->assertJsonPath('user.id', $user->id);
-        self::assertDatabaseCount('categories', 8);
+        self::assertDatabaseCount('categories', 13);
         $this->withToken($token->plainTextToken)->postJson('/api/auth/logout')->assertOk();
         self::assertDatabaseCount('personal_access_tokens', 0);
 
@@ -78,7 +78,7 @@ final class AuthApiTest extends TestCase
 
         $response->assertCreated()->assertJsonStructure(['token', 'user' => ['id', 'name', 'email']]);
         self::assertDatabaseHas('users', ['email' => 'lucas@example.com']);
-        self::assertDatabaseCount('categories', 8);
+        self::assertDatabaseCount('categories', 13);
         self::assertDatabaseHas('categories', ['name' => 'Alimentação', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE', 'is_system' => true]);
         self::assertDatabaseHas('categories', ['name' => 'Investimentos', 'nature' => 'INCOME', 'classification' => 'VARIABLE', 'is_system' => true]);
     }
