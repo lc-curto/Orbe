@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '../../../api/client'
 import { fetchFinancialRouteReadModel, fetchRecurrences, generateRecurrenceSchedule } from '../../../api/finance'
 import type { FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation, RecurrenceOccurrence } from '../../../api/types'
 import type { RouteDay, RouteMonth, RouteProjection } from '../types'
 import { shiftMonth } from '../utils'
+import { localDateKey } from '../projection'
 
 type RouteDataState = {
   month: string | null
@@ -190,9 +191,14 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     }
   }, [refreshKey])
 
+  const lastRefreshAt = useRef(0)
+
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === 'visible') setRefreshTick((tick) => tick + 1)
+      const now = Date.now()
+      if (document.visibilityState !== 'visible' || now - lastRefreshAt.current < 1_000) return
+      lastRefreshAt.current = now
+      setRefreshTick((tick) => tick + 1)
     }
     const intervalId = window.setInterval(refresh, MONTH_CACHE_TTL_MS)
     window.addEventListener('focus', refresh)
@@ -220,13 +226,18 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         }
         if (!cancelled) setState({ month, visibleCount, refreshKey, response: visibleResponse, loading: false, error: null })
 
-        if (prefetchCount > 0) {
-          const prefetchMonth = shiftMonth(month, visibleCount)
+        const horizonEnd = shiftMonth(localDateKey().slice(0, 7), 23)
+        const prefetchMonth = shiftMonth(month, visibleCount)
+        let safePrefetchCount = 0
+        while (safePrefetchCount < prefetchCount && shiftMonth(prefetchMonth, safePrefetchCount) <= horizonEnd) {
+          safePrefetchCount += 1
+        }
+        if (safePrefetchCount > 0) {
           try {
-            await prepareRecurrences(prefetchMonth, prefetchCount, controller.signal)
+            await prepareRecurrences(prefetchMonth, safePrefetchCount, controller.signal)
             if (controller.signal.aborted) return
-            if (!cachedResponse(prefetchMonth, prefetchCount)) {
-              const response = await fetchFinancialRouteReadModel(prefetchMonth, controller.signal, prefetchCount)
+            if (!cachedResponse(prefetchMonth, safePrefetchCount)) {
+              const response = await fetchFinancialRouteReadModel(prefetchMonth, controller.signal, safePrefetchCount)
               if (!controller.signal.aborted) storeResponse(response)
             }
           } catch {
@@ -237,9 +248,11 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         if (!controller.signal.aborted && !cancelled) setState({ month, visibleCount, refreshKey, response: null, loading: false, error: messageFor(error) })
       }
     }
-    void load()
+    // Debounce month changes so rapid navigation only loads the final selected window.
+    const timeoutId = window.setTimeout(() => { void load() }, 180)
     return () => {
       cancelled = true
+      window.clearTimeout(timeoutId)
       controller.abort()
     }
   }, [month, visibleCount, prefetchCount, refreshKey, refreshTick])
