@@ -1170,6 +1170,9 @@ Embora não exista página autónoma de Dívidas, qualquer fluxo de pagamento de
 - “Esta e todas as seguintes” afeta a selecionada e futuras e atualiza a programação a partir dela.
 - Ocorrências passadas/realizadas permanecem preservadas; não as reescrever.
 - Cancelar uma ocorrência não cancela a programação inteira.
+- No modal partilhado de detalhe da ocorrência, apresentar as ações no menu de opções seguindo o padrão de `MovementRow`: editar esta ocorrência, editar esta e as seguintes, cancelar esta ocorrência e cancelar esta e as seguintes.
+- A edição individual permite alterar valor, descrição, categoria e data prevista; não permite alterar a periodicidade. A edição desta e das seguintes aplica valor, descrição e categoria às ocorrências futuras pendentes, preservando as datas e a periodicidade.
+- O cancelamento individual afeta apenas a ocorrência selecionada. O cancelamento desta e das seguintes encerra a programação a partir da ocorrência selecionada, cancelando as ocorrências futuras pendentes e preservando anteriores e realizadas. Usar `ConfirmDialog` para confirmar ações destrutivas.
 - Não duplicar ocorrências nem apresentar simultaneamente uma ocorrência e a operação que já a materializou como dois eventos.
 - A classificação para estimativas da Rota segue a precedência operação → ocorrência → programação → categoria → não classificada. A interface de formulários não deve alterar esta precedência nem tratar `UNCLASSIFIED` como zero ou variável.
 - A especificação visual das opções não autoriza alterar a regra de geração ou persistência das recorrências.
