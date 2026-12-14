@@ -10,7 +10,7 @@ test('preserva a data do gasto como primeira ocorrência ao ativar recorrência'
   assert.notEqual(toggleStart, -1)
   assert.notEqual(toggleEnd, -1)
   const toggleBody = movementForm.slice(toggleStart, toggleEnd)
-  assert.match(toggleBody, /if \(enabled\)\s*\{\s*\/\/ Preserve the date already entered for the expense as the first recurrence date\.\s*setDate\(expenseDate\)/)
+  assert.match(toggleBody, /if \(enabled\)[\s\S]*if \(kind === 'expense'\) setDate\(expenseDate\)/)
 })
 
 test('envia a data da primeira ocorrência selecionada para a API', () => {
