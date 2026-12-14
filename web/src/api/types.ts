@@ -36,6 +36,9 @@ export type Category = {
   classification: 'FIXED' | 'VARIABLE' | null
   is_system: boolean
   status: string
+  operations_count?: number
+  recurrence_schedules_count?: number
+  usage_count?: number
 }
 
 export type Operation = {
