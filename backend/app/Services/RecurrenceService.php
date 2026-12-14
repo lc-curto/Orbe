@@ -161,13 +161,13 @@ final class RecurrenceService
             $schedule = $occurrence->schedule()->lockForUpdate()->firstOrFail();
             $this->validateOverride($userId, $data, $schedule->nature);
             $fields = $this->editableFields($data);
-            $pending = RecurrenceOccurrence::query()
+            $series = RecurrenceOccurrence::query()
                 ->where('recurrence_schedule_id', $schedule->id)
                 ->where('scheduled_at', '>=', $occurrence->scheduled_at)
-                ->where('state', 'PENDING')
                 ->orderBy('scheduled_at')
                 ->lockForUpdate()
                 ->get();
+            $pending = $series->where('state', 'PENDING');
 
             if (isset($fields['scheduled_at'])) {
                 $anchor = Carbon::parse($fields['scheduled_at'])->setTimeFrom($occurrence->scheduled_at);
@@ -177,7 +177,10 @@ final class RecurrenceService
                 }
 
                 $pendingIds = $pending->modelKeys();
-                foreach ($pending as $index => $item) {
+                foreach ($series as $index => $item) {
+                    if ($item->state !== 'PENDING') {
+                        continue;
+                    }
                     $newDate = $this->dateAt($anchor, $index, $schedule->frequency);
                     if ($schedule->end_at !== null && $newDate->gt($schedule->end_at)) {
                         $item->update(['state' => 'CANCELLED']);
