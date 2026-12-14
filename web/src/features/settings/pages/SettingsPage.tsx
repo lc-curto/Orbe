@@ -9,6 +9,7 @@ import type { CurrencySymbol } from '../../currency/types'
 import { useTheme } from '../../theme/useTheme'
 import type { ThemeMode } from '../../theme/types'
 import { colorPaletteOptions } from '../../theme/colorPalettes'
+import { ResponsiveFormContainer } from '../../movements/components/MovementForm'
 
 type Props = { user: AuthUser; categories: Category[]; onCategoriesChanged: () => void }
 type SettingsCategory = 'preferences' | 'account' | 'security' | 'data' | 'about' | 'categories'
@@ -112,6 +113,7 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
   const [formOpen, setFormOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [pendingRemoval, setPendingRemoval] = useState<Category | null>(null)
 
   const activeItems = showArchived ? archivedItems.filter((item) => item.status === 'ARCHIVED') : categories.filter((item) => item.status === 'ACTIVE')
   const expenseCount = categories.filter((item) => item.nature === 'EXPENSE').length
@@ -175,21 +177,22 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     }
   }
 
-  async function removeOrArchive(category: Category) {
-    const usageCount = (category.operations_count ?? 0) + (category.recurrence_schedules_count ?? 0)
-    const action = usageCount > 0 ? 'arquivar' : 'excluir'
-    const confirmation = usageCount > 0
-      ? 'A categoria já está associada a ' + usageCount + ' utilização(ões). Será arquivada e continuará disponível no histórico. Continuar?'
-      : 'Excluir a categoria "' + category.name + '"? Esta ação não pode ser desfeita.'
-    if (!window.confirm(confirmation)) return
+  async function removeOrArchive() {
+    if (!pendingRemoval || busy) return
+    const category = pendingRemoval
+    const usageCount = (category.operations_count ?? 0)
+      + (category.recurrence_schedules_count ?? 0)
+      + (category.recurrence_occurrences_count ?? 0)
+      + (category.installment_plans_count ?? 0)
     setBusy(true)
     setError(null)
     try {
       await deleteCategory(category.id)
+      setPendingRemoval(null)
       if (showArchived) setArchivedItems(await fetchCategories(true))
       onCategoriesChanged()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Não foi possível ' + action + ' a categoria.')
+      setError(cause instanceof Error ? cause.message : usageCount > 0 ? 'Não foi possível arquivar a categoria.' : 'Não foi possível excluir a categoria.')
     } finally {
       setBusy(false)
     }
@@ -250,13 +253,33 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
             <span className={item.is_system ? 'category-origin system' : 'category-origin'}>{item.is_system ? 'Predefinida' : 'Personalizada'} · {((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? ((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) + ' utilização(ões)' : 'Não utilizada'}</span>
             {item.status === 'ACTIVE' ? <div className="category-card-actions">
               {((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) === 0 ? <button type="button" onClick={() => beginEdit(item)} aria-label={`Editar ${item.name}`} title="Editar"><AppIcon name="settings" size={16} /><span>Editar</span></button> : null}
-              <button type="button" className="danger" onClick={() => void removeOrArchive(item)} disabled={busy} aria-label={`${((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'} ${item.name}`} title={((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'}><AppIcon name="tag" size={16} /><span>{((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'}</span></button>
+              <button type="button" className="danger" onClick={() => { setError(null); setPendingRemoval(item) }} disabled={busy} aria-label={`${((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'} ${item.name}`} title={((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'}><AppIcon name="tag" size={16} /><span>{((item.operations_count ?? 0) + (item.recurrence_schedules_count ?? 0) + (item.recurrence_occurrences_count ?? 0) + (item.installment_plans_count ?? 0)) > 0 ? 'Arquivar' : 'Excluir'}</span></button>
             </div> : null}
           </div>
         </>}
       </article>)}
     </div> : <div className="settings-empty-state"><AppIcon name="tag" size={24} /><strong>{search ? 'Nenhuma categoria encontrada' : 'Sem categorias nesta seleção'}</strong><p>{search ? 'Experimenta alterar os termos da pesquisa.' : 'Ainda não existem categorias para apresentar nesta natureza.'}</p></div>}
     <p className="settings-note">Categorias antigas sem classificação são apresentadas como “Sem classificação”. Ao editá-las, define explicitamente se são fixas ou variáveis. Arquivar preserva as referências e o histórico financeiro.</p>
+    <ResponsiveFormContainer
+      open={pendingRemoval !== null}
+      title={pendingRemoval && ((pendingRemoval.operations_count ?? 0) + (pendingRemoval.recurrence_schedules_count ?? 0) + (pendingRemoval.recurrence_occurrences_count ?? 0) + (pendingRemoval.installment_plans_count ?? 0)) > 0 ? 'Arquivar categoria' : 'Excluir categoria'}
+      description={pendingRemoval?.name}
+      onClose={() => { if (!busy) { setPendingRemoval(null); setError(null) } }}
+      submitting={busy}
+    >
+      <div className="settings-category-removal-form">
+        <p>{pendingRemoval && ((pendingRemoval.operations_count ?? 0) + (pendingRemoval.recurrence_schedules_count ?? 0) + (pendingRemoval.recurrence_occurrences_count ?? 0) + (pendingRemoval.installment_plans_count ?? 0)) > 0
+          ? 'Esta categoria já está associada a movimentos ou planeamentos financeiros. Será arquivada e continuará disponível no histórico, sem poder ser usada em novos movimentos.'
+          : 'Esta categoria ainda não foi utilizada. Será excluída permanentemente. Esta ação não pode ser desfeita.'}</p>
+        {error ? <p className="settings-category-error" role="alert">{error}</p> : null}
+        <div className="orbe-form-actions">
+          <button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setPendingRemoval(null); setError(null) }} disabled={busy}>Cancelar</button>
+          <button type="button" className={`orbe-button ${pendingRemoval && ((pendingRemoval.operations_count ?? 0) + (pendingRemoval.recurrence_schedules_count ?? 0) + (pendingRemoval.recurrence_occurrences_count ?? 0) + (pendingRemoval.installment_plans_count ?? 0)) > 0 ? 'orbe-button-primary' : 'orbe-button-danger'}`} onClick={() => void removeOrArchive()} disabled={busy || !pendingRemoval}>
+            {busy ? 'A processar…' : pendingRemoval && ((pendingRemoval.operations_count ?? 0) + (pendingRemoval.recurrence_schedules_count ?? 0) + (pendingRemoval.recurrence_occurrences_count ?? 0) + (pendingRemoval.installment_plans_count ?? 0)) > 0 ? 'Confirmar arquivo' : 'Excluir categoria'}
+          </button>
+        </div>
+      </div>
+    </ResponsiveFormContainer>
   </div>
 }
 
