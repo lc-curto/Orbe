@@ -1,5 +1,5 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { AuthUser, Category } from '../../../api/types'
 import { archiveCategory, createCategory, fetchCategories, updateCategory } from '../../../api/finance'
 import { AppIcon } from '../../../shared/components/AppIcon'
@@ -105,12 +105,22 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
   const [editClassification, setEditClassification] = useState<'FIXED' | 'VARIABLE' | ''>('')
+  const [activeNature, setActiveNature] = useState<'EXPENSE' | 'INCOME'>('EXPENSE')
+  const [search, setSearch] = useState('')
   const [showArchived, setShowArchived] = useState(false)
   const [archivedItems, setArchivedItems] = useState<Category[]>([])
+  const [formOpen, setFormOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const items = showArchived ? archivedItems : categories
+  const activeItems = showArchived ? archivedItems : categories
+  const expenseCount = categories.filter((item) => item.nature === 'EXPENSE').length
+  const incomeCount = categories.filter((item) => item.nature === 'INCOME').length
+  const visibleItems = useMemo(() => activeItems
+    .filter((item) => item.nature === activeNature)
+    .filter((item) => item.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt')), [activeItems, activeNature, search])
+
   useEffect(() => {
     let active = true
     if (showArchived) {
@@ -129,6 +139,8 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     try {
       await createCategory({ name: name.trim(), nature, classification })
       setName('')
+      setClassification('')
+      setFormOpen(false)
       onCategoriesChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível criar a categoria.')
@@ -175,9 +187,22 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     }
   }
 
-  return <div className="settings-content-stack">
-    <section className="settings-category-form">
-      <div className="settings-preference-copy"><h3>Nova categoria personalizada</h3><p>Define a natureza e a classificação. A classificação é obrigatória.</p></div>
+  return <div className="settings-content-stack category-management">
+    <div className="category-management-heading">
+      <div><h3>Organiza as tuas categorias</h3><p>Classifica despesas e receitas para manter a tua visão financeira organizada.</p></div>
+      <button type="button" className="category-new-button" onClick={() => setFormOpen((open) => !open)} aria-expanded={formOpen}>
+        <AppIcon name={formOpen ? 'chevronLeft' : 'plus'} size={18} />{formOpen ? 'Fechar' : 'Nova categoria'}
+      </button>
+    </div>
+
+    <div className="category-summary" aria-label="Resumo de categorias">
+      <div className="category-summary-card"><span>Total</span><strong>{categories.length}</strong></div>
+      <div className="category-summary-card"><span>Despesas</span><strong>{expenseCount}</strong></div>
+      <div className="category-summary-card"><span>Receitas</span><strong>{incomeCount}</strong></div>
+    </div>
+
+    {formOpen ? <section className="settings-category-form category-create-panel" aria-labelledby="category-create-title">
+      <div className="settings-preference-copy"><h3 id="category-create-title">Nova categoria</h3><p>Define a natureza e a classificação. A classificação é obrigatória.</p></div>
       <form className="settings-category-create-form" onSubmit={(event) => void submitNewCategory(event)}>
         <label className="settings-select-label"><span>Nome</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required placeholder="Ex.: Supermercado" /></label>
         <div className="settings-category-form-fields">
@@ -186,24 +211,43 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
         </div>
         <button type="submit" className="settings-category-primary-button" disabled={busy || !name.trim() || !classification}>{busy ? 'A guardar…' : 'Adicionar categoria'}</button>
       </form>
-    </section>
-    <div className="settings-category-toolbar">
-      <div><h3>Categorias existentes</h3><p>As categorias padrão são protegidas. As personalizadas podem ser editadas ou arquivadas.</p></div>
+    </section> : null}
+
+    <div className="category-controls">
+      <div className="category-tabs" role="group" aria-label="Filtrar por natureza">
+        <button type="button" className={activeNature === 'EXPENSE' ? 'active expense' : ''} aria-pressed={activeNature === 'EXPENSE'} onClick={() => setActiveNature('EXPENSE')}>Despesas <span>{expenseCount}</span></button>
+        <button type="button" className={activeNature === 'INCOME' ? 'active income' : ''} aria-pressed={activeNature === 'INCOME'} onClick={() => setActiveNature('INCOME')}>Receitas <span>{incomeCount}</span></button>
+      </div>
+      <label className="category-search"><AppIcon name="tag" size={18} /><input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar categoria…" aria-label="Pesquisar categoria" /></label>
+    </div>
+
+    <div className="settings-category-toolbar category-list-toolbar">
+      <div><h3>{showArchived ? 'Categorias arquivadas' : 'Categorias existentes'}</h3><p>As categorias padrão são protegidas. As personalizadas podem ser editadas ou arquivadas.</p></div>
       <label className="settings-category-archived-toggle"><input type="checkbox" checked={showArchived} onChange={(event) => setShowArchived(event.target.checked)} /><span>Mostrar arquivadas</span></label>
     </div>
     {error ? <p className="settings-category-error" role="alert">{error}</p> : null}
-    {items.length ? <div className="settings-category-list">
-      {items.map((item) => <div className="settings-category-item settings-category-managed" key={item.id}>
-        {editingId === item.id ? <div className="settings-category-edit">
+    {visibleItems.length ? <div className="category-card-grid">
+      {visibleItems.map((item) => <article className="category-card" key={item.id}>
+        {editingId === item.id ? <div className="settings-category-edit category-card-edit">
           <label className="settings-select-label"><span>Nome</span><input value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={120} /></label>
           <label className="settings-select-label"><span>Classificação</span><select value={editClassification} required onChange={(event) => setEditClassification(event.target.value as 'FIXED' | 'VARIABLE' | '')}><option value="">Selecionar classificação</option><option value="FIXED">Fixa</option><option value="VARIABLE">Variável</option></select></label>
           <div className="settings-category-actions"><button type="button" onClick={() => void saveEdit(item.id)} disabled={busy || !editName.trim() || !editClassification}>Guardar</button><button type="button" className="secondary" onClick={() => setEditingId(null)} disabled={busy}>Cancelar</button></div>
         </div> : <>
-          <div className="settings-category-item-main"><strong className="settings-category-item-name">{item.name}</strong><span className="settings-category-item-type">{item.nature === 'EXPENSE' ? 'Despesa' : 'Receita'} · {item.classification === 'FIXED' ? 'Fixa' : item.classification === 'VARIABLE' ? 'Variável' : 'Sem classificação'}</span><span className={item.is_system ? 'settings-category-origin system' : 'settings-category-origin'}>{item.is_system ? 'Padrão do sistema' : 'Personalizada'}{item.status === 'ARCHIVED' ? ' · Arquivada' : ''}</span></div>
-          {!item.is_system && item.status !== 'ARCHIVED' ? <div className="settings-category-actions"><button type="button" onClick={() => beginEdit(item)}>Editar</button><button type="button" className="secondary danger" onClick={() => void archive(item)} disabled={busy}>Arquivar</button></div> : null}
+          <div className="category-card-top">
+            <span className={item.nature === 'EXPENSE' ? 'category-card-icon expense' : 'category-card-icon income'}><AppIcon name={item.nature === 'EXPENSE' ? 'expense' : 'income'} size={21} /></span>
+            <div className="category-card-copy"><strong>{item.name}</strong><span>{item.classification === 'FIXED' ? 'Despesa/receita fixa' : item.classification === 'VARIABLE' ? 'Despesa/receita variável' : 'Sem classificação'}</span></div>
+            <span className={item.status === 'ARCHIVED' ? 'category-status archived' : 'category-status'}>{item.status === 'ARCHIVED' ? 'Arquivada' : 'Ativa'}</span>
+          </div>
+          <div className="category-card-footer">
+            <span className={item.is_system ? 'category-origin system' : 'category-origin'}>{item.is_system ? 'Predefinida' : 'Personalizada'}</span>
+            {!item.is_system && item.status !== 'ARCHIVED' ? <div className="category-card-actions">
+              <button type="button" onClick={() => beginEdit(item)} aria-label={`Editar ${item.name}`} title="Editar"><AppIcon name="settings" size={17} /></button>
+              <button type="button" className="danger" onClick={() => void archive(item)} disabled={busy} aria-label={`Arquivar ${item.name}`} title="Arquivar"><AppIcon name="database" size={17} /></button>
+            </div> : null}
+          </div>
         </>}
-      </div>)}
-    </div> : <div className="settings-empty-state"><AppIcon name="tag" size={24} /><strong>Sem categorias</strong><p>Não existem categorias para apresentar nesta seleção.</p></div>}
+      </article>)}
+    </div> : <div className="settings-empty-state"><AppIcon name="tag" size={24} /><strong>{search ? 'Nenhuma categoria encontrada' : 'Sem categorias nesta seleção'}</strong><p>{search ? 'Experimenta alterar os termos da pesquisa.' : 'Ainda não existem categorias para apresentar nesta natureza.'}</p></div>}
     <p className="settings-note">Categorias antigas sem classificação são apresentadas como “Sem classificação”. Ao editá-las, define explicitamente se são fixas ou variáveis. Arquivar preserva as referências e o histórico financeiro.</p>
   </div>
 }
