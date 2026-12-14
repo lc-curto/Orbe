@@ -60,6 +60,78 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function creating_a_recurrence_with_a_first_occurrence_in_the_past_is_rejected(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->setTime(12, 0));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '25.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-08-31 09:00:00',
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseCount('recurrence_schedules', 0);
+        $this->assertDatabaseCount('recurrence_occurrences', 0);
+    }
+
+    #[Test]
+    public function generation_does_not_backfill_missed_past_occurrences_for_an_existing_schedule(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 14)->setTime(12, 0));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '25.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-14 09:00:00',
+        ])->assertCreated()->json('data');
+
+        $occurrence = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule['id'])
+            ->firstOrFail();
+
+        // Simulate a legacy schedule whose original date predates the new validation.
+        $occurrence->update(['scheduled_at' => '2026-08-31 09:00:00']);
+        \App\Models\RecurrenceSchedule::query()
+            ->whereKey($schedule['id'])
+            ->update(['first_occurrence_at' => '2026-08-31 09:00:00']);
+
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', [
+            'until' => '2026-12-31 09:00:00',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrence->id,
+            'scheduled_at' => '2026-08-31 09:00:00',
+            'state' => 'PENDING',
+        ]);
+        $this->assertDatabaseMissing('recurrence_occurrences', [
+            'recurrence_schedule_id' => $schedule['id'],
+            'scheduled_at' => '2026-09-30 09:00:00',
+        ]);
+        $this->assertDatabaseMissing('recurrence_occurrences', [
+            'recurrence_schedule_id' => $schedule['id'],
+            'scheduled_at' => '2026-10-31 09:00:00',
+        ]);
+        $this->assertDatabaseMissing('recurrence_occurrences', [
+            'recurrence_schedule_id' => $schedule['id'],
+            'scheduled_at' => '2026-11-30 09:00:00',
+        ]);
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'recurrence_schedule_id' => $schedule['id'],
+            'scheduled_at' => '2026-12-31 09:00:00',
+            'state' => 'PENDING',
+        ]);
+    }
+
+    #[Test]
     public function listing_occurrences_does_not_generate_records_even_when_until_is_supplied(): void
     {
         [$user, $account, $category] = $this->context('EXPENSE');
@@ -314,6 +386,9 @@ final class RecurrenceApiTest extends TestCase
 
     private function createSchedule(Category $category, string $nature): array
     {
+        // Keep the shared fixture date in the future relative to the test clock.
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+
         return $this->postJson('/api/recurrences', [
             'nature' => $nature, 'amount' => '10.0000',
             'category_id' => $category->id, 'frequency' => 'MONTHLY',
