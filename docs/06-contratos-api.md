@@ -200,7 +200,7 @@ Este contrato documenta a resposta implementada; não autoriza cache persistente
 - `DELETE /api/categories/{category}` arquiva uma categoria personalizada (preserva referências históricas). Categorias de sistema são protegidas.
 - `GET /api/categories?include_archived=true` inclui categorias arquivadas para gestão; por omissão devolve apenas categorias ativas.
 - A classificação não altera, por si só, a fórmula nem os valores de projeção da Rota Financeira.
-- O catálogo de categorias padrão de receitas ainda não está definido; não deve ser criado por inferência.
+- No registo e no início de sessão, o servidor provisiona as oito categorias padrão de despesas aprovadas (Habitação/FIXED, Alimentação/VARIABLE, Transportes/VARIABLE, Saúde/VARIABLE, Educação/FIXED, Lazer/VARIABLE, Seguros/FIXED e Subscrições/FIXED), sem substituir categorias preexistentes com o mesmo nome. O catálogo padrão de receitas ainda não foi aprovado; receitas devem usar categorias personalizadas até essa decisão.
 
 A unicidade é por utilizador, nome e natureza.
 
