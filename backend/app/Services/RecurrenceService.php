@@ -74,6 +74,10 @@ final class RecurrenceService
             if ($limit->lt($schedule->first_occurrence_at)) {
                 throw new FinancialInvariantViolation('A data limite não pode ser anterior à primeira ocorrência.');
             }
+            $maximumHorizon = now()->startOfMonth()->addMonths(23)->endOfMonth();
+            if ($limit->gt($maximumHorizon)) {
+                throw new FinancialInvariantViolation('A geração não pode ultrapassar o horizonte máximo de 24 meses.');
+            }
             $this->generateUntilLocked($schedule, $limit);
 
             return $schedule->fresh()->load('occurrences');
@@ -181,7 +185,12 @@ final class RecurrenceService
             return;
         }
 
-        $date = Carbon::parse($schedule->first_occurrence_at);
+        $lastGenerated = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule->id)
+            ->max('scheduled_at');
+        $date = $lastGenerated !== null
+            ? $this->nextDate(Carbon::parse($lastGenerated), $schedule->frequency)
+            : Carbon::parse($schedule->first_occurrence_at);
         $end = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->lt($until)
             ? Carbon::parse($schedule->end_at) : $until;
 
