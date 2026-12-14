@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { buildRouteDayDetailItems, hasRouteDayMovements } from '../src/features/financial-route/components/routeDayDetails.ts'
 
-const operation = (id, type = 'EXPENSE', date = '2026-12-10') => ({
+const operation = (id, type = 'EXPENSE', date = '2026-12-10', classification = null) => ({
   id, operation_type: type, transaction_at: date + 'T12:00:00Z',
+  category: classification ? { classification } : null,
 })
-const occurrence = (id, nature = 'EXPENSE', date = '2026-12-10') => ({
+const occurrence = (id, nature = 'EXPENSE', date = '2026-12-10', classification = null) => ({
   id, scheduled_at: date + 'T09:00:00Z', schedule: { nature },
+  category: classification ? { classification } : null,
 })
 const invoice = (id, dueDate = '2026-12-10') => ({
   id, due_date: dueDate, period_end: dueDate, summary: { open_amount: '50.00' },
@@ -54,4 +56,23 @@ test('dias com apenas recorrências são identificados respeitando o fluxo', () 
   assert.equal(hasRouteDayMovements(day, 'ALL'), true)
   assert.equal(hasRouteDayMovements(day, 'INCOME'), true)
   assert.equal(hasRouteDayMovements(day, 'EXPENSE'), false)
+})
+
+test('classificação fixa e variável filtra receitas, despesas e recorrências pela categoria', () => {
+  const input = {
+    operations: [
+      operation(1, 'EXPENSE', '2026-12-10', 'FIXED'),
+      operation(2, 'INCOME', '2026-12-10', 'VARIABLE'),
+      operation(3, 'EXPENSE', '2026-12-10', null),
+    ],
+    recurrenceOccurrences: [
+      occurrence(4, 'EXPENSE', '2026-12-10', 'FIXED'),
+      occurrence(5, 'INCOME', '2026-12-10', 'VARIABLE'),
+      occurrence(6, 'EXPENSE', '2026-12-10', null),
+    ],
+    invoices: [invoice(7)],
+  }
+
+  assert.deepEqual(buildRouteDayDetailItems({ ...input, filter: 'FIXED' }).map((item) => item.id), [1, 4])
+  assert.deepEqual(buildRouteDayDetailItems({ ...input, filter: 'VARIABLE' }).map((item) => item.id), [2, 5])
 })
