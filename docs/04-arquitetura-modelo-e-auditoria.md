@@ -955,35 +955,30 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 - Histórico anterior à prestação atual permanece metadado do plano; não gera operações nem ciclos históricos.
 
 
-## Auditoria da integração de recorrências na Rota Financeira — 2026-12-14
+## Integração de recorrências na Rota Financeira — 2026-12-14
 
-**Estado: findings confirmados na main; implementação pendente.** Esta auditoria deve ser reavaliada após a consolidação do modelo conceptual de recorrências: a recorrência é uma condição configurada no fluxo de criação de receita/despesa, não uma página independente. As entidades internas `RecurrenceSchedule` e `RecurrenceOccurrence` podem continuar a existir para representar a regra e as suas ocorrências.
+**Estado nesta branch: implementação desenvolvida; CI em execução para a última atualização.** A recorrência é uma condição configurada no fluxo de criação de receita/despesa, não uma página independente. As entidades internas `RecurrenceSchedule` e `RecurrenceOccurrence` representam a regra e as suas ocorrências.
 
-### Findings
+### Implementação
 
-1. **Ocorrências pendentes ausentes da projeção.** `FinancialRouteReadService::build()` consulta operações pendentes `EXPENSE`/`INCOME` e faturas, mas não consulta `RecurrenceOccurrence`. Uma ocorrência recorrente pendente não é adicionada aos fluxos planeados, não aparece no detalhe diário e não altera o saldo projetado.
-2. **Leitura com efeito colateral.** `RecurrenceService::listOccurrences()` chama `generate()` quando recebe `until`; por isso, `GET /api/recurrences/{schedule}/occurrences?until=...` pode criar registos. Uma leitura não deve materializar novas ocorrências. A geração deve ser uma ação explícita e idempotente, ou ser executada por um mecanismo de domínio claramente definido fora do GET.
-3. **Ausência de teste integrado.** Existem testes separados para recorrências e para a Rota, mas não foi identificado teste de integração que valide uma ocorrência pendente na projeção, a sua realização, a permanência da referência histórica e a não duplicação do efeito financeiro.
+1. **Geração separada da leitura.** `RecurrenceService::listOccurrences()` deixou de gerar registos. O cliente consulta programações ativas e executa explicitamente `POST /api/recurrences/{schedule}/generate` até ao último dia da janela visível/pré-carregada. O GET da Rota e o GET de ocorrências não criam registos.
+2. **Read model próprio para ocorrências.** `FinancialRouteReadService` consulta ocorrências `PENDING` de programações `ACTIVE`, agrega os seus valores no fluxo planeado e inclui `occurrence_ids` por dia e uma coleção `occurrences` na resposta. Não cria operações fictícias nem lançamentos.
+3. **Ocorrências realizadas.** A ocorrência materializada fica associada à operação por `recurrence_occurrence`. O efeito é lido apenas através dos lançamentos da operação; a ocorrência não é adicionada ao fluxo pendente. A relação é carregada no read model da Rota e nas consultas de Movimentos.
+4. **Ocorrências canceladas.** Não entram no read model nem produzem impacto no saldo.
+5. **Interface.** O detalhe diário apresenta compromissos pendentes sem rótulo de recorrência. Ao abrir uma ocorrência, é reutilizado o `MovementDetailsModal` partilhado com Movimentos. A origem recorrente aparece nesse modal; não aparece na linha da Rota nem no `RouteDayModal`.
+6. **Gestão de ocorrências.** A edição individual permite alterar valor, categoria, descrição e data prevista sem alterar a periodicidade nem as restantes ocorrências. A edição desta e das seguintes atualiza a programação e apenas ocorrências futuras pendentes. Quando a data de referência muda, as datas futuras são recalculadas pela frequência original, preservando o horário, o fim da programação e os registos anteriores, realizados ou cancelados. O cancelamento individual preserva a programação; o cancelamento desta e das seguintes cancela as ocorrências futuras pendentes e ajusta o fim da programação, preservando anteriores e realizadas.
 
-### Horizonte e geração de ocorrências
+### Invariantes preservados
 
-- O horizonte máximo da Rota é de 24 meses a partir do mês de referência. A Rota considera todas as ocorrências elegíveis dentro do intervalo pedido, não apenas a próxima ocorrência.
-- A geração acompanha a janela consultada e é limitada ao seu fim. Para recorrências sem `end_at`, são geradas apenas as ocorrências necessárias até esse limite; não existe geração infinita nem materialização antecipada de períodos não solicitados.
-- A geração é incremental e idempotente. Deve ocorrer por comando/ação explícita antes da leitura do read model, mantendo os endpoints GET sem efeitos colaterais. Consultar novamente ou navegar entre meses não pode duplicar ocorrências.
+- O horizonte máximo é de 24 meses. A geração é incremental, limitada ao fim da janela e idempotente.
+- Ocorrência `PENDING`: fluxo projetado uma única vez na data prevista, sem lançamento efetivo.
+- Ocorrência `REALIZED`: efeito financeiro exclusivamente através da operação e dos lançamentos, na data efetiva.
+- Ocorrência `CANCELLED`: sem fluxo e sem impacto no saldo.
+- Ocorrências vencidas permanecem na data prevista e são identificadas no resumo de vencidos, sem reagendamento automático.
+- A mesma obrigação nunca pode ser contabilizada simultaneamente como ocorrência pendente e operação realizada.
 
-### Invariante para a integração
+### Cobertura adicionada e validação
 
-- Ocorrência `PENDING`: entra na Rota uma vez, pela data prevista, como compromisso projetado; não cria lançamento efetivo nem altera saldo de conta.
-- Ocorrência `REALIZED`: a operação e os seus lançamentos efetivos são a fonte do efeito financeiro. Não adicionar também a ocorrência como fluxo pendente. A ocorrência deve continuar identificável no histórico/detalhe da Rota, sem gerar segundo efeito.
-- Ocorrência `CANCELLED`: não produz fluxo nem impacto no saldo projetado.
-- A coleção/read model pode preservar a identidade e a ligação da ocorrência à operação para rastreabilidade. A listagem da Rota não expõe rótulo visual de recorrência: reutiliza a descrição e os estados financeiros comuns do produto. A origem recorrente só é apresentada no modal partilhado de detalhe do movimento, aberto ao clicar no próprio movimento; não deve aparecer no modal de detalhe do dia (`RouteDayModal`).
-- O mesmo compromisso não pode ser contado simultaneamente como ocorrência pendente, operação realizada e/ou outro fluxo derivado.
+Foram adicionados testes de integração para projeção de ocorrências pendentes, materialização com data efetiva, cancelamento individual e em cadeia, edição individual com reagendamento, edição desta e das seguintes e leitura sem geração colateral. A CI da última atualização deve confirmar os resultados antes da aprovação final.
 
-### Ordem de resolução
-
-1. Definir o contrato de geração/horizonte de ocorrências e tornar GET de leitura puro.
-2. Integrar ocorrências pendentes no read model da Rota, preservando a separação entre ocorrência (compromisso) e operação/lançamento (efeito efetivo).
-3. Expor detalhes diários suficientes para identificar ocorrências sem duplicar operações.
-4. Cobrir com testes a projeção pendente, realização em data efetiva diferente da prevista, cancelamento, histórico e não duplicação.
-
-Não implementar pausa/retoma, término, edição de ocorrência ou edição de ocorrência e seguintes nesta entrega: a semântica desses comandos continua por decidir. Não criar página autónoma de recorrências como parte da integração.
+Pausa/retoma da programação continua fora do escopo. Não criar página autónoma de recorrências.

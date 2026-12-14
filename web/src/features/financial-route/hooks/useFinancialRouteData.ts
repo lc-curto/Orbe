@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '../../../api/client'
-import { fetchFinancialRouteReadModel } from '../../../api/finance'
-import type { FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation } from '../../../api/types'
+import { fetchFinancialRouteReadModel, fetchRecurrences, generateRecurrenceSchedule } from '../../../api/finance'
+import type { FinancialRouteMonthReadModel, FinancialRouteReadModel, Operation, RecurrenceOccurrence } from '../../../api/types'
 import type { RouteDay, RouteMonth, RouteProjection } from '../types'
 import { shiftMonth } from '../utils'
+import { localDateKey } from '../projection'
 
 type RouteDataState = {
   month: string | null
@@ -20,14 +21,21 @@ type CachedMonth = {
   referenceBalance: string | null
   operations: Operation[]
   invoices: FinancialRouteReadModel['invoices']
+  occurrences: RecurrenceOccurrence[]
   overdueItems: FinancialRouteReadModel['overdue_items']
   overdueTotal: string
   loadedAt: number
 }
 
 const MONTH_CACHE_TTL_MS = 60_000
+const RECURRENCE_CACHE_TTL_MS = 30_000
 const monthCache = new Map<string, CachedMonth>()
 let cacheRefreshKey: number | null = null
+let recurrenceSnapshot: string | null = null
+let recurrenceSchedulesCache: { schedules: Awaited<ReturnType<typeof fetchRecurrences>>; loadedAt: number } | null = null
+let recurrenceSchedulesRequest: Promise<Awaited<ReturnType<typeof fetchRecurrences>>> | null = null
+let recurrenceCacheVersion = 0
+const recurrenceGeneration = new Map<number, { until: string; request: Promise<unknown> | null }>()
 
 function isCached(month: string): boolean {
   const cached = monthCache.get(month)
@@ -47,9 +55,11 @@ function cachedResponse(month: string, count: number): FinancialRouteReadModel |
   if (!first) return null
   const operations = new Map<number, Operation>()
   const invoices = new Map<number, FinancialRouteReadModel['invoices'][number]>()
+  const occurrences = new Map<number, RecurrenceOccurrence>()
   cached.forEach((item) => {
     item.operations.forEach((operation) => operations.set(operation.id, operation))
     item.invoices.forEach((invoice) => invoices.set(invoice.id, invoice))
+    item.occurrences.forEach((occurrence) => occurrences.set(occurrence.id, occurrence))
   })
   return {
     reference_date: first.referenceDate,
@@ -57,6 +67,7 @@ function cachedResponse(month: string, count: number): FinancialRouteReadModel |
     months: cached.map((item) => item.month),
     operations: [...operations.values()],
     invoices: [...invoices.values()],
+    occurrences: [...occurrences.values()],
     overdue_items: first.overdueItems,
     overdue_total: first.overdueTotal,
   }
@@ -71,6 +82,7 @@ function storeResponse(response: FinancialRouteReadModel) {
       referenceBalance: response.reference_balance,
       operations: response.operations,
       invoices: response.invoices,
+      occurrences: response.occurrences,
       overdueItems: response.overdue_items,
       overdueTotal: response.overdue_total,
       loadedAt,
@@ -81,6 +93,83 @@ function storeResponse(response: FinancialRouteReadModel) {
 function messageFor(error: unknown): string {
   if (error instanceof ApiError) return error.message
   return error instanceof Error ? error.message : 'Não foi possível carregar a projeção financeira.'
+}
+
+function monthWindowEnd(month: string, count: number): string {
+  const [year, monthNumber] = month.split('-').map(Number)
+  const lastDay = new Date(year, monthNumber - 1 + count, 0).getDate()
+  const endMonth = new Date(year, monthNumber - 1 + count - 1, 1)
+  return `${endMonth.getFullYear()}-${String(endMonth.getMonth() + 1).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+}
+
+async function getRecurrenceSchedules(): Promise<Awaited<ReturnType<typeof fetchRecurrences>>> {
+  if (recurrenceSchedulesCache && Date.now() - recurrenceSchedulesCache.loadedAt < RECURRENCE_CACHE_TTL_MS) {
+    return recurrenceSchedulesCache.schedules
+  }
+  if (!recurrenceSchedulesRequest) {
+    const version = recurrenceCacheVersion
+    const request = fetchRecurrences()
+      .then((schedules) => {
+        if (version === recurrenceCacheVersion) recurrenceSchedulesCache = { schedules, loadedAt: Date.now() }
+        return schedules
+      })
+      .finally(() => {
+        if (recurrenceSchedulesRequest === request) recurrenceSchedulesRequest = null
+      })
+    recurrenceSchedulesRequest = request
+  }
+  return recurrenceSchedulesRequest
+}
+
+function invalidateRecurrencePreparation(): void {
+  recurrenceCacheVersion += 1
+  recurrenceSchedulesCache = null
+  recurrenceSchedulesRequest = null
+  recurrenceGeneration.clear()
+  recurrenceSnapshot = null
+}
+
+async function ensureRecurrenceGenerated(scheduleId: number, until: string): Promise<void> {
+  const current = recurrenceGeneration.get(scheduleId)
+  if (current?.request) {
+    await current.request
+    return ensureRecurrenceGenerated(scheduleId, until)
+  }
+  if (current && current.until >= until) return
+
+  const request = generateRecurrenceSchedule(scheduleId, until)
+  recurrenceGeneration.set(scheduleId, { until, request })
+  try {
+    await request
+    recurrenceGeneration.set(scheduleId, { until, request: null })
+  } catch (error) {
+    if (recurrenceGeneration.get(scheduleId)?.request === request) recurrenceGeneration.delete(scheduleId)
+    throw error
+  }
+}
+
+async function prepareRecurrences(month: string, count: number, signal: AbortSignal): Promise<void> {
+  const schedules = await getRecurrenceSchedules()
+  if (signal.aborted) return
+  const snapshot = JSON.stringify(schedules.map((schedule) => ({
+    id: schedule.id,
+    status: schedule.status,
+    firstOccurrenceAt: schedule.first_occurrence_at,
+    endAt: schedule.end_at,
+    amount: schedule.amount,
+    categoryId: schedule.category_id,
+    description: schedule.description,
+  })))
+  if (recurrenceSnapshot !== snapshot) {
+    monthCache.clear()
+    recurrenceGeneration.clear()
+    recurrenceSnapshot = snapshot
+  }
+  const until = monthWindowEnd(month, count)
+  const eligible = schedules.filter((schedule) =>
+    schedule.status === 'ACTIVE' && schedule.first_occurrence_at.slice(0, 10) <= until,
+  )
+  await Promise.all(eligible.map((schedule) => ensureRecurrenceGenerated(schedule.id, until)))
 }
 
 export function useFinancialRouteData(month: string, visibleCount: number, prefetchCount: number, refreshKey = 0) {
@@ -94,16 +183,22 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     error: null,
   })
 
+  const lastRefreshAt = useRef(0)
+
   useEffect(() => {
     if (cacheRefreshKey !== refreshKey) {
       monthCache.clear()
+      invalidateRecurrencePreparation()
       cacheRefreshKey = refreshKey
     }
   }, [refreshKey])
 
   useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === 'visible') setRefreshTick((tick) => tick + 1)
+      const now = Date.now()
+      if (document.visibilityState !== 'visible' || now - lastRefreshAt.current < 1_000) return
+      lastRefreshAt.current = now
+      setRefreshTick((tick) => tick + 1)
     }
     const intervalId = window.setInterval(refresh, MONTH_CACHE_TTL_MS)
     window.addEventListener('focus', refresh)
@@ -120,7 +215,14 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     let cancelled = false
     const load = async () => {
       try {
+        // Serve valid cached data immediately; recurrence preparation is only
+        // needed when the requested window is not already available.
         let visibleResponse = cachedResponse(month, visibleCount)
+        if (!visibleResponse) {
+          await prepareRecurrences(month, visibleCount, controller.signal)
+          if (controller.signal.aborted) return
+          visibleResponse = cachedResponse(month, visibleCount)
+        }
         if (!visibleResponse) {
           const response = await fetchFinancialRouteReadModel(month, controller.signal, visibleCount)
           if (controller.signal.aborted) return
@@ -128,34 +230,46 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
           visibleResponse = cachedResponse(month, visibleCount) ?? response
         }
         if (!cancelled) setState({ month, visibleCount, refreshKey, response: visibleResponse, loading: false, error: null })
-        if (prefetchCount > 0) {
-          const prefetchMonth = shiftMonth(month, visibleCount)
-          if (!cachedResponse(prefetchMonth, prefetchCount)) {
-            try {
-              const response = await fetchFinancialRouteReadModel(prefetchMonth, controller.signal, prefetchCount)
+
+        const horizonEnd = shiftMonth(localDateKey().slice(0, 7), 23)
+        const prefetchMonth = shiftMonth(month, visibleCount)
+        let safePrefetchCount = 0
+        while (safePrefetchCount < prefetchCount && shiftMonth(prefetchMonth, safePrefetchCount) <= horizonEnd) {
+          safePrefetchCount += 1
+        }
+        if (safePrefetchCount > 0) {
+          try {
+            await prepareRecurrences(prefetchMonth, safePrefetchCount, controller.signal)
+            if (controller.signal.aborted) return
+            if (!cachedResponse(prefetchMonth, safePrefetchCount)) {
+              const response = await fetchFinancialRouteReadModel(prefetchMonth, controller.signal, safePrefetchCount)
               if (!controller.signal.aborted) storeResponse(response)
-            } catch {
-              // A falha no pré-carregamento não deve ocultar o mês visível já carregado.
             }
+          } catch {
+            // A falha no pré-carregamento não deve ocultar o mês visível já carregado.
           }
         }
       } catch (error) {
         if (!controller.signal.aborted && !cancelled) setState({ month, visibleCount, refreshKey, response: null, loading: false, error: messageFor(error) })
       }
     }
-    void load()
+    // Debounce month changes so rapid navigation only loads the final selected window.
+    const timeoutId = window.setTimeout(() => { void load() }, 180)
     return () => {
       cancelled = true
+      window.clearTimeout(timeoutId)
       controller.abort()
     }
   }, [month, visibleCount, prefetchCount, refreshKey, refreshTick])
 
   const stateMatchesRequest = state.month === month && state.visibleCount === visibleCount && state.refreshKey === refreshKey
-  const response = stateMatchesRequest ? state.response : null
+  const cachedVisibleResponse = cachedResponse(month, visibleCount)
+  const response = stateMatchesRequest ? state.response : cachedVisibleResponse
   const projection = useMemo<RouteProjection | null>(() => {
     if (!response) return null
     const operationById = new Map(response.operations.map((operation) => [operation.id, operation]))
     const invoiceById = new Map(response.invoices.map((invoice) => [invoice.id, invoice]))
+    const occurrenceById = new Map(response.occurrences.map((occurrence) => [occurrence.id, occurrence]))
     const months: RouteMonth[] = response.months.map((monthData) => {
       const days: RouteDay[] = monthData.days.map((day) => ({
         date: day.date,
@@ -165,6 +279,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
         balance: day.balance,
         operations: day.operation_ids.map((id) => operationById.get(id)).filter((operation): operation is Operation => operation !== undefined),
         invoices: day.invoice_ids.map((id) => invoiceById.get(id)).filter((invoice) => invoice !== undefined),
+        recurrenceOccurrences: day.occurrence_ids.map((id) => occurrenceById.get(id)).filter((occurrence) => occurrence !== undefined),
       }))
       return {
         month: monthData.month,
@@ -185,7 +300,8 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
 
   return {
     projection,
-    loading: !stateMatchesRequest || state.loading,
+    loading: cachedVisibleResponse ? false : (!stateMatchesRequest || state.loading),
     error: stateMatchesRequest ? state.error : null,
+    refresh: () => { monthCache.clear(); invalidateRecurrencePreparation(); setRefreshTick((tick) => tick + 1) },
   }
 }

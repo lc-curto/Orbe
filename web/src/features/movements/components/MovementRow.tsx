@@ -119,6 +119,10 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
   const refundableAmount = Number(operation.amount) - Number(operation.refunded_amount ?? 0)
   const canRefundPurchase = allowPurchaseActions && Boolean(onRefundPurchase) && purchaseCanBeReversed && refundableAmount > 0
   const canCancelRefund = isPurchaseRefund && operation.state === 'REALIZED' && Boolean(onCancelRefund)
+  const recurrenceScheduledAt = operation.recurrence_occurrence?.scheduled_at ?? null
+  const recurrenceOriginLabel = recurrenceScheduledAt
+    ? `Prevista ${recurrenceScheduledAt.slice(8, 10)}/${recurrenceScheduledAt.slice(5, 7)}/${recurrenceScheduledAt.slice(0, 4)}`
+    : null
   const date = dateOverride ?? movementDate(operation)
   const transferLabel = isTransfer ? transferAccountLabel(operation.transfer_legs) : null
   const accountLabel = operation.account?.name
@@ -214,6 +218,7 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
                           : plannedAccountLabel
                             ? <span className="movement-meta">Prevista · {plannedAccountLabel}</span>
                             : null}
+              {recurrenceOriginLabel ? <span className="movement-meta movement-recurrence-origin">{recurrenceOriginLabel}</span> : null}
             </div>
             <div className="movement-status-actions">
               {canConfirm && !onViewDetails ? <button

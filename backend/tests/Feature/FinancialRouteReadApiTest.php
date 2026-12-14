@@ -6,9 +6,11 @@ namespace Tests\Feature;
 
 use App\Models\Card;
 use App\Models\CardInvoice;
+use App\Models\Category;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
+use App\Models\RecurrenceOccurrence;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -30,6 +32,141 @@ final class FinancialRouteReadApiTest extends TestCase
     {
         Carbon::setTestNow();
         parent::tearDown();
+    }
+
+    #[Test]
+    public function pending_recurrence_occurrences_are_projected_once_and_exposed_in_day_details(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 24)->setTime(12, 0));
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Habitação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE', 'amount' => '125.0000', 'category_id' => $category->id,
+            'frequency' => 'MONTHLY', 'first_occurrence_at' => '2026-11-25 09:00:00',
+        ])->assertCreated()->json('data');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-01-25 09:00:00'])
+            ->assertOk()->assertJsonCount(3, 'data.occurrences');
+
+        $response = $this->getJson('/api/financial-route?month=2026-11&months=3')->assertOk();
+        $response
+            ->assertJsonPath('data.months.0.days.24.expenses', '125.0000')
+            ->assertJsonPath('data.months.0.days.24.balance', '875.0000')
+            ->assertJsonCount(1, 'data.months.0.days.24.occurrence_ids')
+            ->assertJsonCount(3, 'data.occurrences');
+        $this->assertDatabaseCount('financial_entries', 1);
+    }
+
+    #[Test]
+    public function realized_recurrence_is_represented_only_by_its_operation_and_effective_entry(): void
+    {
+        // Create the schedule while its first occurrence is still in the future.
+        $this->travelTo(now()->setDate(2026, 11, 24)->setTime(12, 0));
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Habitação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE', 'amount' => '125.0000', 'category_id' => $category->id,
+            'frequency' => 'MONTHLY', 'first_occurrence_at' => '2026-11-25 09:00:00',
+        ])->assertCreated()->json('data');
+
+        // Simulate the passage of time until the scheduled occurrence is realized.
+        $this->travelTo(now()->setDate(2026, 11, 27)->setTime(12, 0));
+        $occurrence = $schedule['occurrences'][0];
+        $this->postJson('/api/recurrence-occurrences/'.$occurrence['id'].'/materialize', [
+            'account_id' => $account->id, 'effective_at' => '2026-11-27 10:00:00',
+        ])->assertOk();
+
+        $response = $this->getJson('/api/financial-route?month=2026-11&months=1')->assertOk();
+        $operationId = (int) RecurrenceOccurrence::query()->findOrFail($occurrence['id'])->operation_id;
+
+        $response
+            ->assertJsonPath('data.months.0.days.26.expenses', '125.0000')
+            ->assertJsonPath('data.months.0.days.26.balance', '875.0000')
+            ->assertJsonCount(0, 'data.occurrences');
+
+        $materializedOperation = collect($response->json('data.operations'))
+            ->firstWhere('id', $operationId);
+
+        $this->assertNotNull($materializedOperation);
+        $this->assertSame(
+            (int) $occurrence['id'],
+            (int) $materializedOperation['recurrence_occurrence']['id'],
+        );
+        $this->assertDatabaseCount('financial_entries', 2);
+    }
+
+    #[Test]
+    public function cancelled_recurrence_occurrence_does_not_affect_route_projection(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 24)->setTime(12, 0));
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Habitação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE', 'amount' => '125.0000', 'category_id' => $category->id,
+            'frequency' => 'MONTHLY', 'first_occurrence_at' => '2026-11-25 09:00:00',
+        ])->assertCreated()->json('data');
+        $this->postJson('/api/recurrence-occurrences/'.$schedule['occurrences'][0]['id'].'/cancel')->assertOk();
+
+        $this->getJson('/api/financial-route?month=2026-11&months=1')
+            ->assertOk()
+            ->assertJsonPath('data.months.0.days.24.expenses', '0.0000')
+            ->assertJsonPath('data.months.0.days.24.balance', '1000.0000')
+            ->assertJsonCount(0, 'data.occurrences');
+    }
+
+    #[Test]
+    public function ending_a_recurrence_keeps_earlier_pending_occurrences_visible_in_the_route(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 24)->setTime(12, 0));
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Habitação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE', 'amount' => '25.0000', 'category_id' => $category->id,
+            'frequency' => 'MONTHLY', 'first_occurrence_at' => '2026-11-25 09:00:00',
+        ])->assertCreated()->json('data');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-01-25 09:00:00'])
+            ->assertOk();
+        $occurrences = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule['id'])
+            ->orderBy('scheduled_at')
+            ->get();
+
+        $this->assertCount(3, $occurrences);
+        $this->postJson('/api/recurrence-occurrences/'.$occurrences[2]->id.'/cancel-and-following')
+            ->assertOk();
+
+        $response = $this->getJson('/api/financial-route?month=2026-11&months=3')->assertOk();
+        $visibleDates = collect($response->json('data.occurrences'))
+            ->pluck('scheduled_at')
+            ->map(fn ($date) => substr($date, 0, 10))
+            ->sort()
+            ->values()
+            ->all();
+
+        $this->assertSame(['2026-11-25', '2026-12-25'], $visibleDates);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'state' => 'PENDING']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'state' => 'PENDING']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ENDED']);
     }
 
     #[Test]

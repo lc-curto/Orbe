@@ -8,6 +8,7 @@ use App\Models\CardInvoice;
 use App\Models\FinancialAccount;
 use App\Models\FinancialEntry;
 use App\Models\Operation;
+use App\Models\RecurrenceOccurrence;
 use Illuminate\Support\Facades\DB;
 
 final class FinancialRouteReadService
@@ -41,6 +42,7 @@ final class FinancialRouteReadService
             $plannedNetByDate = [];
             $operationIdsByDate = [];
             $invoiceIdsByDate = [];
+            $occurrenceIdsByDate = [];
             $overdueItems = [];
             $referenceBalance = '0.0000';
             $referenceBalanceValid = true;
@@ -146,6 +148,53 @@ final class FinancialRouteReadService
                 $net = $nature === 'INCOME' ? bcadd($amount, '0', 4) : bcsub('0', $amount, 4);
                 $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
                 $this->addId($operationIdsByDate, $date, (int) $operation->id);
+            }
+
+            $pendingOccurrences = RecurrenceOccurrence::query()
+                ->with('schedule:id,nature,status')
+                ->where('user_id', $userId)
+                ->where('state', 'PENDING')
+                ->where('scheduled_at', '<=', $windowEnd.' 23:59:59')
+                // An ended schedule can still contain valid pending occurrences before
+                // its end date. Future occurrences are cancelled individually by the
+                // cancellation action; filtering by schedule status hides prior items.
+                ->get();
+
+            foreach ($pendingOccurrences as $occurrence) {
+                $date = $occurrence->scheduled_at?->toDateString();
+                $amount = (string) $occurrence->amount;
+                if ($date === null || bccomp($amount, '0', 4) <= 0) {
+                    $projectionValid = false;
+
+                    continue;
+                }
+
+                $nature = $occurrence->schedule?->nature;
+                if (! in_array($nature, ['EXPENSE', 'INCOME'], true)) {
+                    $projectionValid = false;
+
+                    continue;
+                }
+
+                $flowNature = $nature === 'INCOME' ? 'income' : 'expenses';
+                $this->addFlow($plannedFlowByDate, $date, $flowNature, $amount);
+                $net = $nature === 'INCOME' ? bcadd($amount, '0', 4) : bcsub('0', $amount, 4);
+                $plannedNetByDate[$date] = bcadd($plannedNetByDate[$date] ?? '0.0000', $net, 4);
+                $this->addId($occurrenceIdsByDate, $date, (int) $occurrence->id);
+
+                if ($date < $today) {
+                    $overdueItems[] = [
+                        'id' => 'occurrence-'.$occurrence->id,
+                        'type' => 'occurrence',
+                        'invoice_id' => null,
+                        'operation_id' => null,
+                        'occurrence_id' => (int) $occurrence->id,
+                        'date' => $date,
+                        'label' => $occurrence->description ?: ($nature === 'INCOME' ? 'Receita pendente' : 'Despesa pendente'),
+                        'amount' => bcadd($amount, '0', 4),
+                        'nature' => $nature,
+                    ];
+                }
             }
 
             $invoices = CardInvoice::query()
@@ -286,6 +335,7 @@ final class FinancialRouteReadService
                         'balance' => $balanceAt($date),
                         'operation_ids' => $operationIdsByDate[$date] ?? [],
                         'invoice_ids' => $invoiceIdsByDate[$date] ?? [],
+                        'occurrence_ids' => $occurrenceIdsByDate[$date] ?? [],
                     ];
                 }
 
@@ -304,7 +354,16 @@ final class FinancialRouteReadService
                 ->where('user_id', $userId)
                 ->whereIn('id', $routeOperationIds)
                 ->where('state', '!=', 'SUPERSEDED')
-                ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+                ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'transferLegs.account', 'recurrenceOccurrence.schedule'])
+                ->get()
+                ->values()
+                ->all();
+
+            $routeOccurrenceIds = collect($occurrenceIdsByDate)->flatten()->unique()->values()->all();
+            $routeOccurrences = RecurrenceOccurrence::query()
+                ->where('user_id', $userId)
+                ->whereIn('id', $routeOccurrenceIds)
+                ->with(['category', 'account', 'schedule:id,nature,frequency'])
                 ->get()
                 ->values()
                 ->all();
@@ -331,6 +390,7 @@ final class FinancialRouteReadService
                 'months' => $months,
                 'operations' => $routeOperations,
                 'invoices' => $routeInvoices,
+                'occurrences' => $routeOccurrences,
                 'overdue_items' => $overdueItems,
                 'overdue_total' => $overdueTotal,
             ];

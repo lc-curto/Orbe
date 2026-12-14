@@ -41,6 +41,7 @@ final class RecurrenceService
 
             $category = $this->categoryForUser($userId, $categoryId, $nature);
             $first = Carbon::parse($firstOccurrenceAt);
+            $this->assertNotPast($first);
             $end = $endAt !== null ? Carbon::parse($endAt) : null;
             if ($end !== null && $end->lt($first)) {
                 throw new FinancialInvariantViolation('A data de fim não pode ser anterior à primeira ocorrência.');
@@ -72,7 +73,11 @@ final class RecurrenceService
             $schedule = $this->lockSchedule($userId, $schedule);
             $limit = Carbon::parse($until);
             if ($limit->lt($schedule->first_occurrence_at)) {
-                throw new FinancialInvariantViolation('A data limite não pode ser anterior à primeira ocorrência.');
+                return $schedule->fresh()->load('occurrences');
+            }
+            $maximumHorizon = now()->startOfMonth()->addMonths(23)->endOfMonth();
+            if ($limit->gt($maximumHorizon)) {
+                throw new FinancialInvariantViolation('A geração não pode ultrapassar o horizonte máximo de 24 meses.');
             }
             $this->generateUntilLocked($schedule, $limit);
 
@@ -80,12 +85,9 @@ final class RecurrenceService
         });
     }
 
-    public function listOccurrences(int $userId, RecurrenceSchedule $schedule, ?string $until = null)
+    public function listOccurrences(int $userId, RecurrenceSchedule $schedule)
     {
         $this->assertScheduleOwner($userId, $schedule);
-        if ($until !== null) {
-            $this->generate($userId, $schedule, $until);
-        }
 
         return RecurrenceOccurrence::query()
             ->where('user_id', $userId)
@@ -139,7 +141,14 @@ final class RecurrenceService
             $occurrence = $this->lockOccurrence($userId, $occurrence);
             $this->assertEditable($occurrence);
             $this->validateOverride($userId, $data, $occurrence->schedule->nature);
-            $occurrence->update($this->editableFields($data));
+            $fields = $this->editableFields($data);
+            if (isset($fields['scheduled_at'])) {
+                $newDate = Carbon::parse($fields['scheduled_at'])->setTimeFrom($occurrence->scheduled_at);
+                $this->assertNotPast($newDate);
+                $this->assertDateWithinOccurrenceNeighbors($occurrence, $newDate);
+                $fields['scheduled_at'] = $newDate;
+            }
+            $occurrence->update($fields);
 
             return $occurrence->fresh();
         });
@@ -154,12 +163,91 @@ final class RecurrenceService
             $this->validateOverride($userId, $data, $schedule->nature);
             $fields = $this->editableFields($data);
 
-            $schedule->update(array_intersect_key($fields, array_flip(['amount', 'account_id', 'category_id', 'description'])));
+            // The edit scope is the selected pending occurrence and later pending
+            // occurrences. Realized and cancelled records are immutable history.
+            $series = RecurrenceOccurrence::query()
+                ->where('recurrence_schedule_id', $schedule->id)
+                ->where('scheduled_at', '>=', $occurrence->scheduled_at)
+                ->orderBy('scheduled_at')
+                ->lockForUpdate()
+                ->get();
+            $pending = $series->where('state', 'PENDING')->values();
+
+            if (isset($fields['scheduled_at'])) {
+                $anchor = Carbon::parse($fields['scheduled_at'])->setTimeFrom($occurrence->scheduled_at);
+                $this->assertNotPast($anchor);
+                if ($schedule->end_at !== null && $anchor->gt($schedule->end_at)) {
+                    throw new FinancialInvariantViolation('A nova data não pode ultrapassar o fim da programação.');
+                }
+
+                $previousOccurrenceDate = RecurrenceOccurrence::query()
+                    ->where('recurrence_schedule_id', $schedule->id)
+                    ->where('scheduled_at', '<', $occurrence->scheduled_at)
+                    ->max('scheduled_at');
+                if ($previousOccurrenceDate !== null && $anchor->lte(Carbon::parse($previousOccurrenceDate))) {
+                    throw new FinancialInvariantViolation('A nova data deve ser posterior à ocorrência anterior.');
+                }
+
+                $pendingIds = $pending->modelKeys();
+                foreach ($pending as $index => $item) {
+                    $newDate = $this->dateAt($anchor, $index, $schedule->frequency);
+
+                    if ($schedule->end_at !== null && $newDate->gt($schedule->end_at)) {
+                        $item->update(['state' => 'CANCELLED']);
+                        continue;
+                    }
+
+                    $conflict = RecurrenceOccurrence::query()
+                        ->where('recurrence_schedule_id', $schedule->id)
+                        ->where('scheduled_at', $newDate)
+                        ->whereNotIn('id', $pendingIds)
+                        ->exists();
+                    if ($conflict) {
+                        throw new FinancialInvariantViolation('A alteração cria conflito com uma ocorrência anterior ou já preservada.');
+                    }
+
+                    $item->update(array_merge($fields, ['scheduled_at' => $newDate]));
+                }
+
+                $schedule->first_occurrence_at = $anchor;
+            } else {
+                foreach ($pending as $item) {
+                    $item->update($fields);
+                }
+            }
+
+            $schedule->update(array_intersect_key($fields, array_flip(['amount', 'category_id', 'description'])));
+            if (isset($fields['scheduled_at'])) {
+                $schedule->save();
+            }
+
+            return $occurrence->fresh();
+        });
+    }
+
+    public function cancelAndFollowing(int $userId, RecurrenceOccurrence $occurrence): RecurrenceOccurrence
+    {
+        return DB::transaction(function () use ($userId, $occurrence): RecurrenceOccurrence {
+            $occurrence = $this->lockOccurrence($userId, $occurrence);
+            if ($occurrence->state !== 'PENDING') {
+                throw new FinancialInvariantViolation('Apenas ocorrências pendentes podem ser canceladas.');
+            }
+
+            $schedule = $occurrence->schedule()->lockForUpdate()->firstOrFail();
+            $this->assertScheduleOwner($userId, $schedule);
+
             RecurrenceOccurrence::query()
                 ->where('recurrence_schedule_id', $schedule->id)
                 ->where('scheduled_at', '>=', $occurrence->scheduled_at)
                 ->where('state', 'PENDING')
-                ->update($fields);
+                ->update(['state' => 'CANCELLED']);
+
+            $previousEnd = Carbon::parse($occurrence->scheduled_at)->subSecond();
+            if ($schedule->end_at === null || Carbon::parse($schedule->end_at)->gt($previousEnd)) {
+                $schedule->end_at = $previousEnd;
+            }
+            $schedule->status = 'ENDED';
+            $schedule->save();
 
             return $occurrence->fresh();
         });
@@ -184,11 +272,25 @@ final class RecurrenceService
             return;
         }
 
-        $date = Carbon::parse($schedule->first_occurrence_at);
+        $anchor = Carbon::parse($schedule->first_occurrence_at);
+        $index = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule->id)
+            ->where('scheduled_at', '>=', $anchor)
+            ->count();
         $end = $schedule->end_at !== null && Carbon::parse($schedule->end_at)->lt($until)
             ? Carbon::parse($schedule->end_at) : $until;
 
-        while ($date->lte($end)) {
+        for (; ; $index++) {
+            $date = $this->dateAt($anchor, $index, $schedule->frequency);
+            if ($date->gt($end)) {
+                break;
+            }
+            // Do not backfill missed dates. Existing historical occurrences are
+            // preserved, but generation only creates items scheduled for today or later.
+            if ($date->copy()->startOfDay()->lt(now()->startOfDay())) {
+                continue;
+            }
+
             RecurrenceOccurrence::query()->firstOrCreate(
                 ['recurrence_schedule_id' => $schedule->id, 'scheduled_at' => $date],
                 [
@@ -200,18 +302,43 @@ final class RecurrenceService
                     'description' => $schedule->description,
                 ],
             );
-            $date = $this->nextDate($date, $schedule->frequency);
         }
     }
 
-    private function nextDate(Carbon $date, string $frequency): Carbon
+    private function dateAt(Carbon $anchor, int $index, string $frequency): Carbon
     {
+        $month = $anchor->copy()->startOfMonth()->addMonths($index);
+
         return match ($frequency) {
-            'DAILY' => $date->copy()->addDay(),
-            'WEEKLY' => $date->copy()->addWeek(),
-            'MONTHLY' => $date->copy()->addMonthNoOverflow(),
+            'DAILY' => $anchor->copy()->addDays($index),
+            'WEEKLY' => $anchor->copy()->addWeeks($index),
+            'MONTHLY' => $month->day(min($anchor->day, $month->daysInMonth))->setTimeFrom($anchor),
             default => throw new InvalidArgumentException('Periodicidade inválida.'),
         };
+    }
+
+    private function assertNotPast(Carbon $date): void
+    {
+        if ($date->copy()->startOfDay()->lt(now()->startOfDay())) {
+            throw new FinancialInvariantViolation('A data da ocorrência não pode estar no passado.');
+        }
+    }
+
+    private function assertDateWithinOccurrenceNeighbors(RecurrenceOccurrence $occurrence, Carbon $date): void
+    {
+        $previous = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $occurrence->recurrence_schedule_id)
+            ->where('scheduled_at', '<', $occurrence->scheduled_at)
+            ->max('scheduled_at');
+        $next = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $occurrence->recurrence_schedule_id)
+            ->where('scheduled_at', '>', $occurrence->scheduled_at)
+            ->min('scheduled_at');
+        if (($previous !== null && $date->lte(Carbon::parse($previous)))
+            || ($next !== null && $date->gte(Carbon::parse($next)))
+            || ($previous === null && $date->lt($occurrence->schedule->first_occurrence_at))) {
+            throw new FinancialInvariantViolation('A nova data deve manter a ordem cronológica das ocorrências.');
+        }
     }
 
     private function editableFields(array $data): array
@@ -220,6 +347,7 @@ final class RecurrenceService
             'amount' => $data['amount'] ?? null,
             'category_id' => isset($data['category_id']) ? (int) $data['category_id'] : null,
             'description' => array_key_exists('description', $data) ? $data['description'] : null,
+            'scheduled_at' => isset($data['scheduled_at']) ? Carbon::parse($data['scheduled_at']) : null,
         ], static fn ($value): bool => $value !== null);
     }
 
@@ -239,7 +367,10 @@ final class RecurrenceService
             throw new FinancialInvariantViolation('Apenas ocorrências pendentes podem ser alteradas.');
         }
 
-        if ($occurrence->scheduled_at->isPast()) {
+        // A regra da interface permite editar ocorrências agendadas para hoje.
+        // Compare apenas a data civil: uma hora de agendamento já ultrapassada
+        // não transforma a ocorrência de hoje numa ocorrência histórica.
+        if ($occurrence->scheduled_at->copy()->startOfDay()->lt(now()->startOfDay())) {
             throw new FinancialInvariantViolation('Ocorrências passadas não podem ser reescritas.');
         }
     }

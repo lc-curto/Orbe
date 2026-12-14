@@ -74,10 +74,8 @@ final class RecurrenceController extends Controller
     public function occurrences(Request $request, RecurrenceSchedule $schedule, RecurrenceService $service): JsonResponse
     {
         $this->assertScheduleOwner($request, $schedule);
-        $data = $request->validate(['until' => ['nullable', 'date']]);
-
         try {
-            return response()->json(['data' => $service->listOccurrences((int) $request->user()->id, $schedule, $data['until'] ?? null)]);
+            return response()->json(['data' => $service->listOccurrences((int) $request->user()->id, $schedule)]);
         } catch (FinancialInvariantViolation|InvalidArgumentException $exception) {
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
@@ -130,12 +128,24 @@ final class RecurrenceController extends Controller
         }
     }
 
+    public function cancelAndFollowing(Request $request, RecurrenceOccurrence $occurrence, RecurrenceService $service): JsonResponse
+    {
+        $this->assertOccurrenceOwner($request, $occurrence);
+
+        try {
+            return response()->json(['data' => $service->cancelAndFollowing((int) $request->user()->id, $occurrence)]);
+        } catch (FinancialInvariantViolation|InvalidArgumentException $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     private function validatedUpdate(Request $request): array
     {
         return $request->validate([
             'amount' => ['sometimes', 'regex:/^\d+(\.\d{1,4})?$/'],
             'category_id' => ['sometimes', 'integer'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'scheduled_at' => ['sometimes', 'date'],
         ]);
     }
 

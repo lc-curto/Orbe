@@ -385,9 +385,10 @@ export function MovementForm({
   function toggleRecurrence(enabled: boolean) {
     setEntryMode(enabled ? 'recurrence' : 'single')
     if (enabled) {
+      // Preserve the expense date as the first recurrence date without overwriting an income date.
+      if (kind === 'expense') setDate(expenseDate)
       setAccount('')
       setOperationState('PENDING')
-      setMoreOptionsOpen(true)
     } else {
       setFrequency('MONTHLY')
       setEndAt('')
@@ -411,8 +412,9 @@ export function MovementForm({
       if (!category) next.category = 'Seleciona uma categoria.'
       if (kind === 'expense' && !expenseDate) next.expenseDate = 'Introduz a data do gasto.'
       if (isRecurring) {
-        if (!date) next.date = 'Introduz a data da primeira ocorrência.'
-        if (endAt && date && endAt < date) next.endAt = 'A data de fim não pode ser anterior à primeira ocorrência.'
+        const firstOccurrenceDate = kind === 'expense' ? expenseDate : date
+        if (!firstOccurrenceDate) next.date = 'Introduz a data da primeira ocorrência.'
+        if (endAt && firstOccurrenceDate && endAt < firstOccurrenceDate) next.endAt = 'A data de fim não pode ser anterior à primeira ocorrência.'
       } else {
         if (kind === 'expense') {
           if (paymentMethod === 'account' && accountMode === 'immediate' && !account) next.account = 'Seleciona a conta usada para pagar.'
@@ -454,7 +456,7 @@ export function MovementForm({
           category_id: Number(category),
           description: description.trim(),
           frequency,
-          first_occurrence_at: date,
+          first_occurrence_at: kind === 'expense' ? expenseDate : date,
           end_at: endAt || undefined,
           idempotency_key: idempotencyKey.current,
         })
@@ -587,10 +589,21 @@ export function MovementForm({
         <FormField label="Categoria" name="category" required error={errors.category}>
           <SelectInput id="category" value={category} onChange={setCategory} options={categories} placeholder={categories.length ? "Selecionar categoria" : `Não existem categorias ativas de ${kind === "income" ? "rendimento" : "gasto"}.`} disabled={submitting} />
         </FormField>
-        {kind === 'expense' && !isRecurring ? <FormField label="Data do gasto" name="expenseDate" required error={errors.expenseDate}><DateInput id="expenseDate" value={expenseDate} onChange={setExpenseDate} max={today()} disabled={submitting} /></FormField> : null}
-        {(kind === 'income' || isRecurring) ? <FormField label={isRecurring ? 'Primeira ocorrência' : operationState === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="date" required error={errors.date}>
+        {kind === 'expense' ? <FormField label="Data do gasto" name="expenseDate" required error={errors.expenseDate}>
+          <DateInput id="expenseDate" value={expenseDate} onChange={(value) => { setExpenseDate(value); if (isRecurring) setDate(value) }} max={today()} disabled={submitting} />
+        </FormField> : null}
+        {kind === 'income' || (isRecurring && kind !== 'expense') ? <FormField label={isRecurring ? 'Primeira ocorrência' : operationState === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="date" required error={errors.date}>
           <DateInput id="date" value={date} onChange={setDate} max={kind === 'income' && !isRecurring && operationState === 'REALIZED' ? today() : undefined} disabled={submitting} />
         </FormField> : null}
+        {kind === 'expense' ? <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Repetir este gasto com uma frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} /> : null}
+        {kind === 'expense' && isRecurring ? <>
+          <FormField label="Periodicidade" name="frequency" required>
+            <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
+          </FormField>
+          <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
+            <DateInput id="endAt" value={endAt} onChange={setEndAt} min={expenseDate} disabled={submitting} />
+          </FormField>
+        </> : null}
         {!isRecurring && kind === 'expense' ? <section className="orbe-expense-payment" aria-label="Forma de pagamento">
           <div className="orbe-form-section-title">Como será pago?</div>
           <div className="orbe-choice-grid orbe-choice-grid-two" role="radiogroup" aria-label="Forma de pagamento">
@@ -630,15 +643,17 @@ export function MovementForm({
           <OrbeFormToggle id="operationStateRealized" label="Já foi recebido?" description="Confirma que este rendimento já entrou na conta." checked={operationState === 'REALIZED'} onChange={toggleRealized} disabled={submitting} />
           {operationState === 'REALIZED' ? <FormField label="Conta onde foi recebido" name="account" required error={errors.account}><SelectInput id="account" value={account} onChange={setAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={submitting} /></FormField> : null}
         </> : null}
-        <OrbeDisclosure title="Mais opções" description={isRecurring ? 'Programação recorrente ativa' : 'Recorrência'} open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
-          <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar esta operação com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
-          {isRecurring ? <>
-            <FormField label="Periodicidade" name="frequency" required>
-              <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
-            </FormField>
-            <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
-              <DateInput id="endAt" value={endAt} onChange={setEndAt} disabled={submitting} />
-            </FormField>
+        <OrbeDisclosure title="Mais opções" description={kind === 'income' ? 'Recorrência e notas opcionais' : 'Notas opcionais'} open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
+          {kind === 'income' ? <>
+            <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar este rendimento com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
+            {isRecurring ? <>
+              <FormField label="Periodicidade" name="frequency" required>
+                <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
+              </FormField>
+              <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
+                <DateInput id="endAt" value={endAt} onChange={setEndAt} disabled={submitting} />
+              </FormField>
+            </> : null}
           </> : null}
           <FormField label="Notas (opcional)" name="notes">
             <Textarea id="notes" value={notes} onChange={setNotes} maxLength={2000} disabled={submitting} />

@@ -160,6 +160,21 @@ export async function fetchFinancialRouteReadModel(month: string, signal?: Abort
   return apiRequest<FinancialRouteReadModel>(`/financial-route?month=${encodeURIComponent(month)}&months=${months}`, { signal })
 }
 
+export async function generateRecurrenceSchedule(scheduleId: number, until: string, signal?: AbortSignal): Promise<RecurrenceSchedule> {
+  return apiRequest<RecurrenceSchedule>(`/recurrences/${scheduleId}/generate`, {
+    method: 'POST',
+    body: JSON.stringify({ until }),
+    signal,
+  })
+}
+
+export async function materializeRecurrenceOccurrence(occurrenceId: number, input: { account_id: number; effective_at: string }): Promise<RecurrenceOccurrence> {
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}/materialize`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
 export async function fetchAccounts(): Promise<Account[]> {
   return apiRequest<Account[]>('/accounts')
 }
@@ -168,8 +183,37 @@ export async function fetchCategories(): Promise<Category[]> {
   return apiRequest<Category[]>('/categories')
 }
 
-export async function fetchRecurrences(): Promise<RecurrenceSchedule[]> {
-  return apiRequest<RecurrenceSchedule[]>('/recurrences')
+const RECURRENCE_SCHEDULE_CACHE_TTL_MS = 30_000
+let recurrenceSchedulesCache: { data: RecurrenceSchedule[]; loadedAt: number } | null = null
+let recurrenceSchedulesRequest: Promise<RecurrenceSchedule[]> | null = null
+
+function invalidateRecurrenceSchedulesCache(): void {
+  recurrenceSchedulesCache = null
+  recurrenceSchedulesRequest = null
+}
+
+export async function fetchRecurrences(signal?: AbortSignal): Promise<RecurrenceSchedule[]> {
+  // Requests with an AbortSignal belong to the caller's lifecycle and must not
+  // share a promise that another consumer could cancel.
+  if (signal) return apiRequest<RecurrenceSchedule[]>('/recurrences', { signal })
+
+  if (recurrenceSchedulesCache && Date.now() - recurrenceSchedulesCache.loadedAt < RECURRENCE_SCHEDULE_CACHE_TTL_MS) {
+    return recurrenceSchedulesCache.data
+  }
+
+  if (!recurrenceSchedulesRequest) {
+    const request = apiRequest<RecurrenceSchedule[]>('/recurrences')
+      .then((schedules) => {
+        recurrenceSchedulesCache = { data: schedules, loadedAt: Date.now() }
+        return schedules
+      })
+      .finally(() => {
+        if (recurrenceSchedulesRequest === request) recurrenceSchedulesRequest = null
+      })
+    recurrenceSchedulesRequest = request
+  }
+
+  return recurrenceSchedulesRequest
 }
 
 export async function fetchRecurrenceOccurrences(scheduleId: number): Promise<RecurrenceOccurrence[]> {
@@ -316,7 +360,29 @@ export type RecurrenceWriteInput = {
 }
 
 export async function createRecurrence(input: RecurrenceWriteInput): Promise<RecurrenceSchedule> {
-  return apiRequest<RecurrenceSchedule>('/recurrences', { method: 'POST', body: JSON.stringify(input) })
+  const recurrence = await apiRequest<RecurrenceSchedule>('/recurrences', { method: 'POST', body: JSON.stringify(input) })
+  invalidateRecurrenceSchedulesCache()
+  return recurrence
+}
+
+export type RecurrenceOccurrenceUpdateInput = {
+  amount: string
+  category_id: number
+  description: string
+  scheduled_at?: string
+}
+
+export async function updateRecurrenceOccurrence(occurrenceId: number, input: RecurrenceOccurrenceUpdateInput, andFollowing = false): Promise<RecurrenceOccurrence> {
+  const suffix = andFollowing ? '/and-following' : ''
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}${suffix}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
+
+export async function cancelRecurrenceOccurrence(occurrenceId: number, andFollowing = false): Promise<RecurrenceOccurrence> {
+  const suffix = andFollowing ? '/cancel-and-following' : '/cancel'
+  return apiRequest<RecurrenceOccurrence>(`/recurrence-occurrences/${occurrenceId}${suffix}`, { method: 'POST' })
 }
 
 

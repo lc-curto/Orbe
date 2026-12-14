@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PageHeader } from '../../../shared/components/PageHeader'
-import type { Account, Operation } from '../../../api/types'
+import type { Account, Category, Operation } from '../../../api/types'
+import { cancelRecurrenceOccurrence, materializeRecurrenceOccurrence, updateRecurrenceOccurrence } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import { RouteDayModal } from '../components/RouteDayModal'
 import { FinancialRouteHelpModal } from '../components/FinancialRouteHelpModal'
@@ -26,8 +27,9 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
+export function FinancialRoutePage({ accounts, categories, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
   accounts: Account[]
+  categories: Category[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
@@ -52,6 +54,21 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
   const prefetchMonthCount = isDesktopRoute ? DESKTOP_PREFETCH_MONTHS : MOBILE_PREFETCH_MONTHS
   const routeData = useFinancialRouteData(month, visibleMonthCount, prefetchMonthCount, refreshKey)
   const projection = routeData.projection
+
+  async function confirmRecurrenceOccurrence(occurrenceId: number, accountId: number, effectiveAt: string) {
+    await materializeRecurrenceOccurrence(occurrenceId, { account_id: accountId, effective_at: effectiveAt })
+    routeData.refresh()
+  }
+
+  async function updateOccurrence(occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) {
+    await updateRecurrenceOccurrence(occurrenceId, input, andFollowing)
+    routeData.refresh()
+  }
+
+  async function cancelOccurrence(occurrenceId: number, andFollowing: boolean) {
+    await cancelRecurrenceOccurrence(occurrenceId, andFollowing)
+    routeData.refresh()
+  }
   const months = projection?.months
 
   useEffect(() => {
@@ -72,7 +89,10 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
   }), [months, visibleMonthCount, onlyMovementDays, flowFilter])
   const mobileMonth = filteredMonths[0]?.month
   const todayMonth = localDateKey().slice(0, 7)
+  const projectionHorizonEnd = shiftMonth(todayMonth, 23)
+  const maxNavigableMonth = shiftMonth(todayMonth, 24 - visibleMonthCount)
   const desktopWindowEnd = shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1)
+  const canNavigateForward = month < maxNavigableMonth
   const showReturnToToday = isDesktopRoute
     ? todayMonth < month || todayMonth > desktopWindowEnd
     : month !== todayMonth
@@ -104,7 +124,9 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
   }
 
   function changePeriod(offset: number) {
-    onMonthChange(shiftMonth(month, isDesktopRoute ? offset * DESKTOP_VISIBLE_MONTHS : offset))
+    const nextMonth = shiftMonth(month, isDesktopRoute ? offset * DESKTOP_VISIBLE_MONTHS : offset)
+    if (offset > 0 && nextMonth > maxNavigableMonth) return
+    onMonthChange(nextMonth)
   }
 
   const filterOptions: Array<{ value: RouteFlowFilter; label: string }> = [
@@ -120,8 +142,8 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
     <PageHeader title="Rota Financeira" className="financial-route-header" onHelpClick={() => setIsHelpOpen(true)} actions={<div className="route-period-selector route-desktop-period">
       <button type="button" aria-label="Período anterior" onClick={() => changePeriod(-1)}>‹</button>
       <span>{formatMonthRange(month, shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1))}</span>
-      <button type="button" aria-label="Período seguinte" onClick={() => changePeriod(1)}>›</button>
-    </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} className="route-month-selector-mobile" />} />
+      <button type="button" aria-label="Período seguinte" disabled={!canNavigateForward} onClick={() => changePeriod(1)}>›</button>
+    </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} maxMonth={maxNavigableMonth} nextDisabledReason={`Limite de projeção: ${formatMonth(projectionHorizonEnd, true)}`} className="route-month-selector-mobile" />} />
 
     {loading ? <div className="route-status" role="status">A carregar projeção financeira…</div> : null}
     {!loading && error ? <div className="route-status route-status-error" role="alert">Não foi possível carregar a projeção financeira. {error}</div> : null}
@@ -167,6 +189,6 @@ export function FinancialRoutePage({ accounts, onConfirmOperation, onEditOperati
 
     {isHelpOpen ? <FinancialRouteHelpModal onClose={closeHelp} /> : null}
 
-    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} invoices={activeDay.invoices} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
+    {selectedDay && selectedDay.periodMonth === month && activeDay ? <RouteDayModal date={selectedDay.date} operations={activeDay.operations} accounts={accounts} categories={categories} onUpdateOccurrence={updateOccurrence} onCancelOccurrence={cancelOccurrence} onConfirmOperation={onConfirmOperation} onEditOperation={onEditOperation} onViewOperation={onViewOperation} onConfirmOccurrence={confirmRecurrenceOccurrence} invoices={activeDay.invoices} recurrenceOccurrences={activeDay.recurrenceOccurrences} overdueItems={activeDay.overdueItems} filter={detailFilter} onFilterChange={setDetailFilter} onClose={() => setSelectedDay(null)} /> : null}
   </section>
 }
