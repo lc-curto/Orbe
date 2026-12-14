@@ -152,6 +152,44 @@ final class RecurrenceApiTest extends TestCase
         $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrence->id, 'state' => 'CANCELLED']);
     }
 
+    #[Test]
+    public function it_can_reschedule_only_one_pending_occurrence(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-02-01 09:00:00'])->assertOk();
+        $occurrences = RecurrenceOccurrence::query()->orderBy('scheduled_at')->get();
+
+        $this->patchJson('/api/recurrence-occurrences/'.$occurrences[0]->id, [
+            'scheduled_at' => '2026-12-05',
+            'amount' => '15.0000',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'scheduled_at' => '2026-12-05 00:00:00', 'amount' => '15.0000']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'scheduled_at' => '2027-01-01 09:00:00', 'amount' => '10.0000']);
+    }
+
+    #[Test]
+    public function cancelling_this_and_following_ends_schedule_and_preserves_previous_and_realized_occurrences(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-03-01 09:00:00'])->assertOk();
+        $occurrences = RecurrenceOccurrence::query()->orderBy('scheduled_at')->get();
+        $occurrences[0]->update(['state' => 'REALIZED']);
+        $this->postJson('/api/recurrence-occurrences/'.$occurrences[2]->id.'/cancel-and-following')->assertOk();
+
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'state' => 'REALIZED']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'state' => 'PENDING']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[3]->id, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ACTIVE', 'end_at' => '2027-01-31 09:00:00']);
+    }
+
     private function context(string $nature): array
     {
         $user = User::factory()->create();
