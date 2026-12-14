@@ -976,7 +976,7 @@ O modelo ER/UML, migrations e serviços foram implementados na branch feat/insta
 - Ocorrência `PENDING`: entra na Rota uma vez, pela data prevista, como compromisso projetado; não cria lançamento efetivo nem altera saldo de conta.
 - Ocorrência `REALIZED`: a operação e os seus lançamentos efetivos são a fonte do efeito financeiro. Não adicionar também a ocorrência como fluxo pendente. A ocorrência deve continuar identificável no histórico/detalhe da Rota, sem gerar segundo efeito.
 - Ocorrência `CANCELLED`: não produz fluxo nem impacto no saldo projetado.
-- A coleção/read model pode preservar a identidade e a ligação da ocorrência à operação para rastreabilidade e detalhe, mas a listagem da Rota não deve expor um rótulo visual de recorrência. A apresentação da linha reutiliza a descrição e os estados financeiros comuns do produto; a origem recorrente é consultada no detalhe do movimento/operação.
+- A coleção/read model pode preservar a identidade e a ligação da ocorrência à operação para rastreabilidade. A listagem da Rota não expõe rótulo visual de recorrência: reutiliza a descrição e os estados financeiros comuns do produto. A origem recorrente só é apresentada no modal partilhado de detalhe do movimento, aberto ao clicar no próprio movimento; não deve aparecer no modal de detalhe do dia (`RouteDayModal`).
 - O mesmo compromisso não pode ser contado simultaneamente como ocorrência pendente, operação realizada e/ou outro fluxo derivado.
 
 ### Ordem de resolução
