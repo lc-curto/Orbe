@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
+import { RecurrenceOccurrenceRow } from './RecurrenceOccurrenceRow'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatInvoicePeriod, formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
@@ -22,13 +23,14 @@ function formatDayModalTitle(value: string): string {
   return title.charAt(0).toLocaleUpperCase('pt-PT') + title.slice(1)
 }
 
-export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, invoices = [], recurrenceOccurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
+export function RouteDayModal({ date, operations, accounts, onConfirmOperation, onEditOperation, onViewOperation, onConfirmOccurrence, invoices = [], recurrenceOccurrences = [], overdueItems = [], filter, onFilterChange, onClose }: {
   date: string
   operations: Operation[]
   accounts: Account[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
+  onConfirmOccurrence: (occurrenceId: number, accountId: number, effectiveAt: string) => Promise<void>
   invoices?: CardInvoice[]
   recurrenceOccurrences?: RecurrenceOccurrence[]
   overdueItems?: FinancialRouteOverdueItem[]
@@ -85,14 +87,12 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
                 statusLabel={overdueOperationIds.has(operation.id) ? 'Vencido' : undefined}
                 showDate={false}
               />)}
-          {visibleOccurrences.map((occurrence) => <article className="route-detail-row" key={'occurrence-' + occurrence.id}>
-            <div className={`route-detail-icon ${occurrence.schedule?.nature === 'INCOME' ? 'income' : 'expense'}`} aria-hidden="true">{occurrence.schedule?.nature === 'INCOME' ? '↑' : '↓'}</div>
-            <div className="route-detail-description">
-              <strong>{occurrence.description || occurrence.category?.name || (occurrence.schedule?.nature === 'INCOME' ? 'Receita' : 'Despesa')}</strong>
-              <span>{overdueOccurrenceIds.has(occurrence.id) ? 'Vencido' : 'Pendente'}</span>
-            </div>
-            <strong className={occurrence.schedule?.nature === 'INCOME' ? 'route-detail-income' : 'route-detail-expense'}>{occurrence.schedule?.nature === 'INCOME' ? '+' : '−'} {displayAmount(occurrence.amount, symbol)}</strong>
-          </article>)}
+          {visibleOccurrences.map((occurrence) => <RecurrenceOccurrenceRow
+            key={'occurrence-' + occurrence.id}
+            occurrence={occurrence}
+            accounts={accounts}
+            onConfirm={onConfirmOccurrence}
+          />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
             <div className="route-detail-description"><strong>{invoice.card?.name ?? 'Cartão'} · Fat {formatInvoicePeriod(invoice.period_end)}</strong></div>
