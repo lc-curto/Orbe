@@ -85,11 +85,16 @@ final class FinancialRouteReadApiTest extends TestCase
         $response
             ->assertJsonPath('data.months.0.days.26.expenses', '125.0000')
             ->assertJsonPath('data.months.0.days.26.balance', '875.0000')
-            ->assertJsonCount(0, 'data.occurrences')
-            ->assertJsonFragment([
-                'id' => $operationId,
-                'recurrence_occurrence' => ['id' => $occurrence['id']],
-            ]);
+            ->assertJsonCount(0, 'data.occurrences');
+
+        $materializedOperation = collect($response->json('data.operations'))
+            ->firstWhere('id', $operationId);
+
+        $this->assertNotNull($materializedOperation);
+        $this->assertSame(
+            (int) $occurrence['id'],
+            (int) $materializedOperation['recurrence_occurrence']['id'],
+        );
         $this->assertDatabaseCount('financial_entries', 2);
     }
 
