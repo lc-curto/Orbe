@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Account, CardInvoice, FinancialRouteOverdueItem, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { RecurrenceOccurrenceRow } from './RecurrenceOccurrenceRow'
+import { MovementDetailsModal } from '../../movements/components/MovementDetailsModal'
 import { routeFilterOptions, type RouteFilter } from '../types'
 import { formatInvoicePeriod, formatMoneyUnits, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
@@ -40,6 +41,7 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
 }) {
   const { symbol } = useCurrency()
   const [pageState, setPageState] = useState({ key: '', page: 1 })
+  const [selectedOccurrence, setSelectedOccurrence] = useState<RecurrenceOccurrence | null>(null)
   const filtersKey = JSON.stringify([date, filter])
   const page = pageState.key === filtersKey ? pageState.page : 1
   const pageSize = 20
@@ -90,9 +92,8 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
           {visibleOccurrences.map((occurrence) => <RecurrenceOccurrenceRow
             key={'occurrence-' + occurrence.id}
             occurrence={occurrence}
-            accounts={accounts}
             isOverdue={overdueOccurrenceIds.has(occurrence.id)}
-            onConfirm={onConfirmOccurrence}
+            onViewDetails={setSelectedOccurrence}
           />)}
           {detailInvoices.map((invoice) => <article className="route-detail-row" key={'invoice-' + invoice.id}>
             <div className="route-detail-icon expense" aria-hidden="true">↓</div>
@@ -108,5 +109,28 @@ export function RouteDayModal({ date, operations, accounts, onConfirmOperation, 
         </nav> : null}
       </> : <div className="route-detail-empty">Não existem movimentos para este filtro.</div>}
     </section>
+    {selectedOccurrence ? <MovementDetailsModal
+      operation={{
+        id: selectedOccurrence.id,
+        operation_type: selectedOccurrence.schedule?.nature ?? 'EXPENSE',
+        state: selectedOccurrence.state,
+        amount: selectedOccurrence.amount,
+        description: selectedOccurrence.description ?? selectedOccurrence.category?.name ?? undefined,
+        planned_at: selectedOccurrence.scheduled_at,
+        category: selectedOccurrence.category,
+        planned_account: selectedOccurrence.account ?? undefined,
+        recurrence_occurrence: {
+          id: selectedOccurrence.id,
+          scheduled_at: selectedOccurrence.scheduled_at,
+          schedule: selectedOccurrence.schedule ? { frequency: selectedOccurrence.schedule.frequency } : null,
+        },
+      }}
+      recurrenceOccurrence={selectedOccurrence}
+      accounts={accounts}
+      onClose={() => setSelectedOccurrence(null)}
+      onEditOperation={onEditOperation}
+      onConfirmOperation={onConfirmOperation}
+      onConfirmOccurrence={onConfirmOccurrence}
+    /> : null}
   </div>
 }
