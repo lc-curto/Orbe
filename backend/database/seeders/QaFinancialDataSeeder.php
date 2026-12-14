@@ -61,14 +61,14 @@ final class QaFinancialDataSeeder extends Seeder
             }
 
             $categories = [
-                ['name' => 'QA — Alimentação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Transportes', 'nature' => 'EXPENSE', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Habitação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Lazer', 'nature' => 'EXPENSE', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Salário', 'nature' => 'INCOME', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Investimentos', 'nature' => 'INCOME', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Outros rendimentos', 'nature' => 'INCOME', 'status' => 'ACTIVE'],
-                ['name' => 'QA — Categoria arquivada', 'nature' => 'EXPENSE', 'status' => 'ARCHIVED'],
+                ['name' => 'QA — Alimentação', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Transportes', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Habitação', 'nature' => 'EXPENSE', 'classification' => 'FIXED', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Lazer', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Salário', 'nature' => 'INCOME', 'classification' => 'FIXED', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Investimentos', 'nature' => 'INCOME', 'classification' => 'VARIABLE', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Outros rendimentos', 'nature' => 'INCOME', 'classification' => 'VARIABLE', 'status' => 'ACTIVE'],
+                ['name' => 'QA — Categoria arquivada', 'nature' => 'EXPENSE', 'classification' => 'VARIABLE', 'status' => 'ARCHIVED'],
             ];
 
             $categoryModels = [];
@@ -79,7 +79,7 @@ final class QaFinancialDataSeeder extends Seeder
                         'name' => $attributes['name'],
                         'nature' => $attributes['nature'],
                     ],
-                    ['status' => $attributes['status']],
+                    ['status' => $attributes['status'], 'classification' => $attributes['classification'], 'is_system' => false],
                 );
             }
 
