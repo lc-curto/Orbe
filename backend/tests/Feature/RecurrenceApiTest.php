@@ -38,6 +38,28 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function first_occurrence_date_is_preserved_exactly_as_selected(): void
+    {
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE',
+            'amount' => '30.0000',
+            'category_id' => $category->id,
+            'frequency' => 'MONTHLY',
+            'first_occurrence_at' => '2026-12-20',
+        ])->assertCreated()->json('data');
+
+        $occurrence = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule['id'])
+            ->firstOrFail();
+
+        $this->assertSame('2026-12-20', $occurrence->scheduled_at->toDateString());
+        $this->assertSame('2026-12-20', $schedule['first_occurrence_at'] ? substr($schedule['first_occurrence_at'], 0, 10) : null);
+    }
+
+    #[Test]
     public function listing_occurrences_does_not_generate_records_even_when_until_is_supplied(): void
     {
         [$user, $account, $category] = $this->context('EXPENSE');
