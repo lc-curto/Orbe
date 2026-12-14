@@ -72,7 +72,7 @@ final class RecurrenceService
             $schedule = $this->lockSchedule($userId, $schedule);
             $limit = Carbon::parse($until);
             if ($limit->lt($schedule->first_occurrence_at)) {
-                throw new FinancialInvariantViolation('A data limite não pode ser anterior à primeira ocorrência.');
+                return $schedule->fresh()->load('occurrences');
             }
             $maximumHorizon = now()->startOfMonth()->addMonths(23)->endOfMonth();
             if ($limit->gt($maximumHorizon)) {
