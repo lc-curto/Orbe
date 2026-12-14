@@ -21,7 +21,7 @@ final class BasicOperationsApiTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function custom_categories_require_classification_and_can_be_edited_or_archived(): void
+    public function unused_categories_can_be_edited_and_deleted(): void
     {
         $user = User::factory()->create();
         Sanctum::actingAs($user);
@@ -48,30 +48,62 @@ final class BasicOperationsApiTest extends TestCase
 
         $this->deleteJson('/api/categories/'.$category['id'])
             ->assertOk()
-            ->assertJsonPath('data.status', 'ARCHIVED');
+            ->assertJsonPath('data.status', 'DELETED')
+            ->assertJsonPath('data.action', 'DELETED');
 
-        $this->getJson('/api/categories')->assertOk()->assertJsonMissing(['id' => $category['id']]);
-        $this->getJson('/api/categories?include_archived=true')->assertOk()
-            ->assertJsonPath('data.0.status', 'ARCHIVED');
+        $this->assertDatabaseMissing('categories', ['id' => $category['id']]);
     }
 
     #[Test]
-    public function system_categories_cannot_be_edited_or_archived(): void
+    public function used_categories_cannot_be_edited_or_deleted_and_are_archived(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta principal', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Habitação', 'nature' => 'EXPENSE',
+            'classification' => 'FIXED', 'is_system' => true, 'status' => 'ACTIVE',
+        ]);
+        $this->postJson('/api/expenses', [
+            'amount' => '100.0000', 'account_id' => $account->id, 'category_id' => $category->id,
+            'state' => 'REALIZED', 'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+
+        $this->getJson('/api/categories')->assertOk()
+            ->assertJsonPath('data.0.operations_count', 1)
+            ->assertJsonPath('data.0.recurrence_schedules_count', 0);
+
+        $this->patchJson('/api/categories/'.$category->id, ['name' => 'Nova habitação'])->assertStatus(409);
+        $this->deleteJson('/api/categories/'.$category->id)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'ARCHIVED')
+            ->assertJsonPath('data.action', 'ARCHIVED');
+
+        $this->assertDatabaseHas('categories', ['id' => $category->id, 'name' => 'Habitação', 'status' => 'ARCHIVED']);
+        $this->getJson('/api/categories')->assertOk()->assertJsonMissing(['id' => $category->id]);
+        $this->getJson('/api/categories?include_archived=true')->assertOk()
+            ->assertJsonFragment(['id' => $category->id, 'status' => 'ARCHIVED']);
+    }
+
+    #[Test]
+    public function unused_default_categories_can_be_deleted_without_being_recreated_on_login(): void
     {
         $user = User::factory()->create();
         $category = Category::query()->create([
-            'user_id' => $user->id,
-            'name' => 'Habitação',
-            'nature' => 'EXPENSE',
-            'classification' => 'FIXED',
-            'is_system' => true,
-            'status' => 'ACTIVE',
+            'user_id' => $user->id, 'name' => 'Salário', 'nature' => 'INCOME',
+            'classification' => 'FIXED', 'is_system' => true, 'system_key' => 'income_salary', 'status' => 'ACTIVE',
         ]);
         Sanctum::actingAs($user);
 
-        $this->patchJson('/api/categories/'.$category->id, ['name' => 'Alterada'])->assertForbidden();
-        $this->deleteJson('/api/categories/'.$category->id)->assertForbidden();
-        $this->assertDatabaseHas('categories', ['id' => $category->id, 'name' => 'Habitação', 'status' => 'ACTIVE']);
+        $this->deleteJson('/api/categories/'.$category->id)
+            ->assertOk()
+            ->assertJsonPath('data.status', 'DELETED');
+
+        $this->getJson('/api/auth/me')->assertOk();
+        $this->assertDatabaseHas('categories', ['id' => $category->id, 'status' => 'DELETED']);
+        self::assertSame(1, Category::query()->where('user_id', $user->id)->where('system_key', 'income_salary')->count());
     }
 
     #[Test]
