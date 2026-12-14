@@ -168,7 +168,8 @@ function CategoryManagement({ categories, onCategoriesChanged }: { categories: C
     setError(null)
     try {
       await archiveCategory(category.id)
-      setItems((current) => current.filter((item) => item.id !== category.id))
+      if (showArchived) setItems(await fetchCategories(true))
+      else setItems((current) => current.filter((item) => item.id !== category.id))
       onCategoriesChanged()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Não foi possível arquivar a categoria.')
