@@ -89,7 +89,10 @@ export function FinancialRoutePage({ accounts, categories, onConfirmOperation, o
   }), [months, visibleMonthCount, onlyMovementDays, flowFilter])
   const mobileMonth = filteredMonths[0]?.month
   const todayMonth = localDateKey().slice(0, 7)
+  const projectionHorizonEnd = shiftMonth(todayMonth, 23)
+  const maxNavigableMonth = shiftMonth(todayMonth, 24 - visibleMonthCount)
   const desktopWindowEnd = shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1)
+  const canNavigateForward = month < maxNavigableMonth
   const showReturnToToday = isDesktopRoute
     ? todayMonth < month || todayMonth > desktopWindowEnd
     : month !== todayMonth
@@ -121,7 +124,9 @@ export function FinancialRoutePage({ accounts, categories, onConfirmOperation, o
   }
 
   function changePeriod(offset: number) {
-    onMonthChange(shiftMonth(month, isDesktopRoute ? offset * DESKTOP_VISIBLE_MONTHS : offset))
+    const nextMonth = shiftMonth(month, isDesktopRoute ? offset * DESKTOP_VISIBLE_MONTHS : offset)
+    if (offset > 0 && nextMonth > maxNavigableMonth) return
+    onMonthChange(nextMonth)
   }
 
   const filterOptions: Array<{ value: RouteFlowFilter; label: string }> = [
@@ -135,10 +140,10 @@ export function FinancialRoutePage({ accounts, categories, onConfirmOperation, o
 
   return <section className="financial-route-page">
     <PageHeader title="Rota Financeira" className="financial-route-header" onHelpClick={() => setIsHelpOpen(true)} actions={<div className="route-period-selector route-desktop-period">
-      <button type="button" aria-label="Período anterior" onClick={() => changePeriod(-1)}>‹</button>
+      <button type="button" aria-label="Período anterior" disabled={month <= todayMonth} onClick={() => changePeriod(-1)}>‹</button>
       <span>{formatMonthRange(month, shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1))}</span>
-      <button type="button" aria-label="Período seguinte" onClick={() => changePeriod(1)}>›</button>
-    </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} className="route-month-selector-mobile" />} />
+      <button type="button" aria-label="Período seguinte" disabled={!canNavigateForward} onClick={() => changePeriod(1)}>›</button>
+    </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} minMonth={todayMonth} maxMonth={maxNavigableMonth} nextDisabledReason={`Limite de projeção: ${formatMonth(projectionHorizonEnd, true)}`} className="route-month-selector-mobile" />} />
 
     {loading ? <div className="route-status" role="status">A carregar projeção financeira…</div> : null}
     {!loading && error ? <div className="route-status route-status-error" role="alert">Não foi possível carregar a projeção financeira. {error}</div> : null}
