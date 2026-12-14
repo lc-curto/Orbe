@@ -20,7 +20,41 @@ A Rota Financeira representa a evolução acumulada do cenário financeiro. Part
 
 Este cálculo é uma projeção, não um saldo efetivo nem uma nova regra de negócio. A Rota consulta e calcula exclusivamente a partir dos dados, entidades, efeitos e regras financeiras comuns do Orbe, na mesma base de dados que alimenta as restantes páginas. Não cria uma base de dados, um motor financeiro, operações ou regras exclusivas.
 
+### Saldo projetado do dia atual e compromissos vencidos
+
+O saldo projetado do dia atual parte do saldo efetivo de referência das contas elegíveis e considera também os compromissos financeiros que já venceram e continuam por liquidar, bem como os que têm vencimento no próprio dia e ainda não foram liquidados. Assim, o saldo projetado de hoje corresponde ao saldo efetivo de referência, acrescido das entradas pendentes vencidas ou previstas para hoje e deduzido das saídas pendentes vencidas ou previstas para hoje.
+
+Compromissos com vencimento posterior ao dia atual não são antecipados para este cálculo; entram na projeção na respetiva data. Os compromissos vencidos continuam pendentes: esta consideração não altera o saldo efetivo das contas, não os marca como pagos e não os reagenda.
+
+Quando um compromisso é liquidado, a projeção pendente correspondente deixa de produzir efeito e o lançamento efetivo passa a ser considerado na data real do pagamento/recebimento. A previsão e a realização nunca podem ser contabilizadas simultaneamente.
+
+Exemplo: com saldo efetivo de 2.000 €, uma despesa vencida e não paga de 800 € e outra despesa de 150 € com vencimento hoje, o saldo projetado de hoje é 1.050 €. Uma despesa de 50 € com vencimento futuro não é deduzida hoje.
+
 Quando uma operação planeada é realizada, o seu efeito projetado correspondente é substituído pelo efeito efetivo na data efetiva, sem duplicação. Alterações e cancelamentos válidos recalculam a projeção segundo as regras centrais do sistema.
+
+### QA manual — saldo atual, vencidos e liquidação (2026-12-13)
+
+Cenário executado numa base local descartável, após reset integral das tabelas da aplicação e execução exclusiva de `QaFinancialRouteCurrentDayOverdueSeeder`:
+
+- Saldo efetivo inicial da conta: 2.000,00 €.
+- Despesa pendente vencida em 12/12/2026: 150,00 €.
+- Despesa pendente com vencimento em 13/12/2026: 800,00 €.
+
+Resultados observados antes da liquidação:
+
+- Saldo projetado em 12/12: 1.850,00 €; a despesa de 150,00 € aparece identificada como `Vencido`.
+- Saldo projetado em 13/12: 1.050,00 €; a despesa de 800,00 € aparece como `Pendente`.
+- A conta manteve o saldo efetivo de 2.000,00 € enquanto ambas as despesas estavam pendentes.
+
+Depois, a despesa vencida de 150,00 € foi liquidada em 13/12/2026 (data efetiva permitida, não futura). Resultados observados:
+
+- O saldo projetado de 12/12 foi recalculado para 2.000,00 €, retirando a previsão vencida dessa data.
+- Em 13/12, a saída efetiva de 150,00 € e a despesa ainda pendente de 800,00 € totalizam 950,00 €; o saldo projetado permanece em 1.050,00 €.
+- A despesa de 150,00 € aparece como `Pago`; a de 800,00 € permanece `Pendente`.
+- O saldo efetivo da conta passou para 1.850,00 €.
+- Não foi observada duplicação do valor liquidado.
+
+**Conclusão do QA:** o comportamento observado confirma a inclusão de compromissos vencidos e do próprio dia, bem como a substituição da previsão pelo efeito efetivo na data real de liquidação, sem duplicação. Não foi necessária implementação adicional para esta regra neste cenário. Esta validação manual não substitui a execução da suite automatizada nem cobre todos os tipos de operação.
 
 ### Janela temporal, histórico e atualização da projeção
 
