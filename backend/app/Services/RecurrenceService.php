@@ -144,7 +144,7 @@ final class RecurrenceService
             if (isset($fields['scheduled_at']) && RecurrenceOccurrence::query()
                 ->where('recurrence_schedule_id', $occurrence->recurrence_schedule_id)
                 ->where('scheduled_at', $fields['scheduled_at'])
-                ->whereKeyNot($occurrence->id)
+                ->where('id', '!=', $occurrence->id)
                 ->exists()) {
                 throw new FinancialInvariantViolation('Já existe uma ocorrência nesta data.');
             }
