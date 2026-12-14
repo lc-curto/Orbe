@@ -19,6 +19,10 @@ export function buildRouteDayDetailItems(input: {
         if (['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'].includes(operation.operation_type)) return false
         if (filter === 'INCOME') return operation.operation_type === 'INCOME'
         if (filter === 'ADJUSTMENTS') return operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
+        if (filter === 'FIXED' || filter === 'VARIABLE') {
+          return ['EXPENSE', 'INCOME'].includes(operation.operation_type) &&
+            operation.category?.classification === filter
+        }
         return true
       })
       .map((operation) => ({
@@ -30,9 +34,8 @@ export function buildRouteDayDetailItems(input: {
     ...recurrenceOccurrences
       .filter((occurrence) =>
         filter !== 'ADJUSTMENTS' &&
-        filter !== 'FIXED' &&
-        filter !== 'VARIABLE' &&
-        (filter !== 'INCOME' || occurrence.schedule?.nature === 'INCOME'),
+        (filter !== 'INCOME' || occurrence.schedule?.nature === 'INCOME') &&
+        ((filter !== 'FIXED' && filter !== 'VARIABLE') || occurrence.category?.classification === filter),
       )
       .map((occurrence) => ({
         type: 'occurrence' as const,
