@@ -215,9 +215,14 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
     let cancelled = false
     const load = async () => {
       try {
-        await prepareRecurrences(month, visibleCount, controller.signal)
-        if (controller.signal.aborted) return
+        // Serve valid cached data immediately; recurrence preparation is only
+        // needed when the requested window is not already available.
         let visibleResponse = cachedResponse(month, visibleCount)
+        if (!visibleResponse) {
+          await prepareRecurrences(month, visibleCount, controller.signal)
+          if (controller.signal.aborted) return
+          visibleResponse = cachedResponse(month, visibleCount)
+        }
         if (!visibleResponse) {
           const response = await fetchFinancialRouteReadModel(month, controller.signal, visibleCount)
           if (controller.signal.aborted) return
@@ -258,7 +263,8 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
   }, [month, visibleCount, prefetchCount, refreshKey, refreshTick])
 
   const stateMatchesRequest = state.month === month && state.visibleCount === visibleCount && state.refreshKey === refreshKey
-  const response = stateMatchesRequest ? state.response : null
+  const cachedVisibleResponse = cachedResponse(month, visibleCount)
+  const response = stateMatchesRequest ? state.response : cachedVisibleResponse
   const projection = useMemo<RouteProjection | null>(() => {
     if (!response) return null
     const operationById = new Map(response.operations.map((operation) => [operation.id, operation]))
@@ -294,7 +300,7 @@ export function useFinancialRouteData(month: string, visibleCount: number, prefe
 
   return {
     projection,
-    loading: !stateMatchesRequest || state.loading,
+    loading: cachedVisibleResponse ? false : (!stateMatchesRequest || state.loading),
     error: stateMatchesRequest ? state.error : null,
     refresh: () => { monthCache.clear(); invalidateRecurrencePreparation(); setRefreshTick((tick) => tick + 1) },
   }
