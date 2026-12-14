@@ -16,14 +16,10 @@ return new class extends Migration {
             $table->string('classification', 8)->nullable()->after('nature');
             $table->boolean('is_system')->default(false)->after('classification');
         });
-
-        DB::statement("ALTER TABLE categories ADD CONSTRAINT chk_categories_classification CHECK (classification IS NULL OR classification IN ('FIXED', 'VARIABLE'))");
     }
 
     public function down(): void
     {
-        DB::statement('ALTER TABLE categories DROP CONSTRAINT IF EXISTS chk_categories_classification');
-
         Schema::table('categories', function (Blueprint $table): void {
             $table->dropColumn(['classification', 'is_system']);
         });
