@@ -18,31 +18,55 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
   const [categoryId, setCategoryId] = useState(String(occurrence.category_id))
   const [description, setDescription] = useState(occurrence.description ?? '')
   const [scheduledAt, setScheduledAt] = useState(occurrence.scheduled_at.slice(0, 10))
-  const [error, setError] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<{ amount?: string; categoryId?: string; scheduledAt?: string }>({})
   const [submitting, setSubmitting] = useState(false)
   const nature = occurrence.schedule?.nature ?? 'EXPENSE'
   const categoryOptions = categories
     .filter((category) => category.status === 'ACTIVE' && category.nature === nature)
     .map((category) => ({ value: String(category.id), label: category.name }))
 
+  function validateAmount(value: string) {
+    const normalized = value.trim().replace(/\\s/g, '').replace(',', '.')
+    return /^\\d+(\\.\\d{1,2})?$/.test(normalized) && Number(normalized) > 0
+      ? ''
+      : 'Introduz um valor superior a zero, com até duas casas decimais.'
+  }
+
+  function validateCategory(value: string) {
+    return value ? '' : 'Seleciona uma categoria.'
+  }
+
+  function validateDate(value: string) {
+    return value && value >= todayKey() ? '' : 'A data deve ser hoje ou uma data futura.'
+  }
+
+  function handleAmountChange(value: string) {
+    setAmount(value)
+    setFieldErrors((current) => ({ ...current, amount: validateAmount(value) }))
+  }
+
+  function handleCategoryChange(value: string) {
+    setCategoryId(value)
+    setFieldErrors((current) => ({ ...current, categoryId: validateCategory(value) }))
+  }
+
+  function handleDateChange(value: string) {
+    setScheduledAt(value)
+    setFieldErrors((current) => ({ ...current, scheduledAt: validateDate(value) }))
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const normalizedAmount = amount.trim().replace(/\s/g, '').replace(',', '.')
-    if (!/^\d+(\.\d{1,2})?$/.test(normalizedAmount) || Number(normalizedAmount) <= 0) {
-      setError('Introduz um valor superior a zero.')
-      return
+    const errors = {
+      amount: validateAmount(amount),
+      categoryId: validateCategory(categoryId),
+      scheduledAt: validateDate(scheduledAt),
     }
-    if (!categoryId) {
-      setError('Seleciona uma categoria.')
-      return
-    }
-    if (!scheduledAt || scheduledAt < todayKey()) {
-      setError('A data da ocorrência deve ser hoje ou uma data futura.')
-      return
-    }
+    setFieldErrors(errors)
+    if (Object.values(errors).some(Boolean)) return
+    const normalizedAmount = amount.trim().replace(/\\s/g, '').replace(',', '.')
 
     setSubmitting(true)
-    setError('')
     try {
       await onSave({
         amount: Number(normalizedAmount).toFixed(2),
@@ -65,18 +89,17 @@ export function RecurrenceOccurrenceEditForm({ occurrence, categories, mode, onC
     submitting={submitting}
   >
     <form className="orbe-movement-form orbe-edit-movement-form" onSubmit={(event) => void submit(event)} noValidate>
-      {error ? <p className="orbe-form-error" role="alert">{error}</p> : null}
-      <FormField label="Valor" name="recurrence-edit-amount" required>
-        <MoneyInput id="recurrence-edit-amount" value={amount} onChange={setAmount} disabled={submitting} />
+      <FormField label="Valor" name="recurrence-edit-amount" required error={fieldErrors.amount}>
+        <MoneyInput id="recurrence-edit-amount" value={amount} onChange={handleAmountChange} disabled={submitting} />
       </FormField>
       <FormField label="Descrição" name="recurrence-edit-description">
         <TextInput id="recurrence-edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
       </FormField>
-      <FormField label="Categoria" name="recurrence-edit-category" required>
-        <SelectInput id="recurrence-edit-category" value={categoryId} onChange={setCategoryId} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
+      <FormField label="Categoria" name="recurrence-edit-category" required error={fieldErrors.categoryId}>
+        <SelectInput id="recurrence-edit-category" value={categoryId} onChange={handleCategoryChange} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
       </FormField>
-      <FormField label={mode === 'single' ? 'Data prevista' : 'Nova data de referência'} name="recurrence-edit-date" required>
-        <DateInput id="recurrence-edit-date" value={scheduledAt} onChange={setScheduledAt} min={todayKey()} disabled={submitting} />
+      <FormField label={mode === 'single' ? 'Data prevista' : 'Nova data de referência'} name="recurrence-edit-date" required error={fieldErrors.scheduledAt}>
+        <DateInput id="recurrence-edit-date" value={scheduledAt} onChange={handleDateChange} min={todayKey()} disabled={submitting} />
       </FormField>
       {mode === 'following' ? <p className="orbe-form-helper">Esta data passa a ser a referência. As ocorrências futuras pendentes serão recalculadas mantendo a periodicidade; ocorrências anteriores e realizadas não serão alteradas.</p> : null}
       <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
