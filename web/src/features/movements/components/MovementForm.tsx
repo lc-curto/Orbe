@@ -643,7 +643,7 @@ export function MovementForm({
           <OrbeFormToggle id="operationStateRealized" label="Já foi recebido?" description="Confirma que este rendimento já entrou na conta." checked={operationState === 'REALIZED'} onChange={toggleRealized} disabled={submitting} />
           {operationState === 'REALIZED' ? <FormField label="Conta onde foi recebido" name="account" required error={errors.account}><SelectInput id="account" value={account} onChange={setAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={submitting} /></FormField> : null}
         </> : null}
-        <OrbeDisclosure title="Mais opções" description="Notas opcionais" open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
+        <OrbeDisclosure title="Mais opções" description={kind === 'income' ? 'Recorrência e notas opcionais' : 'Notas opcionais'} open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
           {kind === 'income' ? <>
             <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar este rendimento com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
             {isRecurring ? <>
