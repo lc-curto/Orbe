@@ -41,6 +41,7 @@ final class RecurrenceService
 
             $category = $this->categoryForUser($userId, $categoryId, $nature);
             $first = Carbon::parse($firstOccurrenceAt);
+            $this->assertNotPast($first);
             $end = $endAt !== null ? Carbon::parse($endAt) : null;
             if ($end !== null && $end->lt($first)) {
                 throw new FinancialInvariantViolation('A data de fim não pode ser anterior à primeira ocorrência.');
@@ -284,6 +285,12 @@ final class RecurrenceService
             if ($date->gt($end)) {
                 break;
             }
+            // Do not backfill missed dates. Existing historical occurrences are
+            // preserved, but generation only creates items scheduled for today or later.
+            if ($date->copy()->startOfDay()->lt(now()->startOfDay())) {
+                continue;
+            }
+
             RecurrenceOccurrence::query()->firstOrCreate(
                 ['recurrence_schedule_id' => $schedule->id, 'scheduled_at' => $date],
                 [
