@@ -82,6 +82,11 @@ export type Operation = {
   }>
   transfer_legs?: TransferLeg[]
   installment?: Installment
+  recurrence_occurrence?: {
+    id: number
+    scheduled_at: string
+    schedule?: Pick<RecurrenceSchedule, 'frequency'> | null
+  } | null
 }
 
 export type ReconstructedMovement = {
