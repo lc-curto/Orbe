@@ -122,6 +122,46 @@ final class FinancialRouteReadApiTest extends TestCase
     }
 
     #[Test]
+    public function ending_a_recurrence_keeps_earlier_pending_occurrences_visible_in_the_route(): void
+    {
+        $user = User::factory()->create();
+        Sanctum::actingAs($user);
+        $account = $this->account($user);
+        $this->openingBalance($user, $account, '1000.0000', '2026-11-01 12:00:00');
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Habitação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $schedule = $this->postJson('/api/recurrences', [
+            'nature' => 'EXPENSE', 'amount' => '25.0000', 'category_id' => $category->id,
+            'frequency' => 'MONTHLY', 'first_occurrence_at' => '2026-11-25 09:00:00',
+        ])->assertCreated()->json('data');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-01-25 09:00:00'])
+            ->assertOk();
+        $occurrences = RecurrenceOccurrence::query()
+            ->where('recurrence_schedule_id', $schedule['id'])
+            ->orderBy('scheduled_at')
+            ->get();
+
+        $this->assertCount(3, $occurrences);
+        $this->postJson('/api/recurrence-occurrences/'.$occurrences[2]->id.'/cancel-and-following')
+            ->assertOk();
+
+        $response = $this->getJson('/api/financial-route?month=2026-11&months=3')->assertOk();
+        $visibleDates = collect($response->json('data.occurrences'))
+            ->pluck('scheduled_at')
+            ->map(fn ($date) => substr($date, 0, 10))
+            ->sort()
+            ->values()
+            ->all();
+
+        $this->assertSame(['2026-11-25', '2026-12-25'], $visibleDates);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[0]->id, 'state' => 'PENDING']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[1]->id, 'state' => 'PENDING']);
+        $this->assertDatabaseHas('recurrence_occurrences', ['id' => $occurrences[2]->id, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('recurrence_schedules', ['id' => $schedule['id'], 'status' => 'ENDED']);
+    }
+
+    #[Test]
     public function route_reference_balance_matches_dashboard_active_account_balance(): void
     {
         $user = User::factory()->create();
