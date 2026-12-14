@@ -166,12 +166,13 @@ export type RecurrenceOccurrence = {
   amount: string
   state: 'PENDING' | 'REALIZED' | 'CANCELLED' | string
   operation_id?: number | null
-  account_id: number
+  account_id: number | null
   category_id: number
   description?: string | null
   effective_at?: string | null
   account?: Account | null
   category?: Category | null
+  schedule?: Pick<RecurrenceSchedule, 'nature' | 'frequency'> | null
 }
 
 export type CardInvoice = {
