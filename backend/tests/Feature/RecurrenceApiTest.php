@@ -165,6 +165,54 @@ final class RecurrenceApiTest extends TestCase
     }
 
     #[Test]
+    public function changing_this_and_following_preserves_realized_history_and_updates_only_pending_dates(): void
+    {
+        $this->travelTo(now()->setDate(2026, 11, 30)->setTime(12, 0));
+        [$user, $account, $category] = $this->context('EXPENSE');
+        Sanctum::actingAs($user);
+        $schedule = $this->createSchedule($category, 'EXPENSE');
+        $this->postJson('/api/recurrences/'.$schedule['id'].'/generate', ['until' => '2027-03-01 09:00:00'])->assertOk();
+        $occurrences = RecurrenceOccurrence::query()->orderBy('scheduled_at')->get();
+
+        // The first occurrence is historical and must remain untouched.
+        $occurrences[0]->update(['state' => 'REALIZED']);
+        $this->patchJson('/api/recurrence-occurrences/'.$occurrences[1]->id.'/and-following', [
+            'scheduled_at' => '2027-01-15',
+            'amount' => '45.0000',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrences[0]->id,
+            'scheduled_at' => '2026-12-01 09:00:00',
+            'state' => 'REALIZED',
+            'amount' => '10.0000',
+        ]);
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrences[1]->id,
+            'scheduled_at' => '2027-01-15 09:00:00',
+            'state' => 'PENDING',
+            'amount' => '45.0000',
+        ]);
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrences[2]->id,
+            'scheduled_at' => '2027-02-15 09:00:00',
+            'state' => 'PENDING',
+            'amount' => '45.0000',
+        ]);
+        $this->assertDatabaseHas('recurrence_occurrences', [
+            'id' => $occurrences[3]->id,
+            'scheduled_at' => '2027-03-15 09:00:00',
+            'state' => 'PENDING',
+            'amount' => '45.0000',
+        ]);
+        $this->assertDatabaseHas('recurrence_schedules', [
+            'id' => $schedule['id'],
+            'first_occurrence_at' => '2027-01-15 09:00:00',
+            'amount' => '45.0000',
+        ]);
+    }
+
+    #[Test]
     public function cancellation_is_individual_and_data_isolated_by_user(): void
     {
         [$user, $account, $category] = $this->context('EXPENSE');
