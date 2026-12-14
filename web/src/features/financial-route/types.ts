@@ -35,7 +35,7 @@ export type RouteReadModel = FinancialRouteReadModel
 export const routeFilterOptions: Array<{ value: RouteFilter; label: string }> = [
   { value: 'ALL', label: 'Todos' },
   { value: 'INCOME', label: 'Receitas' },
-  { value: 'FIXED', label: 'G. fixos' },
-  { value: 'VARIABLE', label: 'G. variáveis' },
+  { value: 'FIXED', label: 'Fixos' },
+  { value: 'VARIABLE', label: 'Variáveis' },
   { value: 'ADJUSTMENTS', label: 'Ajustes' },
 ]
