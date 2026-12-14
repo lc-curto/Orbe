@@ -350,7 +350,7 @@ final class FinancialRouteReadService
                 ->where('user_id', $userId)
                 ->whereIn('id', $routeOperationIds)
                 ->where('state', '!=', 'SUPERSEDED')
-                ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'transferLegs.account'])
+                ->with(['category', 'account', 'plannedAccount', 'installment', 'entries.invoice', 'entries.account', 'transferLegs.account', 'recurrenceOccurrence.schedule'])
                 ->get()
                 ->values()
                 ->all();
