@@ -155,7 +155,9 @@ final class FinancialRouteReadService
                 ->where('user_id', $userId)
                 ->where('state', 'PENDING')
                 ->where('scheduled_at', '<=', $windowEnd.' 23:59:59')
-                ->whereHas('schedule', fn ($query) => $query->where('status', 'ACTIVE'))
+                // An ended schedule can still contain valid pending occurrences before
+                // its end date. Future occurrences are cancelled individually by the
+                // cancellation action; filtering by schedule status hides prior items.
                 ->get();
 
             foreach ($pendingOccurrences as $occurrence) {
