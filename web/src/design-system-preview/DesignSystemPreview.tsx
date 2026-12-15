@@ -223,9 +223,6 @@ function PreviewContent() {
           <p className="ds-dialog-note">Demonstração de interface. Não cria nem altera dados financeiros.</p>
         </section>
       </div> : null}
-        </div>
-      </section>
-
       {selectedMovement ? <div className="ds-dialog-backdrop ds-detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedMovement(null) }}>
         <section className="ds-create-dialog ds-movement-detail" role="dialog" aria-modal="true" aria-labelledby="ds-detail-title">
           <div className="ds-dialog-heading">
@@ -256,6 +253,9 @@ function PreviewContent() {
           <p className="ds-dialog-note">Dados demonstrativos. As ações não alteram o motor financeiro.</p>
         </section>
       </div> : null}
+        </div>
+      </section>
+
       {feedback ? <div className="ds-feedback" role="status" aria-live="polite">{feedback}<button type="button" aria-label="Fechar mensagem" onClick={() => setFeedback('')}>×</button></div> : null}
       <footer className="ds-preview-footer">Protótipo isolado · componentes demonstrativos · sem alterações no comportamento financeiro</footer>
     </main>
