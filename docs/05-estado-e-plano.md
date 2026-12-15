@@ -1453,3 +1453,15 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Regras completas de competência: pendentes de decisão.
 - Refatoração da página Movimentos: não iniciada.
 - A PR #39 permanece Draft e não deve ser integrada antes de CI, QA visual e aprovação explícita do utilizador.
+
+
+### Atualização — protótipo de Movimentos migrado para Material UI (2026-12-15)
+
+- Dependências `@mui/material@^9.6.0`, `@emotion/react` e `@emotion/styled` instaladas localmente e sincronizadas na branch por commit `7831d18f`.
+- O protótipo `DesignSystemPreview.tsx` foi migrado para componentes reais de Material UI. A implementação inclui cartões, navegação lateral e inferior, pesquisa, filtros, listagem, FAB, menu de criação, diálogos e campos de formulário MUI.
+- O tema MUI é derivado do estado do ThemeProvider existente do Orbe e consome as CSS variables semânticas `--orbe-*`. As quatro paletas e a alternância claro/escuro continuam sob controlo do Orbe.
+- O CSS do protótipo foi ajustado para preservar a composição responsiva do frame e a identidade visual aprovada, sem manter controlos interativos nativos paralelos.
+- A migração é apenas do protótipo isolado. O formulário funcional `MovementForm.tsx`, a página de Movimentos em produção e os fluxos/API/motor financeiro não foram alterados.
+- Commits da migração: `4b7e032a` (componentes MUI), `a13a7244` (tipos/imports), `5fb11f32` (acabamento visual MUI).
+- **Estado de validação:** ainda não foram executados lint, testes, TypeScript/build ou QA visual após a migração. Não declarar a migração validada até obter esses resultados.
+- **Próximos passos:** executar os comandos de validação na branch; corrigir findings; realizar QA visual nos viewports 320/375/390, 768, 1024 e 1440 px, cruzando as quatro paletas com os temas claro/escuro. A PR #39 permanece Draft e não deve ser integrada sem aprovação explícita.
