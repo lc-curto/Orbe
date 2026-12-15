@@ -1465,3 +1465,14 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Commits da migração: `4b7e032a` (componentes MUI), `a13a7244` (tipos/imports), `5fb11f32` (acabamento visual MUI).
 - **Estado de validação:** ainda não foram executados lint, testes, TypeScript/build ou QA visual após a migração. Não declarar a migração validada até obter esses resultados.
 - **Próximos passos:** executar os comandos de validação na branch; corrigir findings; realizar QA visual nos viewports 320/375/390, 768, 1024 e 1440 px, cruzando as quatro paletas com os temas claro/escuro. A PR #39 permanece Draft e não deve ser integrada sem aprovação explícita.
+
+
+### Correção da API MUI v9 no protótipo — 2026-12-15
+
+- A migração MUI/Emotion está instalada e aplicada exclusivamente ao protótipo isolado; a indicação anterior de que a integração “não foi iniciada” está ultrapassada.
+- A primeira compilação após a migração identificou 29 erros TypeScript, concentrados na remoção dos System props e nas propriedades antigas de `TextField`.
+- O protótipo foi corrigido para mover propriedades de layout/typography para `sx` e substituir `InputProps`, `inputProps` e `InputLabelProps` por `slotProps`.
+- Commits de correção: `f5b9960a` e `a7078b87` na branch `feat/design-system-responsive-prototype`.
+- **Estado de validação:** ainda não há execução CI posterior aos commits de correção nem confirmação de lint/build local. Os 175 testes reportados anteriormente passaram, mas são anteriores à correção e não substituem a nova validação.
+- Próxima ação: executar `npm run lint`, `npm run test` e `npm run build` na branch; corrigir qualquer erro residual; depois validar o browser em 320/375/390, 768, 1024 e 1440 px, cruzando quatro paletas e temas claro/escuro.
+- A PR #39 continua Draft e não deve ser integrada sem CI, QA visual e aprovação explícita.
