@@ -192,3 +192,50 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-dialog-backdrop { align-items:end; padding:0; }
   .ds-create-dialog { width:100%; max-height:92dvh; padding:22px 18px calc(22px + env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; }
 }
+
+
+/* Acabamento do protótipo: estados de interação, foco e viewports estreitos */
+.ds-fab { transition: transform .18s ease, box-shadow .18s ease; }
+.ds-fab.is-open svg { transform: rotate(45deg); }
+.ds-fab svg { transition: transform .18s ease; }
+.ds-fab:focus-visible, .ds-fab-menu button:focus-visible,
+.ds-bottom-nav button:focus-visible, .ds-side-link:focus-visible,
+.ds-filter-chip:focus-visible, .ds-transaction-row:focus-visible,
+.ds-text-action:focus-visible, .ds-icon-button:focus-visible,
+.ds-period-button:focus-visible, .ds-viewport-switch button:focus-visible,
+.ds-theme-toggle:focus-visible, .ds-foundation-actions button:focus-visible {
+  outline: 3px solid var(--orbe-focus);
+  outline-offset: 3px;
+}
+.ds-create-dialog:focus { outline: none; }
+.ds-dialog-heading .ds-icon-button { display: inline-flex; flex: 0 0 38px; }
+.ds-field input[type="date"] { color-scheme: light; }
+.ds-fab-menu { animation: ds-menu-in .14s ease-out; transform-origin: bottom right; }
+@keyframes ds-menu-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (max-width: 760px) {
+  .ds-preview-root { padding: 12px 10px 20px; }
+  .ds-preview-toolbar { align-items: flex-start; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+  .ds-preview-controls { width: 100%; justify-content: flex-start; gap: 8px; }
+  .ds-viewport-switch { flex: 1 1 auto; }
+  .ds-viewport-switch button { flex: 1 1 0; padding-inline: 8px; }
+  .ds-palette-control { flex: 1 1 auto; }
+  .ds-palette-control select { flex: 1; max-width: none; }
+  .ds-theme-toggle { flex: 0 0 auto; }
+  .ds-app-frame { min-height: 780px; }
+}
+@media (max-width: 380px) {
+  .ds-preview-controls { display: grid; grid-template-columns: 1fr auto; }
+  .ds-viewport-switch { grid-column: 1 / -1; width: 100%; }
+  .ds-palette-control { min-width: 0; }
+  .ds-palette-control select { min-width: 0; }
+  .ds-theme-toggle { justify-content: center; padding-inline: 9px; }
+  .ds-page-header { gap: 8px; }
+  .ds-period-button { max-width: 142px; overflow: hidden; white-space: nowrap; }
+  .ds-transaction-row { gap: 7px; }
+  .ds-transaction-icon { width: 32px; height: 32px; flex-basis: 32px; }
+  .ds-transaction-meta strong { font-size: 9px; }
+  .ds-create-dialog { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-fab, .ds-fab svg, .ds-fab-menu { animation: none; transition: none; }
+}
