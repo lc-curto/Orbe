@@ -185,9 +185,6 @@ function PreviewContent() {
               </button>
             ))}
           </nav>
-        </div>
-      </section>
-
       <div className="ds-fab-wrap">
         {fabOpen ? <div className="ds-fab-menu" role="menu" aria-label="Criar movimento">
           <button type="button" role="menuitem" onClick={() => openCreation('Despesa')}><AppIcon name="expense" size={17}/> Nova despesa</button>
@@ -208,6 +205,9 @@ function PreviewContent() {
           <p className="ds-dialog-note">Demonstração de interface. Não cria nem altera dados financeiros.</p>
         </section>
       </div> : null}
+        </div>
+      </section>
+
       {feedback ? <div className="ds-feedback" role="status" aria-live="polite">{feedback}<button type="button" aria-label="Fechar mensagem" onClick={() => setFeedback('')}>×</button></div> : null}
       <footer className="ds-preview-footer">Protótipo isolado · componentes demonstrativos · sem alterações no comportamento financeiro</footer>
     </main>
