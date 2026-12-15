@@ -1394,18 +1394,19 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Migrar a página por áreas, mantendo regras de domínio, contratos API e comportamento aprovado.
 - A remoção de Bootstrap/CSS só ocorre quando as referências correspondentes tiverem sido migradas e os testes/QA confirmarem ausência de regressões.
 
-### Protótipo responsivo do Design System — implementação em validação (2026-12-15)
+### Protótipo responsivo — página de Movimentos (2026-12-15)
 
-- Entrada isolada em `web/design-system-preview.html`, servida pelo Vite em desenvolvimento em `/design-system-preview.html`. Não é importada pela aplicação autenticada nem adicionada como entrada de produção.
-- O protótipo apresenta a mesma experiência de Movimentos em três larguras simuladas: mobile (390 px), tablet (768 px) e desktop (largura disponível até 1480 px). O CSS adapta-se também aos viewports reais de 320, 375, 768, 1024 e 1440 px.
-- A amostra inclui navegação lateral/compacta/inferior, cabeçalho, aviso de dados demonstrativos, indicadores, filtros funcionais, lista de movimentos, formulário de exemplo, estados, ações e fundamentos visuais.
-- O FAB é a única entrada de criação. Abre as opções Nova despesa, Nova receita e Nova transferência; cada opção abre um diálogo demonstrativo, centrado em desktop e como painel inferior em mobile. O atalho Escape fecha o menu ou diálogo; o diálogo gere foco e devolve-o ao controlo anterior ao fechar.
-- Foi removido o botão redundante “Novo movimento” do cabeçalho. A ação “Ver todos” repõe o filtro Todos. O protótipo mantém as interações estritamente demonstrativas e não cria nem altera operações.
-- O layout usa container queries para adaptar o conteúdo à largura do dispositivo simulado, sem duplicar componentes ou regras funcionais. Inclui alvos de toque, foco visível, safe area inferior, redução de movimento e prevenção de overflow horizontal nos viewports estreitos.
-- Reutiliza os primitives atuais, ThemeProvider, quatro identidades visuais e tokens CSS semânticos. Os dados são fictícios e não consultam a API nem o motor financeiro.
-- Esta entrega não integra MUI/Emotion e não altera a aplicação financeira. A integração MUI só deve ocorrer depois da aprovação visual do protótipo; a versão e o lockfile serão fechados nessa etapa por instalação real.
-- Validação automatizada anterior: Web CI do PR #39 passou no commit `c22d41e70443e0a643715db9697d412653f1b558` (175 testes, ESLint, TypeScript e build Vite); PR Quality Gate também passou. **Esse resultado antecede os commits de acabamento e não comprova os ficheiros atuais.**
-- Depois dos commits de acabamento, é obrigatório executar novamente testes, lint e build via CI. O QA visual manual permanece pendente e deve verificar 320/375/390, 768, 1024 e 1440 px, quatro paletas e os modos claro/escuro (oito combinações), incluindo menu FAB, diálogo, navegação e formulários.
+- O protótipo foi ajustado para representar uma página de produto, e não uma galeria de componentes.
+- Removidos o formulário de demonstração permanentemente visível, a secção “Fundamentos” e as ações genéricas de showcase. A criação só aparece após interação com o FAB.
+- O conteúdo principal agora é uma listagem única de movimentos, com pesquisa textual, filtros por estado, contagem, estados vazios e linhas de operação.
+- O aviso de dados demonstrativos foi retirado de dentro da página para aproximar a composição da experiência final. A identificação de protótipo permanece na barra externa de pré-visualização.
+- Corrigida a causa estrutural do mobile: a container query estava declarada no próprio elemento que deveria mudar de orientação. O contentor de queries passou para o elemento externo `.ds-preview-stage`, permitindo que as regras adaptem corretamente o `.ds-app-frame`.
+- A página passa a aplicar uma coluna em mobile, rail lateral compacta em tablet e navegação lateral completa em desktop, mantendo a mesma estrutura funcional.
+- O FAB continua como única entrada de criação e abre diálogos demonstrativos para despesa, receita e transferência. Não há ligação à API nem ao motor financeiro.
+- Alterações concentradas em `web/src/design-system-preview/DesignSystemPreview.tsx` e `web/src/design-system-preview/preview.css`; documentação mantida neste documento.
+- **Validação pendente:** os commits mais recentes ainda precisam de lint, testes, TypeScript/build e QA visual no browser. Não declarar o mobile corrigido em definitivo antes de confirmar 320/375/390 px e tablet/desktop.
+- MUI/Emotion continuam fora desta etapa; integração só depois da aprovação da experiência visual e responsiva.
+
 
 ### Próximas etapas
 1. Confirmar CI atualizado após os últimos commits: testes, ESLint, TypeScript, build Vite e PR Quality Gate.
