@@ -259,8 +259,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-period-button { max-width:118px; }
   .ds-movements-section { margin-top:12px; }
   .ds-transactions-panel { padding:14px; }
-  .ds-list-toolbar { align-items:stretch; flex-direction:column; gap:8px; margin-top:14px; }
-  .ds-filter-button { align-self:flex-start; min-height:36px; }
+  .ds-list-toolbar { align-items:center; flex-direction:row; gap:8px; margin-top:14px; }
+  .ds-filter-button { align-self:auto; width:42px; min-width:42px; min-height:42px; padding:0; }
   .ds-results-count { font-size:10px; }
 }
 @container orbe-preview (min-width:681px) and (max-width:1024px) {
@@ -294,4 +294,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @media (max-width:680px) {
   .ds-preview-stage--mobile { width:min(390px,100%); margin-inline:auto; }
   .ds-preview-stage--mobile .ds-app-frame { min-height:calc(100dvh - 142px); }
+}
+
+/* Mobile: manter pesquisa e filtros na mesma linha e evitar quebra do subtítulo. */
+@container orbe-preview (max-width:680px) {
+  .ds-panel-heading { min-width:0; }
+  .ds-panel-heading > div { min-width:0; }
+  .ds-panel-heading p { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 }
