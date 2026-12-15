@@ -44,9 +44,13 @@ function PreviewContent() {
   const [activeFilter, setActiveFilter] = useState('Todos')
   const [activeNavigation, setActiveNavigation] = useState('Movimentos')
   const [feedback, setFeedback] = useState('')
+  const [fabOpen, setFabOpen] = useState(false)
+  const [creationType, setCreationType] = useState<'Despesa' | 'Receita' | 'Transferência' | null>(null)
 
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const notifyPrototype = () => setFeedback('Protótipo visual: nenhuma operação financeira foi criada.')
+  const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabOpen(false) }
+  const closeCreation = () => setCreationType(null)
 
   return (
     <main className="ds-preview-root">
@@ -184,6 +188,26 @@ function PreviewContent() {
         </div>
       </section>
 
+      <div className="ds-fab-wrap">
+        {fabOpen ? <div className="ds-fab-menu" role="menu" aria-label="Criar movimento">
+          <button type="button" role="menuitem" onClick={() => openCreation('Despesa')}><AppIcon name="expense" size={17}/> Nova despesa</button>
+          <button type="button" role="menuitem" onClick={() => openCreation('Receita')}><AppIcon name="income" size={17}/> Nova receita</button>
+          <button type="button" role="menuitem" onClick={() => openCreation('Transferência')}><AppIcon name="transfer" size={17}/> Nova transferência</button>
+        </div> : null}
+        <button className="ds-fab" type="button" aria-label={fabOpen ? 'Fechar criação de movimento' : 'Criar movimento'} aria-expanded={fabOpen} onClick={() => setFabOpen((open) => !open)}><AppIcon name="plus" size={24}/></button>
+      </div>
+      {creationType ? <div className="ds-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreation() }}>
+        <section className="ds-create-dialog" role="dialog" aria-modal="true" aria-labelledby="ds-create-title">
+          <div className="ds-dialog-heading"><div><span className="ds-eyebrow">NOVO MOVIMENTO</span><h2 id="ds-create-title">Nova {creationType.toLocaleLowerCase('pt-PT')}</h2></div><button type="button" className="ds-icon-button" aria-label="Fechar" onClick={closeCreation}>×</button></div>
+          <form className="ds-demo-form" onSubmit={(event) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
+            <label className="ds-field"><span>Descrição</span><input required placeholder="Ex.: supermercado" /></label>
+            <div className="ds-form-row"><label className="ds-field"><span>Valor</span><input required inputMode="decimal" placeholder="0,00 €" /></label><label className="ds-field"><span>Data</span><input required type="date" defaultValue="2026-12-15" /></label></div>
+            {creationType === 'Transferência' ? <div className="ds-form-row"><label className="ds-field"><span>Conta de origem</span><select defaultValue="principal"><option value="principal">Conta principal</option><option>Poupança</option></select></label><label className="ds-field"><span>Conta de destino</span><select defaultValue="poupanca"><option value="poupanca">Poupança</option><option>Conta principal</option></select></label></div> : <label className="ds-field"><span>Conta</span><select defaultValue="principal"><option value="principal">Conta principal</option><option>Cartão de crédito</option></select></label>}
+            <div className="ds-form-actions"><button className="ds-secondary-button" type="button" onClick={closeCreation}>Cancelar</button><button className="ds-primary-button" type="submit">Guardar exemplo</button></div>
+          </form>
+          <p className="ds-dialog-note">Demonstração de interface. Não cria nem altera dados financeiros.</p>
+        </section>
+      </div> : null}
       {feedback ? <div className="ds-feedback" role="status" aria-live="polite">{feedback}<button type="button" aria-label="Fechar mensagem" onClick={() => setFeedback('')}>×</button></div> : null}
       <footer className="ds-preview-footer">Protótipo isolado · componentes demonstrativos · sem alterações no comportamento financeiro</footer>
     </main>
