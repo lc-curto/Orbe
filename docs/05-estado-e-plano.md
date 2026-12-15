@@ -1494,3 +1494,12 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Commits: `e17340c5` (correção da palette) e `b807bc56` (consolidação dos overrides Paper).
 - O utilizador confirmou posteriormente `npm run lint` e `npm run build` aprovados no commit anterior à correção do erro de runtime. A correção deste erro ainda requer validação local e QA no browser, incluindo troca entre as quatro paletas e modos claro/escuro.
 - A PR #39 permanece Draft; não fazer merge sem aprovação explícita.
+
+
+### Revisão visual responsiva do protótipo MUI — 2026-12-15
+
+- A revisão dos screenshots identificou distribuição desequilibrada dos KPIs em mobile/tablet, cabeçalho mobile comprimido, densidade insuficiente na lista, navegação tablet excessivamente reduzida, sobreposição potencial do FAB ao último movimento e hierarquia pouco consistente no detalhe contextual.
+- Aplicados overrides de composição em `preview.css`, limitados ao protótipo: tablet com navegação horizontal identificada; mobile com cabeçalho em duas áreas; KPIs em duas colunas com resultado a ocupar a linha completa; lista com hierarquia e densidade revistas; espaço inferior reservado para o FAB; detalhe com melhor espaçamento, scroll e área segura; foco visível mais discreto e consistente.
+- Não foram alterados dados, regras financeiras, API, página de Movimentos de produção ou `MovementForm.tsx`.
+- Commit: `9e816656` — `style(preview): refine responsive layouts and movement hierarchy`.
+- **Validação pendente:** executar lint, testes e build após os commits de correção visual e confirmar QA real em 320, 375, 390, 768, 1024 e 1440 px, quatro paletas, dois modos e abertura dos diálogos. A revisão de CSS não equivale a aprovação visual; recolher novos screenshots antes de avançar para a página de produção.
