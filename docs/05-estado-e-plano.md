@@ -1503,3 +1503,13 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Não foram alterados dados, regras financeiras, API, página de Movimentos de produção ou `MovementForm.tsx`.
 - Commit: `9e816656` — `style(preview): refine responsive layouts and movement hierarchy`.
 - **Validação pendente:** executar lint, testes e build após os commits de correção visual e confirmar QA real em 320, 375, 390, 768, 1024 e 1440 px, quatro paletas, dois modos e abertura dos diálogos. A revisão de CSS não equivale a aprovação visual; recolher novos screenshots antes de avançar para a página de produção.
+
+
+### Correção de direção — preservar o protótipo original durante a migração MUI (2026-12-15)
+
+- A revisão visual anterior introduziu alterações de layout não solicitadas. O objetivo correto é equivalência visual e funcional com o protótipo pré-MUI, substituindo a implementação dos componentes por MUI sem redesenhar a experiência.
+- Revertidas as regras adicionais de redesign em `preview.css`; restaurada a folha de estilos do estado imediatamente anterior à revisão visual, que contém os estilos originais do protótipo e os adaptadores MUI já existentes.
+- Corrigida a perda da classe `ds-kpi-result` na conversão do terceiro KPI para MUI. Essa classe é necessária para preservar o comportamento responsivo original definido no CSS.
+- Commits: `339e9c3e` (restauro da composição/estilos) e `1bae02d0` (restauro da classe de layout do KPI).
+- A partir daqui, qualquer ajuste deve ser estritamente de compatibilidade MUI para reproduzir o layout anterior. Não introduzir novas decisões visuais, breakpoints, espaçamentos ou reorganizações sem pedido explícito.
+- **Validação pendente:** comparar o resultado atual com o protótipo pré-MUI nos mesmos viewports, executar lint/test/build e corrigir somente divergências introduzidas pela migração. A PR #39 continua Draft e sem merge.
