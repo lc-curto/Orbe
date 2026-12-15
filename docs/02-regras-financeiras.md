@@ -387,3 +387,27 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Por fatura, a soma dos valores ainda em dívida identificados não pode exceder a distribuição de abertura dessa fatura. O limite é validado no backend, em cêntimos e dentro da transação.
 - Reconstruções não geram receita, despesa, transferência, lançamento em conta ou nova obrigação; não entram em KPIs nem no saldo de referência.
 - A Rota Financeira considera a obrigação agregada da fatura uma única vez. Não adiciona as prestações reconstruídas à obrigação já reconhecida.
+
+
+## Movimentos — regime de competência e separação das dimensões (em definição, 2026-12-15)
+
+**Direção de produto:** os indicadores de Movimentos devem evoluir para regime de competência, separando o reconhecimento económico da operação da respetiva liquidação em caixa. Esta direção não autoriza ainda a implementação de regras de reconhecimento que não tenham sido decididas.
+
+Princípios a preservar durante a definição:
+- Competência/realização económica e liquidação são datas/factos distintos.
+- Registar um pagamento ou recebimento não pode reconhecer novamente uma receita ou despesa já reconhecida.
+- Pagamentos de faturas de cartão liquidam obrigações originadas pelas compras e não criam uma segunda despesa.
+- Transferências entre contas não são receitas nem despesas.
+- Devoluções/reembolsos compensam a despesa original e não são rendimentos operacionais.
+- Operações pendentes não devem ser tratadas como realizadas apenas por existir uma data prevista.
+- O motor financeiro central continua a ser a única fonte dos efeitos em contas, obrigações e projeções.
+
+**Decisões ainda necessárias antes de alterar os cálculos dos KPIs:**
+1. Evento e data de competência aplicáveis a cada tipo de receita.
+2. Evento e data de competência aplicáveis a cada tipo de despesa.
+3. Reconhecimento de compras no cartão: compra original versus alocações/prestações apresentadas por ciclo.
+4. Reconhecimento de despesas parceladas por conta: total na origem ou cada prestação na respetiva competência.
+5. Tratamento de ocorrências recorrentes quando a data prevista e a data efetiva diferem.
+6. Regras de correção quando uma operação reconhecida é editada, cancelada ou reembolsada.
+
+Até estas decisões serem aprovadas, os contratos e cálculos existentes permanecem a referência implementada; não inferir uma nova regra contabilística a partir do protótipo visual.
