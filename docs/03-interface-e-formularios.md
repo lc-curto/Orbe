@@ -138,14 +138,6 @@ Movimentos é o centro de registo, consulta e gestão das operações financeira
 - Validar no mínimo os viewports já usados pelo projeto (320, 375, 768, 1024 e 1440 px), acrescentando larguras intermédias quando o layout revelar pontos de quebra. Verificar overflow, alinhamento, legibilidade, alvos de toque, foco por teclado, safe areas e conteúdo não encoberto pela navegação.
 - Esta regra complementa — não substitui — os padrões responsivos específicos já aprovados para AppShell, PageHeader, Movimentos, Rota Financeira e restantes páginas.
 
-- A página usa um único Fab como ação primária de criação, fixo na posição inferior direita, respeitando safe area e sem cobrir paginação, navegação ou conteúdo.
-- A refatoração visual adota Material UI (MUI) progressivamente. A intenção é substituir Bootstrap e CSS específico à medida que cada área é migrada, sem reescrever a aplicação inteira de uma vez.
-- Antes de instalar/atualizar dependências, auditar as versões de React, MUI, Emotion e lockfile. A versão alvo deve ser a versão estável atual compatível com o projeto; não assumir que a versão mais recente publicada é automaticamente compatível.
-- Usar componentes MUI adequados à função: Card/CardContent, Fab, TextField/InputAdornment, Tabs/Tab, Select/MenuItem, Chip, List/ListItemButton, IconButton, Menu, Dialog ou Drawer, Stack, Grid, Box e Divider.
-- Estes são mapeamentos de intenção visual, não autorização para criar wrappers duplicados. Auditar o Design System do Orbe e reutilizar/estender os componentes existentes como wrappers MUI quando adequado.
-- Centralizar identidade visual, paleta, tipografia, espaçamento, breakpoints e overrides no ThemeProvider/Design System existente. Evitar estilos locais redundantes e não introduzir !important.
-- Não remover Bootstrap nem CSS legado globalmente nesta etapa. Remover apenas dependências/estilos que se tornem comprovadamente desnecessários após migração e validação.
-- A documentação oficial da versão efetivamente instalada é a referência de implementação. Confirmar APIs, propriedades e migrações antes de usar exemplos; não copiar padrões de versões antigas.
 
 ### Compatibilidade documental e regras preservadas
 Esta decisão atualiza a definição funcional de Movimentos e substitui, para esta página, as regras visuais/funcionais incompatíveis de secções anteriores, incluindo a exclusão total de compras/prestações de cartão da listagem. Não altera os contratos financeiros de compra, alocação, pagamento de fatura, prestação por conta, recorrência ou transferência sem decisão/alteração específica em 02 — Regras financeiras e 06 — Contratos da API.
