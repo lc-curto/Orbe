@@ -109,7 +109,7 @@ function PreviewContent() {
             <div className="ds-sidebar-brand"><span className="ds-brand-mark">O</span><strong>Orbe</strong></div>
             <span className="ds-nav-caption">PRINCIPAL</span>
             {navigation.slice(0, 3).map((item) => (
-              <button key={item.label} type="button" className={activeNavigation === item.label ? 'ds-side-link is-active' : 'ds-side-link'} onClick={() => setActiveNavigation(item.label)}>
+              <button key={item.label} type="button" className={activeNavigation === item.label ? 'ds-side-link is-active' : 'ds-side-link'} aria-label={item.label} title={item.label} onClick={() => setActiveNavigation(item.label)}>
                 <AppIcon name={item.icon} size={18} /><span>{item.label}</span>
               </button>
             ))}
@@ -156,7 +156,7 @@ function PreviewContent() {
                       <AppIcon name="search" size={17}/>
                       <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos"/>
                     </label>
-                    <button className="ds-filter-button" type="button" aria-label="Limpar filtros" title="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="filter" size={16}/><span>Filtros</span></button>
+                    <button className="ds-filter-button" type="button" aria-label="Limpar filtros" title="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="filter" size={16}/></button>
                   </div>
                   <div className="ds-filter-row" role="group" aria-label="Filtrar movimentos por estado">
                     {['Todos', 'Pendentes', 'Realizados'].map((filter) => (
@@ -180,7 +180,7 @@ function PreviewContent() {
 
           <nav className="ds-bottom-nav" aria-label="Navegação móvel">
             {navigation.map((item) => (
-              <button key={item.label} type="button" className={activeNavigation === item.label ? 'is-active' : ''} aria-current={activeNavigation === item.label ? 'page' : undefined} onClick={() => setActiveNavigation(item.label)}>
+              <button key={item.label} type="button" className={activeNavigation === item.label ? 'is-active' : ''} aria-current={activeNavigation === item.label ? 'page' : undefined} aria-label={item.label} title={item.label} onClick={() => setActiveNavigation(item.label)}>
                 <AppIcon name={item.icon} size={19} /><span>{item.label}</span>
               </button>
             ))}
