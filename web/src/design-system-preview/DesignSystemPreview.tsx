@@ -49,6 +49,13 @@ function PreviewContent() {
   const dialogRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
+    if (!fabOpen) return
+    const closeMenuOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setFabOpen(false) }
+    document.addEventListener('keydown', closeMenuOnEscape)
+    return () => document.removeEventListener('keydown', closeMenuOnEscape)
+  }, [fabOpen])
+
+  useEffect(() => {
     if (!creationType) return
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const handleKeyDown = (event: KeyboardEvent) => {
