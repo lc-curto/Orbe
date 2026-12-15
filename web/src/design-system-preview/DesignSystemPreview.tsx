@@ -155,10 +155,10 @@ function PreviewContent() {
                   </div>
                   <div className="ds-list-toolbar">
                     <label className="ds-search-field">
-                      <AppIcon name="search" size={17}/>
+                      <AppIcon name="activity" size={17}/>
                       <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos"/>
                     </label>
-                    <button className="ds-filter-button" type="button" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="slidersHorizontal" size={16}/> Limpar filtros</button>
+                    <button className="ds-filter-button" type="button" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="settings" size={16}/> Limpar filtros</button>
                   </div>
                   <div className="ds-filter-row" role="group" aria-label="Filtrar movimentos por estado">
                     {['Todos', 'Pendentes', 'Realizados'].map((filter) => (
