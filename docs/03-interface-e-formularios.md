@@ -1766,3 +1766,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O CSS próprio permanece apenas para composição do frame, responsividade, posicionamento e acabamento visual. Os controlos e padrões interativos principais passam a ser componentes MUI, estilizados com os tokens do Orbe.
 - Esta migração aplica-se exclusivamente ao protótipo isolado. Não significa que a página de Movimentos em produção ou o formulário funcional `MovementForm.tsx` já tenham sido migrados.
 - **Validação pendente após a migração:** executar `npm run lint`, `npm run test` e `npm run build`; validar visualmente 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos dois modos de tema. Corrigir incompatibilidades antes de considerar a migração aprovada.
+
+
+### Compatibilidade da implementação com Material UI v9 — 2026-12-15
+
+- A versão instalada é `@mui/material@^9.6.0`; portanto, as propriedades de estilo do MUI System devem ser declaradas em `sx`, não diretamente em `Stack`/`Typography`.
+- `TextField` utiliza `slotProps` para personalizar `input`, `htmlInput` e `inputLabel`.
+- A correção foi aplicada ao protótipo em `DesignSystemPreview.tsx` (commits `f5b9960a` e `a7078b87`).
+- **Validação ainda pendente:** o utilizador deve executar novamente lint, testes e build localmente; os resultados anteriores (175 testes aprovados) antecedem esta correção e não validam o TypeScript/build atual. QA visual também permanece pendente.
