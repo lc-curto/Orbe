@@ -1417,6 +1417,14 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Controlos iconográficos mantêm `aria-label` e `title` para acessibilidade e identificação por tooltip; texto continua onde é necessário para compreensão, especialmente nos filtros e opções de criação.
 - **Validação pendente:** executar lint, testes, TypeScript/build e QA visual real após estes commits. A alteração estrutural do FAB ainda não foi confirmada em browser nos três viewports.
 
+### Detalhe contextual dos movimentos — 2026-12-15
+
+- Selecionar uma linha da listagem abre um diálogo de detalhe do movimento, em vez de apresentar um aviso genérico.
+- O detalhe demonstra descrição, valor, estado, data, conta/origem, tipo e referência.
+- Ações demonstrativas variam conforme o estado: editar, eliminar e liquidar quando pendente. Nenhuma ação altera dados ou o motor financeiro.
+- O diálogo fecha pelo botão, clique no backdrop ou tecla Escape; o layout adapta-se ao frame mobile/tablet/desktop.
+- Implementação em `DesignSystemPreview.tsx` e estilos em `preview.css`. QA automatizado e visual após estes commits ainda pendente.
+
 ### Próximas etapas
 1. Confirmar CI atualizado após os últimos commits: testes, ESLint, TypeScript, build Vite e PR Quality Gate.
 2. Executar QA visual manual nos viewports e combinações de tema/paleta acima; corrigir qualquer overflow, sobreposição, perda de ação ou inconsistência de densidade.
