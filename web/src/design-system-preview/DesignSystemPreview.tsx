@@ -59,7 +59,7 @@ function PreviewContent() {
     if (!creationType) return
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeCreation()
+      if (event.key === 'Escape') setCreationType(null)
     }
     document.addEventListener('keydown', handleKeyDown)
     dialogRef.current?.querySelector<HTMLElement>('input, select, button')?.focus()
