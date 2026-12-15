@@ -1394,12 +1394,22 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Migrar a página por áreas, mantendo regras de domínio, contratos API e comportamento aprovado.
 - A remoção de Bootstrap/CSS só ocorre quando as referências correspondentes tiverem sido migradas e os testes/QA confirmarem ausência de regressões.
 
+### Protótipo responsivo do Design System — em validação (2026-12-15)
+- Foi criada uma entrada de protótipo isolada em `web/design-system-preview.html`, servida pelo Vite em desenvolvimento em `/design-system-preview.html`. Não é importada pela aplicação autenticada nem incluída como entrada adicional no build de produção.
+- O protótipo permite alternar entre larguras simuladas de mobile (390 px), tablet (768 px) e desktop (largura disponível até 1480 px), para avaliar os mesmos padrões de interface nos três contextos.
+- A primeira amostra inclui hierarquia de página, indicadores, cartões, filtros, linhas de movimento, campos de formulário, botões, estados e navegação responsiva.
+- O protótipo reutiliza os primitives atuais, o ThemeProvider, as quatro identidades visuais e os tokens CSS semânticos. Os valores apresentados são demonstrativos e não consultam a API nem o motor financeiro.
+- Esta primeira iteração valida linguagem visual, densidade, adaptação e reutilização; ainda não valida a integração runtime com MUI. MUI/Emotion continuam fora do package.json e do lockfile até a avaliação visual e a decisão de integração.
+- A documentação oficial consultada confirma a linha estável MUI v9 e compatibilidade com React 19. A versão patch exata e a atualização do lockfile devem ser fechadas no momento da integração, com instalação e validação no ambiente do projeto.
+- Estado de validação: código e entrada de desenvolvimento criados na branch `feat/design-system-responsive-prototype`; lint, testes, build e QA visual em browser ainda não executados.
+
 ### Próximas etapas
-1. Rever a documentação atualizada e identificar divergências entre contratos atuais e a nova experiência de Movimentos.
-2. Auditar dependências e o Design System para definir a versão e estratégia MUI compatíveis.
-3. Fechar as decisões de regime de competência em docs/02-regras-financeiras.md antes de alterar KPIs e cálculos.
-4. Só então implementar a refatoração da página, separando alterações de apresentação de mudanças de domínio/API.
-5. Validar listagem, filtros, paginação, detalhe contextual, ações por tipo/estado, faturas/cartões, recorrências, transferências, responsividade e temas claro/escuro.
+1. Executar lint, testes e build do protótipo; validar visualmente as larguras 320/390, 768, 1024 e 1440 px e os oito estados de identidade/tema.
+2. Rever o protótipo e ajustar linguagem visual, densidade, hierarquia e comportamento responsivo antes de o considerar aprovado.
+3. Após aprovação visual, integrar MUI/Emotion de forma controlada, fixar a versão estável compatível, atualizar o lockfile com instalação real e mapear os tokens existentes para o tema MUI.
+4. Fechar as decisões de regime de competência em docs/02-regras-financeiras.md antes de alterar KPIs e cálculos.
+5. Só então implementar a refatoração da página Movimentos, separando apresentação de mudanças de domínio/API.
+6. Validar listagem, filtros, paginação, detalhe contextual, ações por tipo/estado, faturas/cartões, recorrências, transferências, responsividade e temas claro/escuro.
 
 ### Estado
 - Definição de UX da listagem e detalhe contextual: consolidada nesta atualização documental.
