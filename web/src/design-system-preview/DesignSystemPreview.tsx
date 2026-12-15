@@ -47,6 +47,7 @@ function PreviewContent() {
   const [feedback, setFeedback] = useState('')
   const [fabOpen, setFabOpen] = useState(false)
   const [creationType, setCreationType] = useState<'Despesa' | 'Receita' | 'Transferência' | null>(null)
+  const [selectedMovement, setSelectedMovement] = useState<typeof transactions[number] | null>(null)
   const dialogRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
@@ -69,6 +70,13 @@ function PreviewContent() {
       previousFocus?.focus()
     }
   }, [creationType])
+
+  useEffect(() => {
+    if (!selectedMovement) return
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedMovement(null) }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [selectedMovement])
 
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const notifyPrototype = () => setFeedback('Protótipo visual: nenhuma operação financeira foi criada.')
@@ -165,7 +173,7 @@ function PreviewContent() {
                   </div>
                   <div className="ds-transaction-list">
                     {transactions.filter((transaction) => (activeFilter === 'Todos' || transaction.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')) && (transaction.title + ' ' + transaction.detail).toLocaleLowerCase('pt-PT').includes(searchTerm.toLocaleLowerCase('pt-PT'))).map((transaction) => (
-                      <button className="ds-transaction-row" type="button" key={transaction.id} onClick={notifyPrototype}>
+                      <button className="ds-transaction-row" type="button" key={transaction.id} onClick={() => setSelectedMovement(transaction)} aria-label={`Ver detalhes de ${transaction.title}`}>
                         <span className={`ds-transaction-icon ds-transaction-icon--${transaction.kind}`}><AppIcon name={transaction.icon} size={18} /></span>
                         <span className="ds-transaction-copy"><strong>{transaction.title}</strong><small>{transaction.detail}</small></span>
                         <span className="ds-transaction-meta"><strong className={transaction.kind === 'income' ? 'ds-positive' : ''}>{transaction.amount}</strong><small className={transaction.status === 'Pendente' ? 'ds-pending' : 'ds-complete'}>{transaction.status}</small></span>
@@ -208,6 +216,30 @@ function PreviewContent() {
         </div>
       </section>
 
+      {selectedMovement ? <div className="ds-dialog-backdrop ds-detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedMovement(null) }}>
+        <section className="ds-create-dialog ds-movement-detail" role="dialog" aria-modal="true" aria-labelledby="ds-detail-title">
+          <div className="ds-dialog-heading">
+            <div><span className="ds-eyebrow">DETALHE DO MOVIMENTO</span><h2 id="ds-detail-title">{selectedMovement.title}</h2></div>
+            <button type="button" className="ds-icon-button" aria-label="Fechar detalhes" title="Fechar" onClick={() => setSelectedMovement(null)}><AppIcon name="plus" size={18}/></button>
+          </div>
+          <div className="ds-detail-amount">
+            <span className={selectedMovement.kind === 'income' ? 'ds-positive' : ''}>{selectedMovement.amount}</span>
+            <small className={selectedMovement.status === 'Pendente' ? 'ds-pending' : 'ds-complete'}>{selectedMovement.status}</small>
+          </div>
+          <dl className="ds-detail-fields">
+            <div><dt><AppIcon name="calendar" size={15}/> Data</dt><dd>{selectedMovement.detail.split(' · ')[0]}</dd></div>
+            <div><dt><AppIcon name="wallet" size={15}/> Conta / origem</dt><dd>{selectedMovement.detail.split(' · ')[1] ?? 'Não especificada'}</dd></div>
+            <div><dt><AppIcon name="activity" size={15}/> Tipo</dt><dd>{selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência'}</dd></div>
+            <div><dt><AppIcon name="hash" size={15}/> Referência</dt><dd>MV-{String(selectedMovement.id).padStart(5, '0')}</dd></div>
+          </dl>
+          <div className="ds-detail-actions">
+            <button type="button" className="ds-secondary-button" onClick={() => { setSelectedMovement(null); setFeedback('Edição demonstrativa: o formulário de edição será apresentado nesta etapa do produto.') }}><AppIcon name="edit" size={16}/> Editar</button>
+            {selectedMovement.status === 'Pendente' ? <button type="button" className="ds-primary-button" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}><AppIcon name="check" size={16}/> Liquidar</button> : null}
+            <button type="button" className="ds-icon-button ds-danger-action" aria-label="Eliminar movimento" title="Eliminar" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></button>
+          </div>
+          <p className="ds-dialog-note">Dados demonstrativos. As ações não alteram o motor financeiro.</p>
+        </section>
+      </div> : null}
       {feedback ? <div className="ds-feedback" role="status" aria-live="polite">{feedback}<button type="button" aria-label="Fechar mensagem" onClick={() => setFeedback('')}>×</button></div> : null}
       <footer className="ds-preview-footer">Protótipo isolado · componentes demonstrativos · sem alterações no comportamento financeiro</footer>
     </main>
