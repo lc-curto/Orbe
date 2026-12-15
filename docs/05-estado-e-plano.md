@@ -1394,28 +1394,35 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Migrar a página por áreas, mantendo regras de domínio, contratos API e comportamento aprovado.
 - A remoção de Bootstrap/CSS só ocorre quando as referências correspondentes tiverem sido migradas e os testes/QA confirmarem ausência de regressões.
 
-### Protótipo responsivo do Design System — em validação (2026-12-15)
-- Foi criada uma entrada de protótipo isolada em `web/design-system-preview.html`, servida pelo Vite em desenvolvimento em `/design-system-preview.html`. Não é importada pela aplicação autenticada nem incluída como entrada adicional no build de produção.
-- O protótipo permite alternar entre larguras simuladas de mobile (390 px), tablet (768 px) e desktop (largura disponível até 1480 px), para avaliar os mesmos padrões de interface nos três contextos.
-- A primeira amostra inclui hierarquia de página, indicadores, cartões, filtros, linhas de movimento, campos de formulário, botões, estados e navegação responsiva.
-- O protótipo reutiliza os primitives atuais, o ThemeProvider, as quatro identidades visuais e os tokens CSS semânticos. Os valores apresentados são demonstrativos e não consultam a API nem o motor financeiro.
-- Esta primeira iteração valida linguagem visual, densidade, adaptação e reutilização; ainda não valida a integração runtime com MUI. MUI/Emotion continuam fora do package.json e do lockfile até a avaliação visual e a decisão de integração.
-- A documentação oficial consultada confirma a linha estável MUI v9 e compatibilidade com React 19. A versão patch exata e a atualização do lockfile devem ser fechadas no momento da integração, com instalação e validação no ambiente do projeto.
-- Validação automatizada: Web CI do PR #39 passou no commit `c22d41e70443e0a643715db9697d412653f1b558` (175 testes, ESLint, TypeScript e build Vite); PR Quality Gate também passou.
-- QA visual manual em browser continua pendente: confirmar o comportamento nas larguras e combinações de tema indicadas antes de aprovar a linguagem visual.
+### Protótipo responsivo do Design System — implementação em validação (2026-12-15)
+
+- Entrada isolada em `web/design-system-preview.html`, servida pelo Vite em desenvolvimento em `/design-system-preview.html`. Não é importada pela aplicação autenticada nem adicionada como entrada de produção.
+- O protótipo apresenta a mesma experiência de Movimentos em três larguras simuladas: mobile (390 px), tablet (768 px) e desktop (largura disponível até 1480 px). O CSS adapta-se também aos viewports reais de 320, 375, 768, 1024 e 1440 px.
+- A amostra inclui navegação lateral/compacta/inferior, cabeçalho, aviso de dados demonstrativos, indicadores, filtros funcionais, lista de movimentos, formulário de exemplo, estados, ações e fundamentos visuais.
+- O FAB é a única entrada de criação. Abre as opções Nova despesa, Nova receita e Nova transferência; cada opção abre um diálogo demonstrativo, centrado em desktop e como painel inferior em mobile. O atalho Escape fecha o menu ou diálogo; o diálogo gere foco e devolve-o ao controlo anterior ao fechar.
+- Foi removido o botão redundante “Novo movimento” do cabeçalho. A ação “Ver todos” repõe o filtro Todos. O protótipo mantém as interações estritamente demonstrativas e não cria nem altera operações.
+- O layout usa container queries para adaptar o conteúdo à largura do dispositivo simulado, sem duplicar componentes ou regras funcionais. Inclui alvos de toque, foco visível, safe area inferior, redução de movimento e prevenção de overflow horizontal nos viewports estreitos.
+- Reutiliza os primitives atuais, ThemeProvider, quatro identidades visuais e tokens CSS semânticos. Os dados são fictícios e não consultam a API nem o motor financeiro.
+- Esta entrega não integra MUI/Emotion e não altera a aplicação financeira. A integração MUI só deve ocorrer depois da aprovação visual do protótipo; a versão e o lockfile serão fechados nessa etapa por instalação real.
+- Validação automatizada anterior: Web CI do PR #39 passou no commit `c22d41e70443e0a643715db9697d412653f1b558` (175 testes, ESLint, TypeScript e build Vite); PR Quality Gate também passou. **Esse resultado antecede os commits de acabamento e não comprova os ficheiros atuais.**
+- Depois dos commits de acabamento, é obrigatório executar novamente testes, lint e build via CI. O QA visual manual permanece pendente e deve verificar 320/375/390, 768, 1024 e 1440 px, quatro paletas e os modos claro/escuro (oito combinações), incluindo menu FAB, diálogo, navegação e formulários.
 
 ### Próximas etapas
-1. Executar lint, testes e build do protótipo; validar visualmente as larguras 320/390, 768, 1024 e 1440 px e os oito estados de identidade/tema.
-2. Rever o protótipo e ajustar linguagem visual, densidade, hierarquia e comportamento responsivo antes de o considerar aprovado.
-3. Após aprovação visual, integrar MUI/Emotion de forma controlada, fixar a versão estável compatível, atualizar o lockfile com instalação real e mapear os tokens existentes para o tema MUI.
-4. Fechar as decisões de regime de competência em docs/02-regras-financeiras.md antes de alterar KPIs e cálculos.
-5. Só então implementar a refatoração da página Movimentos, separando apresentação de mudanças de domínio/API.
-6. Validar listagem, filtros, paginação, detalhe contextual, ações por tipo/estado, faturas/cartões, recorrências, transferências, responsividade e temas claro/escuro.
+1. Confirmar CI atualizado após os últimos commits: testes, ESLint, TypeScript, build Vite e PR Quality Gate.
+2. Executar QA visual manual nos viewports e combinações de tema/paleta acima; corrigir qualquer overflow, sobreposição, perda de ação ou inconsistência de densidade.
+3. Rever e aprovar formalmente a linguagem visual e os componentes do protótipo.
+4. Só após aprovação, integrar MUI/Emotion de forma controlada, fixar versão estável compatível, atualizar o lockfile por instalação real e mapear tokens existentes para o tema MUI.
+5. Fechar as decisões de regime de competência em `docs/02-regras-financeiras.md` antes de alterar KPIs e cálculos.
+6. Só então iniciar a refatoração da página Movimentos, preservando motor financeiro, contratos API e componentes reutilizáveis.
+7. Validar listagem, filtros, paginação, detalhe contextual, ações por tipo/estado, faturas/cartões, recorrências, transferências, responsividade e temas claro/escuro.
 
 ### Estado
-- Definição de UX da listagem e detalhe contextual: consolidada nesta atualização documental.
-- Identificação obrigatória de cartão e fatura na liquidação: aprovada.
-- FAB como entrada única de criação: aprovado.
-- Migração progressiva para MUI: direção aprovada; versão/dependências ainda por auditar.
+- Estrutura visual do protótipo: implementada na branch da PR #39.
+- FAB como entrada única de criação: implementado no protótipo.
+- Interações demonstrativas, Escape e gestão básica de foco: implementados.
+- Responsividade por container queries e ajustes para viewports estreitos: implementados; QA visual manual pendente.
+- CI dos commits de acabamento: pendente de execução/resultado.
+- Integração MUI/Emotion: não iniciada.
 - Regras completas de competência: pendentes de decisão.
-- Implementação desta nova experiência: não iniciada por esta atualização documental.
+- Refatoração da página Movimentos: não iniciada.
+- A PR #39 permanece Draft e não deve ser integrada antes de CI, QA visual e aprovação explícita do utilizador.
