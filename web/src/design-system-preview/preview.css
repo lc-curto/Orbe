@@ -373,3 +373,86 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     max-height:calc(100% - 32px);
   }
 }
+
+
+/* MUI implementation — retain Orbe tokens and prototype geometry */
+.ds-preview-root .MuiTypography-root { color: inherit; }
+.ds-preview-root .MuiTypography-colorTextSecondary { color: var(--orbe-muted); }
+.ds-preview-root .MuiPaper-root { color: var(--orbe-text); background-image: none; }
+.ds-preview-toolbar { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:12px 24px; background:var(--orbe-surface); }
+.ds-preview-toolbar .MuiToggleButtonGroup-root { border:1px solid var(--orbe-border); border-radius:12px; padding:3px; }
+.ds-preview-toolbar .MuiToggleButton-root { border:0; border-radius:9px !important; padding:7px 12px; color:var(--orbe-muted); font-size:12px; font-weight:700; }
+.ds-preview-toolbar .MuiToggleButton-root.Mui-selected { background:var(--orbe-primary-soft); color:var(--orbe-primary); }
+.ds-preview-toolbar .MuiOutlinedInput-root { min-height:38px; border-radius:10px; font-size:12px; }
+.ds-sidebar .MuiListItemButton-root.ds-side-link { min-height:42px; border-radius:10px; color:var(--orbe-muted); padding:0 11px; }
+.ds-sidebar .MuiListItemButton-root.ds-side-link.Mui-selected { color:var(--orbe-primary); background:var(--orbe-primary-soft); }
+.ds-sidebar .MuiListItemIcon-root { min-width:32px; color:inherit; }
+.ds-sidebar .MuiListItemText-primary { font-size:13px; font-weight:650; }
+.ds-sidebar .ds-nav-caption { margin:0 10px 5px; }
+.ds-sidebar .ds-sidebar-footer { margin-top:auto; padding:16px 8px 0; border-top:1px solid var(--orbe-border); }
+.ds-page-header .MuiTypography-h5 { margin-top:5px; font-size:24px; line-height:1.15; letter-spacing:-.04em; }
+.ds-page-header .MuiButton-root { min-height:38px; }
+.ds-kpi-grid .MuiCard-root { min-width:0; border-radius:16px; background:var(--orbe-surface); }
+.ds-kpi-grid .MuiCardContent-root { padding:16px; }
+.ds-transactions-panel.MuiPaper-root { border-radius:18px; padding:20px; background:var(--orbe-surface); }
+.ds-list-toolbar .MuiOutlinedInput-root { min-height:42px; border-radius:10px; font-size:12px; }
+.ds-list-toolbar .MuiIconButton-root { width:42px; height:42px; }
+.ds-filter-row.MuiToggleButtonGroup-root { display:flex; gap:6px; margin:12px 0 10px; flex-wrap:wrap; border:0; }
+.ds-filter-row .MuiToggleButton-root { min-height:32px; border:1px solid var(--orbe-border) !important; border-radius:999px !important; padding:0 12px; color:var(--orbe-muted); font-size:10px; font-weight:700; }
+.ds-filter-row .MuiToggleButton-root.Mui-selected { border-color:var(--orbe-selected-border,var(--orbe-primary)) !important; background:var(--orbe-selected-bg,var(--orbe-primary-soft)); color:var(--orbe-primary); }
+.ds-transaction-row.MuiListItemButton-root { display:flex; gap:11px; min-height:67px; padding:9px 0; border-top:1px solid var(--orbe-border); color:var(--orbe-text); }
+.ds-transaction-row .MuiListItemIcon-root { min-width:38px; }
+.ds-transaction-row .MuiListItemText-root { min-width:0; margin:0; }
+.ds-transaction-row .MuiListItemText-primary { overflow:hidden; font-size:12px; font-weight:750; text-overflow:ellipsis; white-space:nowrap; }
+.ds-transaction-row .MuiListItemText-secondary { overflow:hidden; color:var(--orbe-muted); font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.ds-transaction-row .MuiChip-root { height:21px; font-size:9px; }
+.ds-transaction-meta { flex:0 0 auto; }
+.ds-bottom-nav.MuiBottomNavigation-root { display:none; background:var(--orbe-surface); border-top:1px solid var(--orbe-border); }
+.ds-bottom-nav .MuiBottomNavigationAction-root { min-width:0; color:var(--orbe-muted); }
+.ds-bottom-nav .MuiBottomNavigationAction-label { font-size:10px; }
+.ds-bottom-nav .Mui-selected { color:var(--orbe-primary); }
+.ds-fab-wrap .MuiFab-root { width:56px; height:56px; box-shadow:0 8px 24px rgba(0,0,0,.2); }
+.ds-fab-wrap .MuiMenu-paper { min-width:205px; border:1px solid var(--orbe-border); background:var(--orbe-surface); }
+.ds-fab-wrap .MuiMenuItem-root { min-height:44px; gap:8px; font-size:13px; }
+.ds-app-frame .MuiDialog-root { position:absolute; }
+.ds-app-frame .MuiDialog-paper { border:1px solid var(--orbe-border); border-radius:18px; background:var(--orbe-surface); }
+.ds-app-frame .MuiDialogTitle-root { font-size:18px; font-weight:800; }
+.ds-app-frame .MuiDialogContent-root { padding:20px; }
+.ds-app-frame .MuiDialogActions-root { border-top:1px solid var(--orbe-border); }
+.ds-app-frame .MuiTextField-root .MuiInputLabel-root { font-size:13px; }
+.ds-app-frame .MuiOutlinedInput-root { border-radius:10px; font-size:13px; }
+.ds-app-frame .MuiAlert-root { border-radius:12px; font-size:12px; }
+.ds-detail-fields { display:grid; grid-template-columns:1fr 1fr; gap:0 16px; }
+.ds-detail-fields > div { min-width:0; padding:12px 0; border-bottom:1px solid var(--orbe-border); }
+.ds-detail-fields .MuiTypography-caption { display:flex; align-items:center; gap:6px; font-size:10px; font-weight:700; }
+.ds-detail-fields .MuiTypography-body2 { margin:6px 0 0 20px; overflow-wrap:anywhere; }
+.ds-feedback.MuiAlert-root { position:fixed; z-index:100; right:20px; bottom:20px; max-width:min(440px,calc(100% - 40px)); box-shadow:0 8px 28px rgba(0,0,0,.16); }
+.ds-preview-footer { display:block; padding:18px 12px; color:var(--orbe-muted); font-size:10px; text-align:center; }
+@container orbe-preview (max-width:680px) {
+  .ds-preview-toolbar { align-items:flex-start; flex-direction:column; gap:10px; padding:12px; }
+  .ds-preview-controls { width:100%; justify-content:space-between; gap:7px; }
+  .ds-preview-controls .MuiToggleButton-root { padding-inline:8px; }
+  .ds-preview-controls .MuiButton-root { min-width:0; padding-inline:9px; }
+  .ds-page-header .MuiTypography-h5 { font-size:21px; }
+  .ds-transactions-panel.MuiPaper-root { padding:14px; }
+  .ds-transaction-row.MuiListItemButton-root { gap:7px; }
+  .ds-transaction-row .MuiListItemIcon-root { min-width:32px; }
+  .ds-transaction-icon { width:32px; height:32px; flex-basis:32px; }
+  .ds-transaction-meta .MuiTypography-root { font-size:10px; }
+  .ds-bottom-nav.MuiBottomNavigation-root { position:absolute; right:0; bottom:0; left:0; display:flex; margin-top:0; }
+  .ds-app-frame .MuiDialog-root { position:absolute; }
+  .ds-app-frame .MuiDialog-container { align-items:flex-end; }
+  .ds-app-frame .MuiDialog-paper { width:100%; max-width:100%; max-height:calc(100% - 8px); margin:0; border-radius:20px 20px 0 0; }
+  .ds-app-frame .MuiDialogContent-root { padding:16px; }
+  .ds-fab-wrap { right:14px; bottom:calc(84px + env(safe-area-inset-bottom)); }
+}
+@container orbe-preview (min-width:681px) and (max-width:1024px) {
+  .ds-bottom-nav.MuiBottomNavigation-root { display:none; }
+  .ds-transactions-panel.MuiPaper-root { padding:16px; }
+}
+@media (max-width:380px) {
+  .ds-preview-controls { display:grid; grid-template-columns:1fr auto; }
+  .ds-preview-controls .MuiToggleButtonGroup-root { grid-column:1/-1; width:100%; }
+  .ds-preview-controls .MuiToggleButton-root { flex:1; }
+  .ds-detail-fields { grid-template-columns:1fr; }
+}
