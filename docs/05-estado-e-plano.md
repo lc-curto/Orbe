@@ -1484,3 +1484,13 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Corrigido o elemento de fecho para `</Stack>` no commit `fb5aa2a8`.
 - O erro de `cd web` no terminal ocorreu porque o utilizador já estava dentro da pasta `Orbe/web`; não afetou `npm install` nem a execução dos testes.
 - **Validação pendente:** atualizar a branch e repetir lint e build. Os 175 testes passaram nesta execução; podem ser repetidos para confirmação integral após a correção. Não há ainda resultado de CI posterior ao commit.
+
+
+### Correção da criação do tema MUI — 2026-12-15
+
+- O browser identificou que MUI v9 rejeita valores CSS `var(--orbe-*)` passados diretamente às propriedades de cor da `palette` durante `createTheme()`. A validação de cores do MUI exige cores literais nesse ponto.
+- Corrigido o `MUIThemeBridge` para fornecer cores CSS válidas à palette MUI, selecionadas pela paleta e pelo modo claro/escuro do ThemeProvider Orbe. As CSS variables Orbe continuam a controlar o acabamento visual dos componentes via overrides CSS; não foi criado um segundo sistema de preferências.
+- O tema MUI é recalculado quando muda a paleta ou o modo. A alteração está limitada ao protótipo.
+- Commits: `e17340c5` (correção da palette) e `b807bc56` (consolidação dos overrides Paper).
+- O utilizador confirmou posteriormente `npm run lint` e `npm run build` aprovados no commit anterior à correção do erro de runtime. A correção deste erro ainda requer validação local e QA no browser, incluindo troca entre as quatro paletas e modos claro/escuro.
+- A PR #39 permanece Draft; não fazer merge sem aprovação explícita.
