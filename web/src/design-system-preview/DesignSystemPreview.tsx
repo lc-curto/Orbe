@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ThemeProvider } from '../features/theme/ThemeProvider'
 import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
@@ -46,6 +46,21 @@ function PreviewContent() {
   const [feedback, setFeedback] = useState('')
   const [fabOpen, setFabOpen] = useState(false)
   const [creationType, setCreationType] = useState<'Despesa' | 'Receita' | 'Transferência' | null>(null)
+  const dialogRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!creationType) return
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeCreation()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    dialogRef.current?.querySelector<HTMLElement>('input, select, button')?.focus()
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      previousFocus?.focus()
+    }
+  }, [creationType])
 
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   const notifyPrototype = () => setFeedback('Protótipo visual: nenhuma operação financeira foi criada.')
@@ -105,7 +120,7 @@ function PreviewContent() {
               <div className="ds-header-actions">
                 <button className="ds-icon-button" type="button" aria-label="Notificações" onClick={notifyPrototype}><AppIcon name="bell" /></button>
                 <button className="ds-period-button" type="button" onClick={notifyPrototype}>Dezembro 2026 <AppIcon name="chevronRight" size={15} /></button>
-                <button className="ds-primary-button ds-new-movement" type="button" onClick={notifyPrototype}><AppIcon name="plus" size={17} />Novo movimento</button>
+  
               </div>
             </header>
 
@@ -128,7 +143,7 @@ function PreviewContent() {
                 <Card className="ds-panel ds-transactions-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <div className="ds-panel-heading">
                     <div><h2>Atividade financeira</h2><p>Movimentos recentes</p></div>
-                    <button className="ds-text-action" type="button" onClick={notifyPrototype}>Ver todos</button>
+                    <button className="ds-text-action" type="button" onClick={() => { setActiveFilter('Todos'); setFeedback('A lista demonstrativa está a mostrar todos os movimentos.') }}>Ver todos</button>
                   </div>
                   <div className="ds-filter-row" role="group" aria-label="Filtrar movimentos">
                     {['Todos', 'Pendentes', 'Realizados'].map((filter) => (
@@ -194,10 +209,10 @@ function PreviewContent() {
           <button type="button" role="menuitem" onClick={() => openCreation('Receita')}><AppIcon name="income" size={17}/> Nova receita</button>
           <button type="button" role="menuitem" onClick={() => openCreation('Transferência')}><AppIcon name="transfer" size={17}/> Nova transferência</button>
         </div> : null}
-        <button className="ds-fab" type="button" aria-label={fabOpen ? 'Fechar criação de movimento' : 'Criar movimento'} aria-expanded={fabOpen} onClick={() => setFabOpen((open) => !open)}><AppIcon name="plus" size={24}/></button>
+        <button className={fabOpen ? "ds-fab is-open" : "ds-fab"} type="button" aria-label={fabOpen ? 'Fechar criação de movimento' : 'Criar movimento'} aria-expanded={fabOpen} aria-haspopup="menu" onClick={() => setFabOpen((open) => !open)}><AppIcon name="plus" size={24}/></button>
       </div>
       {creationType ? <div className="ds-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreation() }}>
-        <section className="ds-create-dialog" role="dialog" aria-modal="true" aria-labelledby="ds-create-title">
+        <section ref={dialogRef} className="ds-create-dialog" role="dialog" aria-modal="true" aria-labelledby="ds-create-title" tabIndex={-1}>
           <div className="ds-dialog-heading"><div><span className="ds-eyebrow">NOVO MOVIMENTO</span><h2 id="ds-create-title">Nova {creationType.toLocaleLowerCase('pt-PT')}</h2></div><button type="button" className="ds-icon-button" aria-label="Fechar" onClick={closeCreation}>×</button></div>
           <form className="ds-demo-form" onSubmit={(event) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
             <label className="ds-field"><span>Descrição</span><input required placeholder="Ex.: supermercado" /></label>
