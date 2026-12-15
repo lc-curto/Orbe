@@ -1401,7 +1401,8 @@ Critério de estado: especificado não significa implementado; implementado numa
 - O protótipo reutiliza os primitives atuais, o ThemeProvider, as quatro identidades visuais e os tokens CSS semânticos. Os valores apresentados são demonstrativos e não consultam a API nem o motor financeiro.
 - Esta primeira iteração valida linguagem visual, densidade, adaptação e reutilização; ainda não valida a integração runtime com MUI. MUI/Emotion continuam fora do package.json e do lockfile até a avaliação visual e a decisão de integração.
 - A documentação oficial consultada confirma a linha estável MUI v9 e compatibilidade com React 19. A versão patch exata e a atualização do lockfile devem ser fechadas no momento da integração, com instalação e validação no ambiente do projeto.
-- Estado de validação: código e entrada de desenvolvimento criados na branch `feat/design-system-responsive-prototype`; lint, testes, build e QA visual em browser ainda não executados.
+- Validação automatizada: Web CI do PR #39 passou no commit `c22d41e70443e0a643715db9697d412653f1b558` (175 testes, ESLint, TypeScript e build Vite); PR Quality Gate também passou.
+- QA visual manual em browser continua pendente: confirmar o comportamento nas larguras e combinações de tema indicadas antes de aprovar a linguagem visual.
 
 ### Próximas etapas
 1. Executar lint, testes e build do protótipo; validar visualmente as larguras 320/390, 768, 1024 e 1440 px e os oito estados de identidade/tema.
