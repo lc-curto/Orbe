@@ -1476,3 +1476,11 @@ Critério de estado: especificado não significa implementado; implementado numa
 - **Estado de validação:** ainda não há execução CI posterior aos commits de correção nem confirmação de lint/build local. Os 175 testes reportados anteriormente passaram, mas são anteriores à correção e não substituem a nova validação.
 - Próxima ação: executar `npm run lint`, `npm run test` e `npm run build` na branch; corrigir qualquer erro residual; depois validar o browser em 320/375/390, 768, 1024 e 1440 px, cruzando quatro paletas e temas claro/escuro.
 - A PR #39 continua Draft e não deve ser integrada sem CI, QA visual e aprovação explícita.
+
+
+### Correção de fechamento JSX no cabeçalho MUI — 2026-12-15
+
+- A validação local após o pull confirmou 175 testes aprovados, mas `npm run lint` e `npm run build` falharam por um erro estrutural JSX em `DesignSystemPreview.tsx`: o cabeçalho da página abria um `Stack` e era fechado incorretamente como `Box`.
+- Corrigido o elemento de fecho para `</Stack>` no commit `fb5aa2a8`.
+- O erro de `cd web` no terminal ocorreu porque o utilizador já estava dentro da pasta `Orbe/web`; não afetou `npm install` nem a execução dos testes.
+- **Validação pendente:** atualizar a branch e repetir lint e build. Os 175 testes passaram nesta execução; podem ser repetidos para confirmação integral após a correção. Não há ainda resultado de CI posterior ao commit.
