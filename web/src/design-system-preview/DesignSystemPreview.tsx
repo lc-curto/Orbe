@@ -3,7 +3,7 @@ import { ThemeProvider } from '../features/theme/ThemeProvider'
 import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
-import { Button, Card, Row, Stack, Text } from '../design-system/primitives'
+import { Button, Card } from '../design-system/primitives'
 
 type PreviewViewport = 'mobile' | 'tablet' | 'desktop'
 type MovementStatus = 'Realizado' | 'Pendente'
@@ -109,19 +109,19 @@ function PreviewContent() {
 
             <div className="ds-page-content">
               <section className="ds-kpi-grid" aria-label="Indicadores demonstrativos">
-                <Card className="ds-kpi-card" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={16} padding={16}>
+                <Card className="ds-kpi-card" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <span className="ds-kpi-label">Receitas</span><strong className="ds-kpi-value ds-positive">4.250,00 €</strong><span className="ds-kpi-foot">No período selecionado</span>
                 </Card>
-                <Card className="ds-kpi-card" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={16} padding={16}>
+                <Card className="ds-kpi-card" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <span className="ds-kpi-label">Despesas</span><strong className="ds-kpi-value">2.180,00 €</strong><span className="ds-kpi-foot">No período selecionado</span>
                 </Card>
-                <Card className="ds-kpi-card ds-kpi-result" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={16} padding={16}>
+                <Card className="ds-kpi-card ds-kpi-result" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <span className="ds-kpi-label">Resultado</span><strong className="ds-kpi-value ds-positive">+ 2.070,00 €</strong><span className="ds-kpi-foot">Diferença demonstrativa</span>
                 </Card>
               </section>
 
               <section className="ds-content-grid">
-                <Card className="ds-panel ds-transactions-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={18} padding={18}>
+                <Card className="ds-panel ds-transactions-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <div className="ds-panel-heading">
                     <div><h2>Atividade financeira</h2><p>Movimentos recentes</p></div>
                     <button className="ds-text-action" type="button" onClick={notifyPrototype}>Ver todos</button>
@@ -142,7 +142,7 @@ function PreviewContent() {
                   </div>
                 </Card>
 
-                <Card className="ds-panel ds-form-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={18} padding={18}>
+                <Card className="ds-panel ds-form-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <div className="ds-panel-heading"><div><h2>Componentes de formulário</h2><p>Campos e ações reutilizáveis</p></div></div>
                   <form className="ds-demo-form" onSubmit={(event) => { event.preventDefault(); notifyPrototype() }}>
                     <label className="ds-field"><span>Descrição</span><input type="text" defaultValue="Compra de supermercado" /></label>
