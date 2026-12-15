@@ -230,11 +230,11 @@ function PreviewContent() {
             <div><dt><AppIcon name="calendar" size={15}/> Data</dt><dd>{selectedMovement.detail.split(' · ')[0]}</dd></div>
             <div><dt><AppIcon name="wallet" size={15}/> Conta / origem</dt><dd>{selectedMovement.detail.split(' · ')[1] ?? 'Não especificada'}</dd></div>
             <div><dt><AppIcon name="activity" size={15}/> Tipo</dt><dd>{selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência'}</dd></div>
-            <div><dt><AppIcon name="hash" size={15}/> Referência</dt><dd>MV-{String(selectedMovement.id).padStart(5, '0')}</dd></div>
+            <div><dt><AppIcon name="tag" size={15}/> Referência</dt><dd>MV-{String(selectedMovement.id).padStart(5, '0')}</dd></div>
           </dl>
           <div className="ds-detail-actions">
             <button type="button" className="ds-secondary-button" onClick={() => { setSelectedMovement(null); setFeedback('Edição demonstrativa: o formulário de edição será apresentado nesta etapa do produto.') }}><AppIcon name="edit" size={16}/> Editar</button>
-            {selectedMovement.status === 'Pendente' ? <button type="button" className="ds-primary-button" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}><AppIcon name="check" size={16}/> Liquidar</button> : null}
+            {selectedMovement.status === 'Pendente' ? <button type="button" className="ds-primary-button" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}><AppIcon name="shield" size={16}/> Liquidar</button> : null}
             <button type="button" className="ds-icon-button ds-danger-action" aria-label="Eliminar movimento" title="Eliminar" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></button>
           </div>
           <p className="ds-dialog-note">Dados demonstrativos. As ações não alteram o motor financeiro.</p>
