@@ -1408,6 +1408,15 @@ Critério de estado: especificado não significa implementado; implementado numa
 - MUI/Emotion continuam fora desta etapa; integração só depois da aprovação da experiência visual e responsiva.
 
 
+### Ajustes de responsividade e iconografia — 2026-12-15
+
+- FAB, menu de criação e diálogo passaram a estar dentro do frame do dispositivo simulado; o posicionamento é relativo ao frame, não à janela do browser.
+- O frame passou a ser contexto de posicionamento e isolamento. Em mobile, a navegação inferior fica ancorada à base do dispositivo, e o FAB fica acima dela respeitando a safe area.
+- A pré-visualização mobile mantém largura máxima de 390 px e centralização na área de trabalho; tablet e desktop mantêm os seus limites próprios.
+- Foram acrescentados ícones semânticos reutilizáveis de pesquisa, filtro, calendário, edição e eliminação ao componente partilhado `AppIcon`.
+- Controlos iconográficos mantêm `aria-label` e `title` para acessibilidade e identificação por tooltip; texto continua onde é necessário para compreensão, especialmente nos filtros e opções de criação.
+- **Validação pendente:** executar lint, testes, TypeScript/build e QA visual real após estes commits. A alteração estrutural do FAB ainda não foi confirmada em browser nos três viewports.
+
 ### Próximas etapas
 1. Confirmar CI atualizado após os últimos commits: testes, ESLint, TypeScript, build Vite e PR Quality Gate.
 2. Executar QA visual manual nos viewports e combinações de tema/paleta acima; corrigir qualquer overflow, sobreposição, perda de ação ou inconsistência de densidade.
