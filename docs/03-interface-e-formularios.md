@@ -124,6 +124,29 @@ Movimentos é o centro de registo, consulta e gestão das operações financeira
 - Não remover Bootstrap nem CSS legado globalmente nesta etapa. Remover apenas dependências/estilos que se tornem comprovadamente desnecessários após migração e validação.
 - A documentação oficial da versão efetivamente instalada é a referência de implementação. Confirmar APIs, propriedades e migrações antes de usar exemplos; não copiar padrões de versões antigas.
 
+#### Mobile First — requisito transversal da refatoração
+- Mobile First é um requisito de arquitetura e aceitação do Design System, não apenas um ajuste visual posterior. Cada componente e padrão de página deve ser concebido primeiro para viewport móvel e expandido progressivamente para tablet e desktop.
+- Não reduzir uma composição desktop para caber no telemóvel. Definir no componente a hierarquia de conteúdo, ações prioritárias, densidade, navegação e interação adequadas a cada contexto.
+- Usar os breakpoints centralizados no tema MUI/Design System. Os valores devem ser auditados e alinhados com os breakpoints e tokens existentes; não introduzir uma escala paralela nem alterar o breakpoint global aprovado de navegação: desktop >1024 px e mobile/tablet ≤1024 px.
+- Mobile: priorizar leitura vertical, ações principais acessíveis ao toque, formulários em fluxo adequado ao ecrã, alvos de interação confortáveis, safe areas e respeito pela bottom bar fixa. Usar bottom sheet ou drawer quando o padrão móvel aprovado assim o exigir.
+- Tablet: aproveitar a largura adicional de forma progressiva, reorganizando grelhas, painéis e controlos sem criar uma segunda implementação funcional.
+- Desktop: expandir densidade e disposição quando houver espaço — por exemplo, tabelas, indicadores, filtros e painéis — sem alterar regras, contratos ou semântica da operação.
+- A densidade adaptativa não pode comprometer legibilidade, foco, acessibilidade ou distinção entre valor, estado e ações. Não ocultar ações essenciais apenas por falta de espaço; reorganizá-las ou agrupá-las em padrão contextual aprovado.
+- Evitar scroll horizontal da página. Quando uma região tiver conteúdo naturalmente largo (por exemplo, filtros ou tabela), o scroll deve ficar confinado e ser intencional, visível/perceptível e manter todos os itens acessíveis. Não usar overflow global como correção genérica.
+- Componentes partilhados devem manter uma única fonte de comportamento e lógica. Variantes responsivas podem alterar composição e apresentação, mas não duplicar regras de domínio, estado ou fluxos.
+- Nenhum componente ou página é considerado concluído se tiver sido validado apenas em desktop. O QA deve cobrir mobile estreito, tablet e desktop, temas claro/escuro e estados loading, vazio, erro e sucesso, conforme aplicável.
+- Validar no mínimo os viewports já usados pelo projeto (320, 375, 768, 1024 e 1440 px), acrescentando larguras intermédias quando o layout revelar pontos de quebra. Verificar overflow, alinhamento, legibilidade, alvos de toque, foco por teclado, safe areas e conteúdo não encoberto pela navegação.
+- Esta regra complementa — não substitui — os padrões responsivos específicos já aprovados para AppShell, PageHeader, Movimentos, Rota Financeira e restantes páginas.
+
+- A página usa um único Fab como ação primária de criação, fixo na posição inferior direita, respeitando safe area e sem cobrir paginação, navegação ou conteúdo.
+- A refatoração visual adota Material UI (MUI) progressivamente. A intenção é substituir Bootstrap e CSS específico à medida que cada área é migrada, sem reescrever a aplicação inteira de uma vez.
+- Antes de instalar/atualizar dependências, auditar as versões de React, MUI, Emotion e lockfile. A versão alvo deve ser a versão estável atual compatível com o projeto; não assumir que a versão mais recente publicada é automaticamente compatível.
+- Usar componentes MUI adequados à função: Card/CardContent, Fab, TextField/InputAdornment, Tabs/Tab, Select/MenuItem, Chip, List/ListItemButton, IconButton, Menu, Dialog ou Drawer, Stack, Grid, Box e Divider.
+- Estes são mapeamentos de intenção visual, não autorização para criar wrappers duplicados. Auditar o Design System do Orbe e reutilizar/estender os componentes existentes como wrappers MUI quando adequado.
+- Centralizar identidade visual, paleta, tipografia, espaçamento, breakpoints e overrides no ThemeProvider/Design System existente. Evitar estilos locais redundantes e não introduzir !important.
+- Não remover Bootstrap nem CSS legado globalmente nesta etapa. Remover apenas dependências/estilos que se tornem comprovadamente desnecessários após migração e validação.
+- A documentação oficial da versão efetivamente instalada é a referência de implementação. Confirmar APIs, propriedades e migrações antes de usar exemplos; não copiar padrões de versões antigas.
+
 ### Compatibilidade documental e regras preservadas
 Esta decisão atualiza a definição funcional de Movimentos e substitui, para esta página, as regras visuais/funcionais incompatíveis de secções anteriores, incluindo a exclusão total de compras/prestações de cartão da listagem. Não altera os contratos financeiros de compra, alocação, pagamento de fatura, prestação por conta, recorrência ou transferência sem decisão/alteração específica em 02 — Regras financeiras e 06 — Contratos da API.
 
