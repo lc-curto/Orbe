@@ -212,3 +212,18 @@ A reconstrução de compras é uma camada de proveniência da dívida inicial j�
 - Os itens reconstruídos são apresentados em Movimentos como informação histórica/de proveniência, sem valor financeiro adicional.
 - Itens reconstruídos não entram nos KPIs, totais de receitas/despesas, saldo de contas ou Rota Financeira. A dívida continua a ser reconhecida uma única vez pelas distribuições do saldo inicial e pelas respetivas obrigações.
 - A reconstrução não autoriza edição, pagamento, cancelamento ou eliminação como se fosse uma compra operacional comum. Ações financeiras continuam no contexto de Cartões/Faturas e dependem dos contratos próprios.
+
+
+## Movimentos — centro de controlo financeiro (decisão de produto, 2026-12-15)
+
+A página Movimentos deve resolver a necessidade de controlo financeiro pessoal hoje frequentemente coberta por folhas de cálculo: reunir receitas, despesas fixas e variáveis, operações parceladas, recorrências, pagamentos e recebimentos num único local.
+
+- Movimentos é uma área de registo, consulta e gestão das operações; não é apenas um extrato de caixa.
+- A página apresenta uma listagem única, com pesquisa, período, filtros e detalhes contextuais. Não criar páginas ou separadores independentes para despesas fixas, variáveis, parcelamentos ou recorrências.
+- A aba/página Programações foi descontinuada. A recorrência é configurada e gerida no contexto da receita/despesa e das suas ocorrências.
+- A gestão especializada de cartões e faturas permanece na área Cartões/Faturas. Movimentos apresenta as operações relacionadas e encaminha para a fatura/cartão quando necessário.
+- O utilizador é a fonte de verdade: não existe integração bancária nem integração automática com emissores de cartões que confirme pagamentos, recebimentos ou compras.
+- A listagem deve permitir reconhecer despesas fixas, variáveis, compras/prestações de cartão, prestações por conta, receitas, transferências e liquidações de fatura sem confundir essas características com categorias mutuamente exclusivas.
+- A classificação fixa/variável, o parcelamento e a recorrência são dimensões distintas da operação; uma operação pode combinar mais de uma dimensão quando aplicável.
+- Os detalhes devem mostrar a operação original, as suas relações e o histórico de liquidações sem criar efeitos financeiros duplicados.
+- A regra de competência foi escolhida como direção de trabalho para os indicadores, mas o reconhecimento por tipo de receita/despesa e o tratamento de prestações ainda exigem decisões explícitas. Não considerar essas regras integralmente aprovadas até serem especificadas em 02 — Regras financeiras.

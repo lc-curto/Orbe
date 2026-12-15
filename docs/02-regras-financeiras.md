@@ -95,7 +95,7 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Na compra parcelada, as alocações das parcelas são criadas na confirmação da compra e associadas aos respetivos períodos de faturação, mesmo que estejam em estado `PLANNED`.
 - Cada alocação de compra produz no máximo um lançamento de obrigação dirigido à respetiva fatura/período. A abertura operacional da fatura não cria novos lançamentos.
 - Os períodos `PLANNED` podem conter obrigações efetivas já reconhecidas; não são projeções nem faturas abertas na interface.
-- Movimentos não apresenta compras com cartão nem prestações individuais: estas pertencem à área Cartões/Faturas. Movimentos apresenta apenas efeitos efetivos nas contas, incluindo o pagamento de faturas.
+- A compra de cartão mantém uma única operação original e as respetivas alocações por fatura. Na listagem de Movimentos, a apresentação mensal pode mostrar o valor da alocação/prestação correspondente ao ciclo, sem criar operações artificiais nem duplicar a despesa. O detalhe mantém o total original e as relações da compra. A gestão especializada da fatura e a respetiva composição permanecem em Cartões/Faturas.
 - A Rota Financeira não projeta cada compra do cartão como uma saída individual. Para cada fatura, projeta uma única saída consolidada pelo valor total a pagar da fatura: para fatura aberta, o total acumulado até ao momento; para fatura fechada, o total final. O estado aberto/fechado não determina se a fatura é incluída na projeção.
 - A projeção consolidada é colocada na data prevista de pagamento/vencimento da respetiva fatura. A mesma fatura não pode ser projetada mais de uma vez, nem em conjunto com as compras individuais que a compõem.
 - O total projetado da fatura deve refletir reduções de obrigação por pagamentos efetivamente confirmados. O pagamento confirmado é refletido como saída realizada na conta e redução da fatura; o mesmo valor não pode continuar projetado como pagamento futuro.
@@ -387,3 +387,27 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - Por fatura, a soma dos valores ainda em dívida identificados não pode exceder a distribuição de abertura dessa fatura. O limite é validado no backend, em cêntimos e dentro da transação.
 - Reconstruções não geram receita, despesa, transferência, lançamento em conta ou nova obrigação; não entram em KPIs nem no saldo de referência.
 - A Rota Financeira considera a obrigação agregada da fatura uma única vez. Não adiciona as prestações reconstruídas à obrigação já reconhecida.
+
+
+## Movimentos — regime de competência e separação das dimensões (em definição, 2026-12-15)
+
+**Direção de produto:** os indicadores de Movimentos devem evoluir para regime de competência, separando o reconhecimento económico da operação da respetiva liquidação em caixa. Esta direção não autoriza ainda a implementação de regras de reconhecimento que não tenham sido decididas.
+
+Princípios a preservar durante a definição:
+- Competência/realização económica e liquidação são datas/factos distintos.
+- Registar um pagamento ou recebimento não pode reconhecer novamente uma receita ou despesa já reconhecida.
+- Pagamentos de faturas de cartão liquidam obrigações originadas pelas compras e não criam uma segunda despesa.
+- Transferências entre contas não são receitas nem despesas.
+- Devoluções/reembolsos compensam a despesa original e não são rendimentos operacionais.
+- Operações pendentes não devem ser tratadas como realizadas apenas por existir uma data prevista.
+- O motor financeiro central continua a ser a única fonte dos efeitos em contas, obrigações e projeções.
+
+**Decisões ainda necessárias antes de alterar os cálculos dos KPIs:**
+1. Evento e data de competência aplicáveis a cada tipo de receita.
+2. Evento e data de competência aplicáveis a cada tipo de despesa.
+3. Reconhecimento de compras no cartão: compra original versus alocações/prestações apresentadas por ciclo.
+4. Reconhecimento de despesas parceladas por conta: total na origem ou cada prestação na respetiva competência.
+5. Tratamento de ocorrências recorrentes quando a data prevista e a data efetiva diferem.
+6. Regras de correção quando uma operação reconhecida é editada, cancelada ou reembolsada.
+
+Até estas decisões serem aprovadas, os contratos e cálculos existentes permanecem a referência implementada; não inferir uma nova regra contabilística a partir do protótipo visual.
