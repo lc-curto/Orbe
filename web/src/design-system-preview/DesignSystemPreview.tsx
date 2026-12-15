@@ -104,15 +104,15 @@ function PreviewContent() {
   return (
     <Box component="main" className="ds-preview-root" sx={{ color: 'var(--orbe-text)' }}>
       <Paper component="header" square elevation={0} className="ds-preview-toolbar" sx={{ borderBottom: '1px solid var(--orbe-border)' }}>
-        <Stack direction="row" className="ds-preview-brand" sx={{ alignItems: "center", gap: "1.5" }}>
+        <Stack direction="row" className="ds-preview-brand" sx={{ alignItems: "center", gap: 1.5 }}>
           <Box className="ds-brand-mark">O</Box>
-          <Box><Typography sx={{ fontWeight: "800" }}>Orbe</Typography><Typography variant="caption" color="text.secondary">Design System · Protótipo MUI</Typography></Box>
+          <Box><Typography sx={{ fontWeight: 800 }}>Orbe</Typography><Typography variant="caption" color="text.secondary">Design System · Protótipo MUI</Typography></Box>
         </Stack>
-        <Stack direction="row" className="ds-preview-controls" sx={{ alignItems: "center", gap: "1.5" }}>
+        <Stack direction="row" className="ds-preview-controls" sx={{ alignItems: "center", gap: 1.5 }}>
           <ToggleButtonGroup size="small" exclusive value={viewport} onChange={(_, value: PreviewViewport | null) => value && setViewport(value)} aria-label="Simular largura do dispositivo">
             <ToggleButton value="mobile">Mobile</ToggleButton><ToggleButton value="tablet">Tablet</ToggleButton><ToggleButton value="desktop">Desktop</ToggleButton>
           </ToggleButtonGroup>
-          <Stack direction="row" className="ds-palette-control" sx={{ alignItems: "center", gap: "1" }}>
+          <Stack direction="row" className="ds-palette-control" sx={{ alignItems: "center", gap: 1 }}>
             <Typography variant="caption" color="text.secondary">Identidade</Typography>
             <Select native size="small" value={colorPalette} onChange={(event) => setColorPalette(event.target.value as ColorPalette)} inputProps={{ 'aria-label': 'Identidade visual' }}>
               {palettes.map((palette) => <option key={palette.value} value={palette.value}>{palette.label}</option>)}
@@ -125,20 +125,20 @@ function PreviewContent() {
       <Box component="section" className={`ds-preview-stage ds-preview-stage--${viewport}`} aria-label={`Pré-visualização ${viewport}`}>
         <Box className="ds-app-frame">
           <Box component="aside" className="ds-sidebar" aria-label="Navegação principal">
-            <Stack direction="row" className="ds-sidebar-brand" sx={{ alignItems: "center", gap: "1.5" }}><Box className="ds-brand-mark">O</Box><Typography sx={{ fontWeight: "800" }}>Orbe</Typography></Stack>
+            <Stack direction="row" className="ds-sidebar-brand" sx={{ alignItems: "center", gap: 1.5 }}><Box className="ds-brand-mark">O</Box><Typography sx={{ fontWeight: 800 }}>Orbe</Typography></Stack>
             <Typography className="ds-nav-caption">PRINCIPAL</Typography>
             {navigation.slice(0, 3).map((item) => <ListItemButton key={item.label} selected={activeNavigation === item.label} onClick={() => setActiveNavigation(item.label)} className="ds-side-link">
               <ListItemIcon><AppIcon name={item.icon} size={18}/></ListItemIcon><ListItemText primary={item.label}/></ListItemButton>)}
             <Typography className="ds-nav-caption ds-nav-caption--spaced">GESTÃO FINANCEIRA</Typography>
             {(['Contas', 'Cartões'] as const).map((label) => <ListItemButton key={label} selected={activeNavigation === label} onClick={() => setActiveNavigation(label)} className="ds-side-link">
               <ListItemIcon><AppIcon name={label === 'Contas' ? 'wallet' : 'creditCard'} size={18}/></ListItemIcon><ListItemText primary={label}/></ListItemButton>)}
-            <Stack direction="row" className="ds-sidebar-footer" sx={{ alignItems: "center", gap: "1.2" }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'var(--orbe-surface-muted)', color: 'var(--orbe-text)', fontSize: 11 }}>LC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: "700", display: "block" }}>Lucas Curto</Typography><Typography variant="caption" color="text.secondary">Conta de demonstração</Typography></Box></Stack>
+            <Stack direction="row" className="ds-sidebar-footer" sx={{ alignItems: "center", gap: 1.2 }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'var(--orbe-surface-muted)', color: 'var(--orbe-text)', fontSize: 11 }}>LC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 700, display: "block" }}>Lucas Curto</Typography><Typography variant="caption" color="text.secondary">Conta de demonstração</Typography></Box></Stack>
           </Box>
 
           <Box className="ds-workspace">
             <Stack component="header" direction="row" className="ds-page-header" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              <Box><Typography className="ds-eyebrow">GESTÃO FINANCEIRA</Typography><Typography variant="h5" sx={{ fontWeight: "800" }}>Movimentos</Typography></Box>
-              <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: "1" }}>
+              <Box><Typography className="ds-eyebrow">GESTÃO FINANCEIRA</Typography><Typography variant="h5" sx={{ fontWeight: 800 }}>Movimentos</Typography></Box>
+              <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={notifyPrototype} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
                 <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button">Dezembro 2026</Button>
               </Stack>
@@ -157,11 +157,11 @@ function PreviewContent() {
 
               <Box component="section" className="ds-movements-section">
                 <Paper variant="outlined" className="ds-panel ds-transactions-panel">
-                  <Stack direction="row" className="ds-panel-heading" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: "1.5" }}>
-                    <Box><Typography variant="subtitle1" sx={{ fontWeight: "800" }}>Todos os movimentos</Typography><Typography variant="body2" color="text.secondary">Acompanhe as operações financeiras.</Typography></Box>
+                  <Stack direction="row" className="ds-panel-heading" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
+                    <Box><Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Todos os movimentos</Typography><Typography variant="body2" color="text.secondary">Acompanhe as operações financeiras.</Typography></Box>
                     <Typography className="ds-results-count">{filteredTransactions.length} movimentos</Typography>
                   </Stack>
-                  <Stack direction="row" className="ds-list-toolbar" sx={{ alignItems: "center", gap: "1" }}>
+                  <Stack direction="row" className="ds-list-toolbar" sx={{ alignItems: "center", gap: 1 }}>
                     <TextField fullWidth size="small" type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search" size={17}/></InputAdornment> } }}/>
                     <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
                   </Stack>
@@ -172,7 +172,7 @@ function PreviewContent() {
                     {filteredTransactions.map((transaction) => <ListItemButton key={transaction.id} onClick={() => setSelectedMovement(transaction)} className="ds-transaction-row" aria-label={`Ver detalhes de ${transaction.title}`}>
                       <ListItemIcon><Box className={`ds-transaction-icon ds-transaction-icon--${transaction.kind}`}><AppIcon name={transaction.icon} size={18}/></Box></ListItemIcon>
                       <ListItemText primary={transaction.title} secondary={transaction.detail} className="ds-transaction-copy" />
-                      <Stack className="ds-transaction-meta" sx={{ alignItems: "flex-end", gap: "0.5" }}><Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: "750" }}>{transaction.amount}</Typography><Chip size="small" variant="outlined" color={transaction.status === 'Pendente' ? 'warning' : 'success'} label={transaction.status}/></Stack>
+                      <Stack className="ds-transaction-meta" sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 750 }}>{transaction.amount}</Typography><Chip size="small" variant="outlined" color={transaction.status === 'Pendente' ? 'warning' : 'success'} label={transaction.status}/></Stack>
                     </ListItemButton>)}
                     {filteredTransactions.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Nenhum movimento corresponde à pesquisa ou ao filtro selecionado.</Typography></Box>}
                   </List>
@@ -200,13 +200,13 @@ function PreviewContent() {
             </DialogTitle>
             <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
               <DialogContent dividers>
-                <Stack sx={{ gap: "2" }}>
+                <Stack sx={{ gap: 2 }}>
                   <TextField required fullWidth label="Descrição" placeholder="Ex.: supermercado" size="small"/>
-                  <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: "2" }}>
+                  <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
                     <TextField required fullWidth label="Valor" placeholder="0,00 €" size="small" slotProps={{ htmlInput: { inputMode: 'decimal' } }}/>
                     <TextField required fullWidth label="Data" type="date" size="small" defaultValue="2026-12-15" slotProps={{ inputLabel: { shrink: true } }}/>
                   </Stack>
-                  {creationType === 'Transferência' ? <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: "2" }}>
+                  {creationType === 'Transferência' ? <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2 }}>
                     <TextField select fullWidth label="Conta de origem" size="small" defaultValue="principal"><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
                     <TextField select fullWidth label="Conta de destino" size="small" defaultValue="poupanca"><MenuItem value="poupanca">Poupança</MenuItem><MenuItem value="principal">Conta principal</MenuItem></TextField>
                   </Stack> : <TextField select fullWidth label="Conta" size="small" defaultValue="principal"><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="cartao">Cartão de crédito</MenuItem></TextField>}
@@ -224,15 +224,15 @@ function PreviewContent() {
               </DialogTitle>
               <DialogContent dividers>
                 <Paper variant="outlined" sx={{ p: 2, mb: 2, bgcolor: 'var(--orbe-surface-muted)' }}>
-                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: "1" }}><Typography variant="h5" className={selectedMovement.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: "800" }}>{selectedMovement.amount}</Typography><Chip label={selectedMovement.status} color={selectedMovement.status === 'Pendente' ? 'warning' : 'success'} variant="outlined"/></Stack>
+                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}><Typography variant="h5" className={selectedMovement.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 800 }}>{selectedMovement.amount}</Typography><Chip label={selectedMovement.status} color={selectedMovement.status === 'Pendente' ? 'warning' : 'success'} variant="outlined"/></Stack>
                 </Paper>
-                <Box className="ds-detail-fields">{detailFields.map(([label, value, icon]) => <Box key={label}><Typography variant="caption" color="text.secondary"><AppIcon name={icon as AppIconName} size={14}/> {label}</Typography><Typography variant="body2" sx={{ fontWeight: "650" }}>{value}</Typography></Box>)}</Box>
-                <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: "1", mt: "2", flexWrap: "wrap" }}>
+                <Box className="ds-detail-fields">{detailFields.map(([label, value, icon]) => <Box key={label}><Typography variant="caption" color="text.secondary"><AppIcon name={icon as AppIconName} size={14}/> {label}</Typography><Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography></Box>)}</Box>
+                <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 1, mt: 2, flexWrap: "wrap" }}>
                   <Button variant="outlined" startIcon={<AppIcon name="edit" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Edição demonstrativa: o formulário de edição será apresentado nesta etapa do produto.') }}>Editar</Button>
                   {selectedMovement.status === 'Pendente' && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}>Liquidar</Button>}
                   <Tooltip title="Eliminar"><IconButton color="error" aria-label="Eliminar movimento" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></IconButton></Tooltip>
                 </Stack>
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: "2" }}>Dados demonstrativos. As ações não alteram o motor financeiro.</Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>Dados demonstrativos. As ações não alteram o motor financeiro.</Typography>
               </DialogContent>
             </>}
           </Dialog>
