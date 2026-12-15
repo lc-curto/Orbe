@@ -174,3 +174,21 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @media (prefers-reduced-motion: reduce) {
   .ds-primary-button, .ds-secondary-button, .ds-quiet-button { transition:none; }
 }
+
+/* FAB global de criação e formulário demonstrativo */
+.ds-fab-wrap { position:fixed; z-index:30; right:max(28px,calc((100vw - 1480px)/2 + 28px)); bottom:28px; display:flex; flex-direction:column; align-items:flex-end; gap:12px; }
+.ds-fab { display:grid; place-items:center; width:58px; height:58px; border:0; border-radius:50%; background:var(--orbe-primary); color:var(--orbe-primary-foreground,#fff); box-shadow:0 8px 24px rgba(16,24,40,.24); }
+.ds-fab-menu { display:flex; flex-direction:column; gap:4px; min-width:205px; padding:7px; border:1px solid var(--orbe-border); border-radius:14px; background:var(--orbe-surface); box-shadow:0 12px 36px rgba(16,24,40,.18); }
+.ds-fab-menu button { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:transparent; color:var(--orbe-text); text-align:left; font-size:13px; font-weight:650; }
+.ds-fab-menu button:hover { background:var(--orbe-surface-muted); }
+.ds-dialog-backdrop { position:fixed; z-index:40; inset:0; display:grid; place-items:center; padding:20px; background:rgba(10,18,32,.48); }
+.ds-create-dialog { width:min(520px,100%); max-height:min(90vh,760px); overflow:auto; padding:24px; border:1px solid var(--orbe-border); border-radius:18px; background:var(--orbe-surface); color:var(--orbe-text); box-shadow:0 24px 80px rgba(0,0,0,.24); }
+.ds-dialog-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
+.ds-dialog-heading h2 { margin:5px 0 0; font-size:21px; }
+.ds-dialog-note { margin:16px 0 0; color:var(--orbe-muted); font-size:11px; }
+@media (max-width:680px) {
+  .ds-fab-wrap { right:18px; bottom:calc(88px + env(safe-area-inset-bottom)); }
+  .ds-fab { width:54px; height:54px; }
+  .ds-dialog-backdrop { align-items:end; padding:0; }
+  .ds-create-dialog { width:100%; max-height:92dvh; padding:22px 18px calc(22px + env(safe-area-inset-bottom)); border-radius:20px 20px 0 0; }
+}
