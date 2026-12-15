@@ -16,11 +16,21 @@ const transactions: Array<{
   kind: 'income' | 'expense' | 'transfer'
   status: MovementStatus
   icon: AppIconName
+  operation: 'account' | 'card' | 'installment' | 'transfer'
+  account?: string
+  card?: string
+  dueDate?: string
+  invoice?: string
+  installment?: string
+  totalAmount?: string
+  paymentMethod?: string
 }> = [
-  { id: 1, title: 'Salário', detail: 'Hoje · Conta principal', amount: '+ 2.450,00 €', kind: 'income', status: 'Realizado', icon: 'income' },
-  { id: 2, title: 'Renda', detail: 'Ontem · Habitação', amount: '− 850,00 €', kind: 'expense', status: 'Realizado', icon: 'house' },
-  { id: 3, title: 'Supermercado', detail: '15 dez · Cartão de crédito', amount: '− 74,35 €', kind: 'expense', status: 'Pendente', icon: 'expense' },
-  { id: 4, title: 'Transferência', detail: '14 dez · Entre contas', amount: '250,00 €', kind: 'transfer', status: 'Realizado', icon: 'transfer' },
+  { id: 1, title: 'Salário', detail: 'Hoje · Conta principal', amount: '+ 2.450,00 €', kind: 'income', status: 'Realizado', icon: 'income', operation: 'account', account: 'Conta principal', paymentMethod: 'Transferência bancária' },
+  { id: 2, title: 'Renda', detail: 'Ontem · Habitação', amount: '− 850,00 €', kind: 'expense', status: 'Realizado', icon: 'house', operation: 'account', account: 'Conta à ordem', paymentMethod: 'Débito bancário' },
+  { id: 3, title: 'Supermercado', detail: '15 dez · Visa Gold · Fatura janeiro', amount: '− 74,35 €', kind: 'expense', status: 'Pendente', icon: 'creditCard', operation: 'card', card: 'Visa Gold', invoice: 'Janeiro de 2027', dueDate: '10 jan 2027', totalAmount: '74,35 €', paymentMethod: 'Compra a crédito' },
+  { id: 4, title: 'Portátil', detail: '12 dez · Visa Gold · 3/12 prestações', amount: '− 89,90 €', kind: 'expense', status: 'Pendente', icon: 'creditCard', operation: 'installment', card: 'Visa Gold', invoice: 'Janeiro de 2027', dueDate: '10 jan 2027', installment: '3 de 12', totalAmount: '1.078,80 €', paymentMethod: 'Compra parcelada no cartão' },
+  { id: 5, title: 'Seguro automóvel', detail: '10 dez · Conta principal · 2/4 prestações', amount: '− 62,50 €', kind: 'expense', status: 'Pendente', icon: 'expense', operation: 'installment', account: 'Conta principal', dueDate: '20 dez 2026', installment: '2 de 4', totalAmount: '250,00 €', paymentMethod: 'Pagamento a prazo pela conta' },
+  { id: 6, title: 'Transferência', detail: '14 dez · Entre contas', amount: '250,00 €', kind: 'transfer', status: 'Realizado', icon: 'transfer', operation: 'transfer', account: 'Conta principal → Poupança' },
 ]
 
 const palettes: Array<{ value: ColorPalette; label: string }> = [
@@ -228,7 +238,13 @@ function PreviewContent() {
           </div>
           <dl className="ds-detail-fields">
             <div><dt><AppIcon name="calendar" size={15}/> Data</dt><dd>{selectedMovement.detail.split(' · ')[0]}</dd></div>
-            <div><dt><AppIcon name="wallet" size={15}/> Conta / origem</dt><dd>{selectedMovement.detail.split(' · ')[1] ?? 'Não especificada'}</dd></div>
+            {selectedMovement.card ? <div><dt><AppIcon name="creditCard" size={15}/> Cartão</dt><dd>{selectedMovement.card}</dd></div> : null}
+            {selectedMovement.account ? <div><dt><AppIcon name="wallet" size={15}/> Conta</dt><dd>{selectedMovement.account}</dd></div> : null}
+            {selectedMovement.invoice ? <div><dt><AppIcon name="calendar" size={15}/> Fatura</dt><dd>{selectedMovement.invoice}</dd></div> : null}
+            {selectedMovement.dueDate ? <div><dt><AppIcon name="calendar" size={15}/> Vencimento</dt><dd>{selectedMovement.dueDate}</dd></div> : null}
+            {selectedMovement.installment ? <div><dt><AppIcon name="activity" size={15}/> Prestação</dt><dd>{selectedMovement.installment}</dd></div> : null}
+            {selectedMovement.totalAmount ? <div><dt><AppIcon name="tag" size={15}/> Valor total</dt><dd>{selectedMovement.totalAmount}</dd></div> : null}
+            {selectedMovement.paymentMethod ? <div><dt><AppIcon name="creditCard" size={15}/> Modalidade</dt><dd>{selectedMovement.paymentMethod}</dd></div> : null}
             <div><dt><AppIcon name="activity" size={15}/> Tipo</dt><dd>{selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência'}</dd></div>
             <div><dt><AppIcon name="tag" size={15}/> Referência</dt><dd>MV-{String(selectedMovement.id).padStart(5, '0')}</dd></div>
           </dl>
