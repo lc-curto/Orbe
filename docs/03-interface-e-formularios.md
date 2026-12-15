@@ -1754,3 +1754,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Itens históricos anteriores à prestação atual não são apresentados como movimentos operacionais nem recriam faturas passadas.
 - A presença de itens reconstruídos não altera os KPIs de Movimentos, o Dashboard, os totais de Relatórios, o saldo das contas ou a Rota Financeira.
 - A informação detalhada deve deixar clara a origem: compra reconstruída a partir do saldo inicial do cartão. A operação financeira de abertura e a obrigação distribuída continuam a ser a única fonte do efeito financeiro.
+
+
+## Protótipo responsivo de Movimentos — migração do showcase para Material UI (2026-12-15)
+
+- O protótipo da branch `feat/design-system-responsive-prototype` passou a utilizar componentes reais de `@mui/material` na sua camada de apresentação: `Paper`, `Stack`, `Box`, `Card`, `CardContent`, `List`, `ListItemButton`, `TextField`, `ToggleButtonGroup`, `Chip`, `BottomNavigation`, `Fab`, `Menu`, `Dialog`, `Alert`, `Button`, `IconButton`, entre outros.
+- A integração visual usa o ThemeProvider existente do Orbe como fonte de estado para tema claro/escuro e paleta. Um tema MUI é derivado desse estado e consome os tokens CSS `--orbe-*`; não foi criado um sistema independente de preferências.
+- Permanecem disponíveis as quatro paletas (Obsidian, Paper, Pulse e Blush), alternância claro/escuro e simuladores Mobile, Tablet e Desktop.
+- O protótipo mantém dados fictícios e interações demonstrativas. Não está ligado à API, não cria operações e não altera o motor financeiro.
+- FAB, menu de criação, formulário demonstrativo e detalhe contextual foram migrados para componentes MUI. A navegação inferior utiliza `BottomNavigation`; a navegação lateral utiliza `ListItemButton`.
+- O CSS próprio permanece apenas para composição do frame, responsividade, posicionamento e acabamento visual. Os controlos e padrões interativos principais passam a ser componentes MUI, estilizados com os tokens do Orbe.
+- Esta migração aplica-se exclusivamente ao protótipo isolado. Não significa que a página de Movimentos em produção ou o formulário funcional `MovementForm.tsx` já tenham sido migrados.
+- **Validação pendente após a migração:** executar `npm run lint`, `npm run test` e `npm run build`; validar visualmente 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos dois modos de tema. Corrigir incompatibilidades antes de considerar a migração aprovada.
