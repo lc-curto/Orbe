@@ -41,11 +41,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .ds-palette-control { display:flex; align-items:center; gap:7px; color:var(--orbe-muted); font-size:12px; font-weight:650; }
 .ds-palette-control select { min-height:38px; max-width:120px; border:1px solid var(--orbe-border); border-radius:10px; padding:0 9px; background:var(--orbe-surface); color:var(--orbe-text); }
 .ds-theme-toggle { display:inline-flex; align-items:center; gap:7px; border:1px solid var(--orbe-border); background:var(--orbe-surface); color:var(--orbe-text); }
-.ds-preview-stage { width:100%; margin:0 auto; display:flex; justify-content:center; }
+.ds-preview-stage { container-type:inline-size; container-name:orbe-preview; width:100%; margin:0 auto; display:flex; justify-content:center; }
 .ds-preview-stage--desktop { max-width:1480px; }
 .ds-preview-stage--tablet { max-width:768px; }
 .ds-preview-stage--mobile { max-width:390px; }
-.ds-app-frame { container-type:inline-size; container-name:orbe-preview; display:flex; width:100%; min-height:780px; overflow:hidden; border:1px solid var(--orbe-border); border-radius:22px; background:var(--orbe-bg); box-shadow:0 18px 56px rgba(16,24,40,.10); }
+.ds-app-frame { display:flex; width:100%; min-height:780px; overflow:hidden; border:1px solid var(--orbe-border); border-radius:22px; background:var(--orbe-bg); box-shadow:0 18px 56px rgba(16,24,40,.10); }
 .ds-sidebar { display:flex; flex:0 0 220px; flex-direction:column; gap:8px; padding:22px 14px; border-right:1px solid var(--orbe-border); background:var(--orbe-surface); }
 .ds-sidebar-brand { margin:0 8px 26px; font-size:16px; }
 .ds-nav-caption { margin:0 10px 5px; color:var(--orbe-muted); font-size:9px; font-weight:800; letter-spacing:.09em; }
@@ -238,4 +238,31 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 @media (prefers-reduced-motion: reduce) {
   .ds-fab, .ds-fab svg, .ds-fab-menu { animation: none; transition: none; }
+}
+
+
+/* Página de Movimentos: pesquisa e listagem como fluxo principal */
+.ds-movements-section { margin-top:16px; }
+.ds-transactions-panel { width:100%; padding:20px; }
+.ds-results-count { color:var(--orbe-muted); font-size:11px; white-space:nowrap; }
+.ds-list-toolbar { display:flex; align-items:center; gap:10px; margin-top:18px; }
+.ds-search-field { display:flex; align-items:center; gap:9px; flex:1; min-width:0; min-height:42px; padding:0 12px; border:1px solid var(--orbe-border); border-radius:10px; background:var(--orbe-input-surface,var(--orbe-surface)); color:var(--orbe-muted); }
+.ds-search-field input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--orbe-text); font-size:12px; }
+.ds-search-field input:focus-visible { outline:0; }
+.ds-filter-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:42px; padding:0 13px; border:1px solid var(--orbe-border); border-radius:10px; background:var(--orbe-surface); color:var(--orbe-text); font-size:11px; font-weight:650; white-space:nowrap; }
+.ds-empty-state { margin:0; padding:28px 12px; color:var(--orbe-muted); font-size:12px; text-align:center; }
+.ds-transactions-panel .ds-filter-row { margin:12px 0 10px; }
+@container orbe-preview (max-width:680px) {
+  .ds-page-header { align-items:center; }
+  .ds-page-header > div:first-child { min-width:0; }
+  .ds-header-actions { flex:0 0 auto; }
+  .ds-period-button { max-width:118px; }
+  .ds-movements-section { margin-top:12px; }
+  .ds-transactions-panel { padding:14px; }
+  .ds-list-toolbar { align-items:stretch; flex-direction:column; gap:8px; margin-top:14px; }
+  .ds-filter-button { align-self:flex-start; min-height:36px; }
+  .ds-results-count { font-size:10px; }
+}
+@container orbe-preview (min-width:681px) and (max-width:1024px) {
+  .ds-transactions-panel { padding:16px; }
 }
