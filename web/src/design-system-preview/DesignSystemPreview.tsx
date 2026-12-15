@@ -168,7 +168,7 @@ function PreviewContent() {
                   { label: 'Receitas', value: '4.250,00 €', foot: 'No período selecionado', positive: true },
                   { label: 'Despesas', value: '2.180,00 €', foot: 'No período selecionado' },
                   { label: 'Resultado', value: '+ 2.070,00 €', foot: 'Diferença demonstrativa', positive: true },
-                ].map((kpi) => <Card key={kpi.label} className="ds-kpi-card"><CardContent sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                ].map((kpi) => <Card key={kpi.label} className={`ds-kpi-card ${kpi.label === 'Resultado' ? 'ds-kpi-result' : ''}`}><CardContent sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
                   <Typography className="ds-kpi-label">{kpi.label}</Typography><Typography className={`ds-kpi-value ${kpi.positive ? 'ds-positive' : ''}`}>{kpi.value}</Typography><Typography className="ds-kpi-foot">{kpi.foot}</Typography>
                 </CardContent></Card>)}
               </Box>
