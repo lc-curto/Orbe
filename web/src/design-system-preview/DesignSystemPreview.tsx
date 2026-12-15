@@ -127,7 +127,7 @@ function PreviewContent() {
               </div>
               <div className="ds-header-actions">
                 <button className="ds-icon-button" type="button" aria-label="Notificações" onClick={notifyPrototype}><AppIcon name="bell" /></button>
-                <button className="ds-period-button" type="button" onClick={notifyPrototype}>Dezembro 2026 <AppIcon name="chevronRight" size={15} /></button>
+                <button className="ds-period-button" type="button" aria-label="Selecionar período: dezembro de 2026" title="Selecionar período" onClick={notifyPrototype}><AppIcon name="calendar" size={16}/><span>Dezembro 2026</span><AppIcon name="chevronRight" size={15} /></button>
   
               </div>
             </header>
@@ -153,10 +153,10 @@ function PreviewContent() {
                   </div>
                   <div className="ds-list-toolbar">
                     <label className="ds-search-field">
-                      <AppIcon name="activity" size={17}/>
+                      <AppIcon name="search" size={17}/>
                       <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos"/>
                     </label>
-                    <button className="ds-filter-button" type="button" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="settings" size={16}/> Limpar filtros</button>
+                    <button className="ds-filter-button" type="button" aria-label="Limpar filtros" title="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="filter" size={16}/><span>Filtros</span></button>
                   </div>
                   <div className="ds-filter-row" role="group" aria-label="Filtrar movimentos por estado">
                     {['Todos', 'Pendentes', 'Realizados'].map((filter) => (
@@ -198,12 +198,12 @@ function PreviewContent() {
       </div>
       {creationType ? <div className="ds-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreation() }}>
         <section ref={dialogRef} className="ds-create-dialog" role="dialog" aria-modal="true" aria-labelledby="ds-create-title" tabIndex={-1}>
-          <div className="ds-dialog-heading"><div><span className="ds-eyebrow">NOVO MOVIMENTO</span><h2 id="ds-create-title">Nova {creationType.toLocaleLowerCase('pt-PT')}</h2></div><button type="button" className="ds-icon-button" aria-label="Fechar" onClick={closeCreation}>×</button></div>
+          <div className="ds-dialog-heading"><div><span className="ds-eyebrow">NOVO MOVIMENTO</span><h2 id="ds-create-title">Nova {creationType.toLocaleLowerCase('pt-PT')}</h2></div><button type="button" className="ds-icon-button" aria-label="Fechar" title="Fechar" onClick={closeCreation}><AppIcon name="plus" size={18}/></button></div>
           <form className="ds-demo-form" onSubmit={(event) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
             <label className="ds-field"><span>Descrição</span><input required placeholder="Ex.: supermercado" /></label>
             <div className="ds-form-row"><label className="ds-field"><span>Valor</span><input required inputMode="decimal" placeholder="0,00 €" /></label><label className="ds-field"><span>Data</span><input required type="date" defaultValue="2026-12-15" /></label></div>
             {creationType === 'Transferência' ? <div className="ds-form-row"><label className="ds-field"><span>Conta de origem</span><select defaultValue="principal"><option value="principal">Conta principal</option><option>Poupança</option></select></label><label className="ds-field"><span>Conta de destino</span><select defaultValue="poupanca"><option value="poupanca">Poupança</option><option>Conta principal</option></select></label></div> : <label className="ds-field"><span>Conta</span><select defaultValue="principal"><option value="principal">Conta principal</option><option>Cartão de crédito</option></select></label>}
-            <div className="ds-form-actions"><button className="ds-secondary-button" type="button" onClick={closeCreation}>Cancelar</button><button className="ds-primary-button" type="submit">Guardar exemplo</button></div>
+            <div className="ds-form-actions"><button className="ds-secondary-button" type="button" aria-label="Cancelar" onClick={closeCreation}><AppIcon name="chevronLeft" size={16}/></button><button className="ds-primary-button" type="submit" aria-label="Guardar exemplo"><AppIcon name="income" size={16}/></button></div>
           </form>
           <p className="ds-dialog-note">Demonstração de interface. Não cria nem altera dados financeiros.</p>
         </section>
