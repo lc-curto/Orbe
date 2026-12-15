@@ -148,7 +148,7 @@ function PreviewContent() {
               <section className="ds-movements-section">
                 <Card className="ds-panel ds-transactions-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <div className="ds-panel-heading">
-                    <div><h2>Todos os movimentos</h2><p>Consulte e acompanhe as suas operações financeiras.</p></div>
+                    <div><h2>Todos os movimentos</h2><p>Acompanhe as operações financeiras.</p></div>
                     <span className="ds-results-count">{transactions.length} movimentos</span>
                   </div>
                   <div className="ds-list-toolbar">
