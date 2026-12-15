@@ -3,7 +3,7 @@ import { ThemeProvider } from '../features/theme/ThemeProvider'
 import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
-import { Button, Card } from '../design-system/primitives'
+import { Card } from '../design-system/primitives'
 
 type PreviewViewport = 'mobile' | 'tablet' | 'desktop'
 type MovementStatus = 'Realizado' | 'Pendente'
@@ -42,6 +42,7 @@ function PreviewContent() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
   const [viewport, setViewport] = useState<PreviewViewport>('desktop')
   const [activeFilter, setActiveFilter] = useState('Todos')
+  const [searchTerm, setSearchTerm] = useState('')
   const [activeNavigation, setActiveNavigation] = useState('Movimentos')
   const [feedback, setFeedback] = useState('')
   const [fabOpen, setFabOpen] = useState(false)
@@ -146,56 +147,35 @@ function PreviewContent() {
                 </Card>
               </section>
 
-              <section className="ds-content-grid">
+              <section className="ds-movements-section">
                 <Card className="ds-panel ds-transactions-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
                   <div className="ds-panel-heading">
-                    <div><h2>Atividade financeira</h2><p>Movimentos recentes</p></div>
-                    <button className="ds-text-action" type="button" onClick={() => { setActiveFilter('Todos'); setFeedback('A lista demonstrativa está a mostrar todos os movimentos.') }}>Ver todos</button>
+                    <div><h2>Todos os movimentos</h2><p>Consulte e acompanhe as suas operações financeiras.</p></div>
+                    <span className="ds-results-count">{transactions.length} movimentos</span>
                   </div>
-                  <div className="ds-filter-row" role="group" aria-label="Filtrar movimentos">
+                  <div className="ds-list-toolbar">
+                    <label className="ds-search-field">
+                      <AppIcon name="search" size={17}/>
+                      <input type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos"/>
+                    </label>
+                    <button className="ds-filter-button" type="button" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }}><AppIcon name="slidersHorizontal" size={16}/> Limpar filtros</button>
+                  </div>
+                  <div className="ds-filter-row" role="group" aria-label="Filtrar movimentos por estado">
                     {['Todos', 'Pendentes', 'Realizados'].map((filter) => (
                       <button key={filter} type="button" className={activeFilter === filter ? 'ds-filter-chip is-active' : 'ds-filter-chip'} aria-pressed={activeFilter === filter} onClick={() => setActiveFilter(filter)}>{filter}</button>
                     ))}
                   </div>
                   <div className="ds-transaction-list">
-                    {transactions.filter((transaction) => activeFilter === 'Todos' || transaction.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')).map((transaction) => (
+                    {transactions.filter((transaction) => (activeFilter === 'Todos' || transaction.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')) && (transaction.title + ' ' + transaction.detail).toLocaleLowerCase('pt-PT').includes(searchTerm.toLocaleLowerCase('pt-PT'))).map((transaction) => (
                       <button className="ds-transaction-row" type="button" key={transaction.id} onClick={notifyPrototype}>
                         <span className={`ds-transaction-icon ds-transaction-icon--${transaction.kind}`}><AppIcon name={transaction.icon} size={18} /></span>
                         <span className="ds-transaction-copy"><strong>{transaction.title}</strong><small>{transaction.detail}</small></span>
                         <span className="ds-transaction-meta"><strong className={transaction.kind === 'income' ? 'ds-positive' : ''}>{transaction.amount}</strong><small className={transaction.status === 'Pendente' ? 'ds-pending' : 'ds-complete'}>{transaction.status}</small></span>
                       </button>
                     ))}
+                    {transactions.filter((transaction) => (activeFilter === 'Todos' || transaction.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')) && (transaction.title + ' ' + transaction.detail).toLocaleLowerCase('pt-PT').includes(searchTerm.toLocaleLowerCase('pt-PT'))).length === 0 ? <p className="ds-empty-state">Nenhum movimento corresponde à pesquisa ou ao filtro selecionado.</p> : null}
                   </div>
                 </Card>
-
-                <Card className="ds-panel ds-form-panel" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
-                  <div className="ds-panel-heading"><div><h2>Componentes de formulário</h2><p>Campos e ações reutilizáveis</p></div></div>
-                  <form className="ds-demo-form" onSubmit={(event) => { event.preventDefault(); notifyPrototype() }}>
-                    <label className="ds-field"><span>Descrição</span><input type="text" defaultValue="Compra de supermercado" /></label>
-                    <div className="ds-form-row">
-                      <label className="ds-field"><span>Valor</span><input type="text" inputMode="decimal" defaultValue="74,35 €" /></label>
-                      <label className="ds-field"><span>Tipo</span><select defaultValue="expense"><option value="expense">Despesa</option><option value="income">Receita</option><option value="transfer">Transferência</option></select></label>
-                    </div>
-                    <div className="ds-form-actions">
-                      <Button className="ds-secondary-button" type="button" onClick={notifyPrototype} backgroundColor="var(--orbe-surface)" color="var(--orbe-text)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={10} paddingHorizontal={15}>Cancelar</Button>
-                      <Button className="ds-primary-button" type="submit" backgroundColor="var(--orbe-primary)" color="var(--orbe-primary-foreground, #fff)" borderWidth={1} borderColor="transparent" borderRadius={10} paddingHorizontal={15}>Guardar exemplo</Button>
-                    </div>
-                  </form>
-                  <div className="ds-component-divider" />
-                  <div className="ds-component-samples">
-                    <span className="ds-sample-label">Estados</span>
-                    <div className="ds-status-row"><span className="ds-status ds-status--success">Realizado</span><span className="ds-status ds-status--pending">Pendente</span><span className="ds-status ds-status--neutral">Transferência</span></div>
-                  </div>
-                </Card>
-              </section>
-
-              <section className="ds-foundations">
-                <div><span className="ds-eyebrow">FUNDAMENTOS</span><h2>Uma linguagem visual, vários contextos</h2><p>Botões, campos, cartões, estados e espaçamento usam os tokens semânticos existentes.</p></div>
-                <div className="ds-foundation-actions">
-                  <Button className="ds-primary-button" onClick={notifyPrototype} backgroundColor="var(--orbe-primary)" color="var(--orbe-primary-foreground, #fff)" borderWidth={1} borderColor="transparent" borderRadius={10} paddingHorizontal={15}>Ação principal</Button>
-                  <Button className="ds-secondary-button" onClick={notifyPrototype} backgroundColor="var(--orbe-surface)" color="var(--orbe-text)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={10} paddingHorizontal={15}>Ação secundária</Button>
-                  <Button className="ds-quiet-button" onClick={notifyPrototype} backgroundColor="transparent" color="var(--orbe-primary)" borderWidth={0} borderColor="transparent" borderRadius={10} paddingHorizontal={15}>Ação discreta</Button>
-                </div>
               </section>
             </div>
           </div>
