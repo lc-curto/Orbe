@@ -1425,6 +1425,15 @@ Critério de estado: especificado não significa implementado; implementado numa
 - O diálogo fecha pelo botão, clique no backdrop ou tecla Escape; o layout adapta-se ao frame mobile/tablet/desktop.
 - Implementação em `DesignSystemPreview.tsx` e estilos em `preview.css`. QA automatizado e visual após estes commits ainda pendente.
 
+### Cenários demonstrativos de cartões e prestações — 2026-12-15
+
+- A listagem inclui compra a crédito no cartão Visa Gold, com referência à fatura e vencimento.
+- Inclui compra parcelada no cartão, com valor da prestação, número da prestação, total da compra, fatura e vencimento.
+- Inclui pagamento a prazo parcelado diretamente numa conta bancária, sem cartão de crédito, distinguindo conta, prestação, valor total e vencimento.
+- O detalhe contextual apresenta campos condicionais conforme a modalidade: cartão/fatura para compras com cartão; conta para prestações debitadas em conta; número da prestação, total contratado e método de pagamento quando aplicável.
+- Os exemplos são fictícios e não representam integração com o motor financeiro. As regras reais permanecem as já definidas: compras com cartão são associadas à fatura; planos a prazo podem existir sem cartão e as prestações são lançamentos próprios na conta selecionada.
+- QA visual e automatizado desta alteração ainda pendente.
+
 ### Próximas etapas
 1. Confirmar CI atualizado após os últimos commits: testes, ESLint, TypeScript, build Vite e PR Quality Gate.
 2. Executar QA visual manual nos viewports e combinações de tema/paleta acima; corrigir qualquer overflow, sobreposição, perda de ação ou inconsistência de densidade.
