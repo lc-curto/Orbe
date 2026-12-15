@@ -142,7 +142,7 @@ function PreviewContent() {
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={notifyPrototype} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
                 <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button">Dezembro 2026</Button>
               </Stack>
-            </Box>
+            </Stack>
 
             <Box className="ds-page-content">
               <Box component="section" className="ds-kpi-grid" aria-label="Indicadores demonstrativos">
