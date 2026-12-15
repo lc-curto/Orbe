@@ -77,11 +77,10 @@ function MUIThemeBridge({ children }: { children: ReactNode }) {
       components: {
         MuiButton: { styleOverrides: { root: { minHeight: 40, borderRadius: 10, boxShadow: 'none' } } },
         MuiIconButton: { styleOverrides: { root: { borderRadius: 10 } } },
-        MuiPaper: { styleOverrides: { rounded: { borderRadius: 16 } } },
         MuiCard: { styleOverrides: { root: { border: '1px solid var(--orbe-border)', boxShadow: 'none', backgroundImage: 'none', backgroundColor: 'var(--orbe-surface)', color: 'var(--orbe-text)' } } },
         MuiOutlinedInput: { styleOverrides: { root: { backgroundColor: 'var(--orbe-input-surface, var(--orbe-surface))', color: 'var(--orbe-text)' } } },
         MuiChip: { styleOverrides: { root: { fontWeight: 700 } } },
-        MuiPaper: { styleOverrides: { root: { backgroundColor: 'var(--orbe-surface)', color: 'var(--orbe-text)' } } },
+        MuiPaper: { styleOverrides: { root: { backgroundColor: 'var(--orbe-surface)', color: 'var(--orbe-text)' }, rounded: { borderRadius: 16 } } },
       },
     })
   }, [theme, colorPalette])
