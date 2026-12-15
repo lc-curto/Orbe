@@ -151,8 +151,8 @@ function PreviewContent() {
                       <label className="ds-field"><span>Tipo</span><select defaultValue="expense"><option value="expense">Despesa</option><option value="income">Receita</option><option value="transfer">Transferência</option></select></label>
                     </div>
                     <div className="ds-form-actions">
-                      <Button className="ds-secondary-button" type="button" onClick={notifyPrototype}>Cancelar</Button>
-                      <Button className="ds-primary-button" type="submit">Guardar exemplo</Button>
+                      <Button className="ds-secondary-button" type="button" onClick={notifyPrototype} backgroundColor="var(--orbe-surface)" color="var(--orbe-text)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={10} paddingHorizontal={15}>Cancelar</Button>
+                      <Button className="ds-primary-button" type="submit" backgroundColor="var(--orbe-primary)" color="var(--orbe-primary-foreground, #fff)" borderWidth={1} borderColor="transparent" borderRadius={10} paddingHorizontal={15}>Guardar exemplo</Button>
                     </div>
                   </form>
                   <div className="ds-component-divider" />
@@ -166,9 +166,9 @@ function PreviewContent() {
               <section className="ds-foundations">
                 <div><span className="ds-eyebrow">FUNDAMENTOS</span><h2>Uma linguagem visual, vários contextos</h2><p>Botões, campos, cartões, estados e espaçamento usam os tokens semânticos existentes.</p></div>
                 <div className="ds-foundation-actions">
-                  <Button className="ds-primary-button" onClick={notifyPrototype}>Ação principal</Button>
-                  <Button className="ds-secondary-button" onClick={notifyPrototype}>Ação secundária</Button>
-                  <Button className="ds-quiet-button" onClick={notifyPrototype}>Ação discreta</Button>
+                  <Button className="ds-primary-button" onClick={notifyPrototype} backgroundColor="var(--orbe-primary)" color="var(--orbe-primary-foreground, #fff)" borderWidth={1} borderColor="transparent" borderRadius={10} paddingHorizontal={15}>Ação principal</Button>
+                  <Button className="ds-secondary-button" onClick={notifyPrototype} backgroundColor="var(--orbe-surface)" color="var(--orbe-text)" borderWidth={1} borderColor="var(--orbe-border)" borderRadius={10} paddingHorizontal={15}>Ação secundária</Button>
+                  <Button className="ds-quiet-button" onClick={notifyPrototype} backgroundColor="transparent" color="var(--orbe-primary)" borderWidth={0} borderColor="transparent" borderRadius={10} paddingHorizontal={15}>Ação discreta</Button>
                 </div>
               </section>
             </div>
