@@ -213,7 +213,7 @@ function PreviewContent() {
       </div>
       {creationType ? <div className="ds-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeCreation() }}>
         <section ref={dialogRef} className="ds-create-dialog" role="dialog" aria-modal="true" aria-labelledby="ds-create-title" tabIndex={-1}>
-          <div className="ds-dialog-heading"><div><span className="ds-eyebrow">NOVO MOVIMENTO</span><h2 id="ds-create-title">Nova {creationType.toLocaleLowerCase('pt-PT')}</h2></div><button type="button" className="ds-icon-button" aria-label="Fechar" title="Fechar" onClick={closeCreation}><AppIcon name="plus" size={18}/></button></div>
+          <div className="ds-dialog-heading"><div><span className="ds-eyebrow">NOVO MOVIMENTO</span><h2 id="ds-create-title">Nova {creationType.toLocaleLowerCase('pt-PT')}</h2></div><button type="button" className="ds-icon-button" aria-label="Fechar" title="Fechar" onClick={closeCreation}><AppIcon name="close" size={18}/></button></div>
           <form className="ds-demo-form" onSubmit={(event) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
             <label className="ds-field"><span>Descrição</span><input required placeholder="Ex.: supermercado" /></label>
             <div className="ds-form-row"><label className="ds-field"><span>Valor</span><input required inputMode="decimal" placeholder="0,00 €" /></label><label className="ds-field"><span>Data</span><input required type="date" defaultValue="2026-12-15" /></label></div>
