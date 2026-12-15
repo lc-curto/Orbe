@@ -73,26 +73,63 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 - Sem projeções.
 - Seletor mensal filtra receitas, despesas e atividade histórica, mas não altera saldo atual.
 
-## Movimentos — aprovado
+## Movimentos — centro de controlo financeiro (decisão atualizada, 2026-12-15)
 
-Movimentos representa as movimentações efetivas das contas, não o histórico completo de compras, obrigações ou compromissos futuros.
+Movimentos é o centro de registo, consulta e gestão das operações financeiras. Deve resolver, numa única experiência, as necessidades normalmente distribuídas por folhas de cálculo: despesas fixas e variáveis, receitas, compras/prestações, recorrências, pagamentos e recebimentos.
 
-- Não existe aba, página ou navegação independente de Programações/Recorrências.
-- A recorrência é configurada no fluxo de criação de receita/despesa, como condição da operação. As ocorrências são compromissos individuais geridos no contexto da operação e não numa área funcional autónoma.
-- Apresentar três KPIs compactos do mês selecionado: Receitas, Despesas e Resultado (Receitas − Despesas). Considerar apenas efeitos efetivos elegíveis; excluir pendentes, canceladas e transferências. Os KPIs não substituem o saldo atual do Dashboard.
-- Lista única de movimentações efetivas, sem duplicar uma operação com vários lançamentos.
-- Incluir receitas recebidas, despesas pagas, transferências realizadas (com as duas pernas identificadas como transferência), pagamentos de faturas e outros efeitos efetivos dirigidos a contas.
-- Não incluir compras com cartão, prestações individuais de compras com cartão, compras a prazo ainda não pagas, receitas/despesas pendentes ou operações canceladas. Compras e prestações de cartão são consultadas em Cartões/Faturas.
-- Filtros e pesquisa aplicam-se ao conjunto de movimentações efetivas; não apresentar filtros/estados de pendentes como se estes fossem movimentos de caixa.
-- Pesquisa e filtros por tipo, período, conta e categoria, quando aplicáveis.
-- Cartão compacto compartilhado `MovementRow`, usado em Movimentos e no detalhe diário da Rota Financeira.
-- Primeira linha: data à esquerda e menu contextual `⋮` à direita. Segunda linha: descrição à esquerda e valor monetário completo à direita. Linha inferior: conta/metadado à esquerda.
-- A categoria não é exibida no cartão compacto; continua disponível nos filtros e nos detalhes quando aplicável.
-- Não quebrar linhas no título/valor nem nos metadados. Em largura reduzida, truncar descrição e metadados com reticências; nunca truncar o valor.
-- O botão flutuante global (+) é o ponto de entrada para criar operações; não duplicar botão de criação no cabeçalho ou dentro da lista.
-- O detalhe de um pagamento de fatura deve permitir navegar para a fatura correspondente em Cartões/Faturas. A composição da fatura e as compras que a originaram permanecem nessa área.
-- Transferência: apresentar a operação como transferência, sem a classificar como receita ou despesa. O detalhe e as ações seguem o contrato específico de transferências.
-- Cada movimento tem menu contextual `⋮` com ações permitidas pelo tipo e estado, conforme a secção 14.2.
+### Estrutura da página
+- Uma única listagem cronológica de movimentos, agrupada por dia quando aplicável.
+- Cabeçalho com título, navegação mensal e ajuda contextual.
+- Três indicadores do período: Receitas, Despesas e Resultado. A definição financeira final destes indicadores depende das regras de competência ainda em decisão em docs/02-regras-financeiras.md; não alterar os cálculos implementados sem essa aprovação.
+- Pesquisa comum e filtros de estado (Todos, Pendentes, Realizados) e tipo. Filtros adicionais por conta e categoria podem ser usados quando aplicáveis.
+- Não existe aba, página ou navegação de Programações/Recorrências.
+- Não criar separadores/páginas independentes para despesas fixas, despesas variáveis, parcelamentos ou recorrências. São características/filtros e contextos de uma operação, não módulos de navegação separados.
+- O utilizador é a fonte de verdade: não há integração bancária nem integração automática com emissores de cartões.
+- A paginação continua server-side, com 25 operações por página; filtros, pesquisa e mudança de mês reiniciam a página efetiva.
+- O FAB global (+) é a única entrada de criação na página. Não duplicar botão de criação no cabeçalho nem dentro da lista.
+
+### Tipos de movimentos e apresentação
+- Receitas: apresentar valor, categoria, competência/data aplicável, estado, destino quando realizado e total recebido/em aberto no detalhe.
+- Despesas fixas e variáveis: apresentar valor, categoria, estado e conta/meio quando efetivamente liquidada; distinguir a característica fixa/variável sem a transformar numa categoria exclusiva.
+- Despesas parceladas por conta: cada prestação é uma operação individual e a linha mostra o valor/estado dessa prestação, nunca o total do plano repetido em cada linha. O detalhe apresenta o plano, calendário, prestações, total pago e saldo em aberto.
+- Compras no cartão: manter uma única operação original e não criar operações artificiais por prestação. Na listagem mensal, apresentar o valor da alocação/prestação correspondente ao ciclo do mês e o índice da prestação quando disponível; o detalhe mantém o total original, cartão, plano e alocações por fatura. A linha não deve confundir o estado da compra com o estado de liquidação da fatura.
+- Liquidações de fatura: aparecem como movimentos próprios de liquidação, sem serem contabilizadas como nova despesa. Cada liquidação tem de identificar explicitamente o cartão e a fatura/ciclo a que pertence; também apresenta conta de origem, data e valor efetivamente liquidado. O detalhe permite navegar para a fatura correspondente em Cartões/Faturas.
+- Uma liquidação não pode existir sem referência à fatura e ao cartão. Pagamentos parciais mantêm o vínculo à mesma fatura e o saldo em aberto é consultado/derivado na gestão da fatura.
+- Transferências: apresentar como transferência, com origem e destino, sem classificar como receita ou despesa.
+- Recorrências: configurar no fluxo da receita/despesa; gerir série e ocorrências no próprio contexto do movimento. Não criar página autónoma. No detalhe do movimento pode ser apresentada a relação com a programação.
+- Compras reconstruídas de saldo inicial de cartão são proveniência histórica, não compras operacionais; não lhes disponibilizar ações de compra normal nem criar efeitos financeiros.
+
+### Clique na linha e detalhe contextual
+- Clicar em qualquer área da linha abre o detalhe do movimento. O menu contextual e ações independentes da linha não devem disparar acidentalmente a abertura do detalhe.
+- Reutilizar o componente de detalhe partilhado e os formulários/fluxos existentes; não duplicar lógica de edição, confirmação, pagamento ou reversão dentro do modal.
+- Desktop: diálogo/modal centralizado. Mobile: bottom sheet responsivo, respeitando safe areas e a navegação inferior.
+- O detalhe apresenta descrição, valor, estado, tipo, datas e categoria, além das relações específicas disponíveis no read model.
+- Manter as áreas/abas já previstas (Resumo, Histórico e Observações), sem inventar eventos ou notas que não sejam suportados pelo contrato.
+- Receitas: apresentar dados da receita, recebimentos parciais/totais e histórico; ação principal para registar recebimento quando elegível.
+- Despesas: apresentar dados da despesa, pagamentos parciais/totais e histórico; ação principal para registar pagamento quando elegível.
+- Compra de cartão: apresentar compra original, total, cartão, plano e alocações/prestações por fatura; ações de devolução/anulação continuam exclusivamente em Cartões/Faturas.
+- Prestação por conta: apresentar contexto do plano e prestações; permitir pagar a prestação, reverter pagamento e reorganizar apenas prestações futuras conforme contratos existentes.
+- Recorrência: apresentar programação e contexto da ocorrência; ações de edição respeitam «Esta ocorrência» e «Esta e seguintes», preservando passado e ocorrências realizadas.
+- Liquidação de fatura: apresentar sempre cartão, fatura/ciclo, conta de origem, data, valor pago e estado; permitir consultar histórico e navegar para a fatura. Correção/reversão segue o fluxo de Cartões/Faturas.
+- Transferência: apresentar contas de origem/destino e estado das duas pernas; ação contextual de cancelamento conforme contrato.
+- Ações devem ser contextuais e apenas aparecer quando elegíveis: ação principal (pagar/receber), editar, consultar histórico/contexto relacionado e ações avançadas (cancelar, excluir ou reverter) em menu próprio. Ações destrutivas exigem confirmação e preservam rastreabilidade.
+
+### FAB e linguagem visual MUI
+- A página usa um único Fab como ação primária de criação, fixo na posição inferior direita, respeitando safe area e sem cobrir paginação, navegação ou conteúdo.
+- A refatoração visual adota Material UI (MUI) progressivamente. A intenção é substituir Bootstrap e CSS específico à medida que cada área é migrada, sem reescrever a aplicação inteira de uma vez.
+- Antes de instalar/atualizar dependências, auditar as versões de React, MUI, Emotion e lockfile. A versão alvo deve ser a versão estável atual compatível com o projeto; não assumir que a versão mais recente publicada é automaticamente compatível.
+- Usar componentes MUI adequados à função: Card/CardContent, Fab, TextField/InputAdornment, Tabs/Tab, Select/MenuItem, Chip, List/ListItemButton, IconButton, Menu, Dialog ou Drawer, Stack, Grid, Box e Divider.
+- Estes são mapeamentos de intenção visual, não autorização para criar wrappers duplicados. Auditar o Design System do Orbe e reutilizar/estender os componentes existentes como wrappers MUI quando adequado.
+- Centralizar identidade visual, paleta, tipografia, espaçamento, breakpoints e overrides no ThemeProvider/Design System existente. Evitar estilos locais redundantes e não introduzir !important.
+- Não remover Bootstrap nem CSS legado globalmente nesta etapa. Remover apenas dependências/estilos que se tornem comprovadamente desnecessários após migração e validação.
+- A documentação oficial da versão efetivamente instalada é a referência de implementação. Confirmar APIs, propriedades e migrações antes de usar exemplos; não copiar padrões de versões antigas.
+
+### Compatibilidade documental e regras preservadas
+Esta decisão atualiza a definição funcional de Movimentos e substitui, para esta página, as regras visuais/funcionais incompatíveis de secções anteriores, incluindo a exclusão total de compras/prestações de cartão da listagem. Não altera os contratos financeiros de compra, alocação, pagamento de fatura, prestação por conta, recorrência ou transferência sem decisão/alteração específica em 02 — Regras financeiras e 06 — Contratos da API.
+
+A gestão completa de faturas permanece em Cartões/Faturas. O movimento de liquidação em Movimentos é um registo de ligação e consulta da operação financeira, não uma segunda despesa nem uma substituição da gestão especializada.
+
+---
 
 ## Rota Financeira — aprovado
 - Desktop: apresentar uma janela de 3 meses consecutivos em grelha de três colunas, iniciada no mês atual por defeito. Navegação anterior/seguinte desloca a janela 3 meses. A aplicação acompanha a mudança de mês automaticamente enquanto estiver a seguir o mês atual; se o utilizador navegar manualmente, preserva a seleção.
