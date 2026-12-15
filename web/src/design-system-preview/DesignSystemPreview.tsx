@@ -227,7 +227,7 @@ function PreviewContent() {
         <section className="ds-create-dialog ds-movement-detail" role="dialog" aria-modal="true" aria-labelledby="ds-detail-title">
           <div className="ds-dialog-heading">
             <div><span className="ds-eyebrow">DETALHE DO MOVIMENTO</span><h2 id="ds-detail-title">{selectedMovement.title}</h2></div>
-            <button type="button" className="ds-icon-button" aria-label="Fechar detalhes" title="Fechar" onClick={() => setSelectedMovement(null)}><AppIcon name="plus" size={18}/></button>
+            <button type="button" className="ds-icon-button ds-close-button" aria-label="Fechar detalhes" title="Fechar" onClick={() => setSelectedMovement(null)}><AppIcon name="close" size={18}/></button>
           </div>
           <div className="ds-detail-amount">
             <span className={selectedMovement.kind === 'income' ? 'ds-positive' : ''}>{selectedMovement.amount}</span>
