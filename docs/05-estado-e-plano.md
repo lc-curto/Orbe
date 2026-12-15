@@ -1371,3 +1371,40 @@ O PR #31 está integrado na main. O estado de QA pendente registado na nota orig
 | Restantes itens de Fase 2 | Continuam pendentes até implementação integrada e QA explícito |
 
 Critério de estado: especificado não significa implementado; implementado numa branch não significa integrado; integrado não significa QA aprovado. Só usar concluído quando código integrado, CI aplicável e QA exigido estiverem confirmados.
+
+
+## Atualização — definição funcional de Movimentos e refatoração MUI (2026-12-15)
+
+### Decisões de produto/UX consolidadas
+- Movimentos é o centro unificado de registo, consulta e gestão das operações, destinado a resolver necessidades hoje controladas em folhas de cálculo.
+- A aba Programações foi descontinuada; não criar página independente de recorrências.
+- A gestão de faturas permanece em Cartões/Faturas; Movimentos apresenta liquidações vinculadas ao cartão e à fatura/ciclo.
+- Cada liquidação de fatura identifica obrigatoriamente cartão, fatura, conta de origem, data e valor pago. Pagamentos parciais mantêm a relação com a mesma fatura.
+- A listagem reúne receitas, despesas fixas/variáveis, prestações por conta, compras/alocações de cartão, recorrências/ocorrências, transferências e liquidações, com apresentação contextual e sem duplicar efeitos.
+- Compras de cartão mantêm uma única operação original; a linha mensal apresenta a alocação/prestação correspondente ao ciclo, sem criar operações artificiais. O detalhe preserva total original e relações.
+- Clique na linha abre detalhe contextual partilhado. Edição, pagamentos, recebimentos, cancelamentos e reversões reutilizam os fluxos/componentes existentes.
+- Um único FAB (+) fixo no canto inferior direito é a entrada de criação da página.
+- A direção de trabalho para os indicadores é regime de competência. As regras específicas de reconhecimento por tipo continuam em definição e não devem ser implementadas por inferência.
+
+### Refatoração visual com MUI
+- A refatoração de Movimentos será uma migração progressiva para Material UI, com objetivo de retirar Bootstrap e CSS legado gradualmente.
+- Não foi aprovada uma atualização indiscriminada de dependências. Primeiro auditar React, MUI, Emotion, lockfile, ThemeProvider e Design System.
+- Definir versão MUI alvo pela compatibilidade real do projeto e usar a documentação oficial dessa versão.
+- Reutilizar/estender componentes do Design System do Orbe; não criar biblioteca visual paralela nem wrappers duplicados.
+- Migrar a página por áreas, mantendo regras de domínio, contratos API e comportamento aprovado.
+- A remoção de Bootstrap/CSS só ocorre quando as referências correspondentes tiverem sido migradas e os testes/QA confirmarem ausência de regressões.
+
+### Próximas etapas
+1. Rever a documentação atualizada e identificar divergências entre contratos atuais e a nova experiência de Movimentos.
+2. Auditar dependências e o Design System para definir a versão e estratégia MUI compatíveis.
+3. Fechar as decisões de regime de competência em docs/02-regras-financeiras.md antes de alterar KPIs e cálculos.
+4. Só então implementar a refatoração da página, separando alterações de apresentação de mudanças de domínio/API.
+5. Validar listagem, filtros, paginação, detalhe contextual, ações por tipo/estado, faturas/cartões, recorrências, transferências, responsividade e temas claro/escuro.
+
+### Estado
+- Definição de UX da listagem e detalhe contextual: consolidada nesta atualização documental.
+- Identificação obrigatória de cartão e fatura na liquidação: aprovada.
+- FAB como entrada única de criação: aprovado.
+- Migração progressiva para MUI: direção aprovada; versão/dependências ainda por auditar.
+- Regras completas de competência: pendentes de decisão.
+- Implementação desta nova experiência: não iniciada por esta atualização documental.
