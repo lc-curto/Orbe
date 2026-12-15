@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import {
-  Alert, Avatar, Badge, BottomNavigation, BottomNavigationAction, Box, Button, Card,
+  Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button, Card,
   CardContent, Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, Fab, IconButton, InputAdornment, List, ListItemButton, ListItemIcon,
+  Fab, IconButton, InputAdornment, List, ListItemButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Paper, Select, Stack, TextField, ThemeProvider as MuiThemeProvider,
   ToggleButton, ToggleButtonGroup, Tooltip, Typography, createTheme,
 } from '@mui/material'
@@ -37,7 +38,7 @@ const navigation: Array<{ label: string; icon: AppIconName }> = [
   { label: 'Rota', icon: 'route' }, { label: 'Contas', icon: 'wallet' }, { label: 'Mais', icon: 'more' },
 ]
 
-function MUIThemeBridge({ children }: { children: React.ReactNode }) {
+function MUIThemeBridge({ children }: { children: ReactNode }) {
   const { theme } = useTheme()
   const muiTheme = useMemo(() => createTheme({
     cssVariables: true,
@@ -197,7 +198,7 @@ function PreviewContent() {
             <DialogTitle sx={{ pr: 7 }}>Nova {creationType?.toLocaleLowerCase('pt-PT')}<Typography variant="caption" display="block" color="text.secondary">NOVO MOVIMENTO</Typography>
               <IconButton aria-label="Fechar" onClick={closeCreation} sx={{ position: 'absolute', right: 12, top: 12 }}><AppIcon name="close" size={18}/></IconButton>
             </DialogTitle>
-            <Box component="form" onSubmit={(event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
+            <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
               <DialogContent dividers>
                 <Stack gap={2}>
                   <TextField required fullWidth label="Descrição" placeholder="Ex.: supermercado" size="small"/>
