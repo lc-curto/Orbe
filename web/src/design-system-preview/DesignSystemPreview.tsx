@@ -132,8 +132,6 @@ function PreviewContent() {
               </div>
             </header>
 
-            <div className="ds-demo-notice">Dados demonstrativos — este protótipo não está ligado ao motor financeiro nem à API.</div>
-
             <div className="ds-page-content">
               <section className="ds-kpi-grid" aria-label="Indicadores demonstrativos">
                 <Card className="ds-kpi-card" backgroundColor="var(--orbe-surface)" borderWidth={1} borderColor="var(--orbe-border)">
