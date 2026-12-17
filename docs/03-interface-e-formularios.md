@@ -1865,3 +1865,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Ao alterar a escolha principal, as seleções dependentes são reiniciadas para evitar combinações inconsistentes.
 - Commit: `d005970b`.
 - Validação lint/test/build e QA visual pendentes.
+
+
+### Ajuste do Dialog e bloco de pagamento — 2026-12-17
+
+- O Dialog de criação passa a alinhar pelo topo em vez de centrar verticalmente, evitando cortar o cabeçalho quando o conteúdo excede a altura disponível.
+- O corpo do formulário tem scroll próprio; cabeçalho e ações permanecem fora da área de scroll.
+- O bloco «Como será pago?» recebeu espaçamento e hierarquia consistentes, com botões responsivos que dividem a largura disponível sem overflow.
+- Commit: `13ef202a`.
+- Validação de lint/test/build e inspeção visual ainda pendentes.
