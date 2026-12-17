@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Box, Divider, MenuItem, Stack, TextField, Typography, useMediaQuery, useTheme,
+  Box, Divider, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery, useTheme,
 } from '@mui/material'
 
 type ActionKey =
@@ -87,7 +87,8 @@ export function MovementActionPrototypeDialog(props: Props) {
 
   const actionMessage = activeAction ? actionTitles[activeAction] : ''
   const isFormAction = activeAction !== null && !['view', 'view-installments'].includes(activeAction)
-  const needsAmount = ['edit', 'refund', 'adjust-plan'].includes(activeAction ?? '')
+  const needsAmount = ['refund', 'adjust-plan'].includes(activeAction ?? '')
+  const requiresPositiveAmount = needsAmount || ['edit', 'edit-occurrence', 'edit-following'].includes(activeAction ?? '')
   const isDanger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction ?? '')
 
   function closeAction() {
@@ -97,7 +98,7 @@ export function MovementActionPrototypeDialog(props: Props) {
 
   function submitPreview() {
     if (!activeAction) return
-    if (needsAmount && (!value.trim() || !Number.isFinite(Number(value)) || Number(value) <= 0)) {
+    if (requiresPositiveAmount && (!value.trim() || !Number.isFinite(Number(value)) || Number(value) <= 0)) {
       setShowValidation(true)
       return
     }
@@ -152,8 +153,8 @@ export function MovementActionPrototypeDialog(props: Props) {
                   <TextField label="Data prevista" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>
                 </>}
                 {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : activeAction === 'adjust-plan' ? 'Valor restante' : 'Valor'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
-                {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
-                {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
+                {['settle', 'confirm-transfer', 'refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
+                {['settle', 'confirm-transfer', 'refund'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
                 {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
                 {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
                 {activeAction === 'edit-occurrence' && <Alert severity="info">A alteração será aplicada apenas a esta ocorrência.</Alert>}{activeAction === 'edit-following' && <Alert severity="info">A alteração será aplicada a esta ocorrência e às seguintes da mesma recorrência.</Alert>}
@@ -179,5 +180,5 @@ function BoxLike({ label, value }: { label: string; value: string }) {
 }
 
 function PaperLike({ children }: { children: ReactNode }) {
-  return <Stack spacing={1} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.default' }}>{children}</Stack>
+  return <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, bgcolor: 'background.default' }}><Stack spacing={1.5}>{children}</Stack></Paper>
 }
