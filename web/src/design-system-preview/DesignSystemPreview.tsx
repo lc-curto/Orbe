@@ -18,7 +18,7 @@ import { fetchOperationsPage, fetchOperationsSummary, confirmOperation, cancelTr
 import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
 import { EditMovementForm } from '../features/movements/components/MovementForm'
-import { movementName, movementDate, movementAccount, stateLabel, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth, groupOperationsByDate } from '../features/movements/utils'
+import { movementName, movementAccount, stateLabel, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth, groupOperationsByDate } from '../features/movements/utils'
 import { formatCurrency } from '../features/currency/formatCurrency'
 import { useCurrency } from '../features/currency/useCurrency'
 import { CurrencyProvider } from '../features/currency/CurrencyProvider'
@@ -87,12 +87,6 @@ function currentMonthKey() {
   return String(now.getFullYear()) + '-' + String(now.getMonth() + 1).padStart(2, '0')
 }
 
-function dateLabel(value: string | null | undefined) {
-  if (!value) return 'Sem data'
-  const parts = value.slice(0, 10).split('-').map(Number)
-  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(parts[0], parts[1] - 1, parts[2]))
-}
-
 function PreviewContent() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
   const { user, loading: authLoading } = useAuth()
@@ -148,7 +142,6 @@ function PreviewContent() {
   const [transferDestination, setTransferDestination] = useState('')
   const [transferNotes, setTransferNotes] = useState('')
   const fabOpen = Boolean(fabAnchor)
-  const filteredTransactions = operationsPage?.items ?? []
   const notify = (message: string, severity: 'success' | 'info' | 'warning' | 'error' = 'info') => { setFeedback(message); setFeedbackSeverity(severity) }
   const notifyPrototype = () => notify('O formulário de criação ainda é demonstrativo: nenhum dado foi gravado.', 'info')
   const refreshFinancialData = () => { setReloadVersion((version) => version + 1); finance.refresh() }
@@ -366,7 +359,6 @@ function PreviewContent() {
                         const isTransfer = operation.operation_type === 'TRANSFER'
                         const isCardPurchase = operation.operation_type === 'PURCHASE'
                         const icon: AppIconName = isIncome ? 'income' : isTransfer ? 'transfer' : isCardPurchase ? 'creditCard' : 'expense'
-                        const date = isCardPurchase ? operation.purchased_at ?? movementDate(operation) : movementDate(operation)
                         const installment = isCardPurchase ? purchaseInstallmentLabelForMonth(operation, month) : null
                         const detail = [isCardPurchase ? operation.card_name ?? 'Cartão' : isTransfer ? 'Transferência entre contas' : movementAccount(operation), installment ? 'Prestação ' + installment : null].filter(Boolean).join(' · ')
                         const status = operation.state === 'PARTIAL' ? 'Parcial' : stateLabel(operation.state)
