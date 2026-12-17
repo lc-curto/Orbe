@@ -1803,3 +1803,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Toda a gestão da compra e a liquidação do saldo são realizadas no contexto da fatura, preservando a fatura como ponto único de gestão dessas operações.
 - Movimentos não associados a cartão mantêm as ações contextuais aplicáveis às respetivas regras.
 - Commit: `bfb55a45`.
+
+
+### Simplificação do detalhe de compras com cartão
+
+- Para compras associadas a cartão, o detalhe apresenta apenas os campos essenciais: **Data**, **Cartão**, **Fatura** e **Categoria**.
+- A categoria é apresentada como **Despesa** (derivada do tipo do movimento), em vez de expor campos técnicos como modalidade, valor total, prestação e referência.
+- Removido o alerta longo; substituído por uma indicação curta de que a gestão é feita na fatura.
+- Mantida a ação **Ver fatura** como único encaminhamento. Não são disponibilizadas ações de edição, eliminação ou liquidação no detalhe de movimentos.
+- Commit: `b7d4a23f`.
