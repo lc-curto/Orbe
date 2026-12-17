@@ -1844,3 +1844,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Implementação continua demonstrativa, sem persistência nem integração API.
 - Commit: `64ecf2cf`.
 - Lint, testes, build e QA visual ainda pendentes.
+
+
+### Correção do comportamento de recorrência da despesa — 2026-12-17
+
+- Reproduzida a condição existente em `MovementForm.tsx` na `main`: quando a despesa está em modo recorrente, a secção inteira de pagamento (conta/cartão e modalidades) não é renderizada.
+- A recorrência permanece imediatamente após a data do gasto, com periodicidade e data de fim condicional.
+- A secção de pagamento só aparece para despesas não recorrentes.
+- Commit: `940fe459`.
+- Validação local/CI ainda pendente.
