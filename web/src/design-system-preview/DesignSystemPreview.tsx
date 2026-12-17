@@ -306,6 +306,7 @@ function PreviewContent() {
                         {expenseDueDate && <Box><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="body2" fontWeight={600}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
                         {expenseFirstPaid && <Stack spacing={1.5} sx={{ mt: 1.5 }}><TextField select fullWidth label="Conta usada no pagamento" value={expenseFirstPaidAccount} onChange={(e) => setExpenseFirstPaidAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>{expenseFirstPaidAccount && <TextField fullWidth type="date" label="Data efetiva do pagamento" value={expenseFirstPaidDate} onChange={(e) => setExpenseFirstPaidDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/>}</Stack>}</Box>}
                       </>}
+                      </>
                     </Stack> : <Stack spacing={1.5} sx={{ mt: 1.75 }}>
                       <TextField select fullWidth label="Cartão de crédito" value={expenseCard} onChange={(e) => { setExpenseCard(e.target.value); setExpensePurchaseType('') }}><MenuItem value="visa">Visa Gold</MenuItem><MenuItem value="mastercard">Mastercard</MenuItem></TextField>
                       {expenseCard && <>
