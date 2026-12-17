@@ -1956,3 +1956,17 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Os componentes MUI devem usar os tokens semânticos `--orbe-*` para superfícies, texto, bordas e estados; os valores de `palette` do MUI são compatibilidade semântica para componentes que dependem do tema.
 - Esta etapa não migra componentes funcionais nem altera API, motor financeiro ou regras de domínio.
 - Validação automatizada: pendente da CI associada ao commit desta etapa. A validação visual deve cobrir quatro paletas, modos claro/escuro/sistema e larguras mobile/tablet/desktop.
+
+
+### Integração funcional da listagem e do detalhe no protótipo MUI — 2026-12-17
+
+- A listagem do preview deixa de usar o conjunto local de seis movimentos fictícios. Passa a consultar `fetchOperationsPage` e `fetchOperationsSummary`, com autenticação e moeda fornecidas pelos providers existentes.
+- O mês selecionado, a pesquisa, os filtros de estado (Todos, Pendentes, Realizados e Cancelados) e a paginação passam a atuar sobre a API; o resumo apresenta os totais devolvidos pelo read model.
+- Ao selecionar um movimento, o preview abre o `MovementDetailsModal` real, com os dados de contas, categorias e faturas do read model. A edição encaminha para `EditMovementForm` real.
+- As ações de confirmação de despesa/receita, cancelamento de transferência, pagamento/reversão de prestação e alteração do plano de prestações chamam os serviços existentes e atualizam os read models após sucesso. As chaves de idempotência das operações de prestações seguem o padrão da aplicação.
+- Quando existe uma ocorrência recorrente associada, o preview procura a ocorrência no contexto das programações carregadas e liga as ações de edição/cancelamento já suportadas pela API. A confirmação/materialização da ocorrência não é exposta nesta etapa enquanto o fluxo não estiver integrado ao contexto da página Movimentos.
+- Compras de cartão permanecem consultivas. A ação do detalhe usa o rótulo **Ver fatura** e encaminha para Cartões/Faturas, identificando cartão, fatura e compra; não expõe edição, eliminação, liquidação, cancelamento ou devolução de compra em Movimentos.
+- A navegação contextual para Cartões/Faturas é recebida pela aplicação através dos parâmetros `orbePage`, `cardId`, `invoiceId` e `purchaseId`; a aplicação abre a área e entrega o contexto à `CardsPage`.
+- Os formulários de criação do preview continuam demonstrativos e não persistem dados. Não devem ser confundidos com `MovementForm.tsx`, que já contém os fluxos funcionais da aplicação. A integração dos formulários reais de criação é uma etapa ainda pendente.
+- Esta alteração mantém o frame MUI e as quatro paletas/temas. Não altera regras do motor financeiro nem contratos de API.
+- Validação automatizada da versão final e QA visual/responsivo: pendentes até conclusão da CI associada ao commit final e inspeção nos viewports aprovados.
