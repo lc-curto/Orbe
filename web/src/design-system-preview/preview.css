@@ -959,3 +959,89 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     font-size:19px;
   }
 }
+
+
+/* Mobile visual rhythm: unify typography, card heights and vertical spacing. */
+@container orbe-preview (max-width:680px) {
+  .ds-app-frame .ds-page-header {
+    min-height:54px;
+    padding:8px 12px;
+    gap:8px;
+  }
+  .ds-app-frame .ds-page-header h1 {
+    font-size:17px !important;
+    font-weight:750;
+    letter-spacing:-.025em;
+  }
+  .ds-app-frame .ds-header-actions .MuiIconButton-root {
+    width:30px;
+    height:30px;
+  }
+  .ds-app-frame .ds-header-actions .ds-period-button {
+    width:142px;
+    max-width:142px;
+    min-height:30px;
+    font-size:9px;
+  }
+  .ds-app-frame .ds-page-content {
+    padding:10px 12px 20px;
+  }
+  .ds-app-frame .ds-kpi-grid {
+    gap:8px;
+  }
+  .ds-app-frame .ds-kpi-card {
+    min-height:92px;
+    border-radius:12px;
+  }
+  .ds-app-frame .ds-kpi-card .MuiCardContent-root {
+    min-height:92px;
+    box-sizing:border-box;
+    justify-content:space-between;
+    padding:9px 10px !important;
+  }
+  .ds-app-frame .ds-kpi-card .MuiCardContent-root:last-child {
+    padding-bottom:9px !important;
+  }
+  .ds-app-frame .ds-kpi-card .MuiStack-root {
+    min-height:22px;
+  }
+  .ds-app-frame .ds-kpi-icon {
+    width:25px;
+    height:25px;
+    min-width:25px;
+  }
+  .ds-app-frame .ds-kpi-label {
+    font-size:10px;
+    line-height:1.2;
+    font-weight:650;
+  }
+  .ds-app-frame .ds-kpi-value {
+    font-size:16px;
+    line-height:1.15;
+    letter-spacing:-.025em;
+  }
+  .ds-app-frame .ds-kpi-foot {
+    font-size:9px;
+    line-height:1.25;
+  }
+  .ds-app-frame .ds-kpi-result .MuiCardContent-root {
+    min-height:72px;
+    justify-content:center;
+    gap:3px;
+  }
+  .ds-app-frame .ds-kpi-result .ds-kpi-value {
+    font-size:18px;
+  }
+  .ds-app-frame .ds-content-grid {
+    margin-top:10px;
+    gap:10px;
+  }
+  .ds-app-frame .ds-transactions-panel {
+    padding:13px;
+    border-radius:14px;
+  }
+  .ds-app-frame .ds-panel-heading h2 {
+    font-size:14px;
+    line-height:1.25;
+  }
+}
