@@ -224,8 +224,6 @@ function PreviewContent() {
   }
   const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
   const closeCreation = () => setCreationType(null)
-  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')  const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
-  const closeCreation = () => setCreationType(null)
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   return (
     <Box component="main" className="ds-preview-root" sx={{ color: 'var(--orbe-text)' }}>
@@ -311,7 +309,7 @@ function PreviewContent() {
                     <TextField fullWidth size="small" type="search" value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setPage(1) }} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search" size={17}/></InputAdornment> } }}/>
                     <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm(''); setPage(1) }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
                   </Stack>
-                  <ToggleButtonGroup exclusive size="small" value={activeFilter} onChange={(_, value: string | null) => value && setActiveFilter(value)} aria-label="Filtrar movimentos por estado" className="ds-filter-row">
+                  <ToggleButtonGroup exclusive size="small" value={activeFilter} onChange={(_, value: string | null) => { if (value) { setActiveFilter(value); setPage(1) } }} aria-label="Filtrar movimentos por estado" className="ds-filter-row">
                     {['Todos', 'Pendentes', 'Realizados', 'Cancelados'].map((filter) => <ToggleButton key={filter} value={filter}>{filter}</ToggleButton>)}
                   </ToggleButtonGroup>
                   <List disablePadding className="ds-transaction-list">
