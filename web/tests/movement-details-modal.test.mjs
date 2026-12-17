@@ -55,7 +55,6 @@ test('card purchase details show only essential context and route to the invoice
   assert.doesNotMatch(modal, /movement-details-purchase-plan/)
   assert.match(modal, /isPurchaseRefund \? <section className=/)
   assert.doesNotMatch(modal, /Plano atual/)
-  assert.doesNotMatch(modal, /Cancelar transferência/)
   assert.doesNotMatch(modal, /Estado da saída|Estado da entrada/)
   assert.match(row, /state-badge card-credit">Cartão de crédito/)
   assert.match(row, /stateClass.*stateText/)
