@@ -1833,3 +1833,14 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Receita e transferência permanecem com aviso de migração pendente; não estão implementadas nesta entrega.
 - Commit: `6338f0d8`.
 - Validação lint/test/build e QA visual ainda pendentes.
+
+
+### Ajustes do formulário de criação — 2026-12-17
+
+- Recorrência reposicionada imediatamente abaixo da data no formulário de despesa.
+- O fluxo de receita não apresenta a secção de método de pagamento; esta é exclusiva de despesas.
+- O formulário de receita passou a apresentar os campos base de descrição, valor, categoria, data e notas.
+- A secção de pagamento da despesa mantém os campos condicionais por conta/cartão e modalidade.
+- Implementação continua demonstrativa, sem persistência nem integração API.
+- Commit: `64ecf2cf`.
+- Lint, testes, build e QA visual ainda pendentes.
