@@ -788,29 +788,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 
 
-/* Dialog responsivo: limitar a caixa à altura real do frame e rolar só o conteúdo. */
+/* Dialog mobile: centrar no frame inteiro, com scroll apenas nos campos. */
 @container orbe-preview (max-width:680px) {
   .ds-app-frame .MuiDialog-root {
-    height:100%;
+    position:absolute;
+    inset:0;
+    display:grid;
+    grid-template-rows:minmax(0, 1fr);
     min-height:0;
   }
   .ds-app-frame .MuiDialog-container {
-    height:100%;
-    min-height:0;
+    width:100%;
+    min-height:100%;
     box-sizing:border-box;
     align-items:center;
+    justify-content:center;
     overflow-y:auto;
+    padding:12px 0;
   }
   .ds-app-frame .MuiDialog-paper {
+    width:calc(100% - 32px);
+    max-width:520px;
     max-height:calc(100% - 24px);
     min-height:0;
     flex-shrink:0;
-    margin-block:auto;
+    margin:auto;
+    border-radius:18px;
   }
   .ds-app-frame .MuiDialogTitle-root,
-  .ds-app-frame .MuiDialogActions-root {
-    flex:0 0 auto;
-  }
+  .ds-app-frame .MuiDialogActions-root { flex:0 0 auto; }
   .ds-app-frame .MuiDialogContent-root {
     min-height:0;
     overflow-y:auto;
