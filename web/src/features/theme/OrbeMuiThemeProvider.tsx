@@ -43,6 +43,7 @@ export function OrbeMuiThemeProvider({ children }: { children: ReactNode }) {
     const primary = paletteColors[colorPalette][mode]
 
     return createTheme({
+      cssVariables: true,
       palette: {
         mode,
         primary: { main: primary },
@@ -67,10 +68,12 @@ export function OrbeMuiThemeProvider({ children }: { children: ReactNode }) {
       components: {
         MuiButton: {
           styleOverrides: {
-            root: { minHeight: 40, borderRadius: 10, boxShadow: 'none', textTransform: 'none' },
+            root: { minHeight: 44, borderRadius: 10, boxShadow: 'none', textTransform: 'none' },
           },
         },
-        MuiIconButton: { styleOverrides: { root: { borderRadius: 10 } } },
+        MuiIconButton: { styleOverrides: { root: { minWidth: 44, minHeight: 44, borderRadius: 10 } } },
+        MuiStack: { defaultProps: { useFlexGap: true } },
+        MuiDialog: { styleOverrides: { paper: { borderRadius: 16 } } },
         MuiCard: {
           styleOverrides: {
             root: {
