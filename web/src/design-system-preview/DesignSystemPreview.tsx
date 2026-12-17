@@ -18,7 +18,7 @@ import { fetchOperationsPage, fetchOperationsSummary, confirmOperation, material
 import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
 import { EditMovementForm } from '../features/movements/components/MovementForm'
-import { movementName, movementAccount, stateLabel, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth, groupOperationsByDate } from '../features/movements/utils'
+import { movementName, movementAccount, stateLabel, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth } from '../features/movements/utils'
 import { formatCurrency } from '../features/currency/formatCurrency'
 import { useCurrency } from '../features/currency/useCurrency'
 import { CurrencyProvider } from '../features/currency/CurrencyProvider'
@@ -119,10 +119,6 @@ function PreviewContent() {
   const requestKeys = useRef(new Map<string, string>())
   const [viewport, setViewport] = useState<PreviewViewport>('desktop')
   const [activeFilter, setActiveFilter] = useState('Todos')
-  const [typeFilter, setTypeFilter] = useState('ALL')
-  const [accountFilter, setAccountFilter] = useState('ALL')
-  const [categoryFilter, setCategoryFilter] = useState('ALL')
-  const [showFilters, setShowFilters] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [activeNavigation, setActiveNavigation] = useState('Movimentos')
@@ -188,14 +184,14 @@ function PreviewContent() {
       }
       setOperationsLoading(true)
       setOperationsError(null)
-      const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
-      return fetchOperationsPage({ month, page, perPage: 25, state, type: typeFilter === 'ALL' ? undefined : typeFilter, accountId: accountFilter === 'ALL' ? undefined : accountFilter, categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter, search: debouncedSearch }, controller.signal)
+      const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : undefined
+      return fetchOperationsPage({ month, page, perPage: 25, state, search: debouncedSearch }, controller.signal)
         .then((nextPage) => { setOperationsPage(nextPage) })
         .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
         .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
     })
     return () => controller.abort()
-  }, [month, page, activeFilter, typeFilter, accountFilter, categoryFilter, debouncedSearch, reloadVersion, user, authLoading])
+  }, [month, page, activeFilter, debouncedSearch, reloadVersion, user, authLoading])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -276,7 +272,6 @@ function PreviewContent() {
       card_name: item.card_name, invoice_id: item.invoice_id, invoice_period: item.invoice_period,
     } as Operation)),
   ]
-  const movementGroups = groupOperationsByDate(visibleOperations, month)
   const openPurchaseInvoice = (cardId: number, invoiceId: number, purchaseId: number) => {
     window.location.assign('/?orbePage=Cartões&cardId=' + cardId + '&invoiceId=' + invoiceId + '&purchaseId=' + purchaseId)
   }
@@ -366,32 +361,16 @@ function PreviewContent() {
                   </Stack>
                   <Stack direction="row" className="ds-list-toolbar" sx={{ alignItems: "center", gap: 1 }}>
                     <TextField fullWidth size="small" type="search" value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setPage(1) }} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search" size={17}/></InputAdornment> } }}/>
-                    <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setTypeFilter('ALL'); setAccountFilter('ALL'); setCategoryFilter('ALL'); setSearchTerm(''); setPage(1) }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
+                    <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm(''); setPage(1) }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
                   </Stack>
                   <ToggleButtonGroup exclusive size="small" value={activeFilter} onChange={(_, value: string | null) => { if (value) { setActiveFilter(value); setPage(1) } }} aria-label="Filtrar movimentos por estado" className="ds-filter-row">
-                    {['Todos', 'Pendentes', 'Realizados', 'Cancelados'].map((filter) => <ToggleButton key={filter} value={filter}>{filter}</ToggleButton>)}
+                    {['Todos', 'Pendentes', 'Realizados'].map((filter) => <ToggleButton key={filter} value={filter}>{filter}</ToggleButton>)}
                   </ToggleButtonGroup>
-                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
-                    <Button size="small" variant="text" startIcon={<AppIcon name="filter" size={16}/>} onClick={() => setShowFilters((value) => !value)} aria-expanded={showFilters}>Filtros {showFilters ? "−" : "+"}</Button>
-                    {showFilters && <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ width: "100%" }}>
-                      <TextField select size="small" fullWidth label="Tipo" value={typeFilter} onChange={(event) => { setTypeFilter(event.target.value); setPage(1) }}>
-                        <MenuItem value="ALL">Todos os tipos</MenuItem><MenuItem value="EXPENSE">Despesa</MenuItem><MenuItem value="INCOME">Receita</MenuItem><MenuItem value="CARD">Cartão de crédito</MenuItem><MenuItem value="TRANSFER">Transferência</MenuItem><MenuItem value="INSTALLMENT">Parcelamento</MenuItem>
-                      </TextField>
-                      <TextField select size="small" fullWidth label="Conta" value={accountFilter} onChange={(event) => { setAccountFilter(event.target.value); setPage(1) }}>
-                        <MenuItem value="ALL">Todas as contas</MenuItem>{finance.data.accounts.map((account) => <MenuItem key={account.id} value={String(account.id)}>{account.name}</MenuItem>)}
-                      </TextField>
-                      <TextField select size="small" fullWidth label="Categoria" value={categoryFilter} onChange={(event) => { setCategoryFilter(event.target.value); setPage(1) }}>
-                        <MenuItem value="ALL">Todas as categorias</MenuItem>{finance.data.categories.map((category) => <MenuItem key={category.id} value={String(category.id)}>{category.name}</MenuItem>)}
-                      </TextField>
-                    </Stack>}
-                  </Stack>
                   {operationsLoading && <Box className="ds-empty-state"><Typography color="text.secondary">A carregar movimentos…</Typography></Box>}
                   {!operationsLoading && operationsError && <Box className="ds-empty-state"><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setReloadVersion((value) => value + 1)}>Tentar novamente</Button>}>{operationsError}{!user && !authLoading ? <Button color="inherit" size="small" onClick={() => window.location.assign("/")}>Abrir aplicação</Button> : null}</Alert></Box>}
-                  {!operationsLoading && !operationsError && movementGroups.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Não existem movimentos para os critérios selecionados.</Typography></Box>}
-                  {!operationsLoading && !operationsError && movementGroups.map((group) => <Box component="section" key={group.key} className="ds-movement-day-group" aria-label={"Movimentos de " + group.label}>
-                    <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", px: 1.5, py: 1 }}><Typography variant="caption" sx={{ fontWeight: 750, textTransform: "capitalize" }}>{group.label}</Typography><Typography variant="caption" color="text.secondary">{group.operations.length} {group.operations.length === 1 ? "movimento" : "movimentos"}</Typography></Stack>
-                    <List disablePadding className="ds-transaction-list">
-                      {group.operations.map((operation) => {
+                  {!operationsLoading && !operationsError && visibleOperations.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Não existem movimentos para os critérios selecionados.</Typography></Box>}
+                  {!operationsLoading && !operationsError && visibleOperations.map((operation) => {
+                    return (
                         const purchaseAmount = operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonth(operation, month) : null
                         const amount = purchaseAmount ?? operation.amount
                         const isIncome = operation.operation_type === 'INCOME'
@@ -409,8 +388,7 @@ function PreviewContent() {
                           <Stack className="ds-transaction-meta" direction="row" sx={{ alignItems: "center", gap: 0.5 }}><Stack sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={isIncome ? "ds-positive" : ""} sx={{ fontWeight: 750 }}>{signedAmount}</Typography><Chip size="small" variant="outlined" color={statusColor} label={status}/></Stack><IconButton size="small" aria-label={"Opções de " + movementName(operation)} onClick={(event) => { event.stopPropagation(); setRowMenuAnchorEl(event.currentTarget); setRowMenuOperation(operation) }}><AppIcon name="more" size={18}/></IconButton></Stack>
                         </ListItemButton>
                       })}
-                    </List>
-                  </Box>)}
+                    </List>)})}
                   <Stack direction="row" sx={{ alignItems: "center", justifyContent: "center", gap: 1, p: 1.5 }}>
                     <Button size="small" disabled={!operationsPage || page <= 1 || operationsLoading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Anterior</Button>
                     <Typography variant="caption" color="text.secondary">Página {operationsPage?.meta.current_page ?? page} de {operationsPage?.meta.last_page ?? 1}</Typography>
