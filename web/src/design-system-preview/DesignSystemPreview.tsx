@@ -108,6 +108,7 @@ function PreviewContent() {
   const [reloadVersion, setReloadVersion] = useState(0)
   const [operationsPage, setOperationsPage] = useState<OperationPage | null>(null)
   const [summary, setSummary] = useState<{ income: string; expenses: string } | null>(null)
+  const [summaryError, setSummaryError] = useState<string | null>(null)
   const [operationsLoading, setOperationsLoading] = useState(false)
   const [operationsError, setOperationsError] = useState<string | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
@@ -179,7 +180,6 @@ function PreviewContent() {
       if (authLoading) { setOperationsLoading(true); return }
       if (!user) {
         setOperationsPage(null)
-        setSummary(null)
         setOperationsLoading(false)
         setOperationsError('Inicie sessão na aplicação para consultar os seus movimentos reais.')
         return
@@ -187,15 +187,31 @@ function PreviewContent() {
       setOperationsLoading(true)
       setOperationsError(null)
       const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
-      return Promise.all([
-        fetchOperationsPage({ month, page, perPage: 25, state, type: typeFilter === 'ALL' ? undefined : typeFilter, accountId: accountFilter === 'ALL' ? undefined : accountFilter, categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter, search: debouncedSearch }, controller.signal),
-        fetchOperationsSummary(month, controller.signal),
-      ]).then(([nextPage, nextSummary]) => { setOperationsPage(nextPage); setSummary(nextSummary) })
+      return fetchOperationsPage({ month, page, perPage: 25, state, type: typeFilter === 'ALL' ? undefined : typeFilter, accountId: accountFilter === 'ALL' ? undefined : accountFilter, categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter, search: debouncedSearch }, controller.signal)
+        .then((nextPage) => { setOperationsPage(nextPage) })
         .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
         .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
     })
     return () => controller.abort()
   }, [month, page, activeFilter, typeFilter, accountFilter, categoryFilter, debouncedSearch, reloadVersion, user, authLoading])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return
+      if (authLoading || !user) {
+        setSummary(null)
+        setSummaryError(authLoading ? null : 'Inicie sessão na aplicação para consultar o resumo financeiro.')
+        return
+      }
+      setSummary(null)
+      setSummaryError(null)
+      return fetchOperationsSummary(month, controller.signal)
+        .then((nextSummary) => { setSummary(nextSummary) })
+        .catch((error: unknown) => { if (!controller.signal.aborted) setSummaryError(error instanceof Error ? error.message : 'Não foi possível carregar o resumo financeiro.') })
+    })
+    return () => controller.abort()
+  }, [month, reloadVersion, user, authLoading])
 
   useEffect(() => {
     const occurrenceId = selectedMovement?.recurrence_occurrence?.id
@@ -309,6 +325,7 @@ function PreviewContent() {
             </Stack>
 
             <Box className="ds-page-content">
+              {summaryError && <Alert severity="error" sx={{ mb: 1 }}>{summaryError}</Alert>}
               <Box component="section" className="ds-kpi-grid" aria-label="Resumo financeiro do período">
                 <Card className="ds-kpi-card ds-kpi-income">
                   <CardContent sx={{ p: '16px !important' }}>
