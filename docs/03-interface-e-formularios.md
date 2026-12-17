@@ -1935,3 +1935,13 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O root do diálogo passa a usar uma grelha com uma linha expansível, ocupando o frame inteiro; o contentor interno usa a altura mínima integral e centra o painel.
 - Mantém-se a altura máxima do painel e o scroll interno da área de campos.
 - A confirmação visual no browser permanece pendente.
+
+
+### Avisos e confirmação de cancelamento — protótipo MUI — 2026-12-17
+- O feedback do protótipo passou a suportar os estados informativo, sucesso, aviso e erro, mantendo fecho manual e posicionamento responsivo.
+- O atalho de notificações comunica o estado vazio («Não existem notificações novas»), sem inventar notificações.
+- Removida a ação genérica «Eliminar movimento» do detalhe: a aplicação principal não disponibiliza exclusão genérica de despesas, receitas ou transferências.
+- Para transferências, a ação contextual apresentada é «Cancelar transferência», com confirmação explícita e aviso de que os efeitos são revertidos nas duas contas, sujeito a saldo suficiente na conta de destino.
+- Compras de cartão continuam sem ações individuais no detalhe; a gestão permanece na fatura.
+- As ações do protótipo não chamam a API nem alteram saldos ou histórico.
+- Validação local/CI e QA visual após a alteração: pendentes.
