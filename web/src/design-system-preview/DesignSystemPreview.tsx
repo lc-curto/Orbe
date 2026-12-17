@@ -253,14 +253,14 @@ function PreviewContent() {
             </Menu>
           </Box>
 
-          <Dialog open={Boolean(creationType)} onClose={closeCreation} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-container': { alignItems: 'center' }, '& .MuiDialog-paper': { m: 2, maxHeight: 'calc(100% - 32px)' } }}>
+          <Dialog open={Boolean(creationType)} onClose={closeCreation} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-container': { alignItems: 'flex-start', overflowY: 'auto', py: 1 }, '& .MuiDialog-paper': { m: '8px auto', maxHeight: 'calc(100% - 16px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}>
             <DialogTitle sx={{ pr: 7 }}>
               Nova {creationType?.toLocaleLowerCase('pt-PT')}
               <Typography variant="body2" color="text.secondary" sx={{ display: 'block', mt: .5 }}>{creationType === 'Despesa' ? 'Regista a despesa e define como será paga.' : creationType === 'Receita' ? 'Regista a entrada de dinheiro.' : 'Regista a transferência entre contas.'}</Typography>
               <IconButton aria-label="Fechar" onClick={closeCreation} sx={{ position: 'absolute', right: 12, top: 12 }}><AppIcon name="close" size={18}/></IconButton>
             </DialogTitle>
-            <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
-              <DialogContent dividers>
+            <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
+              <DialogContent dividers sx={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0, overscrollBehavior: 'contain' }}>
                 {creationType === 'Despesa' || creationType === 'Receita' ? <Stack spacing={1.75}>
                   <TextField fullWidth required label="Descrição" placeholder={creationType === 'Despesa' ? 'Ex.: Supermercado' : 'Ex.: Salário'} value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} />
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
@@ -282,14 +282,14 @@ function PreviewContent() {
                     </Stack>
                     {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
                   </Paper>}
-                  {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
-                    <Typography fontWeight={700} sx={{ mb: 1.5 }}>Como será pago?</Typography>
-                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseAccountMode(''); setExpenseAccount(''); setExpensePlannedAccount(''); setExpenseCard(''); setExpensePurchaseType(''); setExpenseFirstPaid(false) } }}>
+                  {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
+                    <Typography variant="subtitle2" fontWeight={700}>Como será pago?</Typography>
+                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseAccountMode(''); setExpenseAccount(''); setExpensePlannedAccount(''); setExpenseCard(''); setExpensePurchaseType(''); setExpenseFirstPaid(false) } }} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 1, py: 1.1, whiteSpace: 'normal', fontSize: 14, fontWeight: 650 } }}>
                       <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
                     </ToggleButtonGroup>
                     {expensePayment === 'account' ? <Stack spacing={1.5} sx={{ mt: 1.75 }}>
                       <Typography variant="body2" color="text.secondary" fontWeight={700}>Modalidade</Typography>
-                      <ToggleButtonGroup exclusive fullWidth value={expenseAccountMode} onChange={(_, v) => v && setExpenseAccountMode(v)}>
+                      <ToggleButtonGroup exclusive fullWidth value={expenseAccountMode} onChange={(_, v) => v && setExpenseAccountMode(v)} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 0.75, py: 1.1, whiteSpace: 'normal', fontSize: { xs: 12, sm: 13 }, lineHeight: 1.25, fontWeight: 650 } }}>
                         <ToggleButton value="immediate">Imediato</ToggleButton><ToggleButton value="future">Data futura</ToggleButton><ToggleButton value="installments">Prestações</ToggleButton>
                       </ToggleButtonGroup>
                       {expenseAccountMode === 'immediate' ? <>
@@ -322,7 +322,7 @@ function PreviewContent() {
                   <Alert severity="info" icon={false}>O formulário de transferência será migrado a seguir, mantendo as regras da aplicação principal.</Alert>
                 </Stack>}
               </DialogContent>
-              <DialogActions sx={{ p: 2 }}><Button onClick={closeCreation} color="inherit">Cancelar</Button><Button type="submit" variant="contained">{creationType === 'Despesa' ? 'Guardar despesa' : creationType === 'Receita' ? 'Guardar receita' : 'Guardar transferência'}</Button></DialogActions>
+              <DialogActions sx={{ p: 2, flexShrink: 0, bgcolor: 'background.paper' }}><Button onClick={closeCreation} color="inherit">Cancelar</Button><Button type="submit" variant="contained">{creationType === 'Despesa' ? 'Guardar despesa' : creationType === 'Receita' ? 'Guardar receita' : 'Guardar transferência'}</Button></DialogActions>
             </Box>
           </Dialog>
 
