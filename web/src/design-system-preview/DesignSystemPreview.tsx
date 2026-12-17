@@ -30,7 +30,7 @@ type Movement = {
   kind: 'income' | 'expense' | 'transfer'; status: MovementStatus
   icon: AppIconName; account?: string; card?: string; dueDate?: string
   invoice?: string; installment?: string; totalAmount?: string; paymentMethod?: string
-  operation?: Operation; sortDate?: string; isReconstructed?: boolean
+  operation?: Operation; sortDate?: string; isReconstructed?: boolean; scenarioType?: string; scenarioRecurring?: boolean
 }
 
 function formatPreviewDate(value: string | null | undefined): string {
@@ -176,6 +176,7 @@ function PreviewContent() {
   const [transferDestination, setTransferDestination] = useState('')
   const [transferNotes, setTransferNotes] = useState('')
   const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null)
+  const [scenarioAnchor, setScenarioAnchor] = useState<HTMLElement | null>(null)
 
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [operations, setOperations] = useState<Operation[]>([])
@@ -463,6 +464,39 @@ function PreviewContent() {
             </Select>
           </Stack>
           <Button variant="outlined" size="small" startIcon={<AppIcon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />} onClick={toggleTheme}>{theme === 'dark' ? 'Claro' : 'Escuro'}</Button>
+          <Button variant="contained" size="small" onClick={(event) => setScenarioAnchor(event.currentTarget)}>Explorar fluxos</Button>
+          <Menu anchorEl={scenarioAnchor} open={Boolean(scenarioAnchor)} onClose={() => setScenarioAnchor(null)}>
+            {[
+              { type: 'INCOME', label: 'Receita pendente', kind: 'income', status: 'Pendente' },
+              { type: 'INCOME', label: 'Receita realizada', kind: 'income', status: 'Realizado' },
+              { type: 'EXPENSE', label: 'Despesa pendente', kind: 'expense', status: 'Pendente' },
+              { type: 'EXPENSE', label: 'Despesa recorrente', kind: 'expense', status: 'Pendente', recurring: true },
+              { type: 'TRANSFER', label: 'Transferência pendente', kind: 'transfer', status: 'Pendente' },
+              { type: 'TRANSFER', label: 'Transferência realizada', kind: 'transfer', status: 'Realizado' },
+              { type: 'PURCHASE', label: 'Compra no cartão', kind: 'expense', status: 'Realizado', card: 'Cartão principal', invoice: 'Dezembro de 2026', installment: '1/3' },
+              { type: 'INSTALLMENT', label: 'Prestação', kind: 'expense', status: 'Pendente', installment: '2/3' },
+              { type: 'PURCHASE_REFUND', label: 'Devolução de compra', kind: 'income', status: 'Realizado' },
+              { type: 'PURCHASE_REVERSAL', label: 'Compra anulada', kind: 'expense', status: 'Cancelado' },
+              { type: 'ACCOUNT_OPENING_BALANCE', label: 'Saldo inicial da conta', kind: 'income', status: 'Realizado' },
+              { type: 'OPENING_BALANCE_RECONSTRUCTION', label: 'Prestação reconstruída', kind: 'expense', status: 'Realizado', reconstructed: true, card: 'Cartão principal' },
+            ].map((scenario) => <MenuItem key={scenario.label} onClick={() => {
+              setSelectedMovement({
+                id: -1, title: scenario.label, detail: '2026-12-17 · Cenário demonstrativo',
+                amount: scenario.kind === 'income' ? '+ 180,00 €' : '− 180,00 €',
+                kind: scenario.kind as Movement['kind'], status: scenario.status as MovementStatus,
+                icon: scenario.kind === 'income' ? 'arrowUp' : scenario.kind === 'transfer' ? 'repeat' : 'arrowDown',
+                account: scenario.kind === 'transfer' ? 'Conta origem → Conta destino' : 'Conta principal',
+                card: 'card' in scenario ? scenario.card : undefined,
+                invoice: 'invoice' in scenario ? scenario.invoice : undefined,
+                installment: 'installment' in scenario ? scenario.installment : undefined,
+                sortDate: '2026-12-17',
+                scenarioType: scenario.type,
+                scenarioRecurring: 'recurring' in scenario ? Boolean(scenario.recurring) : false,
+                isReconstructed: 'reconstructed' in scenario ? Boolean(scenario.reconstructed) : false,
+              })
+              setScenarioAnchor(null)
+            }}>{scenario.label}</MenuItem>)}
+          </Menu>
         </Stack>
       </Paper>
 
@@ -725,14 +759,14 @@ function PreviewContent() {
             title={selectedMovement?.title ?? ''}
             amount={selectedMovement?.amount ?? ''}
             status={selectedMovement?.status ?? 'Pendente'}
-            operationType={selectedMovement?.isReconstructed ? 'OPENING_BALANCE_RECONSTRUCTION' : selectedMovement?.installment && !selectedMovement?.card ? 'INSTALLMENT' : selectedMovement?.operation?.operation_type ?? (selectedMovement?.card ? 'PURCHASE' : selectedMovement?.kind === 'transfer' ? 'TRANSFER' : selectedMovement?.kind === 'income' ? 'INCOME' : 'EXPENSE')}
+            operationType={selectedMovement?.scenarioType ?? (selectedMovement?.isReconstructed ? 'OPENING_BALANCE_RECONSTRUCTION' : selectedMovement?.installment && !selectedMovement?.card ? 'INSTALLMENT' : selectedMovement?.operation?.operation_type ?? (selectedMovement?.card ? 'PURCHASE' : selectedMovement?.kind === 'transfer' ? 'TRANSFER' : selectedMovement?.kind === 'income' ? 'INCOME' : 'EXPENSE'))}
             date={selectedMovement?.sortDate ?? selectedMovement?.operation?.planned_at ?? selectedMovement?.operation?.effective_at ?? ''}
             account={selectedMovement?.account}
             category={selectedMovement?.operation?.category?.name}
             card={selectedMovement?.card}
             invoice={selectedMovement?.invoice}
             installment={selectedMovement?.installment}
-            hasRecurrence={Boolean(selectedMovement?.operation?.recurrence_occurrence)}
+            hasRecurrence={Boolean(selectedMovement?.scenarioRecurring || selectedMovement?.operation?.recurrence_occurrence)}
             isReconstructed={Boolean(selectedMovement?.isReconstructed)}
             onClose={() => setSelectedMovement(null)}
             onPreviewAction={(message) => { setSelectedMovement(null); notify(message, 'info') }}
