@@ -270,7 +270,7 @@ function PreviewContent() {
                     </TextField>
                   </Stack>
                   <TextField fullWidth required type="date" label={creationType === 'Despesa' ? 'Data do gasto' : 'Data da receita'} value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                  {creationType === 'Despesa' && <Paper elevation={0} sx={{ px: 1.5, py: 1.25, borderRadius: 2.5, bgcolor: "var(--orbe-surface-muted)", border: "1px solid transparent" }}>
+                  {creationType === 'Despesa' && <Paper variant="outlined" sx={{ px: 1.5, py: 1.25, borderRadius: 2 }}>
                     <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="body2" sx={{ fontWeight: 650, lineHeight: 1.3 }}>Recorrência</Typography>
@@ -282,7 +282,7 @@ function PreviewContent() {
                     </Stack>
                     {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
                   </Paper>}
-                  {!expenseRecurring && creationType === 'Despesa' && <Paper elevation={0} sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 3, display: 'flex', flexDirection: 'column', gap: 1.75, minWidth: 0, bgcolor: "var(--orbe-surface-muted)", border: "1px solid var(--orbe-border)" }}>
+                  {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Como será pago?</Typography>
                     <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseAccountMode(''); setExpenseAccount(''); setExpensePlannedAccount(''); setExpenseCard(''); setExpensePurchaseType(''); setExpenseFirstPaid(false) } }} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 1, py: 1.1, whiteSpace: 'normal', fontSize: 14, fontWeight: 650 } }}>
                       <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
@@ -325,7 +325,7 @@ function PreviewContent() {
                   </Paper>}
 
                   <TextField fullWidth multiline minRows={2} label="Notas (opcional)" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} />
-                  <Typography variant="caption" color="text.secondary" sx={{ px: 0.5, lineHeight: 1.45 }}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Typography>
+                  <Alert severity="info" variant="outlined" icon={false}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Alert>
                 </Stack> : <Stack spacing={2}>
                   <Alert severity="info" icon={false}>O formulário de transferência será migrado a seguir, mantendo as regras da aplicação principal.</Alert>
                 </Stack>}
