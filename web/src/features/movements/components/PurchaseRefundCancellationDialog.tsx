@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button } from '@mui/material'
 import { ApiError } from '../../../api/client'
 import { ResponsiveFormContainer } from './MovementForm'
 import './purchase-cancellation.css'
@@ -46,10 +47,10 @@ export function PurchaseRefundCancellationDialog({ open, onClose, onConfirm }: {
       <p className="purchase-cancellation-note">Esta ação só é permitida enquanto o crédito não tiver sido utilizado e as prestações afetadas não tiverem sido pagas.</p>
       {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
       <div className="orbe-form-actions purchase-cancellation-actions">
-        <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</button>
-        <button type="button" className="orbe-button orbe-button-danger" onClick={() => void confirmCancellation()} disabled={submitting}>
+        <Button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Voltar</Button>
+        <Button type="button" className="orbe-button orbe-button-danger" onClick={() => void confirmCancellation()} disabled={submitting}>
           {submitting ? 'A anular…' : 'Confirmar anulação'}
-        </button>
+        </Button>
       </div>
     </div>
   </ResponsiveFormContainer>
