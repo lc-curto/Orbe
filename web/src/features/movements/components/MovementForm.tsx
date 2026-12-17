@@ -193,7 +193,7 @@ export function Textarea({ id, value, onChange, maxLength, disabled }: { id: str
 
 export function MoneyInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const { symbol } = useCurrency()
-  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} fullWidth size="small" variant="outlined" inputMode="decimal" InputProps={{ startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> }} />
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} fullWidth size="small" variant="outlined" inputProps={{ inputMode: "decimal" }} InputProps={{ startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> }} />
 }
 
 function dateFromOffset(offset: number) {
