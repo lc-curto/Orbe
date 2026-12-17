@@ -1889,3 +1889,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Corrigidas propriedades incompatíveis com MUI v9: propriedades de layout de `Stack` e peso tipográfico passaram para `sx`; atributos nativos de inputs numéricos passaram para `slotProps.htmlInput`.
 - As regras e os campos condicionais da despesa mantêm-se demonstrativos e isolados da API e do motor financeiro.
 - Validação local/CI após estas alterações: pendente. Executar `npm run lint`, `npm run test` e `npm run build`, além de QA visual mobile e desktop.
+
+
+### Ajuste de posicionamento do modal de criação em mobile — 2026-12-17
+- Revertido o refinamento visual interno do formulário para preservar o desenho anterior aprovado.
+- Em mobile, o modal volta a ser uma caixa flutuante com margens laterais, cantos arredondados em todos os lados e altura máxima limitada.
+- Removido o comportamento de bottom sheet colado à base e às laterais do dispositivo.
+- O ajuste é exclusivamente geométrico; campos, estados condicionais e regras do formulário não foram alterados.
+- QA visual no browser após o commit: pendente.
