@@ -8,7 +8,9 @@ const coverageStates = [
 ] as const
 
 export function FinancialRouteHelpModal({ onClose }: { onClose: () => void }) {
-  return <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="route-help-dialog-title">
+  return <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="route-help-dialog-title" aria-modal="true"
+    onKeyDown={(event) => { if (event.key === 'Escape') onClose() }}
+    onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <DialogTitle id="route-help-dialog-title" className="route-help-dialog-header">Rota Financeira</DialogTitle>
     <DialogContent className="route-help-content">
       <div className="route-help-content-heading">
