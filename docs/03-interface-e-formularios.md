@@ -1853,3 +1853,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A secção de pagamento só aparece para despesas não recorrentes.
 - Commit: `940fe459`.
 - Validação local/CI ainda pendente.
+
+
+### Preenchimento progressivo da forma de pagamento — 2026-12-17
+
+- A secção de pagamento deixa de apresentar todos os campos antecipadamente.
+- Primeiro é escolhida a origem do pagamento (Conta/Cartão); só depois surge a modalidade ou os campos específicos.
+- Em pagamento por conta, os campos de conta/data aparecem conforme a modalidade e a seleção anterior.
+- Em prestações, o resumo e os passos seguintes só surgem após uma quantidade válida; os dados da primeira prestação aparecem progressivamente.
+- Em cartão, a escolha do cartão antecede o tipo de compra; a quantidade de prestações só aparece para compra parcelada.
+- Ao alterar a escolha principal, as seleções dependentes são reiniciadas para evitar combinações inconsistentes.
+- Commit: `d005970b`.
+- Validação lint/test/build e QA visual pendentes.
