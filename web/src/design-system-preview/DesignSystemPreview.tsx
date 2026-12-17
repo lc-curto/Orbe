@@ -92,6 +92,8 @@ function PreviewContent() {
   const { user, loading: authLoading } = useAuth()
   const finance = useFinanceData(user)
   const { symbol } = useCurrency()
+  const userLabel = user?.name ?? 'Utilizador'
+  const userInitials = userLabel.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
   const [month, setMonth] = useState(currentMonthKey)
   const [page, setPage] = useState(1)
   const [reloadVersion, setReloadVersion] = useState(0)
@@ -276,7 +278,7 @@ function PreviewContent() {
             <Typography className="ds-nav-caption ds-nav-caption--spaced">GESTÃO FINANCEIRA</Typography>
             {(['Contas', 'Cartões'] as const).map((label) => <ListItemButton key={label} selected={activeNavigation === label} onClick={() => setActiveNavigation(label)} className="ds-side-link">
               <ListItemIcon><AppIcon name={label === 'Contas' ? 'wallet' : 'creditCard'} size={18}/></ListItemIcon><ListItemText primary={label}/></ListItemButton>)}
-            <Stack direction="row" className="ds-sidebar-footer" sx={{ alignItems: "center", gap: 1.2 }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'var(--orbe-surface-muted)', color: 'var(--orbe-text)', fontSize: 11 }}>LC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 700, display: "block" }}>Lucas Curto</Typography><Typography variant="caption" color="text.secondary">Sessão autenticada</Typography></Box></Stack>
+            <Stack direction="row" className="ds-sidebar-footer" sx={{ alignItems: "center", gap: 1.2 }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'var(--orbe-surface-muted)', color: 'var(--orbe-text)', fontSize: 11 }}{userInitials}</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 700, display: "block" }}>{userLabel}</Typography><Typography variant="caption" color="text.secondary">Sessão autenticada</Typography></Box></Stack>
           </Box>
 
           <Box className="ds-workspace">
