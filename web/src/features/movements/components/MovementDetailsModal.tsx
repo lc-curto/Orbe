@@ -143,6 +143,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const allocations = operation.purchase_allocations ?? []
   const todayKey = currentDateKey()
+  const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
   const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
     const invoice = allocation.invoice
     return invoice !== null && invoice !== undefined
@@ -167,7 +168,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
-  const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
   const refundedAmount = Number(operation.refunded_amount ?? 0)
   const updatedPurchaseTotal = isPurchase && refundedAmount > 0
     ? subtractCurrencyAmounts(operation.amount, operation.refunded_amount ?? '0')
@@ -484,7 +484,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {canCancelPurchase ? <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setPurchaseCancellationOpen(true)}>Anular compra</Button> : null}
         </section> : null}
         {isPurchaseRefund && operation.state === 'REALIZED' && onCancelRefund ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Anular devolução">
-          <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setReverseInstallmentOpen(false) || setRefundCancellationOpen(true)}>Anular devolução</Button>
+          <Button type="button" className="orbe-button orbe-button-danger" onClick={() => { setReverseInstallmentOpen(false); setRefundCancellationOpen(true) }}>Anular devolução</Button>
         </section> : null}
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
           {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
