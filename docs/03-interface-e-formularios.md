@@ -1793,3 +1793,13 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A ação **Liquidar** continua indisponível para compras de cartão; o pagamento permanece no fluxo de pagamento da fatura.
 - No protótipo isolado, a navegação é demonstrativa: a página real de faturas não é renderizada nem ligada a dados/API nesta prévia.
 - Commits: `6bf11730` (ação) e `6e8aaaef` (ícones suportados).
+
+
+### Gestão de compras de cartão no detalhe de movimentos
+
+- Compras associadas a cartão são apenas consultivas na página Movimentos.
+- O detalhe não apresenta ações **Editar**, **Eliminar** ou **Liquidar** para compras de cartão, incluindo compras parceladas.
+- A única ação de encaminhamento é **Ver fatura**, que direciona para a fatura correspondente na área Cartões/Faturas.
+- Toda a gestão da compra e a liquidação do saldo são realizadas no contexto da fatura, preservando a fatura como ponto único de gestão dessas operações.
+- Movimentos não associados a cartão mantêm as ações contextuais aplicáveis às respetivas regras.
+- Commit: `bfb55a45`.
