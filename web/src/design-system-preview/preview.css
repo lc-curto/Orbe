@@ -621,3 +621,38 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   }
   .ds-kpi-result .ds-result-value { font-size:17px; }
 }
+
+
+/* KPI Resultado: composição central, com valor em destaque e explicação abaixo. */
+.ds-kpi-grid .ds-kpi-result .MuiCardContent-root {
+  min-height:104px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  text-align:center;
+}
+.ds-kpi-result .ds-kpi-label { color:var(--orbe-muted); }
+.ds-kpi-result .ds-kpi-value.ds-result-value {
+  margin:0;
+  color:var(--orbe-text);
+  font-size:clamp(21px,2vw,25px);
+  line-height:1.15;
+  letter-spacing:-.035em;
+}
+.ds-kpi-result .ds-kpi-foot { margin:0; }
+@container orbe-preview (max-width:680px) {
+  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root {
+    width:100%;
+    max-width:none;
+    min-height:94px;
+    padding:13px 10px !important;
+    gap:4px;
+  }
+  .ds-kpi-result .ds-kpi-value.ds-result-value { font-size:clamp(19px,5vw,22px); }
+}
+@container orbe-preview (max-width:380px) {
+  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root { min-height:88px; }
+  .ds-kpi-result .ds-kpi-value.ds-result-value { font-size:18px; }
+}
