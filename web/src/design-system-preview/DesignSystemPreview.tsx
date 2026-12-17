@@ -256,26 +256,33 @@ function PreviewContent() {
           <Dialog open={Boolean(creationType)} onClose={closeCreation} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-container': { alignItems: 'center' }, '& .MuiDialog-paper': { m: 2, maxHeight: 'calc(100% - 32px)' } }}>
             <DialogTitle sx={{ pr: 7 }}>
               Nova {creationType?.toLocaleLowerCase('pt-PT')}
-              <Typography variant="body2" color="text.secondary" sx={{ display: 'block', mt: .5 }}>Regista o gasto e define como será pago.</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ display: 'block', mt: .5 }}>{creationType === 'Despesa' ? 'Regista a despesa e define como será paga.' : creationType === 'Receita' ? 'Regista a entrada de dinheiro.' : 'Regista a transferência entre contas.'}</Typography>
               <IconButton aria-label="Fechar" onClick={closeCreation} sx={{ position: 'absolute', right: 12, top: 12 }}><AppIcon name="close" size={18}/></IconButton>
             </DialogTitle>
             <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }}>
               <DialogContent dividers>
-                {creationType === 'Despesa' ? <Stack spacing={2}>
-                  <TextField fullWidth required label="Descrição" placeholder="Ex.: Supermercado" value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} />
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                {creationType === 'Despesa' || creationType === 'Receita' ? <Stack spacing={1.75}>
+                  <TextField fullWidth required label="Descrição" placeholder={creationType === 'Despesa' ? 'Ex.: Supermercado' : 'Ex.: Salário'} value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} />
+                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                     <TextField fullWidth required label="Valor" placeholder="0,00" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }} />
                     <TextField fullWidth required select label="Categoria" value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)}>
                       <MenuItem value="habitação">Habitação</MenuItem><MenuItem value="alimentação">Alimentação</MenuItem><MenuItem value="transportes">Transportes</MenuItem><MenuItem value="saúde">Saúde</MenuItem><MenuItem value="lazer">Lazer</MenuItem><MenuItem value="outros">Outros</MenuItem>
                     </TextField>
                   </Stack>
-                  <TextField fullWidth required type="date" label="Data do gasto" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <Typography fontWeight={750} sx={{ mb: 1.25 }}>Como será pago?</Typography>
-                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseRecurring(false) } }}>
+                  <TextField fullWidth required type="date" label={creationType === 'Despesa' ? 'Data do gasto' : 'Data da receita'} value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                  {creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
+                      <Box sx={{ minWidth: 0 }}><Typography fontWeight={700}>Programar recorrência</Typography><Typography variant="body2" color="text.secondary">Repetir este gasto automaticamente.</Typography></Box>
+                      <ToggleButtonGroup exclusive size="small" value={expenseRecurring ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseRecurring(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup>
+                    </Stack>
+                    {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
+                  </Paper>}
+                  {creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
+                    <Typography fontWeight={700} sx={{ mb: 1.5 }}>Como será pago?</Typography>
+                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => v && setExpensePayment(v)}>
                       <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
                     </ToggleButtonGroup>
-                    {expensePayment === 'account' ? <Stack spacing={1.5} sx={{ mt: 2 }}>
+                    {expensePayment === 'account' ? <Stack spacing={1.5} sx={{ mt: 1.75 }}>
                       <Typography variant="body2" color="text.secondary" fontWeight={700}>Modalidade</Typography>
                       <ToggleButtonGroup exclusive fullWidth value={expenseAccountMode} onChange={(_, v) => v && setExpenseAccountMode(v)}>
                         <ToggleButton value="immediate">Imediato</ToggleButton><ToggleButton value="future">Data futura</ToggleButton><ToggleButton value="installments">Prestações</ToggleButton>
@@ -293,24 +300,17 @@ function PreviewContent() {
                         <Box><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="body2" fontWeight={600}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
                         {expenseFirstPaid && <Stack spacing={1.5} sx={{ mt: 1.5 }}><TextField select fullWidth label="Conta usada no pagamento" value={expenseFirstPaidAccount} onChange={(e) => setExpenseFirstPaidAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField><TextField fullWidth type="date" label="Data efetiva do pagamento" value={expenseFirstPaidDate} onChange={(e) => setExpenseFirstPaidDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}</Box>
                       </>}
-                    </Stack> : <Stack spacing={1.5} sx={{ mt: 2 }}>
+                    </Stack> : <Stack spacing={1.5} sx={{ mt: 1.75 }}>
                       <TextField select fullWidth label="Cartão de crédito" value={expenseCard} onChange={(e) => setExpenseCard(e.target.value)}><MenuItem value="visa">Visa Gold</MenuItem><MenuItem value="mastercard">Mastercard</MenuItem></TextField>
                       <ToggleButtonGroup exclusive fullWidth value={expensePurchaseType} onChange={(_, v) => v && setExpensePurchaseType(v)}><ToggleButton value="single">Compra única</ToggleButton><ToggleButton value="installments">Compra parcelada</ToggleButton></ToggleButtonGroup>
                       {expensePurchaseType === 'installments' && <><TextField fullWidth type="number" label="Quantidade de prestações" inputProps={{ min: 2 }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} /><Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 && Number(expenseInstallments) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor e a quantidade de prestações.'}</Alert></>}
                       <Typography variant="caption" color="text.secondary">O Orbe distribui a compra pelas faturas conforme o ciclo do cartão. Não é necessário escolher a fatura.</Typography>
                     </Stack>}
-                  </Paper>
-                  {expensePayment === 'account' && <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-                    <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2}>
-                      <Box><Typography fontWeight={700}>Programar recorrência</Typography><Typography variant="caption" color="text.secondary">Repetir este gasto automaticamente.</Typography></Box>
-                      <ToggleButtonGroup exclusive size="small" value={expenseRecurring ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseRecurring(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup>
-                    </Stack>
-                    {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 2 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
                   </Paper>}
                   <TextField fullWidth multiline minRows={2} label="Notas (opcional)" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} />
                   <Alert severity="info" variant="outlined" icon={false}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Alert>
                 </Stack> : <Stack spacing={2}>
-                  <Alert severity="info" icon={false}>O formulário de {creationType?.toLocaleLowerCase('pt-PT')} será migrado a seguir, mantendo as regras da aplicação principal.</Alert>
+                  <Alert severity="info" icon={false}>O formulário de transferência será migrado a seguir, mantendo as regras da aplicação principal.</Alert>
                 </Stack>}
               </DialogContent>
               <DialogActions sx={{ p: 2 }}><Button onClick={closeCreation} color="inherit">Cancelar</Button><Button type="submit" variant="contained">{creationType === 'Despesa' ? 'Guardar despesa' : creationType === 'Receita' ? 'Guardar receita' : 'Guardar transferência'}</Button></DialogActions>
