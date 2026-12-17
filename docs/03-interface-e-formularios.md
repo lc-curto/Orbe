@@ -1874,3 +1874,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O bloco «Como será pago?» recebeu espaçamento e hierarquia consistentes, com botões responsivos que dividem a largura disponível sem overflow.
 - Commit: `13ef202a`.
 - Validação de lint/test/build e inspeção visual ainda pendentes.
+
+
+### Correção de estrutura JSX do bloco de pagamento — 2026-12-17
+
+- O bloco «Como será pago?» foi revisto para fechar explicitamente o `Paper` externo após os ramos de conta e cartão.
+- A estrutura atual mantém as condições de conta, cartão e modalidades em ramos independentes.
+- A CI anterior falhou em lint/build; esta revisão deve ser revalidada numa execução associada ao novo commit.
