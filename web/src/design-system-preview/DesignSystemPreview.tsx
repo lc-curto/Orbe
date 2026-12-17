@@ -471,7 +471,7 @@ function PreviewContent() {
                 id: -1, title: scenario.label, detail: '2026-12-17 · Cenário demonstrativo',
                 amount: scenario.kind === 'income' ? '+ 180,00 €' : '− 180,00 €',
                 kind: scenario.kind as Movement['kind'], status: scenario.status as MovementStatus,
-                icon: scenario.kind === 'income' ? 'arrowUp' : scenario.kind === 'transfer' ? 'activity' : 'arrowDown',
+                icon: scenario.kind === 'income' ? 'income' : scenario.kind === 'transfer' ? 'transfer' : 'expense',
                 account: scenario.kind === 'transfer' ? 'Conta origem → Conta destino' : 'Conta principal',
                 card: 'card' in scenario ? scenario.card : undefined,
                 invoice: 'invoice' in scenario ? scenario.invoice : undefined,
