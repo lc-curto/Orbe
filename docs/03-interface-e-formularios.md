@@ -1961,7 +1961,8 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 ### Integração funcional da listagem e do detalhe no protótipo MUI — 2026-12-17
 
 - A listagem do preview deixa de usar o conjunto local de seis movimentos fictícios. Passa a consultar `fetchOperationsPage` e `fetchOperationsSummary`, com autenticação e moeda fornecidas pelos providers existentes.
-- O mês selecionado, a pesquisa, os filtros de estado (Todos, Pendentes, Realizados e Cancelados) e a paginação passam a atuar sobre a API; o resumo apresenta os totais devolvidos pelo read model.
+- A lista mantém a apresentação contínua do protótipo, sem cabeçalhos ou agrupamento por dia.
+- O mês selecionado, a pesquisa e os filtros de estado existentes no protótipo (Todos, Pendentes e Realizados) passam a atuar sobre a API; não são apresentados filtros por tipo, conta, categoria ou estado Cancelado. A paginação server-side é consumida progressivamente ao percorrer a lista, sem acrescentar controlos visuais ao protótipo; o resumo apresenta os totais devolvidos pelo read model.
 - Ao selecionar um movimento, o preview abre o `MovementDetailsModal` real, com os dados de contas, categorias e faturas do read model. A edição encaminha para `EditMovementForm` real.
 - As ações de confirmação de despesa/receita, cancelamento de transferência, pagamento/reversão de prestação e alteração do plano de prestações chamam os serviços existentes e atualizam os read models após sucesso. As chaves de idempotência das operações de prestações seguem o padrão da aplicação.
 - Quando existe uma ocorrência recorrente associada, o preview procura a ocorrência no contexto das programações carregadas e liga as ações de editar, cancelar e confirmar/materializar, reutilizando `updateRecurrenceOccurrence`, `cancelRecurrenceOccurrence` e `materializeRecurrenceOccurrence`. A escolha «Esta ocorrência» vs. «Esta e seguintes» mantém o contrato existente.
