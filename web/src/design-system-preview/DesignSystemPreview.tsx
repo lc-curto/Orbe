@@ -431,20 +431,7 @@ function PreviewContent() {
   const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
   const closeCreation = () => setCreationType(null)
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
-  const detailFields = selectedMovement ? selectedMovement.card ? [
-    ['Data', selectedMovement.detail.split(' · ')[0], 'calendar'],
-    ['Cartão', selectedMovement.card, 'creditCard'],
-    ...(selectedMovement.invoice ? [['Fatura', selectedMovement.invoice, 'calendar']] : []),
-    ['Categoria', selectedMovement.kind === 'expense' ? 'Despesa' : selectedMovement.kind === 'income' ? 'Receita' : 'Transferência', 'tag'],
-  ] as Array<[string, string, string]> : [
-    ['Data', selectedMovement.detail.split(' · ')[0], 'calendar'],
-    ...(selectedMovement.account ? [['Conta', selectedMovement.account, 'wallet']] : []),
-    ...(selectedMovement.dueDate ? [['Vencimento', selectedMovement.dueDate, 'calendar']] : []),
-    ...(selectedMovement.installment ? [['Prestação', selectedMovement.installment, 'activity']] : []),
-    ...(selectedMovement.totalAmount ? [['Valor total', selectedMovement.totalAmount, 'tag']] : []),
-    ...(selectedMovement.paymentMethod ? [['Modalidade', selectedMovement.paymentMethod, 'creditCard']] : []),
-    ['Categoria', selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência', 'tag'],
-  ] as Array<[string, string, string]> : []
+
 
   return (
     <Box component="main" className="ds-preview-root" sx={{ color: 'var(--orbe-text)' }}>
