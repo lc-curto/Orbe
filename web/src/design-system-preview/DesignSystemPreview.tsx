@@ -253,7 +253,7 @@ function PreviewContent() {
             </Menu>
           </Box>
 
-          <Dialog open={Boolean(creationType)} onClose={closeCreation} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-container': { alignItems: 'flex-start', overflowY: 'auto', py: 1 }, '& .MuiDialog-paper': { m: '8px auto', maxHeight: 'calc(100% - 16px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}>
+          <Dialog open={Boolean(creationType)} onClose={closeCreation} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-container': { alignItems: 'safe center', justifyContent: 'center', overflowY: 'auto', py: 1 }, '& .MuiDialog-paper': { m: 'auto', maxHeight: 'calc(100% - 16px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}>
             <DialogTitle sx={{ pr: 7 }}>
               Nova {creationType?.toLocaleLowerCase('pt-PT')}
               <Typography variant="body2" color="text.secondary" sx={{ display: 'block', mt: .5 }}>{creationType === 'Despesa' ? 'Regista a despesa e define como será paga.' : creationType === 'Receita' ? 'Regista a entrada de dinheiro.' : 'Regista a transferência entre contas.'}</Typography>
