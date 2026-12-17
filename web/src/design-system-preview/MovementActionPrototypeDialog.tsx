@@ -1,0 +1,176 @@
+import { useMemo, useState } from 'react'
+import {
+  Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Divider, MenuItem, Stack, TextField, Typography,
+} from '@mui/material'
+
+type ActionKey =
+  | 'edit' | 'settle' | 'cancel' | 'reverse' | 'view-installments'
+  | 'refund' | 'cancel-refund' | 'confirm-transfer' | 'edit-occurrence'
+  | 'edit-following' | 'cancel-occurrence' | 'cancel-following' | 'adjust-plan'
+  | 'view'
+
+type Props = {
+  open: boolean
+  title: string
+  amount: string
+  status: string
+  operationType: string
+  date: string
+  account?: string
+  category?: string
+  card?: string
+  invoice?: string
+  installment?: string
+  hasRecurrence?: boolean
+  isReconstructed?: boolean
+  onClose: () => void
+  onPreviewAction: (message: string) => void
+}
+
+const actionTitles: Record<ActionKey, string> = {
+  edit: 'Editar movimento',
+  settle: 'Liquidar movimento',
+  cancel: 'Cancelar movimento',
+  reverse: 'Reverter movimento',
+  'view-installments': 'Prestações da compra',
+  refund: 'Devolver compra',
+  'cancel-refund': 'Anular devolução',
+  'confirm-transfer': 'Confirmar transferência',
+  'edit-occurrence': 'Editar esta ocorrência',
+  'edit-following': 'Editar esta e as seguintes',
+  'cancel-occurrence': 'Cancelar esta ocorrência',
+  'cancel-following': 'Cancelar esta e as seguintes',
+  'adjust-plan': 'Ajustar plano de prestações',
+  view: 'Detalhes do movimento',
+}
+
+function actionSet(type: string, status: string, recurring: boolean, reconstructed: boolean): ActionKey[] {
+  if (reconstructed || type.includes('OPENING_BALANCE')) return ['view']
+  if (type === 'PURCHASE') return status === 'Realizado'
+    ? ['view-installments', 'refund', 'cancel']
+    : ['view-installments', 'edit', 'cancel']
+  if (type === 'PURCHASE_REFUND') return ['view', ...(status === 'Realizado' ? ['cancel-refund' as const] : [])]
+  if (type === 'PURCHASE_REVERSAL') return ['view']
+  if (type === 'TRANSFER') return status === 'Pendente'
+    ? ['edit', 'confirm-transfer', 'cancel']
+    : ['view', 'reverse']
+  if (type === 'INSTALLMENT' || type === 'CARD_INSTALLMENT') return status === 'Realizado'
+    ? ['view', 'reverse', 'adjust-plan']
+    : ['view', 'settle', 'adjust-plan']
+  const actions: ActionKey[] = ['view']
+  if (status === 'Pendente') actions.unshift('edit', 'settle', 'cancel')
+  else if (status === 'Realizado') actions.push('edit', 'reverse')
+  if (recurring) actions.push('edit-occurrence', 'edit-following', 'cancel-occurrence', 'cancel-following')
+  return [...new Set(actions)]
+}
+
+export function MovementActionPrototypeDialog(props: Props) {
+  const {
+    open, title, amount, status, operationType, date, account, category, card,
+    invoice, installment, hasRecurrence = false, isReconstructed = false,
+    onClose, onPreviewAction,
+  } = props
+  const actions = useMemo(() => actionSet(operationType, status, hasRecurrence, isReconstructed), [operationType, status, hasRecurrence, isReconstructed])
+  const [activeAction, setActiveAction] = useState<ActionKey | null>(null)
+  const [description, setDescription] = useState(title)
+  const [value, setValue] = useState(amount.replace(/[^0-9,.-]/g, '').replace(',', '.'))
+  const [actionDate, setActionDate] = useState(date)
+  const [destination, setDestination] = useState(account ?? '')
+  const [categoryValue, setCategoryValue] = useState(category ?? '')
+  const [installmentPlan, setInstallmentPlan] = useState('KEEP')
+  const [notes, setNotes] = useState('')
+  const [showValidation, setShowValidation] = useState(false)
+
+  const actionMessage = activeAction ? actionTitles[activeAction] : ''
+  const isFormAction = activeAction !== null && !['view', 'view-installments'].includes(activeAction)
+  const needsAmount = ['edit', 'refund', 'adjust-plan'].includes(activeAction ?? '')
+  const isDanger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction ?? '')
+
+  function closeAction() {
+    setActiveAction(null)
+    setShowValidation(false)
+  }
+
+  function submitPreview() {
+    if (!activeAction) return
+    if (needsAmount && (!value.trim() || !Number.isFinite(Number(value)) || Number(value) <= 0)) {
+      setShowValidation(true)
+      return
+    }
+    onPreviewAction(`${actionTitles[activeAction]} — protótipo visual. Nenhuma alteração foi persistida.`)
+    closeAction()
+  }
+
+  return <>
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="movement-preview-title">
+      <DialogTitle id="movement-preview-title" sx={{ pb: 1 }}>
+        <Typography variant="h6" fontWeight={750}>{title}</Typography>
+        <Typography variant="caption" color="text.secondary">DETALHES DO MOVIMENTO · {operationType.replaceAll('_', ' ')}</Typography>
+      </DialogTitle>
+      <DialogContent dividers>
+        <Stack spacing={2}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
+            <Typography variant="h5" fontWeight={800} fontVariant="tabular-nums">{amount}</Typography>
+            <Chip label={status} color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'} variant="outlined"/>
+          </Stack>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} divider={<Divider flexItem orientation="vertical"/>}>
+            <BoxLike label="Data" value={date}/>
+            <BoxLike label="Conta" value={account ?? 'Não identificada'}/>
+            <BoxLike label="Categoria" value={category ?? operationType}/>
+          </Stack>
+          {(card || invoice || installment) && <Stack spacing={0.5}>
+            {card && <Typography variant="body2">Cartão: <strong>{card}</strong></Typography>}
+            {invoice && <Typography variant="body2">Fatura: <strong>{invoice}</strong></Typography>}
+            {installment && <Typography variant="body2">Prestação: <strong>{installment}</strong></Typography>}
+          </Stack>}
+          {hasRecurrence && <Alert severity="info">Este movimento pertence a uma recorrência. As opções permitem atuar apenas nesta ocorrência ou nesta e nas seguintes.</Alert>}
+          {isReconstructed && <Alert severity="info">Movimento reconstruído a partir de uma prestação/fatura. As ações de origem são geridas no respetivo cartão.</Alert>}
+          <Divider/>
+          <Typography variant="subtitle2" fontWeight={750}>Ações disponíveis</Typography>
+          <Stack direction="row" flexWrap="wrap" gap={1}>
+            {actions.map((action) => <Button key={action} size="small" variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
+          </Stack>
+          {actions.length === 1 && actions[0] === 'view' && <Alert severity="info">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
+          {activeAction && <PaperLike>
+            <Stack spacing={1.5}>
+              <Typography variant="subtitle1" fontWeight={750}>{actionMessage}</Typography>
+              {activeAction === 'view-installments' ? <>
+                <Alert severity="info">Pré-visualização da lista de prestações da compra.</Alert>
+                <Typography variant="body2">Plano: {installment ?? 'Consultar plano completo'} · Cartão: {card ?? 'Cartão associado'}</Typography>
+                <Button variant="outlined" onClick={() => setActiveAction('adjust-plan')}>Ajustar plano de prestações</Button>
+              </> : isFormAction ? <>
+                {['edit'].includes(activeAction) && <>
+                  <TextField label="Descrição" value={description} onChange={(event) => setDescription(event.target.value)} fullWidth size="small"/>
+                  <TextField label="Categoria" value={categoryValue} onChange={(event) => setCategoryValue(event.target.value)} fullWidth size="small"/>
+                </>}
+                {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : activeAction === 'adjust-plan' ? 'Valor restante' : 'Valor'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
+                {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução' : 'Conta'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
+                {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
+                {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
+                {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
+                {activeAction.startsWith('edit-') && <TextField select label="Âmbito da alteração" value={activeAction === 'edit-following' ? 'following' : 'single'} onChange={() => undefined} fullWidth size="small"><MenuItem value="single">Esta ocorrência</MenuItem><MenuItem value="following">Esta e seguintes</MenuItem></TextField>}
+                {['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction) && <Alert severity="warning">Esta ação altera o estado financeiro no sistema real. Nesta fase, apenas demonstramos o fluxo e a confirmação.</Alert>}
+                <TextField label="Observações" value={notes} onChange={(event) => setNotes(event.target.value)} fullWidth size="small" multiline minRows={2}/>
+              </> : null}
+            </Stack>
+          </PaperLike>}
+        </Stack>
+      </DialogContent>
+      <DialogActions sx={{ px: 2, py: 1.5 }}>
+        {activeAction ? <><Button color="inherit" onClick={closeAction}>Voltar</Button>{isFormAction && <Button variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}</> : <Button onClick={onClose}>Fechar</Button>}
+      </DialogActions>
+    </Dialog>
+  </>
+}
+
+function BoxLike({ label, value }: { label: string; value: string }) {
+  return <Stack spacing={0.35} sx={{ flex: 1, minWidth: 0 }}>
+    <Typography variant="caption" color="text.secondary">{label}</Typography>
+    <Typography variant="body2" fontWeight={650}>{value}</Typography>
+  </Stack>
+}
+
+function PaperLike({ children }: { children: React.ReactNode }) {
+  return <Stack spacing={1} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.default' }}>{children}</Stack>
+}
