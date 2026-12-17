@@ -14,7 +14,7 @@ import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import { AuthProvider } from '../api/AuthProvider'
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
-import { fetchOperationsPage, fetchOperationsSummary, confirmOperation, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
+import { fetchOperationsPage, fetchOperationsSummary, confirmOperation, materializeRecurrenceOccurrence, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
 import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
 import { EditMovementForm } from '../features/movements/components/MovementForm'
@@ -221,6 +221,10 @@ function PreviewContent() {
     await updateInstallmentPlan(planId, { remaining_amount: remainingAmount, next_due_at: nextDueAt, idempotency_key: key })
     clearRequestKey('installment-plan-update', planId, fingerprint)
     setSelectedMovement(null); refreshFinancialData(); notify('Prestações futuras atualizadas. Os pagamentos anteriores foram preservados.', 'success')
+  }
+  const confirmOccurrence = async (occurrenceId: number, accountId: number, effectiveAt: string) => {
+    await materializeRecurrenceOccurrence(occurrenceId, { account_id: accountId, effective_at: effectiveAt })
+    setSelectedMovement(null); refreshFinancialData(); notify('Ocorrência recorrente confirmada como realizada.', 'success')
   }
   const updateOccurrence = async (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => {
     await updateRecurrenceOccurrence(occurrenceId, input, andFollowing)
@@ -522,6 +526,7 @@ function PreviewContent() {
             onUpdateInstallmentPlan={updateAccountInstallmentPlan}
             onViewPurchase={openPurchaseInvoice}
             recurrenceOccurrence={recurrenceOccurrence}
+            onConfirmOccurrence={confirmOccurrence}
             onUpdateOccurrence={updateOccurrence}
             onCancelOccurrence={cancelOccurrence}
           />}
