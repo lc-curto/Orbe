@@ -141,20 +141,29 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
   .ds-sidebar { display:none; }
   .ds-workspace { flex:1; padding-bottom:0; }
-  .ds-page-header { align-items:flex-start; min-height:0; padding:19px 16px 14px; }
-  .ds-page-header h1 { font-size:22px; }
+  .ds-page-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; column-gap:8px; row-gap:8px; min-height:0; padding:11px 14px 10px; }
+  .ds-page-header-copy { flex:1 1 auto; min-width:0; }
+  .ds-page-header h1 { margin:0; font-size:21px !important; line-height:1.12 !important; white-space:nowrap; }
   .ds-eyebrow { font-size:8px; }
-  .ds-header-actions { gap:6px; }
-  .ds-period-button { min-height:34px; padding:0 8px; font-size:10px; }
+  .ds-header-actions { flex:0 0 auto; display:flex; align-items:center; gap:6px; }
+  .ds-header-actions .MuiIconButton-root { width:34px; height:34px; padding:7px; }
+  .ds-period-button { min-height:34px; max-width:174px; padding:0 7px; font-size:10px; }
+  .ds-period-button .MuiButton-startIcon { margin-right:4px; }
+  .ds-period-button .MuiButton-endIcon { margin-left:3px; }
   .ds-icon-button { display:none; }
   .ds-new-movement { width:38px; min-width:38px; height:38px; min-height:38px; overflow:hidden; padding:0; font-size:0; }
   .ds-new-movement svg { flex:0 0 auto; }
   .ds-demo-notice { margin:12px 14px 0; font-size:9px; line-height:1.45; }
   .ds-page-content { padding:14px 14px 22px; }
   .ds-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-  .ds-kpi-card { padding:12px; gap:5px; border-radius:13px; }
+  .ds-kpi-card { min-height:0; padding:0; gap:0; border-radius:13px; }
+  .ds-kpi-card .MuiCardContent-root { padding:10px 12px !important; }
+  .ds-kpi-card .MuiCardContent-root:last-child { padding-bottom:10px !important; }
+  .ds-kpi-card .MuiStack-root { min-height:24px; }
+  .ds-kpi-icon { width:30px; height:30px; }
   .ds-kpi-result { grid-column:1 / -1; }
-  .ds-kpi-value { font-size:19px; }
+  .ds-kpi-result .MuiCardContent-root { min-height:88px; }
+  .ds-kpi-value { font-size:18px; line-height:1.2; }
   .ds-kpi-label { font-size:10px; }
   .ds-kpi-foot { font-size:9px; }
   .ds-content-grid { grid-template-columns:minmax(0,1fr); gap:12px; margin-top:12px; }
