@@ -1615,5 +1615,5 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A compra de cartão mantém o escopo consultivo: «Ver fatura» encaminha para Cartões/Faturas com o contexto da compra; a gestão da compra continua fora de Movimentos.
 - Ações de edição/cancelamento de ocorrência recorrente foram ligadas quando a ocorrência é recuperada. A confirmação/materialização da ocorrência permanece pendente de integração explícita ao contexto de Movimentos.
 - Criação de despesa, receita e transferência no preview continua demonstrativa e não persiste dados. O próximo passo é integrar os formulários funcionais existentes, sem duplicar regras ou serviços.
-- Os commits intermédios `2d89a026` e `736e760c` tiveram CI Web falhada durante a implementação (erro de sintaxe e teste de rótulo desatualizado, respetivamente). As correções foram publicadas; a CI do HEAD mais recente deve ser confirmada antes de marcar as etapas como concluídas.
+- Os commits intermédios tiveram falhas temporárias de lint, TypeScript e testes durante a implementação; as correções foram publicadas na mesma branch. No commit de código `1fc3bc34`, a CI Web passou: 175 testes, lint e TypeScript/build aprovados. O QA visual manual permanece pendente.
 - QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
