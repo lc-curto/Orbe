@@ -489,3 +489,78 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-page-content { padding-bottom:24px; }
   .ds-fab-wrap { bottom:24px; }
 }
+
+
+/* Ajustes de legibilidade do cabeçalho, período e resumo financeiro. */
+.ds-page-header .ds-period-button.MuiButton-root {
+  flex:0 0 auto;
+  min-width:126px;
+  min-height:40px;
+  padding-inline:10px;
+  white-space:nowrap;
+}
+.ds-page-header .ds-period-button .MuiButton-startIcon,
+.ds-page-header .ds-period-button .MuiButton-endIcon {
+  flex:0 0 auto;
+  margin-inline:0 6px;
+}
+.ds-page-header .ds-period-button .MuiButton-endIcon { margin:0 0 0 5px; }
+.ds-kpi-grid .ds-kpi-card { overflow:hidden; }
+.ds-kpi-grid .ds-kpi-card .MuiCardContent-root { min-width:0; }
+.ds-kpi-grid .ds-kpi-label { color:var(--orbe-muted); font-size:12px; font-weight:700; }
+.ds-kpi-grid .ds-kpi-value {
+  display:block;
+  margin-top:10px;
+  color:var(--orbe-text);
+  font-size:clamp(19px,2vw,25px);
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:-.035em;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.ds-kpi-grid .ds-kpi-value.ds-positive { color:var(--orbe-success); }
+.ds-kpi-grid .ds-kpi-foot { display:block; margin-top:6px; color:var(--orbe-muted); font-size:11px; line-height:1.4; }
+.ds-kpi-icon {
+  display:grid;
+  width:34px;
+  height:34px;
+  flex:0 0 34px;
+  place-items:center;
+  border-radius:11px;
+}
+.ds-kpi-icon--income { color:var(--orbe-success); background:var(--orbe-success-soft); }
+.ds-kpi-icon--expense { color:var(--orbe-danger); background:var(--orbe-danger-soft); }
+.ds-kpi-grid .ds-kpi-result.MuiCard-root {
+  border-color:color-mix(in srgb,var(--orbe-success) 25%,var(--orbe-border));
+  background:color-mix(in srgb,var(--orbe-success-soft) 42%,var(--orbe-surface));
+}
+.ds-kpi-result .MuiCardContent-root { min-height:104px; }
+.ds-kpi-result .ds-kpi-value { margin-top:0; font-size:clamp(20px,2.2vw,27px); }
+.ds-kpi-status.MuiChip-root { height:22px; margin-top:7px; font-size:10px; font-weight:750; }
+@container orbe-preview (max-width:680px) {
+  .ds-page-header { gap:8px; padding:14px 12px 12px; }
+  .ds-page-header > div:first-child { flex:1 1 auto; min-width:0; }
+  .ds-page-header .ds-header-actions { flex:0 0 auto; gap:7px; }
+  .ds-page-header .ds-period-button.MuiButton-root { min-width:124px; max-width:none; min-height:40px; padding-inline:8px; font-size:11px; }
+  .ds-page-header .ds-period-button .MuiButton-startIcon { margin-right:5px; }
+  .ds-kpi-grid { gap:9px; }
+  .ds-kpi-grid .ds-kpi-card { border-radius:15px; }
+  .ds-kpi-grid .ds-kpi-card .MuiCardContent-root { padding:14px !important; }
+  .ds-kpi-grid .ds-kpi-label { font-size:11px; }
+  .ds-kpi-grid .ds-kpi-value { margin-top:9px; font-size:clamp(16px,4.5vw,20px); letter-spacing:-.045em; }
+  .ds-kpi-grid .ds-kpi-foot { font-size:10px; }
+  .ds-kpi-icon { width:30px; height:30px; flex-basis:30px; border-radius:9px; }
+  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root { min-height:88px; padding:14px !important; }
+  .ds-kpi-result .ds-kpi-value { margin:0; font-size:clamp(18px,5vw,22px); }
+  .ds-kpi-status.MuiChip-root { height:20px; margin-top:5px; font-size:9px; }
+}
+@container orbe-preview (max-width:380px) {
+  .ds-page-header .ds-period-button .MuiButton-startIcon { display:none; }
+  .ds-page-header .ds-period-button.MuiButton-root { min-width:94px; padding-inline:7px; }
+  .ds-page-header .ds-period-button .MuiButton-endIcon { margin-left:3px; }
+  .ds-kpi-grid { gap:7px; }
+  .ds-kpi-grid .ds-kpi-card .MuiCardContent-root { padding:11px !important; }
+  .ds-kpi-grid .ds-kpi-value { font-size:16px; }
+  .ds-kpi-result .ds-kpi-value { font-size:18px; }
+}
