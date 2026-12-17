@@ -112,6 +112,7 @@ function PreviewContent() {
   const [categoryFilter, setCategoryFilter] = useState('ALL')
   const [showFilters, setShowFilters] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [activeNavigation, setActiveNavigation] = useState('Movimentos')
   const [feedback, setFeedback] = useState('')
   const [feedbackSeverity, setFeedbackSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('info')
@@ -159,6 +160,10 @@ function PreviewContent() {
   const selectedInvoiceId = selectedMovement?.purchase_allocations?.find((allocation) => allocation.invoice?.period_end.startsWith(month))?.invoice_id ?? selectedMovement?.purchase_allocations?.[0]?.invoice_id ?? null
 
   useEffect(() => {
+    const timeout = window.setTimeout(() => setDebouncedSearch(searchTerm), 300)
+    return () => window.clearTimeout(timeout)
+  }, [searchTerm])
+  useEffect(() => {
     const controller = new AbortController()
     void Promise.resolve().then(() => {
       if (controller.signal.aborted) return
@@ -174,14 +179,14 @@ function PreviewContent() {
       setOperationsError(null)
       const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
       return Promise.all([
-        fetchOperationsPage({ month, page, perPage: 25, state, type: typeFilter === 'ALL' ? undefined : typeFilter, accountId: accountFilter === 'ALL' ? undefined : accountFilter, categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter, search: searchTerm }, controller.signal),
+        fetchOperationsPage({ month, page, perPage: 25, state, type: typeFilter === 'ALL' ? undefined : typeFilter, accountId: accountFilter === 'ALL' ? undefined : accountFilter, categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter, search: debouncedSearch }, controller.signal),
         fetchOperationsSummary(month, controller.signal),
       ]).then(([nextPage, nextSummary]) => { setOperationsPage(nextPage); setSummary(nextSummary) })
         .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
         .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
     })
     return () => controller.abort()
-  }, [month, page, activeFilter, typeFilter, accountFilter, categoryFilter, searchTerm, reloadVersion, user, authLoading])
+  }, [month, page, activeFilter, typeFilter, accountFilter, categoryFilter, debouncedSearch, reloadVersion, user, authLoading])
 
   useEffect(() => {
     const occurrenceId = selectedMovement?.recurrence_occurrence?.id
