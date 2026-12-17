@@ -21,6 +21,7 @@ import {
   purchaseInstallmentLabelForMonth,
 } from '../features/movements/utils'
 import { useCurrency } from '../features/currency/useCurrency'
+import { MovementActionPrototypeDialog } from './MovementActionPrototypeDialog'
 
 type PreviewViewport = 'mobile' | 'tablet' | 'desktop'
 type MovementStatus = 'Realizado' | 'Pendente' | 'Parcial' | 'Cancelado'
@@ -29,7 +30,7 @@ type Movement = {
   kind: 'income' | 'expense' | 'transfer'; status: MovementStatus
   icon: AppIconName; account?: string; card?: string; dueDate?: string
   invoice?: string; installment?: string; totalAmount?: string; paymentMethod?: string
-  operation?: Operation; sortDate?: string
+  operation?: Operation; sortDate?: string; isReconstructed?: boolean
 }
 
 function formatPreviewDate(value: string | null | undefined): string {
@@ -411,6 +412,7 @@ function PreviewContent() {
       installment: `${item.installment_number} de ${item.installments_count}`,
       totalAmount: formatCurrency(item.purchase_amount, symbol),
       sortDate: item.transaction_at,
+      isReconstructed: true,
     }))
 
     return [...mappedOperations, ...mappedReconstructions].sort((left, right) =>
@@ -718,42 +720,23 @@ function PreviewContent() {
             </Box>
           </Dialog>
 
-          <Dialog open={Boolean(selectedMovement)} onClose={() => setSelectedMovement(null)} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-paper': { m: 2, maxHeight: 'calc(100% - 32px)' } }}>
-            {selectedMovement && <>
-              <DialogTitle sx={{ pr: 7 }}> {selectedMovement.title}<Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>DETALHE DO MOVIMENTO</Typography>
-                <IconButton aria-label="Fechar detalhes" onClick={() => setSelectedMovement(null)} sx={{ position: 'absolute', right: 12, top: 12 }}><AppIcon name="close" size={18}/></IconButton>
-              </DialogTitle>
-              <DialogContent dividers>
-                <Paper variant="outlined" sx={{ p: 2, mb: 2, bgcolor: 'var(--orbe-surface-muted)' }}>
-                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}><Typography variant="h5" className={selectedMovement.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 800 }}>{selectedMovement.amount}</Typography><Chip label={selectedMovement.status} color={selectedMovement.status === 'Pendente' ? 'warning' : 'success'} variant="outlined"/></Stack>
-                </Paper>
-                <Box className="ds-detail-fields">{detailFields.map(([label, value, icon]) => <Box key={label}><Typography variant="caption" color="text.secondary"><AppIcon name={icon as AppIconName} size={14}/> {label}</Typography><Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography></Box>)}</Box>
-                {!selectedMovement.card && <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 1, mt: 2, flexWrap: "wrap" }}>
-                  <Button variant="outlined" startIcon={<AppIcon name="edit" size={16}/>} onClick={() => { setSelectedMovement(null); notify('Edição demonstrativa: o formulário de edição será apresentado nesta etapa.', 'info') }}>Editar</Button>
-                  {selectedMovement.status === 'Pendente' && selectedMovement.kind !== 'transfer' && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); notify('Ação demonstrativa: operação pendente selecionada para liquidação.', 'info') }}>Liquidar</Button>}
-                  {selectedMovement.kind === 'transfer' && <Button color="error" variant="outlined" startIcon={<AppIcon name="trash" size={16}/>} onClick={() => setTransferCancelOpen(true)}>Cancelar transferência</Button>}
-                </Stack>}
-                {selectedMovement.card && <Stack spacing={1.25} sx={{ mt: 2 }}>
-                  <Typography variant="body2" color="text.secondary">A gestão desta compra é feita na fatura do cartão.</Typography>
-                  <Button
-                    fullWidth
-                    variant="outlined"
-                    startIcon={<AppIcon name="creditCard" size={16}/>}
-                    endIcon={<AppIcon name="chevronRight" size={16}/>}
-                    onClick={() => {
-                      const invoiceLabel = selectedMovement.invoice ?? 'fatura do cartão'
-                      setSelectedMovement(null)
-                      setActiveNavigation('Cartões')
-                      setFeedback(`Protótipo: abrir a ${invoiceLabel} do cartão ${selectedMovement.card} na área Cartões.`)
-                    }}
-                  >
-                    Ver fatura {selectedMovement.invoice ? `· ${selectedMovement.invoice}` : 'do cartão'}
-                  </Button>
-                </Stack>}
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>Dados demonstrativos. As ações não alteram o motor financeiro.</Typography>
-              </DialogContent>
-            </>}
-          </Dialog>
+          <MovementActionPrototypeDialog
+            open={Boolean(selectedMovement)}
+            title={selectedMovement?.title ?? ''}
+            amount={selectedMovement?.amount ?? ''}
+            status={selectedMovement?.status ?? 'Pendente'}
+            operationType={selectedMovement?.isReconstructed ? 'OPENING_BALANCE_RECONSTRUCTION' : selectedMovement?.operation?.operation_type ?? (selectedMovement?.card ? 'PURCHASE' : selectedMovement?.kind === 'transfer' ? 'TRANSFER' : selectedMovement?.kind === 'income' ? 'INCOME' : 'EXPENSE')}
+            date={selectedMovement?.detail.split(' · ')[0] ?? ''}
+            account={selectedMovement?.account}
+            category={selectedMovement?.operation?.category?.name}
+            card={selectedMovement?.card}
+            invoice={selectedMovement?.invoice}
+            installment={selectedMovement?.installment}
+            hasRecurrence={Boolean(selectedMovement?.operation?.recurrence_occurrence)}
+            isReconstructed={Boolean(selectedMovement?.isReconstructed)}
+            onClose={() => setSelectedMovement(null)}
+            onPreviewAction={(message) => { setSelectedMovement(null); notify(message, 'info') }}
+          />
           <Dialog open={transferCancelOpen} onClose={() => { if (!transferCancelling) setTransferCancelOpen(false) }} disablePortal fullWidth maxWidth="xs" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-paper': { m: 2 } }}>
             <DialogTitle>Cancelar transferência?</DialogTitle>
             <DialogContent dividers>
