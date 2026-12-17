@@ -563,3 +563,19 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-kpi-grid .ds-kpi-value { font-size:16px; }
   .ds-kpi-result .ds-kpi-value { font-size:17px; }
 }
+
+
+/* Page heading mirrors the shared PageHeader used by MovementsPage in main:
+   a single page title, without a duplicated section eyebrow. */
+.ds-page-header .ds-page-header-copy { min-width:0; }
+.ds-page-header .ds-page-header-copy .MuiTypography-h5 {
+  margin:0;
+  color:var(--orbe-text);
+  font-size:clamp(28px,3vw,38px);
+  line-height:1.15;
+  font-weight:800;
+  letter-spacing:-.04em;
+}
+@container orbe-preview (max-width:1024px) {
+  .ds-page-header .ds-page-header-copy .MuiTypography-h5 { font-size:22px; letter-spacing:-.025em; }
+}
