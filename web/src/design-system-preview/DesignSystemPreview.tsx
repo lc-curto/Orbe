@@ -275,8 +275,8 @@ function PreviewContent() {
                   <Button
                     fullWidth
                     variant="outlined"
-                    startIcon={<AppIcon name="externalLink" size={16}/>}
-                    endIcon={<AppIcon name="arrowRight" size={16}/>}
+                    startIcon={<AppIcon name="creditCard" size={16}/>}
+                    endIcon={<AppIcon name="chevronRight" size={16}/>}
                     onClick={() => {
                       const invoiceLabel = selectedMovement.invoice ?? 'fatura do cartão'
                       setSelectedMovement(null)
