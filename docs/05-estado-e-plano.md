@@ -1552,3 +1552,12 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Preservada a composição dos dois KPIs superiores e o comportamento desktop de três colunas.
 - Commit: `11b793bb`.
 - QA visual em viewport estreito e desktop pendente.
+
+
+### KPI Resultado — composição centralizada (2026-12-17)
+
+- O indicador Resultado foi reorganizado em eixo vertical: rótulo, valor centralizado em destaque e descrição abaixo.
+- A composição ocupa o card de forma centralizada e simétrica, sem distribuir os elementos nas extremidades.
+- Mantida a mesma superfície, borda e linguagem dos demais KPIs; sem badge ou fundo de sucesso.
+- Commits: `2f697540` (estrutura) e `c927dea1` (estilo responsivo).
+- QA visual em browser ainda pendente.
