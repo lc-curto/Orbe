@@ -1754,3 +1754,37 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Itens históricos anteriores à prestação atual não são apresentados como movimentos operacionais nem recriam faturas passadas.
 - A presença de itens reconstruídos não altera os KPIs de Movimentos, o Dashboard, os totais de Relatórios, o saldo das contas ou a Rota Financeira.
 - A informação detalhada deve deixar clara a origem: compra reconstruída a partir do saldo inicial do cartão. A operação financeira de abertura e a obrigação distribuída continuam a ser a única fonte do efeito financeiro.
+
+
+## Migração funcional de Movimentos para MUI — PR #40 (2026-12-17)
+
+### Princípios obrigatórios
+- A PR #39 permanece como protótipo visual isolado; a migração de produção ocorre separadamente na PR #40.
+- MUI substitui progressivamente a camada de apresentação. O motor financeiro Laravel, os serviços/API, read models, contratos, validações de domínio e regras de negócio permanecem como fonte de verdade.
+- O ThemeProvider Orbe e as CSS variables semânticas continuam a ser a única fonte de preferências de tema e paleta. O ThemeProvider MUI deve ser uma ponte de apresentação, não um segundo sistema de preferências.
+- Não remover CSS legado ou componentes partilhados enquanto houver consumidores. Não duplicar componentes, cálculos, estados financeiros ou regras no frontend.
+- Cada etapa deve ser vertical, testável e reversível: interface, comportamento, testes e documentação na mesma unidade de trabalho.
+
+### Sequência de migração
+1. Integrar MUI/Emotion e ThemeProvider MUI derivado do estado Orbe.
+2. Migrar os formulários reais de criação e edição, preservando todos os fluxos e contratos atuais.
+3. Migrar listagem, pesquisa, filtros e paginação mantendo consultas e read models.
+4. Migrar detalhe contextual e ações por tipo/estado: confirmação, pagamento, reversão, cancelamento, devolução e navegação para fatura/compra.
+5. Migrar avisos, estados de erro, confirmações e proteção contra perda de alterações.
+6. Migrar gestão de recorrências/ocorrências conforme o comportamento efetivamente exposto na versão atual da main e decisões documentadas; não reintroduzir separadores descontinuados por inferência.
+7. Remover estilos/componentes antigos apenas após prova de ausência de uso e QA de regressão.
+
+### Critérios de aceitação por etapa
+- Nenhuma alteração de payload/API ou regra financeira sem decisão e PR de domínio separada.
+- Preservar idempotência, tratamento de erros, validação de datas/valores, permissões e estados de submissão.
+- Preservar acessibilidade, foco, Escape, clique no backdrop quando aplicável, scroll lock, modal centrado e safe areas.
+- Testes existentes mantidos e novos testes para comportamentos alterados; lint, TypeScript, build e CI aprovados.
+- QA em 320, 375, 390, 768, 1024, 1025 e 1440 px, quatro paletas e modos claro/escuro.
+- Não declarar concluído com base apenas em renderização visual ou protótipo demonstrativo.
+
+### Estado inicial da PR #40
+- Branch: feat/movements-mui-functional-migration.
+- Base: main.
+- MUI/Emotion e lockfile adicionados com as versões já utilizadas no protótipo MUI aprovado.
+- Nenhum fluxo funcional de produção foi alterado nesta etapa inicial.
+- Validação local/CI e QA permanecem pendentes até à primeira fatia de interface funcional.
