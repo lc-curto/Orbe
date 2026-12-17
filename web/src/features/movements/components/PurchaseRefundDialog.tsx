@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button, MenuItem, TextField } from '@mui/material'
 import { ApiError } from '../../../api/client'
 import { fetchInvoices, type PurchaseRefundInput } from '../../../api/finance'
 import type { Account, CardInvoice, Operation } from '../../../api/types'
@@ -276,30 +277,30 @@ export function PurchaseRefundDialog({
           Compra original: {euro(purchaseCents, symbol)}. Valor já devolvido: {euro(alreadyRefundedCents, symbol)}. Ainda disponível: {euro(remainingCents, symbol)}.
         </div>
         <div className="orbe-field"><label htmlFor="purchase-refund-amount">Valor a devolver (€)</label>
-          <input id="purchase-refund-amount" className="orbe-input" type="number" min="0.01" max={(remainingCents / 100).toFixed(2)} step="0.01" value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
+          <TextField id="purchase-refund-amount" className="orbe-input" type="number" size="small" fullWidth label="Valor a devolver (€)" slotProps={{ htmlInput: { min: 0.01, max: (remainingCents / 100).toFixed(2), step: 0.01 } }} value={amount} onChange={(event) => { setAmount(event.target.value); resetIdempotency() }} required />
         </div>
         <div className="orbe-field"><label htmlFor="purchase-refund-destination-type">Onde recebeu a devolução?</label>
-          <select id="purchase-refund-destination-type" className="orbe-input" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
-            <option value="INVOICE">Crédito na fatura do cartão</option>
-            <option value="ACCOUNT">Dinheiro numa conta</option>
-          </select>
+          <TextField select id="purchase-refund-destination-type" className="orbe-input" size="small" fullWidth label="Onde recebeu a devolução?" value={destinationType} onChange={(event) => { setDestinationType(event.target.value as 'INVOICE' | 'ACCOUNT'); setDestinationId(''); resetIdempotency() }}>
+            <MenuItem value="INVOICE">Crédito na fatura do cartão</MenuItem>
+            <MenuItem value="ACCOUNT">Dinheiro numa conta</MenuItem>
+          </TextField>
         </div>
         <div className="orbe-field"><label htmlFor="purchase-refund-destination">{destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'Fatura que recebeu o crédito' : 'Fatura de referência do cartão') : 'Conta que recebeu o dinheiro'}</label>
-          <select id="purchase-refund-destination" className="orbe-input" value={resolvedDestinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
-            <option value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</option>
-            {destinationOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
-          </select>
+          <TextField select id="purchase-refund-destination" className="orbe-input" size="small" fullWidth label={destinationType === 'INVOICE' ? (installmentPlanAction === 'KEEP' ? 'Fatura que recebeu o crédito' : 'Fatura de referência do cartão') : 'Conta que recebeu o dinheiro'} value={resolvedDestinationId} onChange={(event) => { setDestinationId(event.target.value); resetIdempotency() }} required>
+            <MenuItem value="">{destinationType === 'INVOICE' && loadingInvoices ? 'A carregar faturas…' : 'Selecionar destino'}</MenuItem>
+            {destinationOptions.map((option) => <MenuItem key={option.id} value={option.id}>{option.label}</MenuItem>)}
+          </TextField>
         </div>
         {destinationType === 'INVOICE' && !loadingInvoices && invoices.length === 0 ? <p className="purchase-cancellation-note">Não foi encontrada uma fatura deste cartão. Atualize os dados ou registe o crédito na conta, caso o dinheiro já tenha sido recebido.</p> : null}
         <div className="orbe-field"><label htmlFor="purchase-refund-date">Data em que recebeu</label>
-          <input id="purchase-refund-date" className="orbe-input" type="date" max={localToday()} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
+          <TextField id="purchase-refund-date" className="orbe-input" type="date" size="small" fullWidth label="Data em que recebeu" slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: localToday() } }} value={refundedAt} onChange={(event) => { setRefundedAt(event.target.value); setDestinationId(''); resetIdempotency() }} required />
         </div>
         {hasMultipleInstallments ? <div className="orbe-field"><label htmlFor="purchase-refund-plan">O que aconteceu às prestações futuras?</label>
-          <select id="purchase-refund-plan" className="orbe-input" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>
-            <option value="KEEP">Continuaram iguais</option>
-            <option value="REDUCED">Foram reduzidas</option>
-            <option value="CANCELLED">Foram canceladas</option>
-          </select>
+          <TextField select id="purchase-refund-plan" className="orbe-input" size="small" fullWidth label="O que aconteceu às prestações futuras?" value={installmentPlanAction} onChange={(event) => { setInstallmentPlanAction(event.target.value as 'KEEP' | 'REDUCED' | 'CANCELLED'); resetIdempotency() }}>
+            <MenuItem value="KEEP">Continuaram iguais</MenuItem>
+            <MenuItem value="REDUCED">Foram reduzidas</MenuItem>
+            <MenuItem value="CANCELLED">Foram canceladas</MenuItem>
+          </TextField>
         </div> : null}
         {installmentPlanAction !== 'KEEP' ? <section className="purchase-refund-distribution" aria-label="Ajuste automático das prestações">
           <h3>Impacto nas prestações</h3>
@@ -317,9 +318,9 @@ export function PurchaseRefundDialog({
                 </div>
               })}
             </div>
-            {distributionItems.length > 3 ? <button type="button" className="purchase-refund-distribution-toggle" aria-expanded={showDistributionDetails} onClick={() => setShowDistributionDetails((shown) => !shown)}>
+            {distributionItems.length > 3 ? <Button type="button" className="purchase-refund-distribution-toggle" aria-expanded={showDistributionDetails} onClick={() => setShowDistributionDetails((shown) => !shown)}>
               {showDistributionDetails ? 'Ocultar detalhes' : `Ver todas as ${distributionItems.length} prestações`}
-            </button> : null}
+            </Button> : null}
             {showDistributionDetails && distributionItems.length > 3 ? <div className="purchase-refund-distribution-details">
               {distributionItems.slice(3).map((allocation) => {
                 const source = futureAllocations.find((item) => item.id === allocation.allocationId)
@@ -334,8 +335,8 @@ export function PurchaseRefundDialog({
         {installmentPlanAction !== 'KEEP' && futureAllocations.length === 0 ? <p className="purchase-cancellation-error" role="alert">Não existem prestações futuras no plano para ajustar nesta data.</p> : null}
         {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
         <div className="orbe-form-actions purchase-cancellation-actions">
-          <button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Cancelar</button>
-          <button type="button" className="orbe-button orbe-button-primary" onClick={continueToReview} disabled={!canContinue || submitting}>Rever devolução</button>
+          <Button type="button" className="orbe-button orbe-button-secondary" onClick={onClose} disabled={submitting}>Cancelar</Button>
+          <Button type="button" className="orbe-button orbe-button-primary" onClick={continueToReview} disabled={!canContinue || submitting}>Rever devolução</Button>
         </div>
       </> : <>
         <section className="purchase-refund-review" aria-label="Resumo da devolução">
@@ -376,8 +377,8 @@ export function PurchaseRefundDialog({
         </section>
         {errorMessage ? <p className="purchase-cancellation-error" role="alert">{errorMessage}</p> : null}
         <div className="orbe-form-actions purchase-cancellation-actions">
-          <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setStep('FORM')} disabled={submitting}>Voltar e corrigir</button>
-          <button type="button" className="orbe-button orbe-button-primary" onClick={() => void confirmRefund()} disabled={submitting}>{submitting ? 'A registar…' : 'Confirmar devolução'}</button>
+          <Button type="button" className="orbe-button orbe-button-secondary" onClick={() => setStep('FORM')} disabled={submitting}>Voltar e corrigir</Button>
+          <Button type="button" className="orbe-button orbe-button-primary" onClick={() => void confirmRefund()} disabled={submitting}>{submitting ? 'A registar…' : 'Confirmar devolução'}</Button>
         </div>
       </>}
     </div>
