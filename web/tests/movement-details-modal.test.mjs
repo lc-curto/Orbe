@@ -147,3 +147,9 @@ test('MUI movement rows expose eligible contextual actions without bypassing the
   assert.match(preview, /setSelectedMovement\(target\)/)
   assert.match(preview, /!rowMenuOperation\.recurrence_occurrence/)
 })
+
+test('recurrence-linked movements never fall back to ordinary edit or confirmation while occurrence data loads', () => {
+  assert.match(modal, /hasRecurrenceOrigin = Boolean\(recurrenceOccurrence \|\| operation\.recurrence_occurrence\)/)
+  assert.match(modal, /canEdit = !hasRecurrenceOrigin/)
+  assert.match(modal, /: !operation\.recurrence_occurrence && \(isExpense \|\| isIncome\)/)
+})
