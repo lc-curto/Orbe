@@ -456,3 +456,36 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-preview-controls .MuiToggleButton-root { flex:1; }
   .ds-detail-fields { grid-template-columns:1fr; }
 }
+
+
+/* Navegação responsiva alinhada à aplicação principal:
+   sidebar exclusivamente acima de 1024px; navegação inferior até 1024px. */
+@container orbe-preview (max-width:1024px) {
+  .ds-app-frame { display:flex; flex-direction:column; }
+  .ds-sidebar { display:none !important; }
+  .ds-workspace { width:100%; min-width:0; flex:1 1 auto; }
+  .ds-bottom-nav.MuiBottomNavigation-root {
+    position:absolute;
+    z-index:20;
+    right:0;
+    bottom:0;
+    left:0;
+    display:flex !important;
+    width:100%;
+    min-height:68px;
+    margin:0;
+    padding-bottom:env(safe-area-inset-bottom);
+    border-top:1px solid var(--orbe-border);
+    background:var(--orbe-surface);
+  }
+  .ds-page-content { padding-bottom:104px; }
+  .ds-fab-wrap { bottom:calc(82px + env(safe-area-inset-bottom)); }
+}
+@container orbe-preview (min-width:1025px) {
+  .ds-app-frame { display:flex; flex-direction:row; }
+  .ds-sidebar { display:flex !important; }
+  .ds-workspace { min-width:0; flex:1 1 auto; }
+  .ds-bottom-nav.MuiBottomNavigation-root { display:none !important; }
+  .ds-page-content { padding-bottom:24px; }
+  .ds-fab-wrap { bottom:24px; }
+}
