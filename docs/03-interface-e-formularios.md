@@ -1912,3 +1912,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A data de fim não pode anteceder a primeira ocorrência.
 - Mantém-se um protótipo visual: não cria recorrências nem envia dados para a API.
 - Validação local/CI e QA visual após a alteração: pendentes.
+
+
+### Formulário demonstrativo de transferência — 2026-12-17
+- Substituído o aviso provisório pelo formulário de criação de transferência.
+- Campos: valor, conta de origem, conta de destino e observações opcionais.
+- A conta escolhida como origem fica indisponível como destino; ao alterar a origem, uma seleção de destino incompatível é limpa.
+- O formulário segue as regras de interação da aplicação principal, mas permanece isolado: não chama a API, não cria movimentos e não altera saldos.
+- Validação local/CI e QA visual após a alteração: pendentes.
