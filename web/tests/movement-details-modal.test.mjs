@@ -124,16 +124,16 @@ test('Movements preview connects recurrence occurrence actions to the existing A
   assert.match(preview, /onCancelOccurrence=\{cancelOccurrence\}/)
 })
 
-test('MUI Movements preview uses real API data, filters, grouping and exact summary arithmetic', () => {
+test('MUI Movements preview uses real API data and preserves the approved prototype summary, filters and flat list', () => {
   assert.match(preview, /fetchOperationsPage\(/)
   assert.match(preview, /fetchOperationsSummary\(/)
-  assert.match(preview, /type: typeFilter === 'ALL'/)
-  assert.match(preview, /accountId: accountFilter === 'ALL'/)
-  assert.match(preview, /categoryId: categoryFilter === 'ALL'/)
-  assert.match(preview, /groupOperationsByDate\(visibleOperations, month\)/)
+  assert.match(preview, /activeFilter === 'Pendentes' \? 'PENDING' : activeFilter === 'Realizados' \? 'REALIZED'/)
+  assert.match(preview, /search: debouncedSearch/)
+  assert.match(preview, /\['Todos', 'Pendentes', 'Realizados'\]/)
   assert.match(preview, /purchaseAllocationForMonth\(operation, month\)/)
-  assert.match(preview, /operationsPage\.meta\.last_page/)
   assert.match(preview, /subtractAmounts\(summary\.income, summary\.expenses\)/)
+  assert.match(preview, /visibleOperations\.map\(\(operation\) =>/)
+  assert.doesNotMatch(preview, /typeFilter|accountFilter|categoryFilter|groupOperationsByDate|movementGroups|Cancelados/)
   assert.doesNotMatch(preview, /const transactions: Movement\[\]/)
 })
 
