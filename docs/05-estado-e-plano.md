@@ -1605,3 +1605,12 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Commit de implementação: `0d2ee9b5`; integração na raiz: `f5f1a8dc`.
 - Documentação de interface atualizada em `docs/03-interface-e-formularios.md`.
 - **Não considerar a etapa concluída até CI e QA visual aprovados.** Verificar light/dark/system nas quatro paletas e a preservação da interface legada.
+
+## Reorientação do Design System Web — em execução (2026-12-17)
+
+- A direção visual e técnica passa a ser React + TypeScript + Material UI v9, com componentes compostos do Orbe sobre a biblioteca, sem criar um sistema paralelo.
+- A Fase 1 é exclusivamente visual/prototípica: todos os fluxos de ação por tipo/estado de movimento devem estar demonstrados; não ligar APIs/controllers nem afirmar persistência.
+- Os padrões obrigatórios, arquitetura do tema, convenções MUI v9, responsividade, acessibilidade e critérios de QA estão definidos em `docs/03-interface-e-formularios.md`, na secção “Direção do Design System Web — React + MUI v9”.
+- A implementação anterior do protótipo de ações está em revisão. Foram corrigidos usos incompatíveis com MUI v9, removida a duplicação de ThemeProvider no preview, centralizados CSS variables/defaults no provider global e melhorado o comportamento mobile do diálogo.
+- **Estado de validação:** ainda não há execução CI confirmada para os commits de revisão. Não declarar a Fase 1 concluída até TypeScript, lint, testes, build e QA visual em mobile/tablet/desktop passarem.
+- **Branch de trabalho remota:** `review/local-state-20261217`. Não alterar a `main` nem solicitar atualização local antes de CI verde e revisão final.
