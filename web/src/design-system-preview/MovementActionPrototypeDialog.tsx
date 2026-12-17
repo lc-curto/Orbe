@@ -130,7 +130,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           <Divider/>
           <Typography variant="subtitle2" fontWeight={750}>Ações disponíveis</Typography>
           <Stack direction="row" flexWrap="wrap" gap={1}>
-            {actions.map((action) => <Button key={action} size="small" variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
+            {actions.filter((action) => action !== 'view').map((action) => <Button key={action} size="small" variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
           </Stack>
           {actions.length === 1 && actions[0] === 'view' && <Alert severity="info">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
           {activeAction && <PaperLike>
@@ -154,7 +154,7 @@ export function MovementActionPrototypeDialog(props: Props) {
                 {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
                 {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
                 {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
-                {activeAction.startsWith('edit-') && <TextField select label="Âmbito da alteração" value={activeAction === 'edit-following' ? 'following' : 'single'} onChange={() => undefined} fullWidth size="small"><MenuItem value="single">Esta ocorrência</MenuItem><MenuItem value="following">Esta e seguintes</MenuItem></TextField>}
+                {activeAction === 'edit-occurrence' && <Alert severity="info">A alteração será aplicada apenas a esta ocorrência.</Alert>}{activeAction === 'edit-following' && <Alert severity="info">A alteração será aplicada a esta ocorrência e às seguintes da mesma recorrência.</Alert>}
                 {['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction) && <Alert severity="warning">Esta ação altera o estado financeiro no sistema real. Nesta fase, apenas demonstramos o fluxo e a confirmação.</Alert>}
                 <TextField label="Observações" value={notes} onChange={(event) => setNotes(event.target.value)} fullWidth size="small" multiline minRows={2}/>
               </> : null}
