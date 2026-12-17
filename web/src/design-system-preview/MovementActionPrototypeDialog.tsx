@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   Divider, MenuItem, Stack, TextField, Typography,
@@ -171,6 +171,6 @@ function BoxLike({ label, value }: { label: string; value: string }) {
   </Stack>
 }
 
-function PaperLike({ children }: { children: React.ReactNode }) {
+function PaperLike({ children }: { children: ReactNode }) {
   return <Stack spacing={1} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, bgcolor: 'background.default' }}>{children}</Stack>
 }
