@@ -119,7 +119,6 @@ function PreviewContent() {
     ...(selectedMovement.totalAmount ? [['Valor total', selectedMovement.totalAmount, 'tag']] : []),
     ...(selectedMovement.paymentMethod ? [['Modalidade', selectedMovement.paymentMethod, 'creditCard']] : []),
     ['Categoria', selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência', 'tag'],
-    ['Referência', `MV-${String(selectedMovement.id).padStart(5, '0')}`, 'tag'],
   ] as Array<[string, string, string]> : []
 
   return (
