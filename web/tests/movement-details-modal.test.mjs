@@ -132,7 +132,7 @@ test('MUI Movements preview uses real API data, filters, grouping and exact summ
   assert.match(preview, /categoryId: categoryFilter === 'ALL'/)
   assert.match(preview, /groupOperationsByDate\(visibleOperations, month\)/)
   assert.match(preview, /purchaseAllocationForMonth\(operation, month\)/)
-  assert.match(preview, /operationsPage\?\.meta\.last_page/)
+  assert.match(preview, /operationsPage\.meta\.last_page/)
   assert.match(preview, /subtractAmounts\(summary\.income, summary\.expenses\)/)
   assert.doesNotMatch(preview, /const transactions: Movement\[\]/)
 })
