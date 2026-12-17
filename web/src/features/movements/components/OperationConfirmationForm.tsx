@@ -68,7 +68,7 @@ export function OperationConfirmationForm({ open = true, operation, occurrenceId
       </TextField>
       <TextField fullWidth size="small" type="date" label="Data efetiva" value={effectiveAt} slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayValue() } }} onChange={(event) => { setEffectiveAt(event.target.value); markDirty() }} required disabled={submitting} />
       {error ? <Alert severity="error" role="alert">{error}</Alert> : null}
-      <Stack direction="row" spacing={1} justifyContent="flex-end">
+      <Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
         <Button type="button" variant="outlined" color="inherit" onClick={() => { setDirty(false); onDirtyChange?.(false); onCancel() }} disabled={submitting}>Cancelar</Button>
         <Button type="submit" variant="contained" disabled={submitting || activeAccounts.length === 0 || !accountId || !effectiveAt}>
           {submitting ? 'A confirmar…' : isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}
