@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Button } from '@mui/material'
 import type { Account, CardInvoice, Category, FinancialRouteOverdueItem, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { MovementRow } from '../../movements/components/MovementRow'
 import { RecurrenceOccurrenceRow } from './RecurrenceOccurrenceRow'
@@ -58,9 +59,9 @@ export function RouteDayModal({ date, operations, accounts, categories, onUpdate
 
   return <div className="route-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="route-day-modal" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
-      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatDayModalTitle(date)}</h2></div><button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</button></header>
+      <header className="route-modal-header"><div><span>Movimentos do dia</span><h2 id="route-modal-title">{formatDayModalTitle(date)}</h2></div><Button type="button" className="route-modal-close" aria-label="Fechar detalhes" onClick={onClose}>×</Button></header>
       <nav className="route-detail-filters" aria-label="Filtrar movimentos">
-        {routeFilterOptions.map((option) => <button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</button>)}
+        {routeFilterOptions.map((option) => <Button key={option.value} type="button" className={filter === option.value ? 'active' : ''} aria-pressed={filter === option.value} onClick={() => onFilterChange(option.value)}>{option.label}</Button>)}
       </nav>
       {detailItems.length ? <>
         <div className="route-detail-list">
@@ -100,8 +101,8 @@ export function RouteDayModal({ date, operations, accounts, categories, onUpdate
         {lastPage > 1 ? <nav className="route-detail-pagination" aria-label="Paginação dos movimentos do dia">
           <span>{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, detailItems.length)} de {detailItems.length}</span>
           <span>Página {currentPage}/{lastPage}</span>
-          <button type="button" aria-label="Página anterior" disabled={currentPage <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, currentPage - 1) })}>‹</button>
-          <button type="button" aria-label="Página seguinte" disabled={currentPage >= lastPage} onClick={() => setPageState({ key: filtersKey, page: Math.min(lastPage, currentPage + 1) })}>›</button>
+          <Button type="button" aria-label="Página anterior" disabled={currentPage <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, currentPage - 1) })}>‹</Button>
+          <Button type="button" aria-label="Página seguinte" disabled={currentPage >= lastPage} onClick={() => setPageState({ key: filtersKey, page: Math.min(lastPage, currentPage + 1) })}>›</Button>
         </nav> : null}
       </> : <div className="route-detail-empty">Não existem movimentos para este filtro.</div>}
     </section>
