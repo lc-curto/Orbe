@@ -291,7 +291,7 @@ function PreviewContent() {
               <Box className="ds-page-header-copy"><Typography variant="h5" sx={{ m: 0, fontSize: '28px', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.04em' }}>Movimentos</Typography></Box>
               <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={() => notify('Não existem notificações novas.', 'info')} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
-                <TextField type="month" size="small" value={month} onChange={(event) => { setMonth(event.target.value); setPage(1) }} inputProps={{ "aria-label": "Mês dos movimentos" }} className="ds-period-button" />
+                <TextField type="month" size="small" value={month} onChange={(event) => { setMonth(event.target.value); setPage(1) }} slotProps={{ htmlInput: { "aria-label": "Mês dos movimentos" } }} className="ds-period-button" />
               </Stack>
             </Stack>
 
