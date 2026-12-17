@@ -1534,3 +1534,12 @@ Critério de estado: especificado não significa implementado; implementado numa
   - `web/src/design-system-preview/preview.css`
 - Commits: `9c529135` e `6310a64f`.
 - Validação de lint, testes, build e inspeção visual após estas alterações ainda pendente.
+
+
+### Cabeçalho Movimentos — equivalência com a aplicação principal (2026-12-17)
+
+- Removido o eyebrow redundante `GESTÃO FINANCEIRA` acima do título no protótipo.
+- O cabeçalho passa a apresentar apenas `Movimentos`, alinhado ao componente partilhado `PageHeader` e à implementação de `MovementsPage` na `main`.
+- Escala tipográfica alinhada ao comportamento da página principal: título de 22 px até 1024 px e escala fluida no desktop.
+- Commits: `59ec9924` (estrutura) e `6ed8a8c5` (tipografia).
+- Validação visual e lint/test/build ainda pendentes.
