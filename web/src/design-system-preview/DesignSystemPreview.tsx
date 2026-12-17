@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button, Card,
@@ -11,24 +11,19 @@ import { ThemeProvider as OrbeThemeProvider } from '../features/theme/ThemeProvi
 import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
+import { AuthProvider } from '../api/AuthProvider'
+import { useAuth } from '../api/useAuth'
+import { useFinanceData } from '../api/useFinanceData'
+import { fetchOperationsPage, fetchOperationsSummary, confirmOperation, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
+import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
+import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
+import { EditMovementForm } from '../features/movements/components/MovementForm'
+import { movementName, movementDate, movementAccount, stateLabel, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth } from '../features/movements/utils'
+import { formatCurrency } from '../features/currency/formatCurrency'
+import { useCurrency } from '../features/currency/useCurrency'
+import { CurrencyProvider } from '../features/currency/CurrencyProvider'
 
 type PreviewViewport = 'mobile' | 'tablet' | 'desktop'
-type MovementStatus = 'Realizado' | 'Pendente'
-type Movement = {
-  id: number; title: string; detail: string; amount: string
-  kind: 'income' | 'expense' | 'transfer'; status: MovementStatus
-  icon: AppIconName; account?: string; card?: string; dueDate?: string
-  invoice?: string; installment?: string; totalAmount?: string; paymentMethod?: string
-}
-
-const transactions: Movement[] = [
-  { id: 1, title: 'Salário', detail: 'Hoje · Conta principal', amount: '+ 2.450,00 €', kind: 'income', status: 'Realizado', icon: 'income', account: 'Conta principal', paymentMethod: 'Transferência bancária' },
-  { id: 2, title: 'Renda', detail: 'Ontem · Habitação', amount: '− 850,00 €', kind: 'expense', status: 'Realizado', icon: 'house', account: 'Conta à ordem', paymentMethod: 'Débito bancário' },
-  { id: 3, title: 'Supermercado', detail: '15 dez · Visa Gold · Fatura janeiro', amount: '− 74,35 €', kind: 'expense', status: 'Pendente', icon: 'creditCard', card: 'Visa Gold', invoice: 'Janeiro de 2027', dueDate: '10 jan 2027', totalAmount: '74,35 €', paymentMethod: 'Compra a crédito' },
-  { id: 4, title: 'Portátil', detail: '12 dez · Visa Gold · 3/12 prestações', amount: '− 89,90 €', kind: 'expense', status: 'Pendente', icon: 'creditCard', card: 'Visa Gold', invoice: 'Janeiro de 2027', dueDate: '10 jan 2027', installment: '3 de 12', totalAmount: '1.078,80 €', paymentMethod: 'Compra parcelada no cartão' },
-  { id: 5, title: 'Seguro automóvel', detail: '10 dez · Conta principal · 2/4 prestações', amount: '− 62,50 €', kind: 'expense', status: 'Pendente', icon: 'expense', account: 'Conta principal', dueDate: '20 dez 2026', installment: '2 de 4', totalAmount: '250,00 €', paymentMethod: 'Pagamento a prazo pela conta' },
-  { id: 6, title: 'Transferência', detail: '14 dez · Entre contas', amount: '250,00 €', kind: 'transfer', status: 'Realizado', icon: 'transfer', account: 'Conta principal → Poupança' },
-]
 const palettes: Array<{ value: ColorPalette; label: string }> = [
   { value: 'obsidian', label: 'Obsidian' }, { value: 'paper', label: 'Paper' },
   { value: 'pulse', label: 'Pulse' }, { value: 'blush', label: 'Blush' },
@@ -87,16 +82,38 @@ function MUIThemeBridge({ children }: { children: ReactNode }) {
   return <MuiThemeProvider theme={muiTheme}><CssBaseline />{children}</MuiThemeProvider>
 }
 
+function currentMonthKey() {
+  const now = new Date()
+  return String(now.getFullYear()) + '-' + String(now.getMonth() + 1).padStart(2, '0')
+}
+
+function dateLabel(value: string | null | undefined) {
+  if (!value) return 'Sem data'
+  const parts = value.slice(0, 10).split('-').map(Number)
+  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(parts[0], parts[1] - 1, parts[2]))
+}
+
 function PreviewContent() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
-  const [viewport, setViewport] = useState<PreviewViewport>('desktop')
+  const { user } = useAuth()
+  const finance = useFinanceData(user)
+  const { symbol } = useCurrency()
+  const [month, setMonth] = useState(currentMonthKey)
+  const [page, setPage] = useState(1)
+  const [reloadVersion, setReloadVersion] = useState(0)
+  const [operationsPage, setOperationsPage] = useState<OperationPage | null>(null)
+  const [summary, setSummary] = useState<{ income: string; expenses: string } | null>(null)
+  const [operationsLoading, setOperationsLoading] = useState(false)
+  const [operationsError, setOperationsError] = useState<string | null>(null)
+  const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
+  const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
+  const [recurrenceOccurrence, setRecurrenceOccurrence] = useState<RecurrenceOccurrence | undefined>()
+  const requestKeys = useRef(new Map<string, string>())  const [viewport, setViewport] = useState<PreviewViewport>('desktop')
   const [activeFilter, setActiveFilter] = useState('Todos')
   const [searchTerm, setSearchTerm] = useState('')
   const [activeNavigation, setActiveNavigation] = useState('Movimentos')
   const [feedback, setFeedback] = useState('')
   const [feedbackSeverity, setFeedbackSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('info')
-  const [transferCancelOpen, setTransferCancelOpen] = useState(false)
-  const [transferCancelling, setTransferCancelling] = useState(false)
   const [fabAnchor, setFabAnchor] = useState<HTMLElement | null>(null)
   const [creationType, setCreationType] = useState<'Despesa' | 'Receita' | 'Transferência' | null>(null)
   const [expenseDescription, setExpenseDescription] = useState('')
@@ -125,32 +142,90 @@ function PreviewContent() {
   const [transferSource, setTransferSource] = useState('')
   const [transferDestination, setTransferDestination] = useState('')
   const [transferNotes, setTransferNotes] = useState('')
-  const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null)
   const fabOpen = Boolean(fabAnchor)
-  const filteredTransactions = transactions.filter((item) =>
-    (activeFilter === 'Todos' || item.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')) &&
-    (item.title + ' ' + item.detail).toLocaleLowerCase('pt-PT').includes(searchTerm.toLocaleLowerCase('pt-PT')),
-  )
+  const filteredTransactions = operationsPage?.items ?? []
   const notify = (message: string, severity: 'success' | 'info' | 'warning' | 'error' = 'info') => { setFeedback(message); setFeedbackSeverity(severity) }
-  const notifyPrototype = () => notify('Protótipo visual: nenhuma operação financeira foi criada.', 'info')
+  const notifyPrototype = () => notify('Esta ação ainda pertence ao fluxo funcional da aplicação.', 'info')
+  const refreshFinancialData = () => { setReloadVersion((version) => version + 1); finance.refresh() }
+  const getRequestKey = (action: string, id: number, fingerprint = '') => {
+    const key = action + ':' + id + ':' + fingerprint
+    const existing = requestKeys.current.get(key)
+    if (existing) return existing
+    const generated = action + '-' + (window.crypto?.randomUUID?.() ?? (Date.now() + '-' + Math.random().toString(36).slice(2)))
+    requestKeys.current.set(key, generated)
+    return generated
+  }
+  const clearRequestKey = (action: string, id: number, fingerprint = '') => { requestKeys.current.delete(action + ':' + id + ':' + fingerprint) }
+  const selectedInvoiceId = selectedMovement?.purchase_allocations?.find((allocation) => allocation.invoice?.period_end.startsWith(month))?.invoice_id ?? selectedMovement?.purchase_allocations?.[0]?.invoice_id ?? null
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setOperationsLoading(true)
+    setOperationsError(null)
+    const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
+    Promise.all([
+      fetchOperationsPage({ month, page, perPage: 25, state, search: searchTerm }, controller.signal),
+      fetchOperationsSummary(month, controller.signal),
+    ]).then(([nextPage, nextSummary]) => { setOperationsPage(nextPage); setSummary(nextSummary) })
+      .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
+      .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
+    return () => controller.abort()
+  }, [month, page, activeFilter, searchTerm, reloadVersion])
+
+  useEffect(() => {
+    const occurrenceId = selectedMovement?.recurrence_occurrence?.id
+    if (!occurrenceId || !finance.data.recurrences.length) { setRecurrenceOccurrence(undefined); return }
+    let active = true
+    Promise.all(finance.data.recurrences.map((schedule) => fetchRecurrenceOccurrences(schedule.id)))
+      .then((collections) => { if (active) setRecurrenceOccurrence(collections.flat().find((occurrence) => occurrence.id === occurrenceId)) })
+      .catch(() => { if (active) setRecurrenceOccurrence(undefined) })
+    return () => { active = false }
+  }, [selectedMovement?.id, selectedMovement?.recurrence_occurrence?.id, finance.data.recurrences])
+
+  const confirmPendingOperation = async (operationId: number, accountId: number, effectiveAt: string) => {
+    await confirmOperation(operationId, { account_id: accountId, effective_at: effectiveAt })
+    setSelectedMovement(null); refreshFinancialData(); notify('Movimento confirmado como realizado.', 'success')
+  }
+  const cancelTransferOperation = async (transferId: number) => {
+    await cancelTransfer(transferId)
+    setSelectedMovement(null); refreshFinancialData(); notify('Transferência cancelada. Os saldos das duas contas foram atualizados.', 'success')
+  }
+  const payAccountInstallment = async (installmentId: number, accountId: number, paidAt: string) => {
+    const fingerprint = accountId + ':' + paidAt
+    const key = getRequestKey('installment-pay', installmentId, fingerprint)
+    await payInstallment(installmentId, { account_id: accountId, paid_at: paidAt, idempotency_key: key })
+    clearRequestKey('installment-pay', installmentId, fingerprint)
+    setSelectedMovement(null); refreshFinancialData(); notify('Prestação paga. Os movimentos e saldos foram atualizados.', 'success')
+  }
+  const reverseAccountInstallmentPayment = async (installmentId: number) => {
+    const key = getRequestKey('installment-reverse', installmentId)
+    await reverseInstallmentPayment(installmentId, key)
+    clearRequestKey('installment-reverse', installmentId)
+    setSelectedMovement(null); refreshFinancialData(); notify('Pagamento revertido. A prestação voltou a ficar pendente.', 'success')
+  }
+  const updateAccountInstallmentPlan = async (planId: number, remainingAmount: string, nextDueAt: string) => {
+    const fingerprint = remainingAmount + ':' + nextDueAt
+    const key = getRequestKey('installment-plan-update', planId, fingerprint)
+    await updateInstallmentPlan(planId, { remaining_amount: remainingAmount, next_due_at: nextDueAt, idempotency_key: key })
+    clearRequestKey('installment-plan-update', planId, fingerprint)
+    setSelectedMovement(null); refreshFinancialData(); notify('Prestações futuras atualizadas. Os pagamentos anteriores foram preservados.', 'success')
+  }
+  const updateOccurrence = async (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => {
+    await updateRecurrenceOccurrence(occurrenceId, input, andFollowing)
+    setSelectedMovement(null); refreshFinancialData(); notify('Ocorrência atualizada.', 'success')
+  }
+  const cancelOccurrence = async (occurrenceId: number, andFollowing: boolean) => {
+    await cancelRecurrenceOccurrence(occurrenceId, andFollowing)
+    setSelectedMovement(null); refreshFinancialData(); notify(andFollowing ? 'Esta ocorrência e as seguintes foram canceladas.' : 'Ocorrência cancelada.', 'success')
+  }
+  const openPurchaseInvoice = (cardId: number, invoiceId: number, purchaseId: number) => {
+    window.location.assign('/?orbePage=Cartões&cardId=' + cardId + '&invoiceId=' + invoiceId + '&purchaseId=' + purchaseId)
+  }
   const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
   const closeCreation = () => setCreationType(null)
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')  const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
+  const closeCreation = () => setCreationType(null)
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
-  const detailFields = selectedMovement ? selectedMovement.card ? [
-    ['Data', selectedMovement.detail.split(' · ')[0], 'calendar'],
-    ['Cartão', selectedMovement.card, 'creditCard'],
-    ...(selectedMovement.invoice ? [['Fatura', selectedMovement.invoice, 'calendar']] : []),
-    ['Categoria', selectedMovement.kind === 'expense' ? 'Despesa' : selectedMovement.kind === 'income' ? 'Receita' : 'Transferência', 'tag'],
-  ] as Array<[string, string, string]> : [
-    ['Data', selectedMovement.detail.split(' · ')[0], 'calendar'],
-    ...(selectedMovement.account ? [['Conta', selectedMovement.account, 'wallet']] : []),
-    ...(selectedMovement.dueDate ? [['Vencimento', selectedMovement.dueDate, 'calendar']] : []),
-    ...(selectedMovement.installment ? [['Prestação', selectedMovement.installment, 'activity']] : []),
-    ...(selectedMovement.totalAmount ? [['Valor total', selectedMovement.totalAmount, 'tag']] : []),
-    ...(selectedMovement.paymentMethod ? [['Modalidade', selectedMovement.paymentMethod, 'creditCard']] : []),
-    ['Categoria', selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência', 'tag'],
-  ] as Array<[string, string, string]> : []
-
   return (
     <Box component="main" className="ds-preview-root" sx={{ color: 'var(--orbe-text)' }}>
       <Paper component="header" square elevation={0} className="ds-preview-toolbar" sx={{ borderBottom: '1px solid var(--orbe-border)' }}>
@@ -190,7 +265,7 @@ function PreviewContent() {
               <Box className="ds-page-header-copy"><Typography variant="h5" sx={{ m: 0, fontSize: '28px', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.04em' }}>Movimentos</Typography></Box>
               <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={() => notify('Não existem notificações novas.', 'info')} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
-                <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button"><Box component="span" sx={{ whiteSpace: 'nowrap' }}>Dez 2026</Box></Button>
+                <TextField type="month" size="small" value={month} onChange={(event) => { setMonth(event.target.value); setPage(1) }} inputProps={{ "aria-label": "Mês dos movimentos" }} className="ds-period-button" />
               </Stack>
             </Stack>
 
@@ -202,7 +277,7 @@ function PreviewContent() {
                       <Typography className="ds-kpi-label">Receitas</Typography>
                       <Box className="ds-kpi-icon ds-kpi-icon--income"><AppIcon name="income" size={17}/></Box>
                     </Stack>
-                    <Typography className="ds-kpi-value ds-positive">4.250,00 €</Typography>
+                    <Typography className="ds-kpi-value ds-positive">{summary ? formatCurrency(summary.income, symbol) : "—"}</Typography>
                     <Typography className="ds-kpi-foot">Total recebido no período</Typography>
                   </CardContent>
                 </Card>
@@ -212,14 +287,14 @@ function PreviewContent() {
                       <Typography className="ds-kpi-label">Despesas</Typography>
                       <Box className="ds-kpi-icon ds-kpi-icon--expense"><AppIcon name="expense" size={17}/></Box>
                     </Stack>
-                    <Typography className="ds-kpi-value">2.180,00 €</Typography>
+                    <Typography className="ds-kpi-value">{summary ? formatCurrency(summary.expenses, symbol) : "—"}</Typography>
                     <Typography className="ds-kpi-foot">Total gasto no período</Typography>
                   </CardContent>
                 </Card>
                 <Card className="ds-kpi-card ds-kpi-result">
                   <CardContent className="ds-result-content" sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                     <Typography className="ds-kpi-label">Resultado</Typography>
-                    <Typography className="ds-kpi-value ds-result-value">+ 2.070,00 €</Typography>
+                    <Typography className="ds-kpi-value ds-result-value">{summary ? formatCurrency((Number(summary.income) - Number(summary.expenses)).toFixed(2), symbol) : "—"}</Typography>
                     <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
                   </CardContent>
                 </Card>
@@ -229,23 +304,44 @@ function PreviewContent() {
                 <Paper variant="outlined" className="ds-panel ds-transactions-panel">
                   <Stack direction="row" className="ds-panel-heading" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
                     <Box><Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Todos os movimentos</Typography><Typography variant="body2" color="text.secondary">Acompanhe as operações financeiras.</Typography></Box>
-                    <Typography className="ds-results-count">{filteredTransactions.length} movimentos</Typography>
+                    <Typography className="ds-results-count">{operationsPage?.meta.total ?? 0} movimentos</Typography>
                   </Stack>
                   <Stack direction="row" className="ds-list-toolbar" sx={{ alignItems: "center", gap: 1 }}>
-                    <TextField fullWidth size="small" type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search" size={17}/></InputAdornment> } }}/>
-                    <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
+                    <TextField fullWidth size="small" type="search" value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setPage(1) }} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search" size={17}/></InputAdornment> } }}/>
+                    <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm(''); setPage(1) }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
                   </Stack>
                   <ToggleButtonGroup exclusive size="small" value={activeFilter} onChange={(_, value: string | null) => value && setActiveFilter(value)} aria-label="Filtrar movimentos por estado" className="ds-filter-row">
-                    {['Todos', 'Pendentes', 'Realizados'].map((filter) => <ToggleButton key={filter} value={filter}>{filter}</ToggleButton>)}
+                    {['Todos', 'Pendentes', 'Realizados', 'Cancelados'].map((filter) => <ToggleButton key={filter} value={filter}>{filter}</ToggleButton>)}
                   </ToggleButtonGroup>
                   <List disablePadding className="ds-transaction-list">
-                    {filteredTransactions.map((transaction) => <ListItemButton key={transaction.id} onClick={() => setSelectedMovement(transaction)} className="ds-transaction-row" aria-label={`Ver detalhes de ${transaction.title}`}>
-                      <ListItemIcon><Box className={`ds-transaction-icon ds-transaction-icon--${transaction.kind}`}><AppIcon name={transaction.icon} size={18}/></Box></ListItemIcon>
-                      <ListItemText primary={transaction.title} secondary={transaction.detail} className="ds-transaction-copy" />
-                      <Stack className="ds-transaction-meta" sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 750 }}>{transaction.amount}</Typography><Chip size="small" variant="outlined" color={transaction.status === 'Pendente' ? 'warning' : 'success'} label={transaction.status}/></Stack>
-                    </ListItemButton>)}
-                    {filteredTransactions.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Nenhum movimento corresponde à pesquisa ou ao filtro selecionado.</Typography></Box>}
+                    {operationsLoading && <Box className="ds-empty-state"><Typography color="text.secondary">A carregar movimentos…</Typography></Box>}
+                    {!operationsLoading && operationsError && <Box className="ds-empty-state"><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setReloadVersion((value) => value + 1)}>Tentar novamente</Button>}>{operationsError}</Alert></Box>}
+                    {!operationsLoading && !operationsError && filteredTransactions.map((operation) => {
+                      const purchaseAmount = operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonth(operation, month) : null
+                      const amount = purchaseAmount ?? operation.amount
+                      const isIncome = operation.operation_type === 'INCOME'
+                      const isTransfer = operation.operation_type === 'TRANSFER'
+                      const isCardPurchase = operation.operation_type === 'PURCHASE'
+                      const icon: AppIconName = isIncome ? 'income' : isTransfer ? 'transfer' : isCardPurchase ? 'creditCard' : 'expense'
+                      const date = isCardPurchase ? operation.purchased_at ?? movementDate(operation) : movementDate(operation)
+                      const installment = isCardPurchase ? purchaseInstallmentLabelForMonth(operation, month) : null
+                      const detail = [dateLabel(date), isCardPurchase ? operation.card_name ?? 'Cartão' : isTransfer ? 'Transferência entre contas' : movementAccount(operation), installment ? 'Prestação ' + installment : null].filter(Boolean).join(' · ')
+                      const status = operation.state === 'PARTIAL' ? 'Parcial' : stateLabel(operation.state)
+                      const statusColor = operation.state === 'PENDING' ? 'warning' : operation.state === 'CANCELLED' ? 'error' : 'success'
+                      const signedAmount = isIncome ? '+ ' + formatCurrency(amount, symbol) : isTransfer ? formatCurrency(amount, symbol) : '− ' + formatCurrency(amount, symbol)
+                      return <ListItemButton key={operation.id} onClick={() => setSelectedMovement(operation)} className="ds-transaction-row" aria-label={"Ver detalhes de " + movementName(operation)}>
+                        <ListItemIcon><Box className={"ds-transaction-icon ds-transaction-icon--" + (isIncome ? "income" : isTransfer ? "transfer" : "expense")}><AppIcon name={icon} size={18}/></Box></ListItemIcon>
+                        <ListItemText primary={movementName(operation)} secondary={detail} className="ds-transaction-copy" />
+                        <Stack className="ds-transaction-meta" sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={isIncome ? "ds-positive" : ""} sx={{ fontWeight: 750 }}>{signedAmount}</Typography><Chip size="small" variant="outlined" color={statusColor} label={status}/></Stack>
+                      </ListItemButton>
+                    })}
+                    {!operationsLoading && !operationsError && filteredTransactions.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Não existem movimentos para os critérios selecionados.</Typography></Box>}
                   </List>
+                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "center", gap: 1, p: 1.5 }}>
+                    <Button size="small" disabled={!operationsPage || page <= 1 || operationsLoading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Anterior</Button>
+                    <Typography variant="caption" color="text.secondary">Página {operationsPage?.meta.current_page ?? page} de {operationsPage?.meta.last_page ?? 1}</Typography>
+                    <Button size="small" disabled={!operationsPage || page >= operationsPage.meta.last_page || operationsLoading} onClick={() => setPage((value) => value + 1)}>Seguinte</Button>
+                  </Stack>
                 </Paper>
               </Box>
             </Box>
@@ -373,53 +469,32 @@ function PreviewContent() {
             </Box>
           </Dialog>
 
-          <Dialog open={Boolean(selectedMovement)} onClose={() => setSelectedMovement(null)} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-paper': { m: 2, maxHeight: 'calc(100% - 32px)' } }}>
-            {selectedMovement && <>
-              <DialogTitle sx={{ pr: 7 }}> {selectedMovement.title}<Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>DETALHE DO MOVIMENTO</Typography>
-                <IconButton aria-label="Fechar detalhes" onClick={() => setSelectedMovement(null)} sx={{ position: 'absolute', right: 12, top: 12 }}><AppIcon name="close" size={18}/></IconButton>
-              </DialogTitle>
-              <DialogContent dividers>
-                <Paper variant="outlined" sx={{ p: 2, mb: 2, bgcolor: 'var(--orbe-surface-muted)' }}>
-                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}><Typography variant="h5" className={selectedMovement.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 800 }}>{selectedMovement.amount}</Typography><Chip label={selectedMovement.status} color={selectedMovement.status === 'Pendente' ? 'warning' : 'success'} variant="outlined"/></Stack>
-                </Paper>
-                <Box className="ds-detail-fields">{detailFields.map(([label, value, icon]) => <Box key={label}><Typography variant="caption" color="text.secondary"><AppIcon name={icon as AppIconName} size={14}/> {label}</Typography><Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography></Box>)}</Box>
-                {!selectedMovement.card && <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 1, mt: 2, flexWrap: "wrap" }}>
-                  <Button variant="outlined" startIcon={<AppIcon name="edit" size={16}/>} onClick={() => { setSelectedMovement(null); notify('Edição demonstrativa: o formulário de edição será apresentado nesta etapa.', 'info') }}>Editar</Button>
-                  {selectedMovement.status === 'Pendente' && selectedMovement.kind !== 'transfer' && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); notify('Ação demonstrativa: operação pendente selecionada para liquidação.', 'info') }}>Liquidar</Button>}
-                  {selectedMovement.kind === 'transfer' && <Button color="error" variant="outlined" startIcon={<AppIcon name="trash" size={16}/>} onClick={() => setTransferCancelOpen(true)}>Cancelar transferência</Button>}
-                </Stack>}
-                {selectedMovement.card && <Stack spacing={1.25} sx={{ mt: 2 }}>
-                  <Typography variant="body2" color="text.secondary">A gestão desta compra é feita na fatura do cartão.</Typography>
-                  <Button
-                    fullWidth
-                    variant="outlined"
-                    startIcon={<AppIcon name="creditCard" size={16}/>}
-                    endIcon={<AppIcon name="chevronRight" size={16}/>}
-                    onClick={() => {
-                      const invoiceLabel = selectedMovement.invoice ?? 'fatura do cartão'
-                      setSelectedMovement(null)
-                      setActiveNavigation('Cartões')
-                      setFeedback(`Protótipo: abrir a ${invoiceLabel} do cartão ${selectedMovement.card} na área Cartões.`)
-                    }}
-                  >
-                    Ver fatura {selectedMovement.invoice ? `· ${selectedMovement.invoice}` : 'do cartão'}
-                  </Button>
-                </Stack>}
-                <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>Dados demonstrativos. As ações não alteram o motor financeiro.</Typography>
-              </DialogContent>
-            </>}
-          </Dialog>
-          <Dialog open={transferCancelOpen} onClose={() => { if (!transferCancelling) setTransferCancelOpen(false) }} disablePortal fullWidth maxWidth="xs" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-paper': { m: 2 } }}>
-            <DialogTitle>Cancelar transferência?</DialogTitle>
-            <DialogContent dividers>
-              <Typography variant="body2" color="text.secondary">Os efeitos serão revertidos nas duas contas. A ação só poderá ser concluída se a conta de destino ainda tiver saldo suficiente.</Typography>
-              <Alert severity="warning" icon={false} sx={{ mt: 2 }}>Esta ação é irreversível no protótipo e não altera saldos reais.</Alert>
-            </DialogContent>
-            <DialogActions sx={{ p: 2 }}>
-              <Button color="inherit" disabled={transferCancelling} onClick={() => setTransferCancelOpen(false)}>Manter transferência</Button>
-              <Button color="error" variant="contained" disabled={transferCancelling} onClick={() => { setTransferCancelling(true); setTransferCancelOpen(false); setSelectedMovement(null); notify('Protótipo: cancelamento de transferência demonstrado. Nenhum saldo foi alterado.', 'warning'); setTransferCancelling(false) }}>Confirmar cancelamento</Button>
-            </DialogActions>
-          </Dialog>
+                    {selectedMovement && <MovementDetailsModal
+            key={selectedMovement.id}
+            operation={selectedMovement}
+            selectedInvoiceId={selectedInvoiceId}
+            accounts={finance.data.accounts}
+            invoices={finance.data.invoices}
+            categories={finance.data.categories}
+            onClose={() => setSelectedMovement(null)}
+            onEditOperation={(operation) => { setSelectedMovement(null); setEditingOperation(operation) }}
+            onConfirmOperation={confirmPendingOperation}
+            onCancelTransfer={cancelTransferOperation}
+            onPayInstallment={payAccountInstallment}
+            onReverseInstallmentPayment={reverseAccountInstallmentPayment}
+            onUpdateInstallmentPlan={updateAccountInstallmentPlan}
+            onViewPurchase={openPurchaseInvoice}
+            recurrenceOccurrence={recurrenceOccurrence}
+            onUpdateOccurrence={updateOccurrence}
+            onCancelOccurrence={cancelOccurrence}
+          />}
+          {editingOperation && <EditMovementForm
+            operation={editingOperation}
+            accounts={finance.data.accounts}
+            categories={finance.data.categories}
+            onClose={() => setEditingOperation(null)}
+            onSuccess={(message) => { setEditingOperation(null); refreshFinancialData(); notify(message, "success") }}
+          />}
         </Box>
       </Box>
 
@@ -430,5 +505,5 @@ function PreviewContent() {
 }
 
 export default function DesignSystemPreview() {
-  return <OrbeThemeProvider><MUIThemeBridge><PreviewContent /></MUIThemeBridge></OrbeThemeProvider>
+  return <OrbeThemeProvider><MUIThemeBridge><CurrencyProvider><AuthProvider><PreviewContent /></AuthProvider></CurrencyProvider></MUIThemeBridge></OrbeThemeProvider>
 }
