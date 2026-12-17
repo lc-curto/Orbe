@@ -123,3 +123,16 @@ test('Movements preview connects recurrence occurrence actions to the existing A
   assert.match(preview, /cancelRecurrenceOccurrence\(occurrenceId, andFollowing\)/)
   assert.match(preview, /onCancelOccurrence=\{cancelOccurrence\}/)
 })
+
+test('MUI Movements preview uses real API data, filters, grouping and exact summary arithmetic', () => {
+  assert.match(preview, /fetchOperationsPage\(/)
+  assert.match(preview, /fetchOperationsSummary\(/)
+  assert.match(preview, /type: typeFilter === 'ALL'/)
+  assert.match(preview, /accountId: accountFilter === 'ALL'/)
+  assert.match(preview, /categoryId: categoryFilter === 'ALL'/)
+  assert.match(preview, /groupOperationsByDate\(visibleOperations, month\)/)
+  assert.match(preview, /purchaseAllocationForMonth\(operation, month\)/)
+  assert.match(preview, /operationsPage\?\.meta\.last_page/)
+  assert.match(preview, /subtractAmounts\(summary\.income, summary\.expenses\)/)
+  assert.doesNotMatch(preview, /const transactions: Movement\[\]/)
+})
