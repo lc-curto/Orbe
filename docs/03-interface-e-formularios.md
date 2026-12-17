@@ -1928,3 +1928,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Cabeçalho e ações mantêm altura fixa; a área de campos é a única região com scroll vertical.
 - O painel mantém centralização quando cabe e margens automáticas seguras quando o conteúdo excede a altura disponível.
 - QA visual e validação de lint/test/build após a alteração: pendentes.
+
+
+### Centralização vertical do modal no frame mobile — 2026-12-17
+- A centralização anterior continuava a usar um contentor de diálogo cuja altura não correspondia de forma fiável à área integral do dispositivo simulado.
+- O root do diálogo passa a usar uma grelha com uma linha expansível, ocupando o frame inteiro; o contentor interno usa a altura mínima integral e centra o painel.
+- Mantém-se a altura máxima do painel e o scroll interno da área de campos.
+- A confirmação visual no browser permanece pendente.
