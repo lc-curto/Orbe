@@ -786,3 +786,34 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-app-frame .MuiDialogContent-root { padding:16px; }
   .ds-app-frame .MuiDialogActions-root { padding:12px 16px; }
 }
+
+
+/* Dialog responsivo: limitar a caixa à altura real do frame e rolar só o conteúdo. */
+@container orbe-preview (max-width:680px) {
+  .ds-app-frame .MuiDialog-root {
+    height:100%;
+    min-height:0;
+  }
+  .ds-app-frame .MuiDialog-container {
+    height:100%;
+    min-height:0;
+    box-sizing:border-box;
+    align-items:center;
+    overflow-y:auto;
+  }
+  .ds-app-frame .MuiDialog-paper {
+    max-height:calc(100% - 24px);
+    min-height:0;
+    flex-shrink:0;
+    margin-block:auto;
+  }
+  .ds-app-frame .MuiDialogTitle-root,
+  .ds-app-frame .MuiDialogActions-root {
+    flex:0 0 auto;
+  }
+  .ds-app-frame .MuiDialogContent-root {
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+}
