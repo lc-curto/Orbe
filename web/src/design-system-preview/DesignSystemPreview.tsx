@@ -100,15 +100,15 @@ function PreviewContent() {
   const [expenseAmount, setExpenseAmount] = useState('')
   const [expenseCategory, setExpenseCategory] = useState('habitação')
   const [expenseDate, setExpenseDate] = useState('2026-12-17')
-  const [expensePayment, setExpensePayment] = useState<'account' | 'card'>('account')
-  const [expenseAccountMode, setExpenseAccountMode] = useState<'immediate' | 'future' | 'installments'>('immediate')
-  const [expenseAccount, setExpenseAccount] = useState('principal')
-  const [expensePlannedAccount, setExpensePlannedAccount] = useState('principal')
-  const [expenseCard, setExpenseCard] = useState('visa')
-  const [expensePurchaseType, setExpensePurchaseType] = useState<'single' | 'installments'>('single')
+  const [expensePayment, setExpensePayment] = useState<'account' | 'card' | ''>('')
+  const [expenseAccountMode, setExpenseAccountMode] = useState<'immediate' | 'future' | 'installments' | ''>('')
+  const [expenseAccount, setExpenseAccount] = useState('')
+  const [expensePlannedAccount, setExpensePlannedAccount] = useState('')
+  const [expenseCard, setExpenseCard] = useState('')
+  const [expensePurchaseType, setExpensePurchaseType] = useState<'single' | 'installments' | ''>('')
   const [expenseInstallments, setExpenseInstallments] = useState('3')
   const [expenseFirstPaid, setExpenseFirstPaid] = useState(false)
-  const [expenseFirstPaidAccount, setExpenseFirstPaidAccount] = useState('principal')
+  const [expenseFirstPaidAccount, setExpenseFirstPaidAccount] = useState('')
   const [expenseFirstPaidDate, setExpenseFirstPaidDate] = useState('2026-12-17')
   const [expenseDueDate, setExpenseDueDate] = useState('2026-12-20')
   const [expenseRecurring, setExpenseRecurring] = useState(false)
@@ -284,7 +284,7 @@ function PreviewContent() {
                   </Paper>}
                   {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
                     <Typography fontWeight={700} sx={{ mb: 1.5 }}>Como será pago?</Typography>
-                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => v && setExpensePayment(v)}>
+                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseAccountMode(''); setExpenseAccount(''); setExpensePlannedAccount(''); setExpenseCard(''); setExpensePurchaseType(''); setExpenseFirstPaid(false) } }}>
                       <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
                     </ToggleButtonGroup>
                     {expensePayment === 'account' ? <Stack spacing={1.5} sx={{ mt: 1.75 }}>
@@ -294,12 +294,13 @@ function PreviewContent() {
                       </ToggleButtonGroup>
                       {expenseAccountMode === 'immediate' ? <>
                         <TextField select fullWidth label="Conta usada para pagar" value={expenseAccount} onChange={(e) => setExpenseAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
-                        <TextField fullWidth type="date" label="Data do pagamento" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                        {expenseAccount && <TextField fullWidth type="date" label="Data do pagamento" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
                       </> : expenseAccountMode === 'future' ? <>
                         <TextField select fullWidth label="Conta prevista para pagar" value={expensePlannedAccount} onChange={(e) => setExpensePlannedAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
-                        <TextField fullWidth type="date" label="Data prevista de pagamento" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                      </> : <>
+                        {expensePlannedAccount && <TextField fullWidth type="date" label="Data prevista de pagamento" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
+                      </> : expenseAccountMode === 'installments' ? <>
                         <TextField fullWidth type="number" label="Quantidade de prestações" inputProps={{ min: 2, max: 120 }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />
+                        {Number(expenseInstallments) >= 2 && Number(expenseInstallments) <= 120 && <>
                         <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 && Number(expenseInstallments) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor e a quantidade de prestações.'}</Alert>
                         <TextField fullWidth type="date" label="Vencimento da primeira prestação" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
                         <Box><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="body2" fontWeight={600}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
