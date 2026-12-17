@@ -134,7 +134,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-foundations { align-items:flex-start; flex-direction:column; }
 }
 @container orbe-preview (max-width:680px) {
-  .ds-app-frame { min-height:820px; flex-direction:column; border-radius:18px; }
+  .ds-app-frame { height:min(844px, calc(100dvh - 180px)); min-height:560px; flex-direction:column; border-radius:18px; }
+  .ds-workspace { min-height:0; height:100%; overflow-y:auto; padding-bottom:calc(76px + env(safe-area-inset-bottom)); overscroll-behavior:contain; }
+  .ds-page-content { padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+  .ds-bottom-nav { position:absolute; z-index:20; right:0; bottom:0; left:0; display:grid; width:100%; min-height:72px; margin:0; padding:7px 4px calc(7px + env(safe-area-inset-bottom)); }
+
   .ds-sidebar { display:none; }
   .ds-workspace { flex:1; padding-bottom:0; }
   .ds-page-header { align-items:flex-start; min-height:0; padding:19px 16px 14px; }
@@ -166,7 +170,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-form-actions button { min-width:0; padding-inline:8px; }
   .ds-foundations { align-items:stretch; flex-direction:column; gap:14px; padding:14px; }
   .ds-foundation-actions { display:grid; grid-template-columns:1fr; }
-  .ds-bottom-nav { position:sticky; z-index:5; bottom:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-self:flex-end; width:100%; min-height:72px; margin-top:auto; padding:7px 4px calc(7px + env(safe-area-inset-bottom)); border-top:1px solid var(--orbe-border); background:var(--orbe-surface); }
+  .ds-bottom-nav { grid-template-columns:repeat(5,minmax(0,1fr)); border-top:1px solid var(--orbe-border); background:var(--orbe-surface); box-shadow:0 -6px 18px rgba(16,24,40,.06); }
   .ds-bottom-nav button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; min-height:52px; border:0; border-radius:9px; background:transparent; color:var(--orbe-muted); font-size:9px; font-weight:700; }
   .ds-bottom-nav button.is-active { background:var(--orbe-primary-soft); color:var(--orbe-primary); }
   .ds-feedback { right:12px; bottom:12px; left:12px; max-width:none; }
