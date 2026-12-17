@@ -1513,3 +1513,13 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Commits: `339e9c3e` (restauro da composição/estilos) e `1bae02d0` (restauro da classe de layout do KPI).
 - A partir daqui, qualquer ajuste deve ser estritamente de compatibilidade MUI para reproduzir o layout anterior. Não introduzir novas decisões visuais, breakpoints, espaçamentos ou reorganizações sem pedido explícito.
 - **Validação pendente:** comparar o resultado atual com o protótipo pré-MUI nos mesmos viewports, executar lint/test/build e corrigir somente divergências introduzidas pela migração. A PR #39 continua Draft e sem merge.
+
+
+### Regra de navegação do protótipo — alinhamento com a aplicação principal (2026-12-17)
+
+- A branch `main` foi consultada como referência de implementação da página Movimentos e dos seus estilos responsivos.
+- Regra explícita para o protótipo: sidebar somente acima de 1024 px; em larguras até 1024 px, inclusive, ocultar completamente a sidebar e utilizar navegação inferior.
+- A navegação inferior deve permanecer acessível em tablet e mobile, sem reservar espaço para uma sidebar recolhida.
+- Implementação isolada em `web/src/design-system-preview/preview.css`, sem alterações na navegação da aplicação principal.
+- Commit: `0b659b26` — `fix(preview): show sidebar only above 1024px`.
+- QA pendente em 1024 px e 1025 px para confirmar a troca exata de navegação, além dos restantes viewports.
