@@ -1,34 +1,76 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button, Card,
   CardContent, Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle,
   Fab, IconButton, InputAdornment, List, ListItemButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Paper, Select, Stack, TextField, ThemeProvider as MuiThemeProvider,
-  ToggleButton, ToggleButtonGroup, Tooltip, Typography, createTheme,
+  ToggleButton, ToggleButtonGroup, Tooltip, Typography, createTheme, Pagination
 } from '@mui/material'
 import { ThemeProvider as OrbeThemeProvider } from '../features/theme/ThemeProvider'
 import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
+import { useAuth } from '../api/useAuth'
+import { fetchOperationsPage, fetchOperationsSummary, type OperationsSummary } from '../api/finance'
+import { formatCurrency } from '../features/currency/formatCurrency'
+import type { Operation, ReconstructedMovement } from '../api/types'
+import {
+  movementAccount, movementDate, movementName,
+  purchaseAllocationForMonth, purchaseInstallmentDateForMonth,
+  purchaseInstallmentLabelForMonth,
+} from '../features/movements/utils'
+import { useCurrency } from '../features/currency/useCurrency'
 
 type PreviewViewport = 'mobile' | 'tablet' | 'desktop'
-type MovementStatus = 'Realizado' | 'Pendente'
+type MovementStatus = 'Realizado' | 'Pendente' | 'Parcial' | 'Cancelado'
 type Movement = {
   id: number; title: string; detail: string; amount: string
   kind: 'income' | 'expense' | 'transfer'; status: MovementStatus
   icon: AppIconName; account?: string; card?: string; dueDate?: string
   invoice?: string; installment?: string; totalAmount?: string; paymentMethod?: string
+  operation?: Operation; sortDate?: string
 }
 
-const transactions: Movement[] = [
-  { id: 1, title: 'Salário', detail: 'Hoje · Conta principal', amount: '+ 2.450,00 €', kind: 'income', status: 'Realizado', icon: 'income', account: 'Conta principal', paymentMethod: 'Transferência bancária' },
-  { id: 2, title: 'Renda', detail: 'Ontem · Habitação', amount: '− 850,00 €', kind: 'expense', status: 'Realizado', icon: 'house', account: 'Conta à ordem', paymentMethod: 'Débito bancário' },
-  { id: 3, title: 'Supermercado', detail: '15 dez · Visa Gold · Fatura janeiro', amount: '− 74,35 €', kind: 'expense', status: 'Pendente', icon: 'creditCard', card: 'Visa Gold', invoice: 'Janeiro de 2027', dueDate: '10 jan 2027', totalAmount: '74,35 €', paymentMethod: 'Compra a crédito' },
-  { id: 4, title: 'Portátil', detail: '12 dez · Visa Gold · 3/12 prestações', amount: '− 89,90 €', kind: 'expense', status: 'Pendente', icon: 'creditCard', card: 'Visa Gold', invoice: 'Janeiro de 2027', dueDate: '10 jan 2027', installment: '3 de 12', totalAmount: '1.078,80 €', paymentMethod: 'Compra parcelada no cartão' },
-  { id: 5, title: 'Seguro automóvel', detail: '10 dez · Conta principal · 2/4 prestações', amount: '− 62,50 €', kind: 'expense', status: 'Pendente', icon: 'expense', account: 'Conta principal', dueDate: '20 dez 2026', installment: '2 de 4', totalAmount: '250,00 €', paymentMethod: 'Pagamento a prazo pela conta' },
-  { id: 6, title: 'Transferência', detail: '14 dez · Entre contas', amount: '250,00 €', kind: 'transfer', status: 'Realizado', icon: 'transfer', account: 'Conta principal → Poupança' },
-]
+function formatPreviewDate(value: string | null | undefined): string {
+  if (!value) return 'Sem data'
+
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  if (!year || !month || !day) return 'Sem data'
+
+  return new Intl.DateTimeFormat('pt-PT', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, day)).replace(/\./g, '')
+}
+
+function formatPreviewMonthCompact(value: string): string {
+  const [year, month] = value.split('-').map(Number)
+  if (!year || !month) return value
+  const label = new Intl.DateTimeFormat('pt-PT', { month: 'short' })
+    .format(new Date(year, month - 1, 1))
+    .replace(/\.$/, '')
+  return `${label}/${String(year).slice(-2)}`
+}
+
+function formatPreviewDay(value: string): string {
+  const date = new Date(value + 'T12:00:00')
+  const weekday = new Intl.DateTimeFormat('pt-PT', { weekday: 'short' }).format(date).replace(/\.$/, '')
+  const day = new Intl.DateTimeFormat('pt-PT', { day: '2-digit' }).format(date)
+  const month = new Intl.DateTimeFormat('pt-PT', { month: 'short' }).format(date).replace(/\.$/, '')
+  const year = date.getFullYear()
+  return `${weekday.charAt(0).toUpperCase() + weekday.slice(1)}, ${day} ${month} ${year}`
+}
+function formatPreviewMonth(value: string): string {
+  const [year, month] = value.split('-').map(Number)
+  if (!year || !month) return value
+
+  return new Intl.DateTimeFormat('pt-PT', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, 1))
+}
 const palettes: Array<{ value: ColorPalette; label: string }> = [
   { value: 'obsidian', label: 'Obsidian' }, { value: 'paper', label: 'Paper' },
   { value: 'pulse', label: 'Pulse' }, { value: 'blush', label: 'Blush' },
@@ -89,6 +131,13 @@ function MUIThemeBridge({ children }: { children: ReactNode }) {
 
 function PreviewContent() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
+  const { user, loading: authLoading } = useAuth()
+  const { symbol } = useCurrency()
+
+  const [selectedMonth] = useState(() => {
+    const now = new Date()
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+  })
   const [viewport, setViewport] = useState<PreviewViewport>('desktop')
   const [activeFilter, setActiveFilter] = useState('Todos')
   const [searchTerm, setSearchTerm] = useState('')
@@ -126,11 +175,254 @@ function PreviewContent() {
   const [transferDestination, setTransferDestination] = useState('')
   const [transferNotes, setTransferNotes] = useState('')
   const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null)
+
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [operations, setOperations] = useState<Operation[]>([])
+  const [reconstructedItems, setReconstructedItems] = useState<ReconstructedMovement[]>([])
+  const [currentPage, setCurrentPage] = useState(1)
+  const [lastPage, setLastPage] = useState(1)
+  const [totalOperations, setTotalOperations] = useState(0)
+  const [summary, setSummary] = useState<OperationsSummary | null>(null)
+  const [operationsLoading, setOperationsLoading] = useState(true)
+  const [summaryLoading, setSummaryLoading] = useState(true)
+  const [operationsError, setOperationsError] = useState('')
+  const [summaryError, setSummaryError] = useState('')
+
+  const periodLabel = formatPreviewMonth(selectedMonth)
+  const displayPeriodLabel = periodLabel.charAt(0).toUpperCase() + periodLabel.slice(1)
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim().slice(0, 120))
+      setCurrentPage(1)
+    }, 300)
+
+    return () => window.clearTimeout(timeout)
+  }, [searchTerm])
+
+  // O resumo vem diretamente do motor financeiro.
+  useEffect(() => {
+    if (authLoading) return
+
+    if (!user) {
+      const timeout = window.setTimeout(() => {
+        setSummary(null)
+        setSummaryLoading(false)
+        setSummaryError('Inicia sessão para consultar o resumo financeiro.')
+      }, 0)
+      return () => window.clearTimeout(timeout)
+    }
+
+    const controller = new AbortController()
+    const loadingTimeout = window.setTimeout(() => {
+      setSummaryLoading(true)
+      setSummaryError('')
+    }, 0)
+
+    void fetchOperationsSummary(selectedMonth, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setSummary(result)
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setSummaryError(cause instanceof Error ? cause.message : 'Não foi possível carregar o resumo.')
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSummaryLoading(false)
+      })
+
+    return () => {
+      window.clearTimeout(loadingTimeout)
+      controller.abort()
+    }
+  }, [authLoading, user, selectedMonth])
+
+  // Carrega apenas a página atual da API.
+  useEffect(() => {
+    if (authLoading) return
+
+    if (!user) {
+      const timeout = window.setTimeout(() => {
+        setOperations([])
+        setReconstructedItems([])
+        setLastPage(1)
+        setTotalOperations(0)
+        setOperationsLoading(false)
+        setOperationsError('Inicia sessão para consultar os movimentos.')
+      }, 0)
+
+      return () => window.clearTimeout(timeout)
+    }
+
+    const controller = new AbortController()
+
+    const loadingTimeout = window.setTimeout(() => {
+      setOperationsLoading(true)
+      setOperationsError('')
+    }, 0)
+
+    void fetchOperationsPage({
+      month: selectedMonth,
+      page: currentPage,
+      perPage: 25,
+      state: activeFilter === 'Pendentes'
+        ? 'PENDING'
+        : activeFilter === 'Realizados'
+          ? 'REALIZED'
+          : undefined,
+      search: debouncedSearch || undefined,
+    }, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return
+
+        setOperations(result.items)
+        setReconstructedItems(result.reconstructed_items ?? [])
+        setCurrentPage(result.meta.current_page)
+        setLastPage(result.meta.last_page)
+        setTotalOperations(result.meta.total)
+      })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setOperationsError(
+            cause instanceof Error
+              ? cause.message
+              : 'Não foi possível carregar os movimentos.',
+          )
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setOperationsLoading(false)
+        }
+      })
+
+    return () => {
+      window.clearTimeout(loadingTimeout)
+      controller.abort()
+    }
+  }, [
+    authLoading,
+    user,
+    selectedMonth,
+    activeFilter,
+    debouncedSearch,
+    currentPage,
+  ])
+
+  // Adapta as operações reais ao modelo visual existente.
+  const transactions = useMemo<Movement[]>(() => {
+    const mappedOperations = operations.flatMap((operation): Movement[] => {
+      const isPurchase = operation.operation_type === 'PURCHASE'
+      const isTransfer = operation.operation_type === 'TRANSFER'
+      const isIncome = ['INCOME', 'PURCHASE_REFUND', 'PAYMENT_REVERSAL']
+        .includes(operation.operation_type)
+
+      const amountValue = isPurchase
+        ? purchaseAllocationForMonth(operation, selectedMonth)
+        : operation.amount
+
+      if (amountValue === null) return []
+
+      const date = isPurchase
+        ? purchaseInstallmentDateForMonth(operation, selectedMonth) ?? movementDate(operation)
+        : movementDate(operation)
+
+      const status: MovementStatus =
+        operation.state === 'REALIZED' ? 'Realizado'
+          : operation.state === 'PENDING' ? 'Pendente'
+            : operation.state === 'PARTIAL' ? 'Parcial'
+              : operation.state === 'CANCELLED' ? 'Cancelado'
+                : 'Pendente'
+
+      const kind: Movement['kind'] = isTransfer
+        ? 'transfer'
+        : isIncome ? 'income' : 'expense'
+
+      const outgoingAccount = operation.transfer_legs?.find((leg) => leg.direction === 'OUT')?.account?.name
+      const incomingAccount = operation.transfer_legs?.find((leg) => leg.direction === 'IN')?.account?.name
+      const transferLabel = outgoingAccount && incomingAccount
+        ? `${outgoingAccount} → ${incomingAccount}`
+        : 'Transferência entre contas'
+
+      const cardName = operation.card_name ?? undefined
+      const invoiceLabel = isPurchase ? `Fat. ${formatPreviewMonthCompact(selectedMonth)}` : undefined
+      const accountLabel = isTransfer ? transferLabel : movementAccount(operation)
+      const accountInstallment = operation.installment
+      const recurrenceDate = operation.recurrence_occurrence?.scheduled_at
+
+      const installmentLabel = isPurchase
+        ? purchaseInstallmentLabelForMonth(operation, selectedMonth)
+        : accountInstallment
+          ? `${accountInstallment.sequence}/${accountInstallment.plan?.installments_count ?? accountInstallment.sequence}`
+          : null
+
+      const detail = [
+        isPurchase
+          ? [
+              'Cartão de crédito',
+              cardName,
+              invoiceLabel,
+              `Compra ${formatCurrency(operation.purchase_amount ?? operation.amount, symbol)}`,
+              installmentLabel ? `Prestação ${installmentLabel}` : null,
+            ].filter(Boolean).join(' · ')
+          : [
+              accountLabel,
+              accountInstallment && installmentLabel ? `Prestação ${installmentLabel}` : null,
+            ].filter(Boolean).join(' · '),
+        recurrenceDate
+          ? `Recorrência · Prevista ${new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short' }).format(new Date(recurrenceDate.slice(0, 10) + 'T12:00:00')).replace('.', '')}`
+          : null,
+      ].filter(Boolean).join(' · ')
+
+      return [{
+        id: operation.id,
+        title: movementName(operation),
+        detail,
+        amount: `${isIncome ? '+ ' : isTransfer ? '' : '− '}${formatCurrency(amountValue, symbol)}`,
+        kind,
+        status,
+        icon: isPurchase ? 'creditCard' : kind === 'income' ? 'income' : kind === 'transfer' ? 'transfer' : 'expense',
+        account: isPurchase ? undefined : accountLabel,
+        card: cardName,
+        invoice: invoiceLabel,
+        installment: installmentLabel ?? undefined,
+        totalAmount: isPurchase ? formatCurrency(operation.purchase_amount ?? operation.amount, symbol) : undefined,
+        paymentMethod: isPurchase ? 'Compra a crédito' : undefined,
+        operation,
+        sortDate: date ?? '',
+      }]
+    })
+
+    const mappedReconstructions: Movement[] = reconstructedItems.map((item) => ({
+      id: item.id,
+      title: item.description,
+      detail: [
+        formatPreviewDate(item.transaction_at),
+        item.card_name,
+        item.invoice_period ? `Fat. ${formatPreviewMonthCompact(item.invoice_period)}` : '',
+      ].filter(Boolean).join(' · '),
+      amount: `− ${formatCurrency(item.amount, symbol)}`,
+      kind: 'expense',
+      status: 'Realizado',
+      icon: 'creditCard',
+      card: item.card_name ?? undefined,
+      invoice: item.invoice_period ? formatPreviewMonth(item.invoice_period) : undefined,
+      installment: `${item.installment_number} de ${item.installments_count}`,
+      totalAmount: formatCurrency(item.purchase_amount, symbol),
+      sortDate: item.transaction_at,
+    }))
+
+    return [...mappedOperations, ...mappedReconstructions].sort((left, right) =>
+      (right.sortDate ?? '').localeCompare(left.sortDate ?? '') || right.id - left.id,
+    )
+  }, [operations, reconstructedItems, selectedMonth, symbol])
+
+  const filteredTransactions = transactions
   const fabOpen = Boolean(fabAnchor)
-  const filteredTransactions = transactions.filter((item) =>
-    (activeFilter === 'Todos' || item.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')) &&
-    (item.title + ' ' + item.detail).toLocaleLowerCase('pt-PT').includes(searchTerm.toLocaleLowerCase('pt-PT')),
-  )
+  const summaryIncome = Number(summary?.income ?? '0')
+  const summaryExpenses = Number(summary?.expenses ?? '0')
+  const summaryResult = summaryIncome - summaryExpenses
   const notify = (message: string, severity: 'success' | 'info' | 'warning' | 'error' = 'info') => { setFeedback(message); setFeedbackSeverity(severity) }
   const notifyPrototype = () => notify('Protótipo visual: nenhuma operação financeira foi criada.', 'info')
   const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
@@ -190,36 +482,36 @@ function PreviewContent() {
               <Box className="ds-page-header-copy"><Typography variant="h5" sx={{ m: 0, fontSize: '28px', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.04em' }}>Movimentos</Typography></Box>
               <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={() => notify('Não existem notificações novas.', 'info')} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
-                <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button"><Box component="span" sx={{ whiteSpace: 'nowrap' }}>Dez 2026</Box></Button>
+                <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button"><Box component="span" sx={{ whiteSpace: 'nowrap' }}>{displayPeriodLabel}</Box></Button>
               </Stack>
             </Stack>
 
             <Box className="ds-page-content">
               <Box component="section" className="ds-kpi-grid" aria-label="Resumo financeiro do período">
                 <Card className="ds-kpi-card ds-kpi-income">
-                  <CardContent sx={{ p: '16px !important' }}>
+                  <CardContent sx={{ p: '12px !important' }}>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                       <Typography className="ds-kpi-label">Receitas</Typography>
                       <Box className="ds-kpi-icon ds-kpi-icon--income"><AppIcon name="income" size={17}/></Box>
                     </Stack>
-                    <Typography className="ds-kpi-value ds-positive">4.250,00 €</Typography>
-                    <Typography className="ds-kpi-foot">Total recebido no período</Typography>
+                    <Typography className="ds-kpi-value ds-positive">{summaryLoading ? "—" : formatCurrency(summaryIncome, symbol)}</Typography>
+                    <Typography className="ds-kpi-foot">{summaryError || (summaryLoading ? "A carregar resumo..." : "Total recebido no período")}</Typography>
                   </CardContent>
                 </Card>
                 <Card className="ds-kpi-card ds-kpi-expense">
-                  <CardContent sx={{ p: '16px !important' }}>
+                  <CardContent sx={{ p: '12px !important' }}>
                     <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
                       <Typography className="ds-kpi-label">Despesas</Typography>
                       <Box className="ds-kpi-icon ds-kpi-icon--expense"><AppIcon name="expense" size={17}/></Box>
                     </Stack>
-                    <Typography className="ds-kpi-value">2.180,00 €</Typography>
+                    <Typography className="ds-kpi-value">{summaryLoading ? "—" : formatCurrency(summaryExpenses, symbol)}</Typography>
                     <Typography className="ds-kpi-foot">Total gasto no período</Typography>
                   </CardContent>
                 </Card>
                 <Card className="ds-kpi-card ds-kpi-result">
-                  <CardContent className="ds-result-content" sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                  <CardContent className="ds-result-content" sx={{ p: '12px !important', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 0.75 }}>
                     <Typography className="ds-kpi-label">Resultado</Typography>
-                    <Typography className="ds-kpi-value ds-result-value">+ 2.070,00 €</Typography>
+                    <Typography className="ds-kpi-value ds-result-value">{summaryLoading ? "—" : `${summaryResult > 0 ? "+ " : summaryResult < 0 ? "− " : ""}${formatCurrency(Math.abs(summaryResult), symbol)}`}</Typography>
                     <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
                   </CardContent>
                 </Card>
@@ -229,23 +521,76 @@ function PreviewContent() {
                 <Paper variant="outlined" className="ds-panel ds-transactions-panel">
                   <Stack direction="row" className="ds-panel-heading" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
                     <Box><Typography variant="subtitle1" sx={{ fontWeight: 800 }}>Todos os movimentos</Typography><Typography variant="body2" color="text.secondary">Acompanhe as operações financeiras.</Typography></Box>
-                    <Typography className="ds-results-count">{filteredTransactions.length} movimentos</Typography>
+                    <Typography className="ds-results-count">{operationsLoading ? "A carregar..." : `${totalOperations} movimentos`}</Typography>
                   </Stack>
                   <Stack direction="row" className="ds-list-toolbar" sx={{ alignItems: "center", gap: 1 }}>
                     <TextField fullWidth size="small" type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Pesquisar movimentos" aria-label="Pesquisar movimentos" slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search" size={17}/></InputAdornment> } }}/>
-                    <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm('') }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
+                    <Tooltip title="Limpar filtros"><IconButton aria-label="Limpar filtros" onClick={() => { setActiveFilter('Todos'); setSearchTerm(''); setCurrentPage(1) }} sx={{ border: '1px solid var(--orbe-border)', borderRadius: 2 }}><AppIcon name="filter" size={16}/></IconButton></Tooltip>
                   </Stack>
-                  <ToggleButtonGroup exclusive size="small" value={activeFilter} onChange={(_, value: string | null) => value && setActiveFilter(value)} aria-label="Filtrar movimentos por estado" className="ds-filter-row">
+                  <ToggleButtonGroup exclusive size="small" value={activeFilter} onChange={(_, value: string | null) => { if (value) { setActiveFilter(value); setCurrentPage(1) } }} aria-label="Filtrar movimentos por estado" className="ds-filter-row">
                     {['Todos', 'Pendentes', 'Realizados'].map((filter) => <ToggleButton key={filter} value={filter}>{filter}</ToggleButton>)}
                   </ToggleButtonGroup>
                   <List disablePadding className="ds-transaction-list">
-                    {filteredTransactions.map((transaction) => <ListItemButton key={transaction.id} onClick={() => setSelectedMovement(transaction)} className="ds-transaction-row" aria-label={`Ver detalhes de ${transaction.title}`}>
+                    {operationsError && <Box sx={{ p: 2 }}><Alert severity="error">{operationsError}</Alert></Box>}
+                    {operationsLoading && <Box className="ds-empty-state"><Typography color="text.secondary">A carregar movimentos...</Typography></Box>}
+                    {Object.entries(filteredTransactions.reduce<Record<string, Movement[]>>((groups, transaction) => {
+              const dateKey = transaction.sortDate?.slice(0, 10) || 'sem-data'
+              ;(groups[dateKey] ??= []).push(transaction)
+              return groups
+            }, {})).map(([dateKey, dayTransactions]) => (
+              <Box component="li" key={dateKey} sx={{ listStyle: 'none' }}>
+                <Typography variant="caption" sx={{ display: 'block', px: 1.5, py: 1, fontWeight: 750, color: 'text.secondary', textTransform: 'capitalize', borderBottom: '1px solid var(--orbe-border)' }}>
+                  {dateKey === 'sem-data' ? 'Sem data' : formatPreviewDay(dateKey)}
+                </Typography>
+                {dayTransactions.map((transaction) => (<ListItemButton key={transaction.id} onClick={() => setSelectedMovement(transaction)} className="ds-transaction-row" aria-label={`Ver detalhes de ${transaction.title}`}>
                       <ListItemIcon><Box className={`ds-transaction-icon ds-transaction-icon--${transaction.kind}`}><AppIcon name={transaction.icon} size={18}/></Box></ListItemIcon>
-                      <ListItemText primary={transaction.title} secondary={transaction.detail} className="ds-transaction-copy" />
-                      <Stack className="ds-transaction-meta" sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 750 }}>{transaction.amount}</Typography><Chip size="small" variant="outlined" color={transaction.status === 'Pendente' ? 'warning' : 'success'} label={transaction.status}/></Stack>
-                    </ListItemButton>)}
-                    {filteredTransactions.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Nenhum movimento corresponde à pesquisa ou ao filtro selecionado.</Typography></Box>}
+                      <Box className="ds-transaction-content" sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0.35 }}>
+  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ minWidth: 0 }}>
+    <Typography variant="body2" sx={{ fontWeight: 750, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={transaction.title}>{transaction.title.replace(/QA Preview\s*[—-]\s*/g, '').trim()}</Typography>
+    <Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 750, flexShrink: 0, whiteSpace: 'nowrap' }}>{transaction.amount}</Typography>
+  </Stack>
+  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ minWidth: 0 }}>
+    <Typography variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={transaction.detail}>
+      {[
+  transaction.installment ? 'Prest. ' + transaction.installment : null,
+  transaction.detail
+    .replaceAll('Cartão de crédito', 'Cartão')
+    .replaceAll('Fatura ', 'Fat. ')
+    .replaceAll('Recorrência', 'Rec.')
+    .replaceAll('Prevista ', 'Prev. ')
+    .replaceAll('Prestação ', 'Prest. ')
+    .replaceAll('Conta bancária principal', 'Cta. principal')
+    .replaceAll('Conta principal', 'Cta. principal')
+    .replace(/^QA Preview\s*[—-]\s*/, '')
+].filter(Boolean).join(' · ')}
+    </Typography>
+    <Chip size="small" variant="outlined" color={transaction.status === 'Pendente' ? 'warning' : transaction.status === 'Cancelado' ? 'error' : transaction.status === 'Parcial' ? 'info' : 'success'} label={transaction.status} sx={{ flexShrink: 0 }} />
+  </Stack>
+</Box>
+                    </ListItemButton>                ))}
+              </Box>
+            ))}
+                    {filteredTransactions.length === 0 && !operationsLoading && !operationsError && <Box className="ds-empty-state"><Typography color="text.secondary">Nenhum movimento corresponde à pesquisa ou ao filtro selecionado.</Typography></Box>}
                   </List>
+
+                  {lastPage > 1 && (
+                    <Stack spacing={1} alignItems="center" sx={{ py: 2, px: 1 }}>
+                      <Typography variant="caption" color="text.secondary">
+                        {totalOperations} movimentos · Página {currentPage} de {lastPage}
+                      </Typography>
+
+                      <Pagination
+                        count={lastPage}
+                        page={currentPage}
+                        onChange={(_, page) => setCurrentPage(page)}
+                        disabled={operationsLoading}
+                        size="small"
+                        color="primary"
+                        showFirstButton
+                        showLastButton
+                      />
+                    </Stack>
+                  )}
                 </Paper>
               </Box>
             </Box>

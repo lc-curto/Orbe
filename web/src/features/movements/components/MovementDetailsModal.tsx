@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button } from '@mui/material'
 import type { Account, CardInvoice, Category, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
-import { fetchInstallments } from '../../../api/finance'
+import { fetchInstallments, type PurchaseRefundInput } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
+import { PurchaseRefundDialog } from './PurchaseRefundDialog'
+import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
+import { PurchaseRefundCancellationDialog } from './PurchaseRefundCancellationDialog'
 import { RecurrenceOccurrenceEditForm } from '../../financial-route/components/RecurrenceOccurrenceEditForm'
 import { ConfirmDialog, DateInput, FormField, MoneyInput, ResponsiveFormContainer, SelectInput } from './MovementForm'
 import '../styles/movement-details.css'
@@ -79,7 +82,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence, onCancelPurchase, onRefundPurchase, onCancelRefund }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -97,6 +100,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   categories?: Category[]
   onUpdateOccurrence?: (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => Promise<void>
   onCancelOccurrence?: (occurrenceId: number, andFollowing: boolean) => Promise<void>
+  onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
+  onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onCancelRefund?: (refundId: number) => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
@@ -107,6 +113,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [recurrenceActionSubmitting, setRecurrenceActionSubmitting] = useState(false)
   const [confirmationDirty, setConfirmationDirty] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [purchaseRefundOpen, setPurchaseRefundOpen] = useState(false)
+  const [purchaseCancellationOpen, setPurchaseCancellationOpen] = useState(false)
+  const [refundCancellationOpen, setRefundCancellationOpen] = useState(false)
   const [transferCancelling, setTransferCancelling] = useState(false)
   const [transferCancelConfirmOpen, setTransferCancelConfirmOpen] = useState(false)
   const [transferError, setTransferError] = useState('')
@@ -133,6 +142,22 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const allocations = operation.purchase_allocations ?? []
+  const todayKey = currentDateKey()
+  const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
+    const invoice = allocation.invoice
+    return invoice !== null && invoice !== undefined
+      && ['OPEN', 'PLANNED'].includes(invoice.cycle_state.toUpperCase())
+      && invoice.period_end.slice(0, 10) >= todayKey
+  })
+  const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
+  const canCancelPurchase = purchaseCanBeReversed && !Boolean(operation.refunded_amount && Number(operation.refunded_amount) > 0)
+    && cancellationWindowOpen && Boolean(onCancelPurchase)
+  const canRefundPurchase = purchaseCanBeReversed
+    && Number(operation.amount) > Number(operation.refunded_amount ?? 0)
+    && Boolean(onRefundPurchase)
+  const purchaseCardId = selectedAllocation?.invoice?.card_id
+    ?? allocations.find((allocation) => allocation.invoice)?.invoice?.card_id
+    ?? null
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
@@ -454,6 +479,13 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <Button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</Button>
         </section> : null}
 
+        {isPurchase && (canRefundPurchase || canCancelPurchase) ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Gerir compra no cartão">
+          {canRefundPurchase ? <Button type="button" className="orbe-button orbe-button-primary" onClick={() => setPurchaseRefundOpen(true)}>Devolver compra</Button> : null}
+          {canCancelPurchase ? <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setPurchaseCancellationOpen(true)}>Anular compra</Button> : null}
+        </section> : null}
+        {isPurchaseRefund && operation.state === 'REALIZED' && onCancelRefund ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Anular devolução">
+          <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setReverseInstallmentOpen(false) || setRefundCancellationOpen(true)}>Anular devolução</Button>
+        </section> : null}
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
           {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
           <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</Button>
@@ -481,7 +513,26 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
-      {recurrenceEditMode && recurrenceOccurrence && onUpdateOccurrence ? <RecurrenceOccurrenceEditForm
+      {isPurchase && onRefundPurchase ? <PurchaseRefundDialog
+        open={purchaseRefundOpen}
+        purchase={operation}
+        cardId={purchaseCardId}
+        accounts={accounts}
+        onClose={() => setPurchaseRefundOpen(false)}
+        onConfirm={onRefundPurchase}
+      /> : null}
+      {isPurchase && onCancelPurchase ? <PurchaseCancellationDialog
+        open={purchaseCancellationOpen}
+        purchaseId={operation.id}
+        purchase={operation}
+        onClose={() => setPurchaseCancellationOpen(false)}
+        onConfirm={onCancelPurchase}
+      /> : null}
+      {isPurchaseRefund && onCancelRefund ? <PurchaseRefundCancellationDialog
+        open={refundCancellationOpen}
+        onClose={() => setRefundCancellationOpen(false)}
+        onConfirm={() => onCancelRefund(operation.id)}
+      /> : null}      {recurrenceEditMode && recurrenceOccurrence && onUpdateOccurrence ? <RecurrenceOccurrenceEditForm
         occurrence={recurrenceOccurrence}
         categories={categories}
         mode={recurrenceEditMode}
