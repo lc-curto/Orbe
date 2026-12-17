@@ -1945,3 +1945,14 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Compras de cartão continuam sem ações individuais no detalhe; a gestão permanece na fatura.
 - As ações do protótipo não chamam a API nem alteram saldos ou histórico.
 - Validação local/CI e QA visual após a alteração: pendentes.
+
+
+### Etapa 1 — ponte global de tema Material UI (2026-12-17)
+
+- `OrbeMuiThemeProvider` liga o estado já existente de `ThemeProvider` ao `ThemeProvider` do MUI.
+- O estado Orbe continua a ser a única fonte de verdade para modo (`light`, `dark`, `system`) e paleta (`obsidian`, `paper`, `pulse`, `blush`). A ponte não cria preferências paralelas nem escreve no `localStorage`.
+- O modo `system` acompanha alterações de `prefers-color-scheme` enquanto está selecionado.
+- A ponte é instalada na raiz da aplicação, envolvendo os providers de moeda/autenticação e a aplicação. Não adiciona `CssBaseline` nem faz reset global de CSS, para evitar alterações incidentais na interface legada.
+- Os componentes MUI devem usar os tokens semânticos `--orbe-*` para superfícies, texto, bordas e estados; os valores de `palette` do MUI são compatibilidade semântica para componentes que dependem do tema.
+- Esta etapa não migra componentes funcionais nem altera API, motor financeiro ou regras de domínio.
+- Validação automatizada: pendente da CI associada ao commit desta etapa. A validação visual deve cobrir quatro paletas, modos claro/escuro/sistema e larguras mobile/tablet/desktop.
