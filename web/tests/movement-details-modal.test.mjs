@@ -31,7 +31,7 @@ test('movement details use a compact contextual action hierarchy', () => {
   assert.match(modal, /movement-details-toolbar-actions/)
   assert.doesNotMatch(modal, /movement-details-more-menu/)
   assert.match(modal, /movement-details-primary-action/)
-  assert.match(modal, /aria-label="Abrir compra"/)
+  assert.match(modal, /aria-label="Abrir fatura"/)
   assert.match(modal, /aria-label="Cancelar transferência"/)
   assert.doesNotMatch(modal, /<footer className="movement-details-actions">/)
   assert.doesNotMatch(modal, /movement-details-action-explainer/)
@@ -53,7 +53,7 @@ test('card purchase details show only essential context and route to the invoice
   assert.match(app, /orbePage/)
   assert.match(app, /cardPurchaseNavigation/)
   assert.doesNotMatch(modal, /movement-details-purchase-plan/)
-  assert.doesNotMatch(modal, /Compra original/)
+  assert.match(modal, /isPurchaseRefund \? <section className=/)
   assert.doesNotMatch(modal, /Plano atual/)
   assert.doesNotMatch(modal, /Cancelar transferência/)
   assert.doesNotMatch(modal, /Estado da saída|Estado da entrada/)
@@ -101,24 +101,16 @@ test('account selectors show the latest account balance beside the account name'
   assert.match(formContainer, /\[latestAccounts, symbol\]/)
 })
 
-test('card purchase details do not repeat the operation type or description', () => {
-  assert.match(modal, /!isPurchase && !isPurchaseRefund \? <span className="movement-details-type">/)
-  assert.match(modal, /\{isPurchase \? null : isPurchaseRefund \?/)
-  assert.match(modal, /movement-details-purchase-plan/)
+test('card purchase details use the compact documented fields', () => {
+  assert.match(modal, /!isPurchase \? <div className="movement-details-overview-meta">/)
+  assert.match(modal, /movement-details-card-purchase-fields/)
+  assert.match(modal, /<dt>Categoria<\/dt><dd>Despesa<\/dd>/)
+  assert.doesNotMatch(modal, /movement-details-purchase-plan/)
 })
-
-
-test('refunded purchase details show original and updated installment plans and net purchase total', () => {
-  assert.match(modal, /Devolução/)
-  assert.match(modal, /movement-details-purchase-plan-values/)
-  assert.match(modal, /planLabel\(originalInstallmentValues\)/)
-  assert.match(modal, /planLabel\(originalInstallmentValues\)/)
-  assert.match(modal, /Novo plano/)
-  assert.match(modal, /formatCurrency\(updatedPurchaseTotal, symbol\).*no total/)
-  assert.match(modal, /Compra original/)
-  assert.match(modal, /Compra atualizada/)
-  assert.match(modal, /Valor da prestação atualizada/)
-  assert.match(modal, /Data efetiva/)
-  assert.match(modal, /subtractCurrencyAmounts\(operation\.amount, operation\.refunded_amount/)
-  assert.doesNotMatch(modal, /Valor total da compra/)
+test('card purchase details keep refund and installment management in the invoice', () => {
+  assert.match(modal, /Ver fatura/)
+  assert.match(modal, /A gestão desta compra e a liquidação do saldo são realizadas na fatura correspondente/)
+  assert.doesNotMatch(modal, /movement-details-purchase-plan/)
+  assert.doesNotMatch(modal, /updatedPurchaseTotal|originalInstallmentValues|updatedInstallmentValues/)
+  assert.doesNotMatch(modal, /operation\.refunded_amount/)
 })
