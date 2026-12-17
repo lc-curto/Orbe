@@ -862,3 +862,100 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     max-width:none;
   }
 }
+
+
+/* Mobile refinement: compactar o topo e os KPIs sem alterar o layout desktop. */
+@container orbe-preview (max-width:680px) {
+  .ds-app-frame .ds-page-header {
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    min-height:0;
+    padding:9px 12px;
+  }
+  .ds-app-frame .ds-page-header-copy {
+    flex:1 1 auto;
+    min-width:0;
+  }
+  .ds-app-frame .ds-page-header h1 {
+    margin:0;
+    font-size:18px !important;
+    line-height:1.15 !important;
+    letter-spacing:-.035em;
+    white-space:nowrap;
+  }
+  .ds-app-frame .ds-header-actions {
+    flex:0 0 auto;
+    gap:5px;
+  }
+  .ds-app-frame .ds-header-actions .MuiIconButton-root {
+    width:30px;
+    height:30px;
+    padding:5px;
+  }
+  .ds-app-frame .ds-header-actions .ds-period-button {
+    width:148px;
+    max-width:148px;
+    min-width:0;
+    min-height:32px;
+    padding:0 5px;
+    gap:3px;
+    font-size:9px;
+  }
+  .ds-app-frame .ds-period-button .MuiButton-startIcon,
+  .ds-app-frame .ds-period-button .MuiButton-endIcon {
+    margin:0;
+  }
+  .ds-app-frame .ds-period-button .MuiButton-startIcon svg,
+  .ds-app-frame .ds-period-button .MuiButton-endIcon svg {
+    width:14px;
+    height:14px;
+  }
+  .ds-app-frame .ds-kpi-grid {
+    gap:7px;
+  }
+  .ds-app-frame .ds-kpi-card {
+    height:auto;
+    min-height:0;
+    padding:0;
+    border-radius:12px;
+  }
+  .ds-app-frame .ds-kpi-card .MuiCardContent-root {
+    display:flex;
+    flex-direction:column;
+    justify-content:flex-start;
+    gap:4px;
+    min-height:0;
+    padding:8px 10px !important;
+  }
+  .ds-app-frame .ds-kpi-card .MuiCardContent-root:last-child {
+    padding-bottom:8px !important;
+  }
+  .ds-app-frame .ds-kpi-card .MuiStack-root {
+    min-height:22px;
+  }
+  .ds-app-frame .ds-kpi-icon {
+    width:26px;
+    height:26px;
+    min-width:26px;
+  }
+  .ds-app-frame .ds-kpi-label,
+  .ds-app-frame .ds-kpi-foot {
+    font-size:9px;
+    line-height:1.25;
+  }
+  .ds-app-frame .ds-kpi-value {
+    font-size:16px;
+    line-height:1.15;
+  }
+  .ds-app-frame .ds-kpi-result .MuiCardContent-root {
+    min-height:76px;
+    justify-content:center;
+    gap:3px;
+  }
+  .ds-app-frame .ds-kpi-result .ds-kpi-value {
+    font-size:19px;
+  }
+}
