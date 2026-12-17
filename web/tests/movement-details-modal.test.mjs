@@ -136,3 +136,14 @@ test('MUI Movements preview uses real API data, filters, grouping and exact summ
   assert.match(preview, /subtractAmounts\(summary\.income, summary\.expenses\)/)
   assert.doesNotMatch(preview, /const transactions: Movement\[\]/)
 })
+
+test('MUI movement rows expose eligible contextual actions without bypassing the detail flow', () => {
+  assert.match(preview, /Opções de /)
+  assert.match(preview, /Editar movimento/)
+  assert.match(preview, /Confirmar pagamento/)
+  assert.match(preview, /Confirmar recebimento/)
+  assert.match(preview, /rowMenuOperation\?\.operation_type === "PURCHASE" \? "Ver fatura" : "Ver detalhes"/)
+  assert.match(preview, /setEditingOperation\(target\)/)
+  assert.match(preview, /setSelectedMovement\(target\)/)
+  assert.match(preview, /!rowMenuOperation\.recurrence_occurrence/)
+})
