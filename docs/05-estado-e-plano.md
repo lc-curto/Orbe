@@ -1589,12 +1589,12 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 
 | Etapa | Trabalho | Estado |
 |---|---|---|
-| 1 | Ponte de tema MUI e integração global | Implementada; CI/QA pendentes |
-| 2 | Formulários reais de criação e edição | Por iniciar |
-| 3 | Listagem, pesquisa, filtros e paginação | Por iniciar |
-| 4 | Detalhes e ações contextuais | Por iniciar |
-| 5 | Avisos, erros, confirmações e exclusões | Por iniciar |
-| 6 | Recorrências e respetivos comportamentos | Por iniciar |
+| 1 | Ponte de tema MUI e integração global | Implementada; CI/QA final pendentes |
+| 2 | Formulários reais de criação e edição | Parcial: edição real ligada ao detalhe; criação do preview ainda demonstrativa |
+| 3 | Listagem real, pesquisa, filtros, resumo e paginação | Implementada no preview MUI; CI/QA final pendentes |
+| 4 | Detalhes e ações contextuais | Implementada no preview MUI; CI/QA final pendentes |
+| 5 | Avisos, erros e confirmações funcionais | Parcial: ações reais reutilizam os fluxos existentes; feedback global do preview ainda precisa de consolidação |
+| 6 | Recorrências no contexto do movimento | Parcial: edição/cancelamento ligados quando a ocorrência é recuperada; confirmação/materialização ainda pendente |
 | 7 | Limpeza do legado e QA de regressão | Por iniciar |
 
 ### Etapa 1 — ponte de tema global
@@ -1605,3 +1605,15 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Commit de implementação: `0d2ee9b5`; integração na raiz: `f5f1a8dc`.
 - Documentação de interface atualizada em `docs/03-interface-e-formularios.md`.
 - **Não considerar a etapa concluída até CI e QA visual aprovados.** Verificar light/dark/system nas quatro paletas e a preservação da interface legada.
+
+
+## Atualização de execução — integração funcional de Movimentos na PR #39 (2026-12-17)
+
+- A branch permanece `feat/design-system-responsive-prototype`; não foi criada nova branch ou PR.
+- A listagem MUI passou a consultar os endpoints existentes de operações e resumo, com mês, pesquisa, filtros por estado e paginação reais.
+- O detalhe demonstrativo foi substituído por `MovementDetailsModal`; edição usa `EditMovementForm` e as ações de confirmação, cancelamento de transferência e gestão de prestações chamam os serviços existentes.
+- A compra de cartão mantém o escopo consultivo: «Ver fatura» encaminha para Cartões/Faturas com o contexto da compra; a gestão da compra continua fora de Movimentos.
+- Ações de edição/cancelamento de ocorrência recorrente foram ligadas quando a ocorrência é recuperada. A confirmação/materialização da ocorrência permanece pendente de integração explícita ao contexto de Movimentos.
+- Criação de despesa, receita e transferência no preview continua demonstrativa e não persiste dados. O próximo passo é integrar os formulários funcionais existentes, sem duplicar regras ou serviços.
+- Os commits intermédios `2d89a026` e `736e760c` tiveram CI Web falhada durante a implementação (erro de sintaxe e teste de rótulo desatualizado, respetivamente). As correções foram publicadas; a CI do HEAD mais recente deve ser confirmada antes de marcar as etapas como concluídas.
+- QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
