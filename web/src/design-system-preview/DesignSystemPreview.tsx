@@ -185,12 +185,10 @@ function PreviewContent() {
                   </CardContent>
                 </Card>
                 <Card className="ds-kpi-card ds-kpi-result">
-                  <CardContent sx={{ p: '16px !important', display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography className="ds-kpi-label">Resultado</Typography>
-                      <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
-                    </Box>
+                  <CardContent className="ds-result-content" sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                    <Typography className="ds-kpi-label">Resultado</Typography>
                     <Typography className="ds-kpi-value ds-result-value">+ 2.070,00 €</Typography>
+                    <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
                   </CardContent>
                 </Card>
               </Box>
