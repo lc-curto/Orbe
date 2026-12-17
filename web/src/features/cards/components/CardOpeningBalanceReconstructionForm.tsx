@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { Button, TextField } from '@mui/material'
 import { cancelOpeningBalanceReconstruction, createCardOpeningBalanceReconstruction } from '../../../api/finance'
 import type { Card, CardInvoice } from '../../../api/types'
 
@@ -181,7 +182,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
       <form className="cards-payment-modal cards-reconstruction-create-modal" role="dialog" aria-modal="true" aria-labelledby="cards-reconstruction-create-title" onSubmit={(event) => void submit(event)}>
         <header>
           <h2 id="cards-reconstruction-create-title">{draftMode ? 'Reconstruir fatura' : 'Identificar saldo'}</h2>
-          <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
+          <Button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</Button>
         </header>
         <div className="cards-payment-modal-scroll">
           <section className="cards-reconstruction-progress" aria-label="Progresso da reconstrução">
@@ -199,18 +200,18 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
             {draftMode ? draftItems.map((item, index) => <article key={String(item.source_invoice_month ?? 'draft') + '-' + String(item.source_item_index ?? index) + '-' + item.description}>
               <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? item.current_installment_number + '/' + item.installments_count + ' prestações' : 'Compra única'}</span></div>
               <strong>{money(cents(item.current_amount) ?? 0n)}</strong>
-              {item.source_invoice_month !== undefined && item.source_item_index !== undefined ? <button type="button" aria-label={'Remover ' + item.description} onClick={() => onDraftRemove?.(item.source_invoice_month!, item.source_item_index!)}>×</button> : null}
+              {item.source_invoice_month !== undefined && item.source_item_index !== undefined ? <Button type="button" aria-label={'Remover ' + item.description} onClick={() => onDraftRemove?.(item.source_invoice_month!, item.source_item_index!)}>×</Button> : null}
             </article>) : (invoice?.opening_balance_reconstructions ?? []).map((item) => <article key={item.id} >
               <div><strong>{item.description}</strong><span>{item.installments_count > 1 ? item.current_installment_number + '/' + item.installments_count + ' prestações' : 'Compra única'}</span></div>
               <strong>{money(cents(item.current_amount) ?? 0n)}</strong>
-              <button type="button" aria-label={'Cancelar identificação de ' + item.description} onClick={() => setConfirmingCancellation(item)} disabled={saving}>×</button>
+              <Button type="button" aria-label={'Cancelar identificação de ' + item.description} onClick={() => setConfirmingCancellation(item)} disabled={saving}>×</Button>
             </article>)}
             {confirmingCancellation ? <div className="cards-reconstruction-confirm" role="alertdialog" aria-modal="true" aria-labelledby="cards-reconstruction-confirm-title">
               <strong id="cards-reconstruction-confirm-title">Cancelar identificação?</strong>
               <p>A compra “{confirmingCancellation.description}” deixará de estar identificada. O saldo continuará distribuído na fatura.</p>
               <div>
-                <button type="button" onClick={() => setConfirmingCancellation(null)} disabled={saving}>Manter</button>
-                <button type="button" className="is-danger" disabled={saving} onClick={async () => {
+                <Button type="button" onClick={() => setConfirmingCancellation(null)} disabled={saving}>Manter</Button>
+                <Button type="button" className="is-danger" disabled={saving} onClick={async () => {
                   setSaving(true)
                   setError('')
                   try {
@@ -222,29 +223,29 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
                   } finally {
                     setSaving(false)
                   }
-                }}>{saving ? 'A cancelar…' : 'Cancelar identificação'}</button>
+                }}>{saving ? 'A cancelar…' : 'Cancelar identificação'}</Button>
               </div>
             </div> : null}
             {(draftMode ? draftItems.length : invoice?.opening_balance_reconstructions?.length ?? 0) === 0 ? <p>Nenhuma compra identificada.</p> : null}
           </section>
           {remainingCents > 0n ? <>
           <div className="cards-reconstruction-kind" role="group" aria-label="Tipo de compra">
-            <button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
+            <Button type="button" className={kind === 'SINGLE' ? 'is-selected' : ''} aria-pressed={kind === 'SINGLE'} onClick={() => {
               setKind('SINGLE')
               setInstallmentsCount('1')
               setCurrentInstallmentNumber('1')
-            }}>Compra única</button>
-            <button type="button" className={kind === 'INSTALLMENT' ? 'is-selected' : ''} aria-pressed={kind === 'INSTALLMENT'} onClick={() => {
+            }}>Compra única</Button>
+            <Button type="button" className={kind === 'INSTALLMENT' ? 'is-selected' : ''} aria-pressed={kind === 'INSTALLMENT'} onClick={() => {
               setKind('INSTALLMENT')
               setInstallmentsCount('2')
               setCurrentInstallmentNumber('1')
-            }}>Parcelada</button>
+            }}>Parcelada</Button>
           </div>
-          <label>Descrição<input value={description} onChange={(event) => setDescription(event.target.value)} maxLength={180} placeholder="Ex.: Telemóvel" required autoFocus /></label>
-          <label>{kind === 'SINGLE' ? 'Valor da compra (€)' : 'Valor da prestação nesta fatura (€)'}<input type="text" inputMode="decimal" value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} required /></label>
+          <TextField size="small" fullWidth label="Descrição" value={description} onChange={(event) => setDescription(event.target.value)} slotProps={{ htmlInput: { maxLength: 180 } }} placeholder="Ex.: Telemóvel" required autoFocus />
+          <TextField size="small" fullWidth label={kind === "SINGLE" ? "Valor da compra (€)" : "Valor da prestação nesta fatura (€)"} value={currentAmount} onChange={(event) => setCurrentAmount(event.target.value)} slotProps={{ htmlInput: { inputMode: "decimal" } }} required />
           {kind === 'INSTALLMENT' ? <>
             <div className="cards-registration-days">
-              <label>Prestações<input type="number" min="1" step="1" value={installmentsCount} onChange={(event) => {
+              <TextField size="small" fullWidth label="Prestações" type="number" slotProps={{ htmlInput: { min: 1, step: 1 } }} value={installmentsCount} onChange={(event) => {
                 const value = event.target.value
                 setInstallmentsCount(value)
                 const numericValue = Number(value)
@@ -254,8 +255,8 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
                 } else if (Number.isInteger(numericValue) && numericValue >= 2) {
                   setCurrentInstallmentNumber((current) => String(Math.min(Math.max(1, Number(current) || 1), numericValue)))
                 }
-              }} required /></label>
-              <label>N.º nesta fatura<input type="number" min="1" max={count} step="1" value={currentInstallmentNumber} onChange={(event) => setCurrentInstallmentNumber(event.target.value)} required /></label>
+              }} required /></TextField>
+              <TextField size="small" fullWidth label="N.º nesta fatura" type="number" slotProps={{ htmlInput: { min: 1, max: count, step: 1 } }} value={currentInstallmentNumber} onChange={(event) => setCurrentInstallmentNumber(event.target.value)} required />
             </div>
           </> : null}
           <div className="cards-reconstruction-estimated-total">
@@ -267,8 +268,8 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
           {error ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           </> : <p className="cards-reconstruction-complete" role="status">Saldo totalmente reconstruído.</p>}
           <footer>
-            <button type="button" onClick={onClose} disabled={saving}>{draftMode ? 'Concluir' : 'Cancelar'}</button>
-            {remainingCents > 0n ? <button className="cards-advance-payment" type="submit" disabled={saving || !valid}>{saving ? 'A guardar…' : draftMode ? 'Adicionar compra' : 'Guardar identificação'}</button> : null}
+            <Button type="button" onClick={onClose} disabled={saving}>{draftMode ? 'Concluir' : 'Cancelar'}</Button>
+            {remainingCents > 0n ? <Button className="cards-advance-payment" type="submit" disabled={saving || !valid}>{saving ? 'A guardar…' : draftMode ? 'Adicionar compra' : 'Guardar identificação'}</Button> : null}
           </footer>
         </div>
       </form>
