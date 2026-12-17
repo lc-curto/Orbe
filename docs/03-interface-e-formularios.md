@@ -1784,3 +1784,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A ação **Liquidar** permanece disponível no protótipo apenas para movimentos pendentes que não estejam associados a cartão, respeitando o fluxo demonstrativo existente.
 - Alteração de interface no protótipo MUI; não altera motor financeiro nem API.
 - Commit: `d57ba702`.
+
+
+### Navegação do detalhe de compra para a fatura correspondente
+
+- Para movimentos associados a cartão, o detalhe oferece a ação **Ver fatura · [período]**.
+- A ação fecha o detalhe e encaminha para a área **Cartões**, identificando no feedback demonstrativo o cartão e a fatura correspondente.
+- A ação **Liquidar** continua indisponível para compras de cartão; o pagamento permanece no fluxo de pagamento da fatura.
+- No protótipo isolado, a navegação é demonstrativa: a página real de faturas não é renderizada nem ligada a dados/API nesta prévia.
+- Commits: `6bf11730` (ação) e `6e8aaaef` (ícones suportados).
