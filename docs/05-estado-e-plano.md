@@ -1571,3 +1571,13 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Cabeçalho da listagem, contagem, pesquisa e filtros também receberam tamanhos maiores e áreas de interação mais confortáveis.
 - Commit: `407dc589`.
 - QA em browser e validação automatizada após a alteração ainda pendentes.
+
+
+### Sidebar desktop — correção de distribuição vertical (2026-12-17)
+
+- Screenshot acima de 1024 px mostrou navegação com grandes intervalos verticais entre itens, apesar de a sidebar estar na largura correta.
+- Ajustada a sidebar do protótipo para largura fixa de 232 px, alinhamento superior, navegação compacta com itens de 48 px e espaçamento uniforme.
+- Marca e títulos de grupo mantêm margens próprias; perfil fica ancorado no rodapé, sem distribuir os links pelo espaço vertical.
+- Regras aplicadas apenas a larguras de preview acima de 1024 px; navegação mobile/tablet permanece inalterada.
+- Commit: `7fdbd1ff`.
+- QA visual em 1025 px e desktop amplo ainda pendente.
