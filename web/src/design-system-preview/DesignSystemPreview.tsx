@@ -117,6 +117,7 @@ function PreviewContent() {
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [recurrenceOccurrence, setRecurrenceOccurrence] = useState<RecurrenceOccurrence | undefined>()
   const requestKeys = useRef(new Map<string, string>())
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
   const [viewport, setViewport] = useState<PreviewViewport>('desktop')
   const [activeFilter, setActiveFilter] = useState('Todos')
   const [searchTerm, setSearchTerm] = useState('')
@@ -186,7 +187,7 @@ function PreviewContent() {
       setOperationsError(null)
       const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : undefined
       return fetchOperationsPage({ month, page, perPage: 25, state, search: debouncedSearch }, controller.signal)
-        .then((nextPage) => { setOperationsPage(nextPage) })
+        .then((nextPage) => { setOperationsPage((current) => page > 1 && current ? { ...nextPage, items: [...current.items, ...nextPage.items], reconstructed_items: [...(current.reconstructed_items ?? []), ...(nextPage.reconstructed_items ?? [])] } : nextPage) })
         .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
         .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
     })
@@ -221,6 +222,16 @@ function PreviewContent() {
     }).catch(() => { if (active) setRecurrenceOccurrence(undefined) })
     return () => { active = false }
   }, [selectedMovement?.id, selectedMovement?.recurrence_occurrence?.id, finance.data.recurrences])
+
+  useEffect(() => {
+    const target = loadMoreRef.current
+    if (!target || operationsLoading || !operationsPage || page >= operationsPage.meta.last_page) return
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) setPage((current) => current + 1)
+    }, { rootMargin: '240px' })
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [page, operationsPage?.meta.last_page, operationsLoading])
 
   const confirmPendingOperation = async (operationId: number, accountId: number, effectiveAt: string) => {
     await confirmOperation(operationId, { account_id: accountId, effective_at: effectiveAt })
@@ -389,11 +400,7 @@ function PreviewContent() {
                         </ListItemButton>
                     })}
                   </List>
-                  <Stack direction="row" sx={{ alignItems: "center", justifyContent: "center", gap: 1, p: 1.5 }}>
-                    <Button size="small" disabled={!operationsPage || page <= 1 || operationsLoading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Anterior</Button>
-                    <Typography variant="caption" color="text.secondary">Página {operationsPage?.meta.current_page ?? page} de {operationsPage?.meta.last_page ?? 1}</Typography>
-                    <Button size="small" disabled={!operationsPage || page >= operationsPage.meta.last_page || operationsLoading} onClick={() => setPage((value) => value + 1)}>Seguinte</Button>
-                  </Stack>
+                  <Box ref={loadMoreRef} aria-hidden="true" sx={{ height: 1 }} />
                   <Menu anchorEl={rowMenuAnchorEl} open={Boolean(rowMenuAnchorEl)} onClose={() => { setRowMenuAnchorEl(null); setRowMenuOperation(null) }}>
                     {rowMenuOperation && rowMenuOperation.operation_type !== "PURCHASE" && rowMenuOperation.operation_type !== "TRANSFER" && ["EXPENSE", "INCOME"].includes(rowMenuOperation.operation_type) && ["PENDING", "REALIZED"].includes(rowMenuOperation.state) && !rowMenuOperation.installment && !rowMenuOperation.recurrence_occurrence ? <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); setEditingOperation(target) }}>Editar movimento</MenuItem> : null}
                     {rowMenuOperation && ["EXPENSE", "INCOME"].includes(rowMenuOperation.operation_type) && rowMenuOperation.state === "PENDING" && !rowMenuOperation.installment ? <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); setSelectedMovement(target) }}>{rowMenuOperation.operation_type === "INCOME" ? "Confirmar recebimento" : "Confirmar pagamento"}</MenuItem> : null}
