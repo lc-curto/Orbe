@@ -1045,3 +1045,72 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     line-height:1.25;
   }
 }
+
+
+/* Transactions panel: secondary controls recede behind the movement list. */
+@container orbe-preview (max-width:680px) {
+  .ds-app-frame .ds-transactions-panel {
+    padding:11px 12px;
+    border-radius:13px;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-panel-heading {
+    align-items:center;
+    gap:6px;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-panel-heading .MuiTypography-subtitle1 {
+    font-size:13px;
+    line-height:1.2;
+    font-weight:750;
+    letter-spacing:-.015em;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-panel-heading .MuiTypography-body2 {
+    margin-top:3px;
+    font-size:10px;
+    line-height:1.25;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-results-count {
+    font-size:9px;
+    line-height:1.2;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-list-toolbar {
+    gap:7px;
+    margin-top:10px;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-list-toolbar .MuiTextField-root .MuiInputBase-root {
+    min-height:36px;
+    border-radius:9px;
+    font-size:11px;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-list-toolbar .MuiInputBase-input {
+    padding-top:8px;
+    padding-bottom:8px;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-list-toolbar .MuiIconButton-root {
+    width:36px;
+    height:36px;
+    padding:8px;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-filter-row {
+    display:flex;
+    width:max-content;
+    max-width:100%;
+    gap:5px;
+    margin:8px 0 5px;
+    padding:0;
+    overflow:visible;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-filter-row .MuiToggleButton-root {
+    min-height:28px;
+    padding:0 10px;
+    border:1px solid var(--orbe-border);
+    border-radius:999px !important;
+    font-size:9px;
+    line-height:1;
+    font-weight:650;
+    text-transform:none;
+  }
+  .ds-app-frame .ds-transactions-panel .ds-filter-row .MuiToggleButton-root.Mui-selected {
+    border-color:var(--orbe-selected-border,var(--orbe-primary));
+    background:var(--orbe-selected-bg,var(--orbe-primary-soft));
+  }
+}
