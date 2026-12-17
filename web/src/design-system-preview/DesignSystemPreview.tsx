@@ -2,12 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
   Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button, Card,
-  CardContent, Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle,
+  CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   Fab, IconButton, InputAdornment, List, ListItemButton, ListItemIcon,
-  ListItemText, Menu, MenuItem, Paper, Select, Stack, TextField, ThemeProvider as MuiThemeProvider,
-  ToggleButton, ToggleButtonGroup, Tooltip, Typography, createTheme, Pagination
+  ListItemText, Menu, MenuItem, Paper, Select, Stack, TextField,
+  ToggleButton, ToggleButtonGroup, Tooltip, Typography, Pagination
 } from '@mui/material'
-import { ThemeProvider as OrbeThemeProvider } from '../features/theme/ThemeProvider'
 import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
@@ -80,55 +79,6 @@ const navigation: Array<{ label: string; icon: AppIconName }> = [
   { label: 'Início', icon: 'home' }, { label: 'Movimentos', icon: 'activity' },
   { label: 'Rota', icon: 'route' }, { label: 'Contas', icon: 'wallet' }, { label: 'Mais', icon: 'more' },
 ]
-
-function MUIThemeBridge({ children }: { children: ReactNode }) {
-  const { theme, colorPalette } = useTheme()
-  const muiTheme = useMemo(() => {
-    // MUI v9 validates palette colors while creating the theme and cannot
-    // parse CSS var() values here. Keep palette values valid CSS colors;
-    // live visual tokens remain owned by Orbe CSS variables below.
-    const paletteColors: Record<ColorPalette, { light: string; dark: string }> = {
-      obsidian: { light: '#2457D6', dark: '#82AAFF' },
-      paper: { light: '#52633C', dark: '#B8CC91' },
-      pulse: { light: '#5B3DF5', dark: '#B7A7FF' },
-      blush: { light: '#A83F70', dark: '#F0A5C5' },
-    }
-    const dark = theme === 'dark'
-    return createTheme({
-      cssVariables: true,
-      palette: {
-        mode: dark ? 'dark' : 'light',
-        primary: { main: paletteColors[colorPalette][dark ? 'dark' : 'light'] },
-        success: { main: dark ? '#75D6A7' : '#18794E' },
-        error: { main: dark ? '#FF9AAA' : '#B4233B' },
-        warning: { main: dark ? '#FFD27A' : '#8A5A00' },
-        background: {
-          default: dark ? '#0B1118' : '#F3F5F8',
-          paper: dark ? '#141E29' : '#FFFFFF',
-        },
-        text: {
-          primary: dark ? '#F3F6FA' : '#172334',
-          secondary: dark ? '#B5C2D0' : '#536174',
-        },
-        divider: dark ? '#344454' : '#D8E0EA',
-      },
-      shape: { borderRadius: 12 },
-      typography: {
-        fontFamily: 'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-        button: { textTransform: 'none', fontWeight: 700 },
-      },
-      components: {
-        MuiButton: { styleOverrides: { root: { minHeight: 40, borderRadius: 10, boxShadow: 'none' } } },
-        MuiIconButton: { styleOverrides: { root: { borderRadius: 10 } } },
-        MuiCard: { styleOverrides: { root: { border: '1px solid var(--orbe-border)', boxShadow: 'none', backgroundImage: 'none', backgroundColor: 'var(--orbe-surface)', color: 'var(--orbe-text)' } } },
-        MuiOutlinedInput: { styleOverrides: { root: { backgroundColor: 'var(--orbe-input-surface, var(--orbe-surface))', color: 'var(--orbe-text)' } } },
-        MuiChip: { styleOverrides: { root: { fontWeight: 700 } } },
-        MuiPaper: { styleOverrides: { root: { backgroundColor: 'var(--orbe-surface)', color: 'var(--orbe-text)' }, rounded: { borderRadius: 16 } } },
-      },
-    })
-  }, [theme, colorPalette])
-  return <MuiThemeProvider theme={muiTheme}><CssBaseline />{children}</MuiThemeProvider>
-}
 
 function PreviewContent() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
@@ -779,5 +729,5 @@ function PreviewContent() {
 }
 
 export default function DesignSystemPreview() {
-  return <OrbeThemeProvider><MUIThemeBridge><PreviewContent /></MUIThemeBridge></OrbeThemeProvider>
+  return <PreviewContent />
 }
