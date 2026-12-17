@@ -199,7 +199,7 @@ test('invoice removal is blocked when direct or propagated reconstruction amount
 
 test('only allows adding another invoice when opening balance remains undistributed', () => {
   assert.match(form, /function addNextDistribution\(\) \{\s*if \(declared <= distributed\) return/)
-  assert.match(form, /\{declared > distributed \? <button type="button" className="cards-registration-add" onClick=\{addNextDistribution\}>Adicionar próxima fatura<\/button> : null\}/)
+  assert.match(form, /\{declared > distributed \? <Button type="button" className="cards-registration-add" onClick=\{addNextDistribution\}>Adicionar próxima fatura<\/Button> : null\}/)
   assert.match(form, /Por distribuir: \$\{money\(declared - distributed\)\}/)
 })
 
