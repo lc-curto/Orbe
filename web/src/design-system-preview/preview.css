@@ -531,13 +531,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 .ds-kpi-icon--income { color:var(--orbe-success); background:var(--orbe-success-soft); }
 .ds-kpi-icon--expense { color:var(--orbe-danger); background:var(--orbe-danger-soft); }
+/* O KPI Resultado segue a mesma superfície e o mesmo contorno dos restantes KPIs. */
 .ds-kpi-grid .ds-kpi-result.MuiCard-root {
-  border-color:color-mix(in srgb,var(--orbe-success) 25%,var(--orbe-border));
-  background:color-mix(in srgb,var(--orbe-success-soft) 42%,var(--orbe-surface));
+  border-color:var(--orbe-border);
+  background:var(--orbe-surface);
 }
-.ds-kpi-result .MuiCardContent-root { min-height:104px; }
-.ds-kpi-result .ds-kpi-value { margin-top:0; font-size:clamp(20px,2.2vw,27px); }
-.ds-kpi-status.MuiChip-root { height:22px; margin-top:7px; font-size:10px; font-weight:750; }
+.ds-kpi-result .MuiCardContent-root { min-height:76px; }
+.ds-kpi-result .ds-kpi-value { margin:0; color:var(--orbe-text); font-size:clamp(19px,2vw,24px); }
 @container orbe-preview (max-width:680px) {
   .ds-page-header { gap:8px; padding:14px 12px 12px; }
   .ds-page-header > div:first-child { flex:1 1 auto; min-width:0; }
@@ -551,9 +551,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-kpi-grid .ds-kpi-value { margin-top:9px; font-size:clamp(16px,4.5vw,20px); letter-spacing:-.045em; }
   .ds-kpi-grid .ds-kpi-foot { font-size:10px; }
   .ds-kpi-icon { width:30px; height:30px; flex-basis:30px; border-radius:9px; }
-  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root { min-height:88px; padding:14px !important; }
-  .ds-kpi-result .ds-kpi-value { margin:0; font-size:clamp(18px,5vw,22px); }
-  .ds-kpi-status.MuiChip-root { height:20px; margin-top:5px; font-size:9px; }
+  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root { min-height:76px; padding:14px !important; }
+  .ds-kpi-result .ds-kpi-value { margin:0; font-size:clamp(17px,4.6vw,21px); }
 }
 @container orbe-preview (max-width:380px) {
   .ds-page-header .ds-period-button .MuiButton-startIcon { display:none; }
@@ -562,5 +561,5 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-kpi-grid { gap:7px; }
   .ds-kpi-grid .ds-kpi-card .MuiCardContent-root { padding:11px !important; }
   .ds-kpi-grid .ds-kpi-value { font-size:16px; }
-  .ds-kpi-result .ds-kpi-value { font-size:18px; }
+  .ds-kpi-result .ds-kpi-value { font-size:17px; }
 }
