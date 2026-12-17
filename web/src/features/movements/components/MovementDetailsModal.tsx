@@ -64,15 +64,6 @@ function formatDate(value: string | null | undefined) {
     .replace(/ de /g, ' ')
 }
 
-function subtractCurrencyAmounts(amount: string | number, refunded: string | number) {
-  const toCents = (value: string | number) => {
-    const [whole = '0', fraction = ''] = String(value).split('.')
-    return BigInt(whole || '0') * 100n + BigInt((fraction + '00').slice(0, 2))
-  }
-  const remaining = toCents(amount) - toCents(refunded)
-  return `${remaining / 100n}.${String(remaining % 100n).padStart(2, '0')}`
-}
-
 function accountName(operation: Operation) {
   return operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -132,7 +123,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
-  const allocations = operation.purchase_allocations ?? []
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
@@ -142,25 +132,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
-  const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
-  const refundedAmount = Number(operation.refunded_amount ?? 0)
-  const updatedPurchaseTotal = isPurchase && refundedAmount > 0
-    ? subtractCurrencyAmounts(operation.amount, operation.refunded_amount ?? '0')
-    : operation.amount
-  const originalInstallmentValues = allocations.map((allocation) => Number(allocation.amount)).filter(Number.isFinite)
-  const updatedInstallmentValues = allocations
-    .map((allocation) => Number(allocation.adjusted_amount ?? allocation.amount))
-    .filter((amount) => Number.isFinite(amount) && amount > 0)
-  const planLabel = (values: number[], cancelledCount = 0) => {
-    if (!values.length) return `${cancelledCount} prestações canceladas`
-    const minimum = Math.min(...values)
-    const maximum = Math.max(...values)
-    const valueLabel = minimum === maximum
-      ? formatCurrency(minimum.toFixed(2), symbol)
-      : `${formatCurrency(minimum.toFixed(2), symbol)}–${formatCurrency(maximum.toFixed(2), symbol)}`
-    const label = `${values.length} × ${valueLabel}`
-    return cancelledCount > 0 ? `${label} + ${cancelledCount} canceladas` : label
-  }
+  const selectedAllocation = (operation.purchase_allocations ?? []).find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? operation.purchase_allocations?.[0]
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
@@ -301,14 +273,19 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito'  : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : operation.installment ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
-          {!(isPurchase && refundedAmount > 0) ? <div className="movement-details-overview-meta">
+          {!isPurchase ? <div className="movement-details-overview-meta">
             {!isTransfer ? <span className={`movement-details-state movement-details-state-${operation.state.toLowerCase()}`}>{operationStateName(operation)}</span> : null}
-            {!isPurchase && !isPurchaseRefund ? <span className="movement-details-type">{typeName}</span> : null}
+            {!isPurchaseRefund ? <span className="movement-details-type">{typeName}</span> : null}
             <span className="movement-details-date">{formatDate(operationDate(operation))}</span>
           </div> : null}
         </div>
 
-        {isPurchase ? null : isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
+        {isPurchase ? <dl className="movement-details-fields movement-details-card-purchase-fields">
+          <div><dt>Data</dt><dd>{formatDate(operation.purchased_at ?? operationDate(operation))}</dd></div>
+          <div><dt>Cartão</dt><dd>{selectedAllocation?.invoice?.card?.name ?? 'Cartão não identificado'}</dd></div>
+          <div><dt>Fatura</dt><dd>{selectedAllocation?.invoice ? `${formatDate(selectedAllocation.invoice.period_start)} – ${formatDate(selectedAllocation.invoice.period_end)}` : 'Fatura não identificada'}</dd></div>
+          <div><dt>Categoria</dt><dd>Despesa</dd></div>
+        </dl> : isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
           <div className="movement-details-refund-source">
             <span>Compra original</span>
             <strong>{operation.source?.description || (operation.source_operation_id ? `Compra #${operation.source_operation_id}` : 'Compra associada')}</strong>
@@ -327,41 +304,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </>}
         </dl>}
 
-        {isPurchase ? <>{refundedAmount > 0 ? <section className="movement-details-refund-summary" aria-label="Resumo da devolução">
-          <div className="movement-details-refund-heading">
-            <strong>Devolução parcial</strong>
-            <span>{formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos</span>
-          </div>
-          <p>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
-            ? 'As prestações futuras foram reduzidas.'
-            : selectedAllocation?.plan_adjustment_action === 'CANCELLED'
-              ? 'As prestações futuras foram canceladas.'
-              : operation.plan_adjustment?.action === 'KEEP'
-                ? 'O plano de pagamento foi mantido.'
-                : 'Devolução registada.'}</p>
-        </section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
-          <header className="movement-details-purchase-plan-header">
-            <h3>Plano de pagamento</h3>
-            <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
-          </header>
-          <div className="movement-details-purchase-plan-values">
-            <div><span>Plano original</span><strong>{planLabel(originalInstallmentValues)}</strong></div>
-            {refundedAmount > 0
-              ? <div><span>Novo plano</span><strong>{formatCurrency(updatedPurchaseTotal, symbol)} no total</strong></div>
-              : <div><span>Plano atual</span><strong>{planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)}</strong></div>}
-          </div>
-        </section>
-        <section className="movement-details-purchase-meta" aria-label="Resumo da compra">
-          <div className="movement-details-purchase-totals">
-            <div><span>Compra original</span><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
-            {refundedAmount > 0 ? <div><span>Compra atualizada</span><strong>{formatCurrency(updatedPurchaseTotal, symbol)}</strong></div> : null}
-          </div>
-          <div className="movement-details-purchase-context">
-            <div><span>Categoria</span><strong>{operation.category?.name ?? 'Sem categoria disponível'}</strong></div>
-            <div><span>Data efetiva</span><strong>{formatDate(operationDate(operation))}</strong></div>
-          </div>
-        </section></> : null}
-
+        {isPurchase ? <p className="movement-details-info">A gestão desta compra e a liquidação do saldo são realizadas na fatura correspondente.</p> : null}
         {isTransfer ? <div className="movement-details-related">
           <h3>Contas da transferência</h3>
           <p><span>Origem</span><strong>{outgoing?.account?.name ?? (outgoing ? `Conta #${outgoing.account_id}` : 'Não disponível')}</strong></p>
@@ -450,7 +393,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <div className="movement-details-refund-destination-row"><div><strong>{accountName(operation)}</strong><span>Conta de recebimento</span></div><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
         </section> : <section className="movement-details-refund-destination"><h3>Destino do crédito</h3><span>Destino não disponível</span></section> : null}
 
-        {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
+        {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir fatura">
           <Button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver fatura</Button>
         </section> : null}
 
