@@ -1881,3 +1881,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O bloco «Como será pago?» foi revisto para fechar explicitamente o `Paper` externo após os ramos de conta e cartão.
 - A estrutura atual mantém as condições de conta, cartão e modalidades em ramos independentes.
 - A CI anterior falhou em lint/build; esta revisão deve ser revalidada numa execução associada ao novo commit.
+
+
+### Refinamento visual e compatibilidade MUI v9 — formulário de despesa — 2026-12-17
+- O formulário demonstrativo de criação foi refinado para reduzir contornos e superfícies concorrentes, melhorar hierarquia visual, legibilidade dos campos e distinção dos controlos segmentados.
+- O aviso de protótipo passou a texto auxiliar discreto; permanece explícito que os dados não são enviados nem guardados.
+- Corrigidas propriedades incompatíveis com MUI v9: propriedades de layout de `Stack` e peso tipográfico passaram para `sx`; atributos nativos de inputs numéricos passaram para `slotProps.htmlInput`.
+- As regras e os campos condicionais da despesa mantêm-se demonstrativos e isolados da API e do motor financeiro.
+- Validação local/CI após estas alterações: pendente. Executar `npm run lint`, `npm run test` e `npm run build`, além de QA visual mobile e desktop.
