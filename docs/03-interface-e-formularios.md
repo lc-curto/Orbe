@@ -1969,4 +1969,4 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A navegação contextual para Cartões/Faturas é recebida pela aplicação através dos parâmetros `orbePage`, `cardId`, `invoiceId` e `purchaseId`; a aplicação abre a área e entrega o contexto à `CardsPage`.
 - Os formulários de criação do preview continuam demonstrativos e não persistem dados. Não devem ser confundidos com `MovementForm.tsx`, que já contém os fluxos funcionais da aplicação. A integração dos formulários reais de criação é uma etapa ainda pendente.
 - Esta alteração mantém o frame MUI e as quatro paletas/temas. Não altera regras do motor financeiro nem contratos de API.
-- CI Web no commit `1fc3bc34`: 175 testes passaram, lint passou e TypeScript/build passou. QA visual manual/responsivo continua pendente nos viewports aprovados e nas quatro paletas/modos de tema.
+- CI Web no commit `5464925a`: 177 testes passaram, lint passou e TypeScript/build passou. QA visual manual/responsivo continua pendente nos viewports aprovados e nas quatro paletas/modos de tema.
