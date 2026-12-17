@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { Button, TextField } from '@mui/material'
 import { cancelOpeningBalanceReconstruction, createCard, createCardOpeningBalance, createCardOpeningBalanceReconstruction, fetchCard, updateCard, updateCardOpeningBalance, type CreateCardInput } from '../../../api/finance'
 import type { Card } from '../../../api/types'
 import { CardOpeningBalanceReconstructionForm, type CardReconstructionDraft } from './CardOpeningBalanceReconstructionForm'
@@ -137,20 +138,20 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
 
   return <>
     <div className="cards-month-picker">
-      <button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-label={`Alterar mês da fatura: ${label}`} title="Clicar para alterar o mês da fatura" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
+      <Button ref={triggerRef} type="button" className="cards-month-picker-trigger" aria-label={`Alterar mês da fatura: ${label}`} title="Clicar para alterar o mês da fatura" aria-haspopup="dialog" aria-expanded={open} onClick={() => {
         if (!open) { setYear(selectedYear || Number(maxMonth.slice(0, 4))); setOpen(true) } else setOpen(false)
       }}>
         <span className="cards-month-picker-value">
           <span className="cards-month-picker-label">{label}</span>
           <span className="cards-month-picker-chevron" aria-hidden="true" />
         </span>
-      </button>
+      </Button>
     </div>
     {open ? createPortal(<div className="cards-month-picker-popover" role="dialog" aria-label="Escolher mês da fatura" style={{ position: 'fixed', top: position.top, left: position.left, width: position.width, zIndex: 2147483647 }}>
       <header>
-        <button type="button" aria-label="Ano anterior" onClick={() => setYear((current) => current - 1)}>‹</button>
+        <Button type="button" aria-label="Ano anterior" onClick={() => setYear((current) => current - 1)}>‹</Button>
         <strong>{year}</strong>
-        <button type="button" aria-label="Ano seguinte" onClick={() => setYear((current) => current + 1)}>›</button>
+        <Button type="button" aria-label="Ano seguinte" onClick={() => setYear((current) => current + 1)}>›</Button>
       </header>
       <div className="cards-month-picker-grid">
         {monthNumbers.map((month, index) => {
@@ -158,10 +159,10 @@ function InvoiceMonthPicker({ value, maxMonth, onChange }: { value: string; maxM
           const key = `${year}-${String(number).padStart(2, '0')}`
           const disabled = false
           const selected = year === selectedYear && number === selectedMonth
-          return <button key={key} type="button" disabled={disabled} aria-pressed={selected} className={selected ? 'is-selected' : ''} onClick={() => { onChange(key); setOpen(false) }}>{month}</button>
+          return <Button key={key} type="button" disabled={disabled} aria-pressed={selected} className={selected ? 'is-selected' : ''} onClick={() => { onChange(key); setOpen(false) }}>{month}</Button>
         })}
       </div>
-      <footer><button type="button" onClick={() => { onChange(''); setOpen(false) }}>Limpar</button><button type="button" onClick={() => { onChange(maxMonth); setOpen(false) }}>Este mês</button></footer>
+      <footer><Button type="button" onClick={() => { onChange(''); setOpen(false) }}>Limpar</Button><Button type="button" onClick={() => { onChange(maxMonth); setOpen(false) }}>Este mês</Button></footer>
     </div>, document.body) : null}
   </>
 }
@@ -460,18 +461,18 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
       <form className="cards-payment-modal" role="dialog" aria-modal="true" onSubmit={(event) => void submit(event)} aria-labelledby="card-registration-title">
         <header>
           <h2 id="card-registration-title">{card ? 'Editar cartão' : 'Novo cartão'}</h2>
-          <button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</button>
+          <Button type="button" aria-label="Fechar" onClick={onClose} disabled={saving}>×</Button>
         </header>
         <div className="cards-payment-modal-scroll">
-          <label><span className="cards-field-label">Nome do cartão <span className="cards-required-indicator" aria-hidden="true">*</span></span><input value={name} placeholder="Ex.: Cartão principal" onChange={(event) => setName(event.target.value)} maxLength={120} required autoFocus /></label>
-          <label><span className="cards-field-label">Limite de crédito (€) <span className="cards-required-indicator" aria-hidden="true">*</span></span><input type="number" placeholder="Ex.: 2500,00" min="0.01" step="0.01" value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
+          <label><span className="cards-field-label">Nome do cartão <span className="cards-required-indicator" aria-hidden="true">*</span></span><TextField size="small" fullWidth label="Nome do cartão" value={name} onChange={(event) => setName(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} required autoFocus /></label>
+          <label><span className="cards-field-label">Limite de crédito (€) <span className="cards-required-indicator" aria-hidden="true">*</span></span><TextField type="number" size="small" fullWidth label="Limite de crédito (€)" placeholder="Ex.: 2500,00" slotProps={{ htmlInput: { min: 0.01, step: 0.01 } }} value={creditLimit} onChange={(event) => setCreditLimit(event.target.value)} required /></label>
           <div className="cards-registration-days">
-            <label><span className="cards-field-label">Dia de fecho <span className="cards-required-indicator" aria-hidden="true">*</span></span><input type="number" min="1" max="31" placeholder="Ex.: 20" value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
-            <label><span className="cards-field-label">Dia de vencimento <span className="cards-required-indicator" aria-hidden="true">*</span></span><input type="number" min="1" max="31" placeholder="Ex.: 5" value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
+            <label><span className="cards-field-label">Dia de fecho <span className="cards-required-indicator" aria-hidden="true">*</span></span><TextField type="number" size="small" fullWidth label="Dia de fecho" placeholder="Ex.: 20" slotProps={{ htmlInput: { min: 1, max: 31 } }} value={closingDay} onChange={(event) => updateClosingDay(event.target.value)} required /></label>
+            <label><span className="cards-field-label">Dia de vencimento <span className="cards-required-indicator" aria-hidden="true">*</span></span><TextField type="number" size="small" fullWidth label="Dia de vencimento" placeholder="Ex.: 5" slotProps={{ htmlInput: { min: 1, max: 31 } }} value={dueDay} onChange={(event) => setDueDay(event.target.value)} required /></label>
           </div>
           {card ? <p className="cards-payment-note">A alteração do dia de fecho aplica-se depois do ciclo atual. Os movimentos e ciclos já existentes são preservados.</p> : null}
           <>
-          <label>Saldo total ainda em dívida (€)<input type="number" min="0" step="0.01" placeholder="Ex.: 1200,00" value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} /></label>
+          <label>Saldo total ainda em dívida (€)<TextField type="number" size="small" fullWidth label="Saldo total ainda em dívida (€)" placeholder="Ex.: 1200,00" slotProps={{ htmlInput: { min: 0, step: 0.01 } }} value={openingBalance} onChange={(event) => setOpeningBalance(event.target.value)} /></label>
           {hasOpeningBalance ? <>
             <p>Distribui o saldo em dívida pelas faturas não totalmente pagas.</p>
             {distributions.map((item, index) => {
@@ -493,10 +494,10 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                   </div>
                   <div className="cards-registration-invoice-header-actions">
                     <strong>{money(cents(item.amount))}</strong>
-                    <button type="button" className="cards-registration-invoice-toggle" aria-label={expanded ? `Recolher ${monthLabel}` : `Expandir ${monthLabel}`} aria-expanded={expanded} onClick={() => setExpandedInvoice(expanded ? null : index)}>
+                    <Button type="button" className="cards-registration-invoice-toggle" aria-label={expanded ? `Recolher ${monthLabel}` : `Expandir ${monthLabel}`} aria-expanded={expanded} onClick={() => setExpandedInvoice(expanded ? null : index)}>
                       <span className={expanded ? 'is-open' : ''} aria-hidden="true" />
-                    </button>
-                    {(!card || !item.invoiceId) ? <button
+                    </Button>
+                    {(!card || !item.invoiceId) ? <Button
                       type="button"
                       className="cards-registration-remove-invoice"
                       aria-label={detailsTotal > 0 ? `Não é possível remover ${item.period}: existem valores reconstruídos` : `Remover fatura ${item.period}`}
@@ -508,13 +509,13 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                         setExpandedInvoice(null)
                       }}
                       disabled={(!card && distributions.length === 1) || Boolean(card && item.invoiceId) || detailsTotal > 0}
-                    >×</button> : null}
+                    >×</Button> : null}
                   </div>
                 </div>
                 {expanded ? <div className="cards-registration-invoice-body">
                   <label className="cards-registration-invoice-value-label">Valor em dívida
                     <span className="cards-registration-invoice-input">
-                      <input aria-label={`Valor ainda em dívida em ${item.period}`} type="number" min={card ? item.minimumAmount ?? '0' : '0.01'} step="0.01" value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => { if (!card) requestClosedInvoiceConfirmation(index) }} disabled={Boolean(card && item.locked)} required />
+                      <TextField type="number" size="small" fullWidth label={`Valor ainda em dívida em ${item.period}`} slotProps={{ htmlInput: { min: card ? item.minimumAmount ?? "0" : "0.01", step: 0.01 } }} value={item.amount} onChange={(event) => updateDistribution(index, { amount: event.target.value })} onBlur={() => { if (!card) requestClosedInvoiceConfirmation(index) }} disabled={Boolean(card && item.locked)} required />
                       <span>€</span>
                     </span>
                   </label>
@@ -522,12 +523,12 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
                   {detailsTotal > invoiceTotal ? <p className="cards-payment-error" role="alert">As compras identificadas ultrapassam o valor desta fatura.</p> : null}
                   <div className="cards-registration-invoice-footer">
                     <span>{details.length ? `${details.length} reconstrução(ões)` : 'Nenhuma reconstrução'}</span>
-                    <button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || Boolean(item.locked) || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver reconstruções' : 'Reconstruir fatura'}</button>
+                    <Button type="button" onClick={() => openReconstruction(item.period)} disabled={!item.period || cents(item.amount) <= 0 || Boolean(item.locked) || (closed && !item.closedPaidConfirmed)}>{details.length ? 'Ver reconstruções' : 'Reconstruir fatura'}</Button>
                   </div>
                 </div> : null}
               </section>
             })}
-            {declared > distributed ? <button type="button" className="cards-registration-add" onClick={addNextDistribution}>Adicionar próxima fatura</button> : null}
+            {declared > distributed ? <Button type="button" className="cards-registration-add" onClick={addNextDistribution}>Adicionar próxima fatura</Button> : null}
             {!hasUniqueMonths ? <p className="cards-payment-error" role="alert">Cada mês só pode ser distribuído uma vez.</p> : null}
             <p className={exactDistribution ? 'cards-registration-total is-valid' : 'cards-registration-total'}>Distribuído: {money(distributed)} · {distributed > declared ? `Excesso: ${money(distributed - declared)}` : `Por distribuir: ${money(declared - distributed)}`}</p>
             <p className="cards-registration-optional-note">A reconstrução é opcional: podes escolher nenhuma, uma ou várias faturas.</p>
@@ -535,8 +536,8 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
           </>
           {error && !activeMonth ? <p className="cards-payment-error" role="alert">{error}</p> : null}
           <footer>
-            <button type="button" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || ((hasOpeningBalance || Boolean(card?.opening_balance)) && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</button>
+            <Button type="button" onClick={onClose} disabled={saving}>Cancelar</Button>
+            <Button className="cards-advance-payment" type="submit" disabled={saving || !name.trim() || !/^\d+(?:[.,]\d{1,2})?$/.test(creditLimit) || Number(creditLimit.replace(',', '.')) <= 0 || ((hasOpeningBalance || Boolean(card?.opening_balance)) && (!exactDistribution || reconstructions.some((entry) => entry.items.reduce((sum, item) => sum + cents(item.current_amount), 0) > cents(distributions.find((distribution) => distribution.period === entry.invoice_month)?.amount ?? '0'))))}>{saving ? 'A guardar…' : card ? 'Guardar alterações' : 'Registar cartão'}</Button>
           </footer>
         </div>
       </form>
@@ -547,8 +548,8 @@ export function CardRegistrationForm({ onClose, onCreated, card }: Props) {
         <header><span aria-hidden="true">ⓘ</span><h2 id="cards-closed-invoice-title">Esta fatura já está fechada.</h2></header>
         <p id="cards-closed-invoice-description">Confirmas que <strong>{money(cents(closedInvoiceConfirmation.amount))}</strong> é o saldo que ainda falta pagar nesta fatura?</p>
         <footer>
-          <button type="button" className="cards-closed-invoice-confirm" onClick={confirmClosedInvoiceUnpaid}>Sim, manter este saldo em dívida</button>
-          <button type="button" className="cards-closed-invoice-paid" onClick={excludeClosedInvoiceAsPaid}>Não, este valor já foi pago</button>
+          <Button type="button" className="cards-closed-invoice-confirm" onClick={confirmClosedInvoiceUnpaid}>Sim, manter este saldo em dívida</Button>
+          <Button type="button" className="cards-closed-invoice-paid" onClick={excludeClosedInvoiceAsPaid}>Não, este valor já foi pago</Button>
         </footer>
       </section>
     </div>, document.body) : null}
