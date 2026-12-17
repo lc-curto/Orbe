@@ -579,3 +579,45 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @container orbe-preview (max-width:1024px) {
   .ds-page-header .ds-page-header-copy .MuiTypography-h5 { font-size:22px; letter-spacing:-.025em; }
 }
+
+
+/* KPI Resultado: manter a mesma linguagem dos indicadores e evitar
+   que os elementos fiquem encostados às extremidades do card largo. */
+.ds-kpi-grid .ds-kpi-result .MuiCardContent-root {
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+  gap:20px;
+}
+.ds-kpi-result .ds-kpi-label { color:var(--orbe-muted); }
+.ds-kpi-result .ds-kpi-foot { margin-top:5px; }
+.ds-kpi-result .ds-result-value {
+  flex:0 0 auto;
+  margin:0;
+  color:var(--orbe-text);
+  font-size:clamp(18px,1.8vw,23px);
+  letter-spacing:-.035em;
+}
+@container orbe-preview (max-width:680px) {
+  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root {
+    width:calc(100% - 32px);
+    max-width:310px;
+    min-height:76px;
+    margin-inline:auto;
+    padding:14px 0 !important;
+    gap:12px;
+  }
+  .ds-kpi-result .ds-result-value {
+    font-size:clamp(17px,4.6vw,21px);
+    text-align:right;
+  }
+}
+@container orbe-preview (max-width:380px) {
+  .ds-kpi-grid .ds-kpi-result .MuiCardContent-root {
+    width:100%;
+    max-width:270px;
+    gap:8px;
+  }
+  .ds-kpi-result .ds-result-value { font-size:17px; }
+}
