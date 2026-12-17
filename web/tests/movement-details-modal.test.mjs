@@ -45,7 +45,7 @@ test('card purchase details show only essential context and route to the invoice
   assert.match(modal, /movement-details-card-purchase-fields/)
   assert.match(modal, /operation\.purchased_at \?\? operationDate\(operation\)/)
   assert.match(modal, /selectedAllocation\?\.invoice\?\.card\?\.name/)
-  assert.match(modal, /selectedAllocation\?\.invoice\.period_start/)
+  assert.match(modal, /selectedAllocation\.invoice\.period_start/)
   assert.match(modal, /<dt>Categoria<\/dt><dd>Despesa<\/dd>/)
   assert.match(modal, /Ver fatura/)
   assert.match(app, /invoice\.period_end\.slice\(0, 7\) === targetMonth/)
