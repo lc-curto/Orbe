@@ -1581,3 +1581,27 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Regras aplicadas apenas a larguras de preview acima de 1024 px; navegação mobile/tablet permanece inalterada.
 - Commit: `7fdbd1ff`.
 - QA visual em 1025 px e desktop amplo ainda pendente.
+
+
+## Plano de migração MUI — execução na PR #39 (2026-12-17)
+
+A execução decorre exclusivamente na branch existente `feat/design-system-responsive-prototype`, sem abertura de nova branch ou PR.
+
+| Etapa | Trabalho | Estado |
+|---|---|---|
+| 1 | Ponte de tema MUI e integração global | Implementada; CI/QA pendentes |
+| 2 | Formulários reais de criação e edição | Por iniciar |
+| 3 | Listagem, pesquisa, filtros e paginação | Por iniciar |
+| 4 | Detalhes e ações contextuais | Por iniciar |
+| 5 | Avisos, erros, confirmações e exclusões | Por iniciar |
+| 6 | Recorrências e respetivos comportamentos | Por iniciar |
+| 7 | Limpeza do legado e QA de regressão | Por iniciar |
+
+### Etapa 1 — ponte de tema global
+
+- Criado `OrbeMuiThemeProvider`, derivando o tema MUI do `ThemeProvider` Orbe existente.
+- A ponte respeita os modos claro/escuro/sistema e as quatro paletas, sem persistência ou estado de preferências duplicado.
+- Provider integrado na raiz da aplicação, sem aplicar `CssBaseline` ou reset global.
+- Commit de implementação: `0d2ee9b5`; integração na raiz: `f5f1a8dc`.
+- Documentação de interface atualizada em `docs/03-interface-e-formularios.md`.
+- **Não considerar a etapa concluída até CI e QA visual aprovados.** Verificar light/dark/system nas quatro paletas e a preservação da interface legada.
