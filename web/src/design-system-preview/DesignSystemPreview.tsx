@@ -161,34 +161,37 @@ function PreviewContent() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setOperationsLoading(authLoading)
-    setOperationsError(null)
-    if (authLoading) return () => controller.abort()
-    if (!user) {
-      setOperationsPage(null)
-      setSummary(null)
-      setOperationsLoading(false)
-      setOperationsError('Inicie sessão na aplicação para consultar os seus movimentos reais.')
-      return () => controller.abort()
-    }
-    setOperationsLoading(true)
-    const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
-    Promise.all([
-      fetchOperationsPage({ month, page, perPage: 25, state, search: searchTerm }, controller.signal),
-      fetchOperationsSummary(month, controller.signal),
-    ]).then(([nextPage, nextSummary]) => { setOperationsPage(nextPage); setSummary(nextSummary) })
-      .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
-      .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
+    void Promise.resolve().then(() => {
+      if (controller.signal.aborted) return
+      if (authLoading) { setOperationsLoading(true); return }
+      if (!user) {
+        setOperationsPage(null)
+        setSummary(null)
+        setOperationsLoading(false)
+        setOperationsError('Inicie sessão na aplicação para consultar os seus movimentos reais.')
+        return
+      }
+      setOperationsLoading(true)
+      setOperationsError(null)
+      const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
+      return Promise.all([
+        fetchOperationsPage({ month, page, perPage: 25, state, search: searchTerm }, controller.signal),
+        fetchOperationsSummary(month, controller.signal),
+      ]).then(([nextPage, nextSummary]) => { setOperationsPage(nextPage); setSummary(nextSummary) })
+        .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
+        .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
+    })
     return () => controller.abort()
   }, [month, page, activeFilter, searchTerm, reloadVersion, user, authLoading])
 
   useEffect(() => {
     const occurrenceId = selectedMovement?.recurrence_occurrence?.id
-    if (!occurrenceId || !finance.data.recurrences.length) { setRecurrenceOccurrence(undefined); return }
     let active = true
-    Promise.all(finance.data.recurrences.map((schedule) => fetchRecurrenceOccurrences(schedule.id)))
-      .then((collections) => { if (active) setRecurrenceOccurrence(collections.flat().find((occurrence) => occurrence.id === occurrenceId)) })
-      .catch(() => { if (active) setRecurrenceOccurrence(undefined) })
+    void Promise.resolve().then(() => {
+      if (!occurrenceId || !finance.data.recurrences.length) { if (active) setRecurrenceOccurrence(undefined); return }
+      return Promise.all(finance.data.recurrences.map((schedule) => fetchRecurrenceOccurrences(schedule.id)))
+        .then((collections) => { if (active) setRecurrenceOccurrence(collections.flat().find((occurrence) => occurrence.id === occurrenceId)) })
+    }).catch(() => { if (active) setRecurrenceOccurrence(undefined) })
     return () => { active = false }
   }, [selectedMovement?.id, selectedMovement?.recurrence_occurrence?.id, finance.data.recurrences])
 
