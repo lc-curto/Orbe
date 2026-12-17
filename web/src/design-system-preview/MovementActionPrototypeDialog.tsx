@@ -106,13 +106,13 @@ export function MovementActionPrototypeDialog(props: Props) {
   return <>
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="movement-preview-title">
       <DialogTitle id="movement-preview-title" sx={{ pb: 1 }}>
-        <Typography variant="h6" fontWeight={750}>{title}</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 750 }}>{title}</Typography>
         <Typography variant="caption" color="text.secondary">DETALHES DO MOVIMENTO · {operationType.replaceAll('_', ' ')}</Typography>
       </DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
-            <Typography variant="h5" fontWeight={800} fontVariant="tabular-nums">{amount}</Typography>
+          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
+            <Typography variant="h5" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{amount}</Typography>
             <Chip label={status} color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'} variant="outlined"/>
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} divider={<Divider flexItem orientation="vertical"/>}>
@@ -128,18 +128,18 @@ export function MovementActionPrototypeDialog(props: Props) {
           {hasRecurrence && <Alert severity="info">Este movimento pertence a uma recorrência. As opções permitem atuar apenas nesta ocorrência ou nesta e nas seguintes.</Alert>}
           {isReconstructed && <Alert severity="info">Movimento reconstruído a partir de uma prestação/fatura. As ações de origem são geridas no respetivo cartão.</Alert>}
           <Divider/>
-          <Typography variant="subtitle2" fontWeight={750}>Ações disponíveis</Typography>
-          <Stack direction="row" flexWrap="wrap" gap={1}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Ações disponíveis</Typography>
+          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
             {actions.filter((action) => action !== 'view').map((action) => <Button key={action} size="small" variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
           </Stack>
           {actions.length === 1 && actions[0] === 'view' && <Alert severity="info">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
           {activeAction && <PaperLike>
             <Stack spacing={1.5}>
-              <Typography variant="subtitle1" fontWeight={750}>{actionMessage}</Typography>
+              <Typography variant="subtitle1" sx={{ fontWeight: 750 }}>{actionMessage}</Typography>
               {activeAction === 'view-installments' ? <>
                 <Alert severity="info">Pré-visualização do plano de prestações. Os valores abaixo são demonstrativos.</Alert>
                 <Typography variant="body2">Plano: {installment ?? 'Plano da compra'} · Cartão: {card ?? 'Cartão associado'} · Fatura: {invoice ?? 'Fatura associada'}</Typography>
-                {Array.from({ length: 4 }, (_, index) => <Stack key={index} direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1, borderBottom: 1, borderColor: 'divider' }}><Typography variant="body2">Prestação {index + 1}/4</Typography><Stack alignItems="flex-end"><Typography variant="body2" fontWeight={650}>{amount}</Typography><Typography variant="caption" color="text.secondary">{index === 0 ? 'Realizada' : 'Pendente'}</Typography></Stack></Stack>)}
+                {Array.from({ length: 4 }, (_, index) => <Stack key={index} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1, borderBottom: 1, borderColor: 'divider' }}><Typography variant="body2">Prestação {index + 1}/4</Typography><Stack sx={{ alignItems: 'flex-end' }}><Typography variant="body2" sx={{ fontWeight: 650 }}>{amount}</Typography><Typography variant="caption" color="text.secondary">{index === 0 ? 'Realizada' : 'Pendente'}</Typography></Stack></Stack>)}
                 <Button variant="outlined" onClick={() => setActiveAction('adjust-plan')}>Ajustar plano de prestações</Button>
               </> : isFormAction ? <>
                 {['edit', 'edit-occurrence', 'edit-following'].includes(activeAction) && <>
@@ -147,7 +147,7 @@ export function MovementActionPrototypeDialog(props: Props) {
                   <TextField label="Valor" value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small"/>
                   <TextField label="Categoria" value={categoryValue} onChange={(event) => setCategoryValue(event.target.value)} fullWidth size="small"/>
                   <TextField label="Conta associada" value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>
-                  <TextField label="Data prevista" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>
+                  <TextField label="Data prevista" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>
                 </>}
                 {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : activeAction === 'adjust-plan' ? 'Valor restante' : 'Valor'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
                 {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
@@ -172,7 +172,7 @@ export function MovementActionPrototypeDialog(props: Props) {
 function BoxLike({ label, value }: { label: string; value: string }) {
   return <Stack spacing={0.35} sx={{ flex: 1, minWidth: 0 }}>
     <Typography variant="caption" color="text.secondary">{label}</Typography>
-    <Typography variant="body2" fontWeight={650}>{value}</Typography>
+    <Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography>
   </Stack>
 }
 
