@@ -280,7 +280,7 @@ test('opening balance reconstruction actions use the shared reconstruction form'
 
 test('reconstruction editor is the shared locale-aware euro form', async () => {
   const shared = (await readFile(new URL('../src/features/cards/components/CardOpeningBalanceReconstructionForm.tsx', import.meta.url), 'utf8')).replace(/\r\n/g, '\n')
-  assert.match(shared, /inputMode="decimal"/)
+  assert.match(shared, /slotProps=\{\{ htmlInput: \{ inputMode: "decimal" \} \}\}/)
   assert.match(shared, /purchase_amount: amountFromCents\(purchaseCents!\)/)
   assert.match(shared, /installments_count: count/)
   assert.match(shared, /current_installment_number: currentNumber/)
