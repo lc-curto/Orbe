@@ -14,12 +14,12 @@ import {
   Button,
   FormControl,
   FormHelperText,
+  FormLabel,
   InputAdornment,
   MenuItem,
   Stack,
   TextField,
   Select as MuiSelect,
-  Typography,
 } from '@mui/material'
 import './formStyles.css'
 
@@ -175,16 +175,16 @@ function FormHeader({ title, description, headerActions, onClose }: { title: str
 
 export function FormField({ label, name, error, required, children }: { label: string; name: string; error?: string; required?: boolean; children: ReactNode }) {
   return <FormControl fullWidth error={Boolean(error)} required={required} variant="outlined" sx={{ gap: 0.75, minWidth: 0 }}>
-    <Typography component="label" htmlFor={name} variant="body2" fontWeight={600} color="text.primary">
+    <FormLabel htmlFor={name} sx={{ fontSize: "0.875rem", fontWeight: 600, color: "text.primary" }}>
       {label}{required ? ' *' : ''}
-    </Typography>
+    </FormLabel>
     {children}
     {error ? <FormHelperText role="alert" sx={{ mx: 0 }}>{error}</FormHelperText> : null}
   </FormControl>
 }
 
 export function TextInput({ id, value, onChange, placeholder, maxLength, disabled }: { id: string; value: string; onChange: (value: string) => void; placeholder?: string; maxLength?: number; disabled?: boolean }) {
-  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} inputProps={{ maxLength }} disabled={disabled} fullWidth size="small" variant="outlined" />
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} slotProps={{ htmlInput: { maxLength } }} disabled={disabled} fullWidth size="small" variant="outlined" />
 }
 
 export function Textarea({ id, value, onChange, maxLength, disabled }: { id: string; value: string; onChange: (value: string) => void; maxLength?: number; disabled?: boolean }) {
@@ -193,7 +193,7 @@ export function Textarea({ id, value, onChange, maxLength, disabled }: { id: str
 
 export function MoneyInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const { symbol } = useCurrency()
-  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} fullWidth size="small" variant="outlined" inputProps={{ inputMode: "decimal" }} InputProps={{ startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> }} />
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} fullWidth size="small" variant="outlined" slotProps={{ htmlInput: { inputMode: "decimal" }, input: { startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> } }} />
 }
 
 function dateFromOffset(offset: number) {
@@ -206,11 +206,11 @@ function dateFromOffset(offset: number) {
 export function DateInput({ id, value, onChange, disabled, max, min }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; max?: string; min?: string }) {
   const shortcuts = [{ label: 'Hoje', value: dateFromOffset(0) }, { label: 'Ontem', value: dateFromOffset(-1) }]
   return <Stack spacing={0.75}>
-    <TextField id={id} name={id} type="date" value={value} inputProps={{ min, max }} onChange={(event) => onChange(event.target.value)} disabled={disabled} fullWidth size="small" variant="outlined" InputLabelProps={{ shrink: true }} />
+    <TextField id={id} name={id} type="date" value={value} slotProps={{ htmlInput: { min, max }, inputLabel: { shrink: true } }} onChange={(event) => onChange(event.target.value)} disabled={disabled} fullWidth size="small" variant="outlined"  />
     <Stack direction="row" spacing={0.5} aria-label="Atalhos de data">
       {shortcuts.filter((shortcut) => (!min || shortcut.value >= min) && (!max || shortcut.value <= max)).map((shortcut) => <Button key={shortcut.label} type="button" size="small" variant={value === shortcut.value ? "contained" : "text"} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</Button>)}
     </Stack>
-  </Stack>
+  </Stack></footer>
 }
 
 function OptionList({ id, value, onChange, options, emptyMessage }: { id: string; value: string; onChange: (value: string) => void; options: SelectOption[]; emptyMessage: string }) {
@@ -237,13 +237,13 @@ export function FormErrorSummary({ errors }: { errors: FieldErrors }) {
   const messages = Object.values(errors)
   if (!messages.length) return null
   return <Alert severity="error" role="alert">
-    <Typography component="strong" variant="body2">Verifica os campos do formulário.</Typography>
+    <strong>Verifica os campos do formulário.</strong>
     <ul>{messages.map((message) => <li key={message}>{message}</li>)}</ul>
   </Alert>
 }
 
 export function FormActions({ onCancel, loading = false, disabled = false, submitLabel = 'Guardar' }: { onCancel: () => void; loading?: boolean; disabled?: boolean; submitLabel?: string }) {
-  return <Stack component="footer" direction="row" justifyContent="flex-end" spacing={1} sx={{ pt: 2, position: "sticky", bottom: 0, bgcolor: "background.paper", py: 1.5, zIndex: 1 }}>
+  return <footer style={{ position: "sticky", bottom: 0, background: "var(--orbe-surface)", paddingTop: 16, paddingBottom: 12, zIndex: 1 }}><Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
     <Button type="button" variant="outlined" color="inherit" onClick={onCancel} disabled={loading}>Cancelar</Button>
     <Button type="submit" variant="contained" disabled={loading || disabled}>{loading ? 'A guardar…' : submitLabel}</Button>
   </Stack>
