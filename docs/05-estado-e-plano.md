@@ -1561,3 +1561,13 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Mantida a mesma superfície, borda e linguagem dos demais KPIs; sem badge ou fundo de sucesso.
 - Commits: `2f697540` (estrutura) e `c927dea1` (estilo responsivo).
 - QA visual em browser ainda pendente.
+
+
+### Legibilidade tipográfica mobile — 2026-12-17
+
+- Reforçada a tipografia mobile do protótipo sem alterar a composição estrutural ou a lógica financeira.
+- Títulos de movimentos: 14 px (13 px em ecrãs até 380 px); descrições: 12 px (11 px até 380 px); valores: 14 px (12 px até 380 px); estados: 11 px (10 px até 380 px).
+- Indicadores: rótulos 13 px, valores 19–22 px e descrições 12 px; ajustes compactos até 380 px.
+- Cabeçalho da listagem, contagem, pesquisa e filtros também receberam tamanhos maiores e áreas de interação mais confortáveis.
+- Commit: `407dc589`.
+- QA em browser e validação automatizada após a alteração ainda pendentes.
