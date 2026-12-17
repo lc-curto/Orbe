@@ -1897,3 +1897,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Removido o comportamento de bottom sheet colado à base e às laterais do dispositivo.
 - O ajuste é exclusivamente geométrico; campos, estados condicionais e regras do formulário não foram alterados.
 - QA visual no browser após o commit: pendente.
+
+
+### Correção da origem do alinhamento superior do modal mobile — 2026-12-17
+- Identificada a causa: o `Dialog` mantinha `alignItems: 'flex-start'` no próprio `sx`, contrariando o alinhamento central definido no CSS.
+- Corrigido no componente para alinhamento vertical seguro ao centro (`safe center`) e centralização horizontal.
+- O comportamento seguro mantém o início acessível por scroll quando o conteúdo ultrapassa a altura disponível.
