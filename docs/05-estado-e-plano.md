@@ -1408,3 +1408,29 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Migração progressiva para MUI: direção aprovada; versão/dependências ainda por auditar.
 - Regras completas de competência: pendentes de decisão.
 - Implementação desta nova experiência: não iniciada por esta atualização documental.
+
+
+## PR #40 — migração funcional de Movimentos para MUI (2026-12-17)
+
+**Branch:** feat/movements-mui-functional-migration  
+**Estado:** Draft; dependências MUI/Emotion e lockfile adicionados. Sem alterações funcionais de produção nesta etapa.
+
+### Separação de responsabilidades
+- PR #39: protótipo visual MUI, referência de layout e interação; permanece isolada e não é fonte de lógica financeira.
+- PR #40: migração da interface real de Movimentos, baseada na main, preservando API, motor financeiro, read models e regras existentes.
+
+### Plano de execução
+1. Criar ponte de tema MUI sobre o ThemeProvider Orbe, sem duplicar preferências, tokens ou persistência.
+2. Migrar criação e edição reais de movimentos, incluindo despesa, receita, transferência, cartão, pagamentos a prazo, prestações, recorrências e notas conforme os contratos atuais.
+3. Migrar listagem, pesquisa, filtros, paginação e estados de carregamento/erro/vazio.
+4. Migrar detalhe contextual e ações reais por tipo/estado, incluindo confirmação, cancelamento, devolução, reversão, pagamentos de prestações e navegação contextual.
+5. Migrar feedback/avisos e confirmações, preservando proteção contra perda de alterações e acessibilidade.
+6. Verificar recorrências e ocorrências contra o código atual da main e documentação consolidada antes de decidir o que deve ser migrado; respeitar decisões de produto mais recentes.
+7. Remover CSS legado somente quando não houver consumidores e os testes/QA provarem ausência de regressão.
+
+### Quality gate
+- Testes unitários/integração existentes e novos testes de regressão.
+- ESLint, TypeScript, build de produção, CI Web e PR Quality Gate.
+- QA manual mobile/tablet/desktop, quatro paletas e claro/escuro.
+- Verificação de que Movimentos e Rota continuam a utilizar o mesmo motor financeiro e não duplicam efeitos.
+- Sem merge até conclusão das etapas, CI, QA e aprovação explícita do utilizador.
