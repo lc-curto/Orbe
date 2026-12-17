@@ -1594,7 +1594,7 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 | 3 | Listagem real, pesquisa, filtros, resumo e paginação | Implementada no preview MUI; CI/QA final pendentes |
 | 4 | Detalhes e ações contextuais | Implementada no preview MUI; CI/QA final pendentes |
 | 5 | Avisos, erros e confirmações funcionais | Parcial: ações reais reutilizam os fluxos existentes; feedback global do preview ainda precisa de consolidação |
-| 6 | Recorrências no contexto do movimento | Parcial: edição/cancelamento ligados quando a ocorrência é recuperada; confirmação/materialização ainda pendente |
+| 6 | Recorrências no contexto do movimento | Implementada: edição, cancelamento e confirmação/materialização ligados aos serviços existentes; QA pendente |
 | 7 | Limpeza do legado e QA de regressão | Por iniciar |
 
 ### Etapa 1 — ponte de tema global
@@ -1613,7 +1613,7 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A listagem MUI passou a consultar os endpoints existentes de operações e resumo, com mês, pesquisa, filtros por estado e paginação reais.
 - O detalhe demonstrativo foi substituído por `MovementDetailsModal`; edição usa `EditMovementForm` e as ações de confirmação, cancelamento de transferência e gestão de prestações chamam os serviços existentes.
 - A compra de cartão mantém o escopo consultivo: «Ver fatura» encaminha para Cartões/Faturas com o contexto da compra; a gestão da compra continua fora de Movimentos.
-- Ações de edição/cancelamento de ocorrência recorrente foram ligadas quando a ocorrência é recuperada. A confirmação/materialização da ocorrência permanece pendente de integração explícita ao contexto de Movimentos.
+- Ações de edição, cancelamento e confirmação/materialização de ocorrência recorrente foram ligadas no detalhe quando a ocorrência é recuperada, reutilizando os serviços existentes.
 - Criação de despesa, receita e transferência no preview continua demonstrativa e não persiste dados. O próximo passo é integrar os formulários funcionais existentes, sem duplicar regras ou serviços.
 - Os commits intermédios tiveram falhas temporárias de lint, TypeScript e testes durante a implementação; as correções foram publicadas na mesma branch. No commit de código `1fc3bc34`, a CI Web passou: 175 testes, lint e TypeScript/build aprovados. O QA visual manual permanece pendente.
 - QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
