@@ -255,7 +255,7 @@ export function CardOpeningBalanceReconstructionForm({ card, invoice, remainingA
                 } else if (Number.isInteger(numericValue) && numericValue >= 2) {
                   setCurrentInstallmentNumber((current) => String(Math.min(Math.max(1, Number(current) || 1), numericValue)))
                 }
-              }} required /></TextField>
+              }} required />
               <TextField size="small" fullWidth label="N.º nesta fatura" type="number" slotProps={{ htmlInput: { min: 1, max: count, step: 1 } }} value={currentInstallmentNumber} onChange={(event) => setCurrentInstallmentNumber(event.target.value)} required />
             </div>
           </> : null}
