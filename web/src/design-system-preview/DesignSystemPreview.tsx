@@ -155,7 +155,7 @@ function PreviewContent() {
 
           <Box className="ds-workspace">
             <Stack component="header" direction="row" className="ds-page-header" sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              <Box><Typography className="ds-eyebrow">GESTÃO FINANCEIRA</Typography><Typography variant="h5" sx={{ fontWeight: 800 }}>Movimentos</Typography></Box>
+              <Box className="ds-page-header-copy"><Typography variant="h5" sx={{ m: 0, fontSize: '28px', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.04em' }}>Movimentos</Typography></Box>
               <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={notifyPrototype} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
                 <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button"><Box component="span" sx={{ whiteSpace: 'nowrap' }}>Dez 2026</Box></Button>
