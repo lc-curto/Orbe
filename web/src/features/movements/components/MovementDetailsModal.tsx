@@ -150,7 +150,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       && invoice.period_end.slice(0, 10) >= todayKey
   })
   const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
-  const canCancelPurchase = purchaseCanBeReversed && !Boolean(operation.refunded_amount && Number(operation.refunded_amount) > 0)
+  const canCancelPurchase = purchaseCanBeReversed && !(operation.refunded_amount && Number(operation.refunded_amount) > 0)
     && cancellationWindowOpen && Boolean(onCancelPurchase)
   const canRefundPurchase = purchaseCanBeReversed
     && Number(operation.amount) > Number(operation.refunded_amount ?? 0)
