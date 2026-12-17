@@ -119,10 +119,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
-  const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
+  const hasRecurrenceOrigin = Boolean(recurrenceOccurrence || operation.recurrence_occurrence)
+  const canEdit = !hasRecurrenceOrigin && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
-    : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
+    : !operation.recurrence_occurrence && (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
