@@ -823,3 +823,29 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     overscroll-behavior:contain;
   }
 }
+
+
+/* Feedback e confirmações destrutivas no protótipo. */
+.ds-feedback.MuiAlert-root {
+  position:absolute;
+  z-index:1400;
+  right:16px;
+  bottom:16px;
+  left:auto;
+  width:max-content;
+  max-width:calc(100% - 32px);
+  align-items:flex-start;
+  box-shadow:0 10px 30px rgba(16,24,40,.18);
+}
+.ds-app-frame .MuiDialog-paper .MuiDialogActions-root .MuiButton-colorError {
+  font-weight:750;
+}
+@container orbe-preview (max-width:680px) {
+  .ds-feedback.MuiAlert-root {
+    right:12px;
+    bottom:calc(92px + env(safe-area-inset-bottom));
+    left:12px;
+    width:auto;
+    max-width:none;
+  }
+}
