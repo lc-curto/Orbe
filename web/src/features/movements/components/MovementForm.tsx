@@ -9,6 +9,18 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { ApiError } from '../../../api/client'
 import type { Account, Card, Category, Operation } from '../../../api/types'
 import { createCardPurchase, createExpense, createIncome, createInstallmentPlan, createRecurrence, createTransfer, fetchAccounts, updateOperation, updateTransfer } from '../../../api/finance'
+import {
+  Alert,
+  Button,
+  FormControl,
+  FormHelperText,
+  InputAdornment,
+  MenuItem,
+  Stack,
+  TextField,
+  Select as MuiSelect,
+  Typography,
+} from '@mui/material'
 import './formStyles.css'
 
 type FormKind = 'expense' | 'income' | 'transfer'
@@ -162,20 +174,26 @@ function FormHeader({ title, description, headerActions, onClose }: { title: str
 }
 
 export function FormField({ label, name, error, required, children }: { label: string; name: string; error?: string; required?: boolean; children: ReactNode }) {
-  return <div className={`orbe-field ${error ? 'has-error' : ''}`}><label htmlFor={name}>{label}{required ? <span aria-hidden="true"> *</span> : null}</label>{children}{error ? <p className="orbe-field-error" role="alert">{error}</p> : null}</div>
+  return <FormControl fullWidth error={Boolean(error)} required={required} variant="outlined" sx={{ gap: 0.75, minWidth: 0 }}>
+    <Typography component="label" htmlFor={name} variant="body2" fontWeight={600} color="text.primary">
+      {label}{required ? ' *' : ''}
+    </Typography>
+    {children}
+    {error ? <FormHelperText role="alert" sx={{ mx: 0 }}>{error}</FormHelperText> : null}
+  </FormControl>
 }
 
 export function TextInput({ id, value, onChange, placeholder, maxLength, disabled }: { id: string; value: string; onChange: (value: string) => void; placeholder?: string; maxLength?: number; disabled?: boolean }) {
-  return <input id={id} name={id} className="orbe-input" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} maxLength={maxLength} disabled={disabled} />
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} inputProps={{ maxLength }} disabled={disabled} fullWidth size="small" variant="outlined" />
 }
 
 export function Textarea({ id, value, onChange, maxLength, disabled }: { id: string; value: string; onChange: (value: string) => void; maxLength?: number; disabled?: boolean }) {
-  return <textarea id={id} name={id} className="orbe-input orbe-textarea" value={value} onChange={(event) => onChange(event.target.value)} maxLength={maxLength} disabled={disabled} />
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} inputProps={{ maxLength }} disabled={disabled} fullWidth multiline minRows={3} size="small" variant="outlined" />
 }
 
 export function MoneyInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   const { symbol } = useCurrency()
-  return <div className="orbe-money-input"><span aria-hidden="true">{symbol}</span><input id={id} name={id} className="orbe-input orbe-money-input-control" inputMode="decimal" value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} /></div>
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} onBlur={() => onChange(normalizeMoney(value))} placeholder="0,00" disabled={disabled} fullWidth size="small" variant="outlined" inputMode="decimal" InputProps={{ startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> }} />
 }
 
 function dateFromOffset(offset: number) {
@@ -187,7 +205,12 @@ function dateFromOffset(offset: number) {
 
 export function DateInput({ id, value, onChange, disabled, max, min }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean; max?: string; min?: string }) {
   const shortcuts = [{ label: 'Hoje', value: dateFromOffset(0) }, { label: 'Ontem', value: dateFromOffset(-1) }]
-  return <div className="orbe-date-control"><input id={id} name={id} className="orbe-input" type="date" value={value} min={min} max={max} onChange={(event) => onChange(event.target.value)} disabled={disabled} /><div className="orbe-date-shortcuts" aria-label="Atalhos de data">{shortcuts.filter((shortcut) => (!min || shortcut.value >= min) && (!max || shortcut.value <= max)).map((shortcut) => <button key={shortcut.label} type="button" className={`orbe-shortcut ${value === shortcut.value ? 'is-selected' : ''}`} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</button>)}</div></div>
+  return <Stack spacing={0.75}>
+    <TextField id={id} name={id} type="date" value={value} inputProps={{ min, max }} onChange={(event) => onChange(event.target.value)} disabled={disabled} fullWidth size="small" variant="outlined" InputLabelProps={{ shrink: true }} />
+    <Stack direction="row" spacing={0.5} aria-label="Atalhos de data">
+      {shortcuts.filter((shortcut) => (!min || shortcut.value >= min) && (!max || shortcut.value <= max)).map((shortcut) => <Button key={shortcut.label} type="button" size="small" variant={value === shortcut.value ? "contained" : "text"} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</Button>)}
+    </Stack>
+  </Stack>
 }
 
 function OptionList({ id, value, onChange, options, emptyMessage }: { id: string; value: string; onChange: (value: string) => void; options: SelectOption[]; emptyMessage: string }) {
@@ -204,20 +227,26 @@ export function AccountList({ id = 'account', value, onChange, options, emptyMes
 }
 
 export function SelectInput({ id, value, onChange, options, placeholder, disabled }: { id: string; value: string; onChange: (value: string) => void; options: SelectOption[]; placeholder: string; disabled?: boolean }) {
-  return <select id={id} name={id} className="orbe-input orbe-select-input" value={value} onChange={(event) => onChange(event.target.value)} disabled={disabled || options.length === 0}>
-    <option value="" disabled>{placeholder}</option>
-    {options.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.secondary ? `${option.label} · ${option.secondary}` : option.label}</option>)}
-  </select>
+  return <MuiSelect id={id} name={id} value={value} onChange={(event) => onChange(String(event.target.value))} disabled={disabled || options.length === 0} displayEmpty fullWidth size="small" variant="outlined" inputProps={{ "aria-label": id }}>
+    <MenuItem value="" disabled>{placeholder}</MenuItem>
+    {options.map((option) => <MenuItem key={option.value} value={option.value} disabled={option.disabled}>{option.secondary ? `${option.label} · ${option.secondary}` : option.label}</MenuItem>)}
+  </MuiSelect>
 }
 
 export function FormErrorSummary({ errors }: { errors: FieldErrors }) {
   const messages = Object.values(errors)
   if (!messages.length) return null
-  return <div className="orbe-error-summary" role="alert"><strong>Verifica os campos do formulário.</strong><ul>{messages.map((message) => <li key={message}>{message}</li>)}</ul></div>
+  return <Alert severity="error" role="alert">
+    <Typography component="strong" variant="body2">Verifica os campos do formulário.</Typography>
+    <ul>{messages.map((message) => <li key={message}>{message}</li>)}</ul>
+  </Alert>
 }
 
 export function FormActions({ onCancel, loading = false, disabled = false, submitLabel = 'Guardar' }: { onCancel: () => void; loading?: boolean; disabled?: boolean; submitLabel?: string }) {
-  return <footer className="orbe-form-actions"><button type="button" className="orbe-button orbe-button-secondary" onClick={onCancel} disabled={loading}>Cancelar</button><button type="submit" className="orbe-button orbe-button-primary" disabled={loading || disabled}>{loading ? 'A guardar…' : submitLabel}</button></footer>
+  return <Stack component="footer" direction="row" justifyContent="flex-end" spacing={1} sx={{ pt: 2, position: "sticky", bottom: 0, bgcolor: "background.paper", py: 1.5, zIndex: 1 }}>
+    <Button type="button" variant="outlined" color="inherit" onClick={onCancel} disabled={loading}>Cancelar</Button>
+    <Button type="submit" variant="contained" disabled={loading || disabled}>{loading ? 'A guardar…' : submitLabel}</Button>
+  </Stack>
 }
 
 export function FormLayout({ children, onSubmit }: { children: ReactNode; onSubmit: (event: FormEvent) => void }) {
