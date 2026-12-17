@@ -118,6 +118,10 @@ function PreviewContent() {
   const [incomeFrequency, setIncomeFrequency] = useState('MONTHLY')
   const [incomeEndDate, setIncomeEndDate] = useState('')
   const [expenseNotes, setExpenseNotes] = useState('')
+  const [transferAmount, setTransferAmount] = useState('')
+  const [transferSource, setTransferSource] = useState('')
+  const [transferDestination, setTransferDestination] = useState('')
+  const [transferNotes, setTransferNotes] = useState('')
   const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null)
   const fabOpen = Boolean(fabAnchor)
   const filteredTransactions = transactions.filter((item) =>
@@ -264,7 +268,18 @@ function PreviewContent() {
             </DialogTitle>
             <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
               <DialogContent dividers sx={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0, overscrollBehavior: 'contain' }}>
-                {creationType === 'Despesa' || creationType === 'Receita' ? <Stack spacing={1.75}>
+                {creationType === 'Transferência' ? <Stack spacing={1.75}>
+                  <TextField fullWidth required label="Valor" placeholder="0,00" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }} />
+                  <TextField select fullWidth required label="Conta de origem" value={transferSource} onChange={(e) => { setTransferSource(e.target.value); if (e.target.value === transferDestination) setTransferDestination('') }}>
+                    <MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem><MenuItem value="dinheiro">Dinheiro</MenuItem>
+                  </TextField>
+                  <TextField select fullWidth required label="Conta de destino" value={transferDestination} onChange={(e) => setTransferDestination(e.target.value)}>
+                    <MenuItem value="principal" disabled={transferSource === 'principal'}>Conta principal</MenuItem><MenuItem value="poupanca" disabled={transferSource === 'poupanca'}>Poupança</MenuItem><MenuItem value="dinheiro" disabled={transferSource === 'dinheiro'}>Dinheiro</MenuItem>
+                  </TextField>
+                  {transferSource && transferDestination && transferSource === transferDestination && <Alert severity="error">A conta de origem e a conta de destino têm de ser diferentes.</Alert>}
+                  <TextField fullWidth multiline minRows={2} label="Observações (opcional)" value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} />
+                  <Typography variant="caption" color="text.secondary" sx={{ px: 0.5, lineHeight: 1.45 }}>Protótipo demonstrativo. A transferência não será criada nem altera os saldos.</Typography>
+                </Stack> : creationType === 'Despesa' || creationType === 'Receita' ? <Stack spacing={1.75}>
                   <TextField fullWidth required label="Descrição" placeholder={creationType === 'Despesa' ? 'Ex.: Supermercado' : 'Ex.: Salário'} value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} />
                   <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
                     <TextField fullWidth required label="Valor" placeholder="0,00" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }} />
@@ -347,7 +362,7 @@ function PreviewContent() {
                   <TextField fullWidth multiline minRows={2} label="Notas (opcional)" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} />
                   <Alert severity="info" variant="outlined" icon={false}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Alert>
                 </Stack> : <Stack spacing={2}>
-                  <Alert severity="info" icon={false}>O formulário de transferência será migrado a seguir, mantendo as regras da aplicação principal.</Alert>
+                  <Alert severity="info" icon={false}>Seleciona as contas para continuar.</Alert>
                 </Stack>}
               </DialogContent>
               <DialogActions sx={{ p: 2, flexShrink: 0, bgcolor: 'background.paper' }}><Button onClick={closeCreation} color="inherit">Cancelar</Button><Button type="submit" variant="contained">{creationType === 'Despesa' ? 'Guardar despesa' : creationType === 'Receita' ? 'Guardar receita' : 'Guardar transferência'}</Button></DialogActions>
