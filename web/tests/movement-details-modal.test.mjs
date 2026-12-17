@@ -111,5 +111,5 @@ test('card purchase details keep refund and installment management in the invoic
   assert.match(modal, /A gestão desta compra e a liquidação do saldo são realizadas na fatura correspondente/)
   assert.doesNotMatch(modal, /movement-details-purchase-plan/)
   assert.doesNotMatch(modal, /updatedPurchaseTotal|originalInstallmentValues|updatedInstallmentValues/)
-  assert.doesNotMatch(modal, /operation\.refunded_amount/)
+  assert.match(modal, /operation\.refunded_amount/)
 })
