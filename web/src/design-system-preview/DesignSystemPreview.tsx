@@ -158,19 +158,44 @@ function PreviewContent() {
               <Box><Typography className="ds-eyebrow">GESTÃO FINANCEIRA</Typography><Typography variant="h5" sx={{ fontWeight: 800 }}>Movimentos</Typography></Box>
               <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
                 <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={notifyPrototype} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
-                <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button">Dezembro 2026</Button>
+                <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button"><Box component="span" sx={{ whiteSpace: 'nowrap' }}>Dez 2026</Box></Button>
               </Stack>
             </Stack>
 
             <Box className="ds-page-content">
-              <Box component="section" className="ds-kpi-grid" aria-label="Indicadores demonstrativos">
-                {[
-                  { label: 'Receitas', value: '4.250,00 €', foot: 'No período selecionado', positive: true },
-                  { label: 'Despesas', value: '2.180,00 €', foot: 'No período selecionado' },
-                  { label: 'Resultado', value: '+ 2.070,00 €', foot: 'Diferença demonstrativa', positive: true },
-                ].map((kpi) => <Card key={kpi.label} className={`ds-kpi-card ${kpi.label === 'Resultado' ? 'ds-kpi-result' : ''}`}><CardContent sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-                  <Typography className="ds-kpi-label">{kpi.label}</Typography><Typography className={`ds-kpi-value ${kpi.positive ? 'ds-positive' : ''}`}>{kpi.value}</Typography><Typography className="ds-kpi-foot">{kpi.foot}</Typography>
-                </CardContent></Card>)}
+              <Box component="section" className="ds-kpi-grid" aria-label="Resumo financeiro do período">
+                <Card className="ds-kpi-card ds-kpi-income">
+                  <CardContent sx={{ p: '16px !important' }}>
+                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                      <Typography className="ds-kpi-label">Receitas</Typography>
+                      <Box className="ds-kpi-icon ds-kpi-icon--income"><AppIcon name="income" size={17}/></Box>
+                    </Stack>
+                    <Typography className="ds-kpi-value ds-positive">4.250,00 €</Typography>
+                    <Typography className="ds-kpi-foot">Total recebido no período</Typography>
+                  </CardContent>
+                </Card>
+                <Card className="ds-kpi-card ds-kpi-expense">
+                  <CardContent sx={{ p: '16px !important' }}>
+                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                      <Typography className="ds-kpi-label">Despesas</Typography>
+                      <Box className="ds-kpi-icon ds-kpi-icon--expense"><AppIcon name="expense" size={17}/></Box>
+                    </Stack>
+                    <Typography className="ds-kpi-value">2.180,00 €</Typography>
+                    <Typography className="ds-kpi-foot">Total gasto no período</Typography>
+                  </CardContent>
+                </Card>
+                <Card className="ds-kpi-card ds-kpi-result">
+                  <CardContent sx={{ p: '16px !important', display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography className="ds-kpi-label">Resultado do período</Typography>
+                      <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
+                    </Box>
+                    <Box sx={{ textAlign: 'right', flex: '0 0 auto' }}>
+                      <Typography className="ds-kpi-value ds-positive">+ 2.070,00 €</Typography>
+                      <Chip size="small" color="success" label="Saldo positivo" className="ds-kpi-status"/>
+                    </Box>
+                  </CardContent>
+                </Card>
               </Box>
 
               <Box component="section" className="ds-movements-section">
