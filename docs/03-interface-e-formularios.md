@@ -1920,3 +1920,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A conta escolhida como origem fica indisponível como destino; ao alterar a origem, uma seleção de destino incompatível é limpa.
 - O formulário segue as regras de interação da aplicação principal, mas permanece isolado: não chama a API, não cria movimentos e não altera saldos.
 - Validação local/CI e QA visual após a alteração: pendentes.
+
+
+### Correção de altura e overflow do modal em mobile — 2026-12-17
+- O crescimento do formulário de receita com recorrência expunha uma limitação no contentor do diálogo: a altura do contentor não estava explicitamente limitada à altura real do frame.
+- O diálogo e o contentor passam a ocupar explicitamente a altura do frame mobile, com altura máxima do painel limitada.
+- Cabeçalho e ações mantêm altura fixa; a área de campos é a única região com scroll vertical.
+- O painel mantém centralização quando cabe e margens automáticas seguras quando o conteúdo excede a altura disponível.
+- QA visual e validação de lint/test/build após a alteração: pendentes.
