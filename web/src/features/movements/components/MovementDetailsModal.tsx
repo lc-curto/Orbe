@@ -134,6 +134,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
   const selectedAllocation = (operation.purchase_allocations ?? []).find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? operation.purchase_allocations?.[0]
   const refundedAmount = Number(operation.refunded_amount ?? 0)
+  const selectedInvoice = selectedAllocation?.invoice ?? invoices.find((invoice) => invoice.id === selectedAllocation?.invoice_id)
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
@@ -283,8 +284,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
         {isPurchase ? <dl className="movement-details-fields movement-details-card-purchase-fields">
           <div><dt>Data</dt><dd>{formatDate(operation.purchased_at ?? operationDate(operation))}</dd></div>
-          <div><dt>Cartão</dt><dd>{selectedAllocation?.invoice?.card?.name ?? 'Cartão não identificado'}</dd></div>
-          <div><dt>Fatura</dt><dd>{selectedAllocation?.invoice ? `${formatDate(selectedAllocation.invoice.period_start)} – ${formatDate(selectedAllocation.invoice.period_end)}` : 'Fatura não identificada'}</dd></div>
+          <div><dt>Cartão</dt><dd>{selectedInvoice?.card?.name ?? 'Cartão não identificado'}</dd></div>
+          <div><dt>Fatura</dt><dd>{selectedInvoice ? `${formatDate(selectedInvoice.period_start)} – ${formatDate(selectedInvoice.period_end)}` : 'Fatura não identificada'}</dd></div>
           <div><dt>Categoria</dt><dd>Despesa</dd></div>
         </dl> : isPurchaseRefund ? <section className="movement-details-refund-summary" aria-label="Compra original">
           <div className="movement-details-refund-source">
@@ -394,8 +395,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <div className="movement-details-refund-destination-row"><div><strong>{accountName(operation)}</strong><span>Conta de recebimento</span></div><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
         </section> : <section className="movement-details-refund-destination"><h3>Destino do crédito</h3><span>Destino não disponível</span></section> : null}
 
-        {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir fatura">
-          <Button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver fatura</Button>
+        {isPurchase && selectedAllocation && selectedInvoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir fatura">
+          <Button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedInvoice.card_id, selectedAllocation.invoice_id, operation.id)}>Ver fatura</Button>
         </section> : null}
 
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
