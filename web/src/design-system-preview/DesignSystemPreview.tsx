@@ -270,7 +270,23 @@ function PreviewContent() {
                   {selectedMovement.status === 'Pendente' && !selectedMovement.card && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}>Liquidar</Button>}
                   <Tooltip title="Eliminar"><IconButton color="error" aria-label="Eliminar movimento" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></IconButton></Tooltip>
                 </Stack>
-                {selectedMovement.card && <Alert severity="info" icon={false} sx={{ mt: 2 }}>Esta compra integra a fatura do cartão. A liquidação é feita na página Faturas, através do pagamento da fatura.</Alert>}
+                {selectedMovement.card && <Stack spacing={1.25} sx={{ mt: 2 }}>
+                  <Alert severity="info" icon={false}>Esta compra integra a fatura do cartão. O pagamento é realizado pela página de faturas, não neste movimento.</Alert>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    startIcon={<AppIcon name="externalLink" size={16}/>}
+                    endIcon={<AppIcon name="arrowRight" size={16}/>}
+                    onClick={() => {
+                      const invoiceLabel = selectedMovement.invoice ?? 'fatura do cartão'
+                      setSelectedMovement(null)
+                      setActiveNavigation('Cartões')
+                      setFeedback(`Protótipo: abrir a ${invoiceLabel} do cartão ${selectedMovement.card} na área Cartões.`)
+                    }}
+                  >
+                    Ver fatura {selectedMovement.invoice ? `· ${selectedMovement.invoice}` : 'do cartão'}
+                  </Button>
+                </Stack>}
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>Dados demonstrativos. As ações não alteram o motor financeiro.</Typography>
               </DialogContent>
             </>}
