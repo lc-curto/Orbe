@@ -287,7 +287,7 @@ function PreviewContent() {
                     <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseAccountMode(''); setExpenseAccount(''); setExpensePlannedAccount(''); setExpenseCard(''); setExpensePurchaseType(''); setExpenseFirstPaid(false) } }} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 1, py: 1.1, whiteSpace: 'normal', fontSize: 14, fontWeight: 650 } }}>
                       <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
                     </ToggleButtonGroup>
-                    {expensePayment === 'account' ? <Stack spacing={1.5} sx={{ mt: 1.75 }}>
+                    {expensePayment === 'account' && <Stack spacing={1.5} sx={{ mt: 1.75 }}>
                       <Typography variant="body2" color="text.secondary" fontWeight={700}>Modalidade</Typography>
                       <ToggleButtonGroup exclusive fullWidth value={expenseAccountMode} onChange={(_, v) => v && setExpenseAccountMode(v)} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 0.75, py: 1.1, whiteSpace: 'normal', fontSize: { xs: 12, sm: 13 }, lineHeight: 1.25, fontWeight: 650 } }}>
                         <ToggleButton value="immediate">Imediato</ToggleButton><ToggleButton value="future">Data futura</ToggleButton><ToggleButton value="installments">Prestações</ToggleButton>
@@ -302,23 +302,27 @@ function PreviewContent() {
                       </Stack>}
                       {expenseAccountMode === 'installments' && <Stack spacing={1.5}>
                         <TextField fullWidth type="number" label="Quantidade de prestações" inputProps={{ min: 2, max: 120 }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />
-                        {Number(expenseInstallments) >= 2 && Number(expenseInstallments) <= 120 && <>
+                        {Number(expenseInstallments) >= 2 && Number(expenseInstallments) <= 120 && <Stack spacing={1.5}>
                           <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor e a quantidade de prestações.'}</Alert>
                           <TextField fullWidth type="date" label="Vencimento da primeira prestação" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
                           {expenseDueDate && <Box><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="body2" fontWeight={600}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
                             {expenseFirstPaid && <Stack spacing={1.5} sx={{ mt: 1.5 }}><TextField select fullWidth label="Conta usada no pagamento" value={expenseFirstPaidAccount} onChange={(e) => setExpenseFirstPaidAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>{expenseFirstPaidAccount && <TextField fullWidth type="date" label="Data efetiva do pagamento" value={expenseFirstPaidDate} onChange={(e) => setExpenseFirstPaidDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/>}</Stack>}
                           </Box>}
-                        </>}
+                        </Stack>}
                       </Stack>}
-                    </Stack> : <Stack spacing={1.5} sx={{ mt: 1.75 }}>
-                      <TextField select fullWidth label="Cartão de crédito" value={expenseCard} onChange={(e) => { setExpenseCard(e.target.value); setExpensePurchaseType('') }}><MenuItem value="visa">Visa Gold</MenuItem><MenuItem value="mastercard">Mastercard</MenuItem></TextField>
-                      {expenseCard && <>
-                        <ToggleButtonGroup exclusive fullWidth value={expensePurchaseType} onChange={(_, v) => v && setExpensePurchaseType(v)}><ToggleButton value="single">Compra única</ToggleButton><ToggleButton value="installments">Compra parcelada</ToggleButton></ToggleButtonGroup>
-                        {expensePurchaseType === 'installments' && <><TextField fullWidth type="number" label="Quantidade de prestações" inputProps={{ min: 2 }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />{Number(expenseInstallments) >= 2 && <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor da compra.'}</Alert>}</>}
-                        {expensePurchaseType && <Typography variant="caption" color="text.secondary">O Orbe distribui a compra pelas faturas conforme o ciclo do cartão. Não é necessário escolher a fatura.</Typography>}
-                      </>
                     </Stack>}
-                  </Paper>}
+                    {expensePayment === 'card' && <Stack spacing={1.5} sx={{ mt: 1.75 }}>
+                      <TextField select fullWidth label="Cartão de crédito" value={expenseCard} onChange={(e) => { setExpenseCard(e.target.value); setExpensePurchaseType('') }}><MenuItem value="visa">Visa Gold</MenuItem><MenuItem value="mastercard">Mastercard</MenuItem></TextField>
+                      {expenseCard && <Stack spacing={1.5}>
+                        <ToggleButtonGroup exclusive fullWidth value={expensePurchaseType} onChange={(_, v) => v && setExpensePurchaseType(v)}><ToggleButton value="single">Compra única</ToggleButton><ToggleButton value="installments">Compra parcelada</ToggleButton></ToggleButtonGroup>
+                        {expensePurchaseType === 'installments' && <Stack spacing={1.5}>
+                          <TextField fullWidth type="number" label="Quantidade de prestações" inputProps={{ min: 2 }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />
+                          {Number(expenseInstallments) >= 2 && <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor da compra.'}</Alert>}
+                        </Stack>}
+                        {expensePurchaseType && <Typography variant="caption" color="text.secondary">O Orbe distribui a compra pelas faturas conforme o ciclo do cartão. Não é necessário escolher a fatura.</Typography>}
+                      </Stack>}
+                    </Stack>}
+
                   <TextField fullWidth multiline minRows={2} label="Notas (opcional)" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} />
                   <Alert severity="info" variant="outlined" icon={false}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Alert>
                 </Stack> : <Stack spacing={2}>
