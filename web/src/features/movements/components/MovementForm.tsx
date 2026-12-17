@@ -188,7 +188,7 @@ export function TextInput({ id, value, onChange, placeholder, maxLength, disable
 }
 
 export function Textarea({ id, value, onChange, maxLength, disabled }: { id: string; value: string; onChange: (value: string) => void; maxLength?: number; disabled?: boolean }) {
-  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} inputProps={{ maxLength }} disabled={disabled} fullWidth multiline minRows={3} size="small" variant="outlined" />
+  return <TextField id={id} name={id} value={value} onChange={(event) => onChange(event.target.value)} slotProps={{ htmlInput: { maxLength } }} disabled={disabled} fullWidth multiline minRows={3} size="small" variant="outlined" />
 }
 
 export function MoneyInput({ id, value, onChange, disabled }: { id: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
@@ -210,7 +210,7 @@ export function DateInput({ id, value, onChange, disabled, max, min }: { id: str
     <Stack direction="row" spacing={0.5} aria-label="Atalhos de data">
       {shortcuts.filter((shortcut) => (!min || shortcut.value >= min) && (!max || shortcut.value <= max)).map((shortcut) => <Button key={shortcut.label} type="button" size="small" variant={value === shortcut.value ? "contained" : "text"} onClick={() => onChange(shortcut.value)} disabled={disabled}>{shortcut.label}</Button>)}
     </Stack>
-  </Stack></footer>
+  </Stack>
 }
 
 function OptionList({ id, value, onChange, options, emptyMessage }: { id: string; value: string; onChange: (value: string) => void; options: SelectOption[]; emptyMessage: string }) {
@@ -246,7 +246,7 @@ export function FormActions({ onCancel, loading = false, disabled = false, submi
   return <footer style={{ position: "sticky", bottom: 0, background: "var(--orbe-surface)", paddingTop: 16, paddingBottom: 12, zIndex: 1 }}><Stack direction="row" spacing={1} sx={{ justifyContent: "flex-end" }}>
     <Button type="button" variant="outlined" color="inherit" onClick={onCancel} disabled={loading}>Cancelar</Button>
     <Button type="submit" variant="contained" disabled={loading || disabled}>{loading ? 'A guardar…' : submitLabel}</Button>
-  </Stack>
+  </Stack></footer>
 }
 
 export function FormLayout({ children, onSubmit }: { children: ReactNode; onSubmit: (event: FormEvent) => void }) {
