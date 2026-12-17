@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Divider, MenuItem, Stack, TextField, Typography,
+  Box, Divider, MenuItem, Stack, TextField, Typography, useMediaQuery, useTheme,
 } from '@mui/material'
 
 type ActionKey =
@@ -73,6 +73,8 @@ export function MovementActionPrototypeDialog(props: Props) {
     onClose, onPreviewAction,
   } = props
   const actions = useMemo(() => actionSet(operationType, status, hasRecurrence, isReconstructed), [operationType, status, hasRecurrence, isReconstructed])
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
   const [activeAction, setActiveAction] = useState<ActionKey | null>(null)
   const [description, setDescription] = useState(title)
   const [value, setValue] = useState(amount.replace(/[^0-9,.-]/g, '').replace(',', '.'))
@@ -104,14 +106,14 @@ export function MovementActionPrototypeDialog(props: Props) {
   }
 
   return <>
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="movement-preview-title">
-      <DialogTitle id="movement-preview-title" sx={{ pb: 1 }}>
+    <Dialog open={open} onClose={onClose} fullWidth fullScreen={isMobile} maxWidth="sm" aria-labelledby="movement-preview-title" slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 }, maxHeight: { xs: "100dvh", sm: "min(760px, calc(100dvh - 64px))" } } } }}>
+      <DialogTitle id="movement-preview-title" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 2.5 }, pb: 1 }}>
         <Typography variant="h6" sx={{ fontWeight: 750 }}>{title}</Typography>
         <Typography variant="caption" color="text.secondary">DETALHES DO MOVIMENTO · {operationType.replaceAll('_', ' ')}</Typography>
       </DialogTitle>
-      <DialogContent dividers>
+      <DialogContent dividers sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>
         <Stack spacing={2}>
-          <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', p: 2, borderRadius: 2, bgcolor: 'action.hover' }}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1, p: { xs: 1.5, sm: 2 }, borderRadius: 2, bgcolor: 'action.hover' }}>
             <Typography variant="h5" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{amount}</Typography>
             <Chip label={status} color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'} variant="outlined"/>
           </Stack>
@@ -129,8 +131,8 @@ export function MovementActionPrototypeDialog(props: Props) {
           {isReconstructed && <Alert severity="info">Movimento reconstruído a partir de uma prestação/fatura. As ações de origem são geridas no respetivo cartão.</Alert>}
           <Divider/>
           <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Ações disponíveis</Typography>
-          <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1 }}>
-            {actions.filter((action) => action !== 'view').map((action) => <Button key={action} size="small" variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(150px, 1fr))' }, gap: 1 }}>
+            {actions.filter((action) => action !== 'view').map((action) => <Button key={action} size="small" fullWidth={isMobile} sx={{ justifyContent: { xs: 'flex-start', sm: 'center' }, minHeight: 44 }} variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
           </Stack>
           {actions.length === 1 && actions[0] === 'view' && <Alert severity="info">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
           {activeAction && <PaperLike>
@@ -151,7 +153,7 @@ export function MovementActionPrototypeDialog(props: Props) {
                 </>}
                 {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : activeAction === 'adjust-plan' ? 'Valor restante' : 'Valor'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
                 {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
-                {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
+                {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
                 {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
                 {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
                 {activeAction === 'edit-occurrence' && <Alert severity="info">A alteração será aplicada apenas a esta ocorrência.</Alert>}{activeAction === 'edit-following' && <Alert severity="info">A alteração será aplicada a esta ocorrência e às seguintes da mesma recorrência.</Alert>}
@@ -162,8 +164,8 @@ export function MovementActionPrototypeDialog(props: Props) {
           </PaperLike>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: 2, py: 1.5 }}>
-        {activeAction ? <><Button color="inherit" onClick={closeAction}>Voltar</Button>{isFormAction && <Button variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}</> : <Button onClick={onClose}>Fechar</Button>}
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, flexDirection: { xs: 'column-reverse', sm: 'row' }, alignItems: 'stretch', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
+        {activeAction ? <><Button color="inherit" fullWidth={isMobile} onClick={closeAction}>Voltar</Button>{isFormAction && <Button fullWidth={isMobile} variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}</> : <Button fullWidth={isMobile} onClick={onClose}>Fechar</Button>}
       </DialogActions>
     </Dialog>
   </>
