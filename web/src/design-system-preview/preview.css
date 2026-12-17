@@ -656,3 +656,46 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .ds-kpi-grid .ds-kpi-result .MuiCardContent-root { min-height:88px; }
   .ds-kpi-result .ds-kpi-value.ds-result-value { font-size:18px; }
 }
+
+
+/* Mobile readability pass: increase text sizes without changing the established layout. */
+@container orbe-preview (max-width:680px) {
+  .ds-page-header .ds-page-header-copy .MuiTypography-h5 { font-size:24px; }
+  .ds-kpi-grid .ds-kpi-label { font-size:13px; }
+  .ds-kpi-grid .ds-kpi-value { font-size:clamp(19px,5vw,22px); }
+  .ds-kpi-grid .ds-kpi-foot { font-size:12px; line-height:1.4; }
+  .ds-kpi-result .ds-kpi-label { font-size:13px; }
+  .ds-kpi-result .ds-kpi-value.ds-result-value { font-size:clamp(20px,5.2vw,23px); }
+  .ds-kpi-result .ds-kpi-foot { font-size:12px; }
+  .ds-panel-heading h2,
+  .ds-panel-heading .MuiTypography-subtitle1 { font-size:16px; }
+  .ds-panel-heading p,
+  .ds-panel-heading .MuiTypography-body2 { font-size:12px; line-height:1.45; }
+  .ds-results-count { font-size:12px; }
+  .ds-list-toolbar .MuiOutlinedInput-root { min-height:44px; font-size:14px; }
+  .ds-list-toolbar .MuiInputBase-input { font-size:14px; }
+  .ds-filter-row .MuiToggleButton-root { min-height:36px; padding-inline:13px; font-size:12px; }
+  .ds-transaction-row.MuiListItemButton-root { min-height:72px; gap:9px; padding-block:10px; }
+  .ds-transaction-row .MuiListItemIcon-root { min-width:36px; }
+  .ds-transaction-icon { width:34px; height:34px; }
+  .ds-transaction-row .MuiListItemText-primary { font-size:14px; line-height:1.35; }
+  .ds-transaction-row .MuiListItemText-secondary { margin-top:3px; font-size:12px; line-height:1.35; }
+  .ds-transaction-meta { gap:5px; }
+  .ds-transaction-meta .MuiTypography-root { font-size:14px; line-height:1.25; }
+  .ds-transaction-row .MuiChip-root { height:23px; font-size:11px; }
+}
+@container orbe-preview (max-width:380px) {
+  .ds-page-header .ds-page-header-copy .MuiTypography-h5 { font-size:23px; }
+  .ds-kpi-grid .ds-kpi-label,
+  .ds-kpi-result .ds-kpi-label { font-size:12px; }
+  .ds-kpi-grid .ds-kpi-value { font-size:18px; }
+  .ds-kpi-grid .ds-kpi-foot,
+  .ds-kpi-result .ds-kpi-foot { font-size:11px; }
+  .ds-kpi-result .ds-kpi-value.ds-result-value { font-size:19px; }
+  .ds-transaction-row.MuiListItemButton-root { gap:7px; }
+  .ds-transaction-row .MuiListItemIcon-root { min-width:33px; }
+  .ds-transaction-row .MuiListItemText-primary { font-size:13px; }
+  .ds-transaction-row .MuiListItemText-secondary { font-size:11px; }
+  .ds-transaction-meta .MuiTypography-root { font-size:12px; }
+  .ds-transaction-row .MuiChip-root { font-size:10px; }
+}
