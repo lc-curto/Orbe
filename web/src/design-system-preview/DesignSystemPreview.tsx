@@ -725,8 +725,8 @@ function PreviewContent() {
             title={selectedMovement?.title ?? ''}
             amount={selectedMovement?.amount ?? ''}
             status={selectedMovement?.status ?? 'Pendente'}
-            operationType={selectedMovement?.isReconstructed ? 'OPENING_BALANCE_RECONSTRUCTION' : selectedMovement?.operation?.operation_type ?? (selectedMovement?.card ? 'PURCHASE' : selectedMovement?.kind === 'transfer' ? 'TRANSFER' : selectedMovement?.kind === 'income' ? 'INCOME' : 'EXPENSE')}
-            date={selectedMovement?.detail.split(' · ')[0] ?? ''}
+            operationType={selectedMovement?.isReconstructed ? 'OPENING_BALANCE_RECONSTRUCTION' : selectedMovement?.installment && !selectedMovement?.card ? 'INSTALLMENT' : selectedMovement?.operation?.operation_type ?? (selectedMovement?.card ? 'PURCHASE' : selectedMovement?.kind === 'transfer' ? 'TRANSFER' : selectedMovement?.kind === 'income' ? 'INCOME' : 'EXPENSE')}
+            date={selectedMovement?.sortDate ?? selectedMovement?.operation?.planned_at ?? selectedMovement?.operation?.effective_at ?? ''}
             account={selectedMovement?.account}
             category={selectedMovement?.operation?.category?.name}
             card={selectedMovement?.card}
