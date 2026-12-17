@@ -49,7 +49,7 @@ test('purchase details show the installment and route all management actions to 
   assert.match(modal, /Compra original/)
   assert.match(modal, /allocations\.length/)
   assert.match(modal, /originalInstallmentValues/)
-  assert.match(modal, /Ver compra/)
+  assert.match(modal, /Ver fatura/)
   assert.match(app, /invoice\.period_end\.slice\(0, 7\) === targetMonth/)
   assert.match(modal, /onViewPurchase\(selectedAllocation\.invoice!\.card_id, selectedAllocation\.invoice_id, operation\.id\)/)
   assert.match(modal, /Cancelar transferência/)
