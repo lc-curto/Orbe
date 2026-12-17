@@ -106,16 +106,19 @@ function PreviewContent() {
   const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
   const closeCreation = () => setCreationType(null)
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
-  const detailFields = selectedMovement ? [
+  const detailFields = selectedMovement ? selectedMovement.card ? [
     ['Data', selectedMovement.detail.split(' · ')[0], 'calendar'],
-    ...(selectedMovement.card ? [['Cartão', selectedMovement.card, 'creditCard']] : []),
-    ...(selectedMovement.account ? [['Conta', selectedMovement.account, 'wallet']] : []),
+    ['Cartão', selectedMovement.card, 'creditCard'],
     ...(selectedMovement.invoice ? [['Fatura', selectedMovement.invoice, 'calendar']] : []),
+    ['Categoria', selectedMovement.kind === 'expense' ? 'Despesa' : selectedMovement.kind === 'income' ? 'Receita' : 'Transferência', 'tag'],
+  ] as Array<[string, string, string]> : [
+    ['Data', selectedMovement.detail.split(' · ')[0], 'calendar'],
+    ...(selectedMovement.account ? [['Conta', selectedMovement.account, 'wallet']] : []),
     ...(selectedMovement.dueDate ? [['Vencimento', selectedMovement.dueDate, 'calendar']] : []),
     ...(selectedMovement.installment ? [['Prestação', selectedMovement.installment, 'activity']] : []),
     ...(selectedMovement.totalAmount ? [['Valor total', selectedMovement.totalAmount, 'tag']] : []),
     ...(selectedMovement.paymentMethod ? [['Modalidade', selectedMovement.paymentMethod, 'creditCard']] : []),
-    ['Tipo', selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência', 'activity'],
+    ['Categoria', selectedMovement.kind === 'income' ? 'Receita' : selectedMovement.kind === 'expense' ? 'Despesa' : 'Transferência', 'tag'],
     ['Referência', `MV-${String(selectedMovement.id).padStart(5, '0')}`, 'tag'],
   ] as Array<[string, string, string]> : []
 
@@ -271,7 +274,7 @@ function PreviewContent() {
                   <Tooltip title="Eliminar"><IconButton color="error" aria-label="Eliminar movimento" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></IconButton></Tooltip>
                 </Stack>}
                 {selectedMovement.card && <Stack spacing={1.25} sx={{ mt: 2 }}>
-                  <Alert severity="info" icon={false}>Esta compra integra a fatura do cartão. O pagamento é realizado pela página de faturas, não neste movimento.</Alert>
+                  <Typography variant="body2" color="text.secondary">A gestão desta compra é feita na fatura do cartão.</Typography>
                   <Button
                     fullWidth
                     variant="outlined"
