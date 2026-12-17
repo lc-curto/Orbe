@@ -1821,3 +1821,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A regra aplica-se a receitas, despesas e transferências, incluindo detalhes de compras com cartão.
 - Uma eventual referência bancária/externa poderá ser apresentada separadamente quando existir e tiver utilidade concreta para o utilizador.
 - Commit de interface: `23668d13`.
+
+
+### Protótipo MUI — formulário de criação de despesa (2026-12-17)
+
+- Substituído o formulário genérico de despesa por um fluxo MUI demonstrativo, baseado nos campos e ramificações do `MovementForm.tsx` da `main`.
+- Inclui descrição, valor, categoria, data do gasto; escolha entre conta e cartão; modalidades imediato, data futura e prestações; conta/cartão; compra única ou parcelada; primeira prestação já paga com conta e data efetiva; recorrência, periodicidade, data de fim e notas.
+- O resumo por prestação é calculado no protótipo a partir do valor e da quantidade.
+- Mantida a regra do cartão: a compra segue o ciclo da fatura, sem seleção manual de fatura/vencimento.
+- O formulário é exclusivamente demonstrativo: não chama API nem persiste dados. O botão de guardar apresenta feedback de protótipo.
+- Receita e transferência permanecem com aviso de migração pendente; não estão implementadas nesta entrega.
+- Commit: `6338f0d8`.
+- Validação lint/test/build e QA visual ainda pendentes.
