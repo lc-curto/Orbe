@@ -1812,3 +1812,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Removido o alerta longo; substituído por uma indicação curta de que a gestão é feita na fatura.
 - Mantida a ação **Ver fatura** como único encaminhamento. Não são disponibilizadas ações de edição, eliminação ou liquidação no detalhe de movimentos.
 - Commit: `b7d4a23f`.
+
+
+### Referência interna do movimento — decisão de UX
+
+- O identificador interno (ex.: `MV-00004`) deixa de ser apresentado nos detalhes de movimentos.
+- Mantém-se apenas como dado interno para rastreabilidade, suporte e auditoria; não deve ocupar espaço na interface comum.
+- A regra aplica-se a receitas, despesas e transferências, incluindo detalhes de compras com cartão.
+- Uma eventual referência bancária/externa poderá ser apresentada separadamente quando existir e tiver utilidade concreta para o utilizador.
+- Commit de interface: `23668d13`.
