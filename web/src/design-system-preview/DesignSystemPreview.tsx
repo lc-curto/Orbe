@@ -419,7 +419,7 @@ function PreviewContent() {
                   <Menu anchorEl={rowMenuAnchorEl} open={Boolean(rowMenuAnchorEl)} onClose={() => { setRowMenuAnchorEl(null); setRowMenuOperation(null) }}>
                     {rowMenuOperation && rowMenuOperation.operation_type !== "PURCHASE" && rowMenuOperation.operation_type !== "TRANSFER" && ["EXPENSE", "INCOME"].includes(rowMenuOperation.operation_type) && ["PENDING", "REALIZED"].includes(rowMenuOperation.state) && !rowMenuOperation.installment && !rowMenuOperation.recurrence_occurrence ? <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); setEditingOperation(target) }}>Editar movimento</MenuItem> : null}
                     {rowMenuOperation && ["EXPENSE", "INCOME"].includes(rowMenuOperation.operation_type) && rowMenuOperation.state === "PENDING" && !rowMenuOperation.installment ? <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); setSelectedMovement(target) }}>{rowMenuOperation.operation_type === "INCOME" ? "Confirmar recebimento" : "Confirmar pagamento"}</MenuItem> : null}
-                    <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); if (target) setSelectedMovement(target) }}>{rowMenuOperation?.operation_type === "PURCHASE" ? "Ver fatura" : "Ver detalhes"}</MenuItem>
+                    <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); if (target) setSelectedMovement(target) }}>Ver detalhes</MenuItem>
                   </Menu>
                 </Paper>
               </Box>
