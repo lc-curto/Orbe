@@ -95,7 +95,7 @@ function dateLabel(value: string | null | undefined) {
 
 function PreviewContent() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
-  const { user } = useAuth()
+  const { user, loading: authLoading } = useAuth()
   const finance = useFinanceData(user)
   const { symbol } = useCurrency()
   const [month, setMonth] = useState(currentMonthKey)
@@ -146,7 +146,7 @@ function PreviewContent() {
   const fabOpen = Boolean(fabAnchor)
   const filteredTransactions = operationsPage?.items ?? []
   const notify = (message: string, severity: 'success' | 'info' | 'warning' | 'error' = 'info') => { setFeedback(message); setFeedbackSeverity(severity) }
-  const notifyPrototype = () => notify('Esta ação ainda pertence ao fluxo funcional da aplicação.', 'info')
+  const notifyPrototype = () => notify('O formulário de criação ainda é demonstrativo: nenhum dado foi gravado.', 'info')
   const refreshFinancialData = () => { setReloadVersion((version) => version + 1); finance.refresh() }
   const getRequestKey = (action: string, id: number, fingerprint = '') => {
     const key = action + ':' + id + ':' + fingerprint
@@ -161,8 +161,17 @@ function PreviewContent() {
 
   useEffect(() => {
     const controller = new AbortController()
-    setOperationsLoading(true)
+    setOperationsLoading(authLoading)
     setOperationsError(null)
+    if (authLoading) return () => controller.abort()
+    if (!user) {
+      setOperationsPage(null)
+      setSummary(null)
+      setOperationsLoading(false)
+      setOperationsError('Inicie sessão na aplicação para consultar os seus movimentos reais.')
+      return () => controller.abort()
+    }
+    setOperationsLoading(true)
     const state = activeFilter === 'Pendentes' ? 'PENDING' : activeFilter === 'Realizados' ? 'REALIZED' : activeFilter === 'Cancelados' ? 'CANCELLED' : undefined
     Promise.all([
       fetchOperationsPage({ month, page, perPage: 25, state, search: searchTerm }, controller.signal),
@@ -171,7 +180,7 @@ function PreviewContent() {
       .catch((error: unknown) => { if (!controller.signal.aborted) setOperationsError(error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.') })
       .finally(() => { if (!controller.signal.aborted) setOperationsLoading(false) })
     return () => controller.abort()
-  }, [month, page, activeFilter, searchTerm, reloadVersion])
+  }, [month, page, activeFilter, searchTerm, reloadVersion, user, authLoading])
 
   useEffect(() => {
     const occurrenceId = selectedMovement?.recurrence_occurrence?.id
@@ -256,7 +265,7 @@ function PreviewContent() {
             <Typography className="ds-nav-caption ds-nav-caption--spaced">GESTÃO FINANCEIRA</Typography>
             {(['Contas', 'Cartões'] as const).map((label) => <ListItemButton key={label} selected={activeNavigation === label} onClick={() => setActiveNavigation(label)} className="ds-side-link">
               <ListItemIcon><AppIcon name={label === 'Contas' ? 'wallet' : 'creditCard'} size={18}/></ListItemIcon><ListItemText primary={label}/></ListItemButton>)}
-            <Stack direction="row" className="ds-sidebar-footer" sx={{ alignItems: "center", gap: 1.2 }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'var(--orbe-surface-muted)', color: 'var(--orbe-text)', fontSize: 11 }}>LC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 700, display: "block" }}>Lucas Curto</Typography><Typography variant="caption" color="text.secondary">Conta de demonstração</Typography></Box></Stack>
+            <Stack direction="row" className="ds-sidebar-footer" sx={{ alignItems: "center", gap: 1.2 }}><Avatar sx={{ width: 34, height: 34, bgcolor: 'var(--orbe-surface-muted)', color: 'var(--orbe-text)', fontSize: 11 }}>LC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 700, display: "block" }}>Lucas Curto</Typography><Typography variant="caption" color="text.secondary">Sessão autenticada</Typography></Box></Stack>
           </Box>
 
           <Box className="ds-workspace">
@@ -314,7 +323,7 @@ function PreviewContent() {
                   </ToggleButtonGroup>
                   <List disablePadding className="ds-transaction-list">
                     {operationsLoading && <Box className="ds-empty-state"><Typography color="text.secondary">A carregar movimentos…</Typography></Box>}
-                    {!operationsLoading && operationsError && <Box className="ds-empty-state"><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setReloadVersion((value) => value + 1)}>Tentar novamente</Button>}>{operationsError}</Alert></Box>}
+                    {!operationsLoading && operationsError && <Box className="ds-empty-state"><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setReloadVersion((value) => value + 1)}>Tentar novamente</Button>}>{operationsError}{!user && !authLoading ? <Button color="inherit" size="small" onClick={() => window.location.assign('/')}>Abrir aplicação</Button> : null}</Alert></Box>}
                     {!operationsLoading && !operationsError && filteredTransactions.map((operation) => {
                       const purchaseAmount = operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonth(operation, month) : null
                       const amount = purchaseAmount ?? operation.amount
@@ -498,7 +507,7 @@ function PreviewContent() {
       </Box>
 
       {feedback && <Alert severity={feedbackSeverity} onClose={() => setFeedback('')} className="ds-feedback">{feedback}</Alert>}
-      <Typography component="footer" className="ds-preview-footer">Protótipo isolado · componentes MUI · sem alterações no comportamento financeiro</Typography>
+      <Typography component="footer" className="ds-preview-footer">Protótipo MUI · movimentos ligados à API · criação ainda demonstrativa</Typography>
     </Box>
   )
 }
