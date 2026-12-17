@@ -1543,3 +1543,12 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Escala tipográfica alinhada ao comportamento da página principal: título de 22 px até 1024 px e escala fluida no desktop.
 - Commits: `59ec9924` (estrutura) e `6ed8a8c5` (tipografia).
 - Validação visual e lint/test/build ainda pendentes.
+
+
+### Equilíbrio posicional dos KPIs — 2026-12-17
+
+- O KPI Resultado em mobile ocupava toda a largura, mas distribuía rótulo e valor pelas extremidades do card, criando um vazio central excessivo.
+- Limitada e centralizada a largura do conteúdo interno do KPI Resultado em mobile, mantendo o card na largura da grelha e aproximando visualmente o rótulo/descrição do valor.
+- Preservada a composição dos dois KPIs superiores e o comportamento desktop de três colunas.
+- Commit: `11b793bb`.
+- QA visual em viewport estreito e desktop pendente.
