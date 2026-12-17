@@ -267,9 +267,10 @@ function PreviewContent() {
                 <Box className="ds-detail-fields">{detailFields.map(([label, value, icon]) => <Box key={label}><Typography variant="caption" color="text.secondary"><AppIcon name={icon as AppIconName} size={14}/> {label}</Typography><Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography></Box>)}</Box>
                 <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 1, mt: 2, flexWrap: "wrap" }}>
                   <Button variant="outlined" startIcon={<AppIcon name="edit" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Edição demonstrativa: o formulário de edição será apresentado nesta etapa do produto.') }}>Editar</Button>
-                  {selectedMovement.status === 'Pendente' && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}>Liquidar</Button>}
+                  {selectedMovement.status === 'Pendente' && !selectedMovement.card && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}>Liquidar</Button>}
                   <Tooltip title="Eliminar"><IconButton color="error" aria-label="Eliminar movimento" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></IconButton></Tooltip>
                 </Stack>
+                {selectedMovement.card && <Alert severity="info" icon={false} sx={{ mt: 2 }}>Esta compra integra a fatura do cartão. A liquidação é feita na página Faturas, através do pagamento da fatura.</Alert>}
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 2 }}>Dados demonstrativos. As ações não alteram o motor financeiro.</Typography>
               </DialogContent>
             </>}
