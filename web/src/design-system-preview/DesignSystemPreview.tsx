@@ -545,7 +545,7 @@ function PreviewContent() {
                 {dayTransactions.map((transaction) => (<ListItemButton key={transaction.id} onClick={() => setSelectedMovement(transaction)} className="ds-transaction-row" aria-label={`Ver detalhes de ${transaction.title}`}>
                       <ListItemIcon><Box className={`ds-transaction-icon ds-transaction-icon--${transaction.kind}`}><AppIcon name={transaction.icon} size={18}/></Box></ListItemIcon>
                       <Box className="ds-transaction-content" sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 0.35 }}>
-  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ minWidth: 0 }}>
+  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minWidth: 0 }}>
     <Typography variant="body2" sx={{ fontWeight: 750, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={transaction.title}>{transaction.title.replace(/QA Preview\s*[—-]\s*/g, '').trim()}</Typography>
     <Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 750, flexShrink: 0, whiteSpace: 'nowrap' }}>{transaction.amount}</Typography>
   </Stack>
@@ -574,7 +574,7 @@ function PreviewContent() {
                   </List>
 
                   {lastPage > 1 && (
-                    <Stack spacing={1} alignItems="center" sx={{ py: 2, px: 1 }}>
+                    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, py: 2, px: 1 }}>
                       <Typography variant="caption" color="text.secondary">
                         {totalOperations} movimentos · Página {currentPage} de {lastPage}
                       </Typography>
