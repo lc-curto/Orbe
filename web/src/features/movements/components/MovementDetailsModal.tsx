@@ -133,6 +133,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
   const selectedAllocation = (operation.purchase_allocations ?? []).find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? operation.purchase_allocations?.[0]
+  const refundedAmount = Number(operation.refunded_amount ?? 0)
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
