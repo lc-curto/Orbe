@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Button } from '@mui/material'
 import type { Account, CardInvoice, Category, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
 import { fetchInstallments } from '../../../api/finance'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -272,22 +273,22 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     description={isPurchaseRefund ? undefined : typeName}
     headerActions={<div className="movement-details-toolbar-actions">
       {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <div className="movement-more-wrap">
-        <button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais opções da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
+        <Button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais opções da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
-        </button>
+        </Button>
         {recurrenceMenuOpen ? <div className="movement-more-menu" role="menu">
           {onUpdateOccurrence ? <>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('single'); setRecurrenceMenuOpen(false) }}>Editar esta ocorrência</button>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('following'); setRecurrenceMenuOpen(false) }}>Editar esta e as seguintes</button>
+            <Button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('single'); setRecurrenceMenuOpen(false) }}>Editar esta ocorrência</Button>
+            <Button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('following'); setRecurrenceMenuOpen(false) }}>Editar esta e as seguintes</Button>
           </> : null}
           {onCancelOccurrence ? <>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('single'); setRecurrenceMenuOpen(false) }}>Cancelar ocorrência</button>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</button>
+            <Button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('single'); setRecurrenceMenuOpen(false) }}>Cancelar ocorrência</Button>
+            <Button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</Button>
           </> : null}
         </div> : null}
-      </div> : canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+      </div> : canEdit ? <Button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
-      </button> : null}
+      </Button> : null}
     </div>}
     onClose={onClose}
     dirty={confirmationDirty}
@@ -388,10 +389,10 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <FormField label="Data efetiva do pagamento" name="installment-paid-at" required>
               <DateInput id="installment-paid-at" value={installmentPaidAt} onChange={setInstallmentPaidAt} min={installment.plan?.incurred_at ?? undefined} max={currentDateKey()} disabled={installmentSubmitting} />
             </FormField>
-            <button type="submit" className="orbe-button orbe-button-primary" disabled={installmentSubmitting || !installmentAccount}>{installmentSubmitting ? 'A registar…' : 'Pagar prestação'}</button>
+            <Button type="submit" className="orbe-button orbe-button-primary" disabled={installmentSubmitting || !installmentAccount}>{installmentSubmitting ? 'A registar…' : 'Pagar prestação'}</Button>
           </form> : null}
-          {installment.state === 'PAID' && onReverseInstallmentPayment && !editPlanOpen ? <button type="button" className="orbe-button orbe-button-danger" onClick={() => setReverseInstallmentOpen(true)} disabled={installmentSubmitting}>Reverter pagamento</button> : null}
-          {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0}>Alterar prestações futuras</button> : null}
+          {installment.state === 'PAID' && onReverseInstallmentPayment && !editPlanOpen ? <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setReverseInstallmentOpen(true)} disabled={installmentSubmitting}>Reverter pagamento</Button> : null}
+          {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? <Button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0}>Alterar prestações futuras</Button> : null}
           {editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handlePlanUpdate(event)}>
             <strong>Reorganizar prestações futuras</strong>
             <p className="movement-details-info">A quantidade de prestações mantém-se. Prestações pagas e vencidas não são alteradas.</p>
@@ -428,8 +429,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             </>}
             {editPlanError ? <p className="movement-details-info" role="alert">{editPlanError}</p> : null}
             <div className="movement-details-installment-actions">
-              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setEditPlanOpen(false)} disabled={editPlanSubmitting}>Cancelar</button>
-              <button type="submit" className="orbe-button orbe-button-primary" disabled={planLoading || editPlanSubmitting || !canPreviewPlanUpdate}>{editPlanSubmitting ? 'A guardar…' : 'Confirmar alteração'}</button>
+              <Button type="button" className="orbe-button orbe-button-secondary" onClick={() => setEditPlanOpen(false)} disabled={editPlanSubmitting}>Cancelar</Button>
+              <Button type="submit" className="orbe-button orbe-button-primary" disabled={planLoading || editPlanSubmitting || !canPreviewPlanUpdate}>{editPlanSubmitting ? 'A guardar…' : 'Confirmar alteração'}</Button>
             </div>
           </form> : null}
         </section> : null}
@@ -450,12 +451,12 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </section> : <section className="movement-details-refund-destination"><h3>Destino do crédito</h3><span>Destino não disponível</span></section> : null}
 
         {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
-          <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</button>
+          <Button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</Button>
         </section> : null}
 
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
           {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
-          <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
+          <Button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</Button>
         </section> : null}
 
         {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
@@ -463,7 +464,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <strong>{isIncome ? 'Recebimento por confirmar' : 'Pagamento por confirmar'}</strong>
             <span>{isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}</span>
           </div>
-          <button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</button>
+          <Button type="button" className="orbe-button orbe-button-primary" onClick={() => setConfirmationOpen(true)} disabled={submitting}>{primaryActionLabel}</Button>
         </section> : null}
 
         {confirmationOpen && canConfirm ? <OperationConfirmationForm
