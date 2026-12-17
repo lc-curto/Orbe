@@ -1774,3 +1774,13 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - `TextField` utiliza `slotProps` para personalizar `input`, `htmlInput` e `inputLabel`.
 - A correção foi aplicada ao protótipo em `DesignSystemPreview.tsx` (commits `f5b9960a` e `a7078b87`).
 - **Validação ainda pendente:** o utilizador deve executar novamente lint, testes e build localmente; os resultados anteriores (175 testes aprovados) antecedem esta correção e não validam o TypeScript/build atual. QA visual também permanece pendente.
+
+
+### Detalhe de movimentos originados em cartão — regra de liquidação
+
+- Movimentos associados a cartão de crédito não apresentam ação individual **Liquidar** no detalhe.
+- A compra integra a fatura do cartão; a liquidação financeira ocorre exclusivamente na página **Faturas**, através do pagamento da fatura.
+- O detalhe do movimento de cartão informa esse encaminhamento ao utilizador.
+- A ação **Liquidar** permanece disponível no protótipo apenas para movimentos pendentes que não estejam associados a cartão, respeitando o fluxo demonstrativo existente.
+- Alteração de interface no protótipo MUI; não altera motor financeiro nem API.
+- Commit: `d57ba702`.
