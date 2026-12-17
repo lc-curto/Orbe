@@ -1903,3 +1903,12 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Identificada a causa: o `Dialog` mantinha `alignItems: 'flex-start'` no próprio `sx`, contrariando o alinhamento central definido no CSS.
 - Corrigido no componente para alinhamento vertical seguro ao centro (`safe center`) e centralização horizontal.
 - O comportamento seguro mantém o início acessível por scroll quando o conteúdo ultrapassa a altura disponível.
+
+
+### Recorrência no formulário demonstrativo de receitas — 2026-12-17
+- Adicionado controlo de recorrência para receitas, alinhado visualmente ao padrão usado nas despesas.
+- Ao ativar, permite escolher periodicidade diária, semanal ou mensal e uma data de fim opcional.
+- A data principal passa a identificar-se como «Primeira ocorrência» quando a recorrência está ativa.
+- A data de fim não pode anteceder a primeira ocorrência.
+- Mantém-se um protótipo visual: não cria recorrências nem envia dados para a API.
+- Validação local/CI e QA visual após a alteração: pendentes.
