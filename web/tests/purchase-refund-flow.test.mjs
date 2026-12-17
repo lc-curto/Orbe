@@ -112,14 +112,13 @@ test('refunds are visible in invoice activity and linked to the original purchas
   assert.match(cardsPage, /onViewDetails=\{onViewOperation\}/)
 })
 
-test('purchase details distinguish refund status from the still-active installment plan', () => {
+test('card purchase details keep refund and installment management in the invoice', () => {
   assert.match(row, /state-badge/)
   assert.match(row, /Compra original \{formatCurrency\(refundSource\.amount/)
   assert.doesNotMatch(row, /Parcialmente devolvida|Prestações reduzidas/)
   assert.match(details, /Devolução/)
-  assert.match(details, /As prestações futuras foram reduzidas\./)
-  assert.match(details, /planLabel\(originalInstallmentValues\)/)
-  assert.match(details, /planLabel\(updatedInstallmentValues/)
-  assert.match(details, /Compra original/)
-  assert.match(details, /Compra atualizada/)
+  assert.match(details, /movement-details-card-purchase-fields/)
+  assert.match(details, /Ver fatura/)
+  assert.doesNotMatch(details, /movement-details-purchase-plan|planLabel\(originalInstallmentValues\)|planLabel\(updatedInstallmentValues/)
+  assert.doesNotMatch(details, /Compra atualizada|Plano atual/)
 })
