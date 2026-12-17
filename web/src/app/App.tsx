@@ -79,7 +79,10 @@ export default function App() {
       return true
     }
   })
-  const [activeKey, setActiveKey] = useState('Início')
+  const [activeKey, setActiveKey] = useState(() => {
+    if (typeof window === 'undefined') return 'Início'
+    return new URLSearchParams(window.location.search).get('orbePage') === 'Cartões' ? 'Cartões' : 'Início'
+  })
   const [isMobileViewport, setIsMobileViewport] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px)').matches)
   const [cardRegistrationOpen, setCardRegistrationOpen] = useState(false)
   const [cardsListView, setCardsListView] = useState(true)
@@ -135,7 +138,17 @@ export default function App() {
   const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
   const [cardListNavigationRequest, setCardListNavigationRequest] = useState(0)
-  const [cardPurchaseNavigation, setCardPurchaseNavigation] = useState<{ cardId: number; invoiceId: number; purchaseId: number } | null>(null)
+  const [cardPurchaseNavigation, setCardPurchaseNavigation] = useState<{ cardId: number; invoiceId: number; purchaseId: number } | null>(() => {
+    if (typeof window === 'undefined') return null
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('orbePage') !== 'Cartões') return null
+    const cardId = Number(params.get('cardId'))
+    const invoiceId = Number(params.get('invoiceId'))
+    const purchaseId = Number(params.get('purchaseId'))
+    return Number.isInteger(cardId) && cardId > 0 && Number.isInteger(invoiceId) && invoiceId > 0 && Number.isInteger(purchaseId) && purchaseId > 0
+      ? { cardId, invoiceId, purchaseId }
+      : null
+  })
 
   function confirmDiscardOpenOverlay(onDiscard: () => void): boolean {
     const hasOpenForm = Boolean(activeForm || editingOperation)
@@ -594,7 +607,7 @@ export default function App() {
           <Stack className={`main-content ${activeKey === 'Movimentos' ? 'movements-mode' : ''} ${activeKey === 'Rota' ? 'route-mode' : ''} ${activeKey === 'Contas' ? 'accounts-mode' : ''} ${activeKey === 'Cartões' ? 'cards-mode' : ''} ${activeKey === 'Relatórios' ? 'reports-mode' : ''} ${activeKey === 'Configurações' ? 'settings-mode' : ''}`} flex={1}>
             <DesktopPageFrame>
             {activeKey === 'Contas' ? <AccountsPage accounts={finance.data.accounts} loading={finance.loading} error={finance.error} /> : null}
-            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} registrationOpen={cardRegistrationOpen} onRegistrationClose={() => setCardRegistrationOpen(false)} onListViewChange={handleCardsListViewChange} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => setCardPurchaseNavigation(null)} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelRefund={cancelPurchaseRefund} onViewOperation={openMovementDetails} /> : null}
+            {activeKey === 'Cartões' ? <CardsPage key={cardListNavigationRequest} registrationOpen={cardRegistrationOpen} onRegistrationClose={() => setCardRegistrationOpen(false)} onListViewChange={handleCardsListViewChange} initialPurchaseNavigation={cardPurchaseNavigation} onPurchaseNavigationHandled={() => { setCardPurchaseNavigation(null); window.history.replaceState({}, '', window.location.pathname) }} cards={finance.data.cards} accounts={finance.data.accounts} loading={finance.loading} error={finance.error} onNavigateToMovements={() => navigateTo('Movimentos')} onPaymentComplete={() => { finance.refresh(); setFinancialReadModelVersion((version) => version + 1) }} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onCancelRefund={cancelPurchaseRefund} onViewOperation={openMovementDetails} /> : null}
             {activeKey === 'Rota' && !isMobileViewport ? <FinancialRoutePage accounts={finance.data.accounts} categories={finance.data.categories} onConfirmOperation={confirmPendingOperation} onEditOperation={openEditOperation} onViewOperation={openMovementDetails} loading={finance.loading} error={finance.error} month={routeMonth} onMonthChange={changeRouteMonth} refreshKey={financialReadModelVersion} /> : null}
             {activeKey === 'Relatórios' ? <ReportsPage month={reportsMonth} onMonthChange={changeReportsMonth} onHelpClick={() => setHelpPage('reports')} /> : null}
             {activeKey === 'Configurações' ? <SettingsPage user={user} categories={finance.data.categories} onCategoriesChanged={finance.refresh} /> : null}
