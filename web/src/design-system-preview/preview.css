@@ -765,3 +765,92 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     align-items:center;
   }
 }
+
+
+/* Formulário de criação: hierarquia mais leve e menos caixas concorrentes. */
+.ds-app-frame .MuiDialog-paper {
+  border-radius: 20px;
+  box-shadow: 0 18px 56px rgba(16,24,40,.18);
+}
+.ds-app-frame .MuiDialogTitle-root {
+  padding: 22px 24px 16px;
+  font-size: 19px;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.ds-app-frame .MuiDialogTitle-root .MuiTypography-body2 {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+.ds-app-frame .MuiDialogContent-root {
+  padding: 18px 24px 20px;
+}
+.ds-app-frame .MuiDialogContent-root > .MuiStack-root { gap: 16px; }
+.ds-app-frame .MuiDialogContent-root .MuiOutlinedInput-root {
+  min-height: 50px;
+  border-radius: 12px;
+  background: var(--orbe-surface);
+}
+.ds-app-frame .MuiDialogContent-root .MuiInputLabel-root { font-size: 13px; }
+.ds-app-frame .MuiDialogContent-root .MuiInputBase-input { font-size: 14px; }
+.ds-app-frame .MuiDialogContent-root .MuiToggleButtonGroup-root {
+  overflow: hidden;
+  border: 1px solid var(--orbe-border);
+  border-radius: 12px;
+  background: var(--orbe-surface);
+}
+.ds-app-frame .MuiDialogContent-root .MuiToggleButton-root {
+  min-height: 42px;
+  border: 0;
+  border-right: 1px solid var(--orbe-border);
+  border-radius: 0;
+  color: var(--orbe-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-transform: none;
+}
+.ds-app-frame .MuiDialogContent-root .MuiToggleButton-root:last-of-type { border-right: 0; }
+.ds-app-frame .MuiDialogContent-root .MuiToggleButton-root.Mui-selected {
+  background: var(--orbe-primary-soft);
+  color: var(--orbe-primary);
+}
+.ds-app-frame .MuiDialogContent-root .MuiToggleButton-root.Mui-selected:hover {
+  background: var(--orbe-primary-soft);
+}
+.ds-app-frame .MuiDialogContent-root .MuiToggleButton-root:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid var(--orbe-focus);
+  outline-offset: -3px;
+}
+.ds-app-frame .MuiDialogContent-root .MuiPaper-root {
+  box-shadow: none;
+}
+.ds-app-frame .MuiDialogContent-root .MuiAlert-root {
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.ds-app-frame .MuiDialogActions-root {
+  min-height: 72px;
+  padding: 12px 24px;
+  gap: 8px;
+}
+.ds-app-frame .MuiDialogActions-root .MuiButton-root {
+  min-height: 42px;
+  padding-inline: 18px;
+  font-size: 13px;
+}
+@container orbe-preview (max-width:680px) {
+  .ds-app-frame .MuiDialog-paper {
+    border-radius: 20px 20px 0 0;
+  }
+  .ds-app-frame .MuiDialogTitle-root { padding: 18px 18px 14px; }
+  .ds-app-frame .MuiDialogContent-root { padding: 16px 16px 18px; }
+  .ds-app-frame .MuiDialogActions-root {
+    min-height: 68px;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .ds-app-frame .MuiDialogActions-root .MuiButton-root { padding-inline: 15px; }
+}
