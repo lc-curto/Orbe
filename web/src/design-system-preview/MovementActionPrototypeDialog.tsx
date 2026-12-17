@@ -48,8 +48,8 @@ const actionTitles: Record<ActionKey, string> = {
 function actionSet(type: string, status: string, recurring: boolean, reconstructed: boolean): ActionKey[] {
   if (reconstructed || type.includes('OPENING_BALANCE')) return ['view']
   if (type === 'PURCHASE') return status === 'Realizado'
-    ? ['view-installments', 'refund', 'cancel']
-    : ['view-installments', 'edit', 'cancel']
+    ? ['view-installments', 'refund', 'cancel', ...(recurring ? ['edit-occurrence' as const, 'edit-following' as const, 'cancel-occurrence' as const, 'cancel-following' as const] : [])]
+    : ['view-installments', 'edit', 'cancel', ...(recurring ? ['edit-occurrence' as const, 'edit-following' as const, 'cancel-occurrence' as const, 'cancel-following' as const] : [])]
   if (type === 'PURCHASE_REFUND') return ['view', ...(status === 'Realizado' ? ['cancel-refund' as const] : [])]
   if (type === 'PURCHASE_REVERSAL') return ['view']
   if (type === 'TRANSFER') return status === 'Pendente'
@@ -61,6 +61,7 @@ function actionSet(type: string, status: string, recurring: boolean, reconstruct
   const actions: ActionKey[] = ['view']
   if (status === 'Pendente') actions.unshift('edit', 'settle', 'cancel')
   else if (status === 'Realizado') actions.push('edit', 'reverse')
+  else if (status === 'Parcial') actions.push('settle', 'adjust-plan')
   if (recurring) actions.push('edit-occurrence', 'edit-following', 'cancel-occurrence', 'cancel-following')
   return [...new Set(actions)]
 }
@@ -136,16 +137,20 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Stack spacing={1.5}>
               <Typography variant="subtitle1" fontWeight={750}>{actionMessage}</Typography>
               {activeAction === 'view-installments' ? <>
-                <Alert severity="info">Pré-visualização da lista de prestações da compra.</Alert>
-                <Typography variant="body2">Plano: {installment ?? 'Consultar plano completo'} · Cartão: {card ?? 'Cartão associado'}</Typography>
+                <Alert severity="info">Pré-visualização do plano de prestações. Os valores abaixo são demonstrativos.</Alert>
+                <Typography variant="body2">Plano: {installment ?? 'Plano da compra'} · Cartão: {card ?? 'Cartão associado'} · Fatura: {invoice ?? 'Fatura associada'}</Typography>
+                {Array.from({ length: 4 }, (_, index) => <Stack key={index} direction="row" justifyContent="space-between" alignItems="center" sx={{ py: 1, borderBottom: 1, borderColor: 'divider' }}><Typography variant="body2">Prestação {index + 1}/4</Typography><Stack alignItems="flex-end"><Typography variant="body2" fontWeight={650}>{amount}</Typography><Typography variant="caption" color="text.secondary">{index === 0 ? 'Realizada' : 'Pendente'}</Typography></Stack></Stack>)}
                 <Button variant="outlined" onClick={() => setActiveAction('adjust-plan')}>Ajustar plano de prestações</Button>
               </> : isFormAction ? <>
-                {['edit'].includes(activeAction) && <>
+                {['edit', 'edit-occurrence', 'edit-following'].includes(activeAction) && <>
                   <TextField label="Descrição" value={description} onChange={(event) => setDescription(event.target.value)} fullWidth size="small"/>
+                  <TextField label="Valor" value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small"/>
                   <TextField label="Categoria" value={categoryValue} onChange={(event) => setCategoryValue(event.target.value)} fullWidth size="small"/>
+                  <TextField label="Conta associada" value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>
+                  <TextField label="Data prevista" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>
                 </>}
                 {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : activeAction === 'adjust-plan' ? 'Valor restante' : 'Valor'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
-                {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução' : 'Conta'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
+                {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
                 {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
                 {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
                 {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
