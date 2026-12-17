@@ -292,21 +292,24 @@ function PreviewContent() {
                       <ToggleButtonGroup exclusive fullWidth value={expenseAccountMode} onChange={(_, v) => v && setExpenseAccountMode(v)} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 0.75, py: 1.1, whiteSpace: 'normal', fontSize: { xs: 12, sm: 13 }, lineHeight: 1.25, fontWeight: 650 } }}>
                         <ToggleButton value="immediate">Imediato</ToggleButton><ToggleButton value="future">Data futura</ToggleButton><ToggleButton value="installments">Prestações</ToggleButton>
                       </ToggleButtonGroup>
-                      {expenseAccountMode === 'immediate' ? <>
+                      {expenseAccountMode === 'immediate' && <Stack spacing={1.5}>
                         <TextField select fullWidth label="Conta usada para pagar" value={expenseAccount} onChange={(e) => setExpenseAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
                         {expenseAccount && <TextField fullWidth type="date" label="Data do pagamento" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
-                      </> : expenseAccountMode === 'future' ? <>
+                      </Stack>}
+                      {expenseAccountMode === 'future' && <Stack spacing={1.5}>
                         <TextField select fullWidth label="Conta prevista para pagar" value={expensePlannedAccount} onChange={(e) => setExpensePlannedAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
                         {expensePlannedAccount && <TextField fullWidth type="date" label="Data prevista de pagamento" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
-                      </> : expenseAccountMode === 'installments' ? <>
+                      </Stack>}
+                      {expenseAccountMode === 'installments' && <Stack spacing={1.5}>
                         <TextField fullWidth type="number" label="Quantidade de prestações" inputProps={{ min: 2, max: 120 }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />
                         {Number(expenseInstallments) >= 2 && Number(expenseInstallments) <= 120 && <>
-                        <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 && Number(expenseInstallments) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor e a quantidade de prestações.'}</Alert>
-                        <TextField fullWidth type="date" label="Vencimento da primeira prestação" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                        {expenseDueDate && <Box><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="body2" fontWeight={600}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
-                        {expenseFirstPaid && <Stack spacing={1.5} sx={{ mt: 1.5 }}><TextField select fullWidth label="Conta usada no pagamento" value={expenseFirstPaidAccount} onChange={(e) => setExpenseFirstPaidAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>{expenseFirstPaidAccount && <TextField fullWidth type="date" label="Data efetiva do pagamento" value={expenseFirstPaidDate} onChange={(e) => setExpenseFirstPaidDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/>}</Stack>}</Box>}
-                      </>}
-                      </>}
+                          <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor e a quantidade de prestações.'}</Alert>
+                          <TextField fullWidth type="date" label="Vencimento da primeira prestação" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                          {expenseDueDate && <Box><Stack direction="row" alignItems="center" justifyContent="space-between"><Typography variant="body2" fontWeight={600}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
+                            {expenseFirstPaid && <Stack spacing={1.5} sx={{ mt: 1.5 }}><TextField select fullWidth label="Conta usada no pagamento" value={expenseFirstPaidAccount} onChange={(e) => setExpenseFirstPaidAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>{expenseFirstPaidAccount && <TextField fullWidth type="date" label="Data efetiva do pagamento" value={expenseFirstPaidDate} onChange={(e) => setExpenseFirstPaidDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/>}</Stack>}
+                          </Box>}
+                        </>}
+                      </Stack>}
                     </Stack> : <Stack spacing={1.5} sx={{ mt: 1.75 }}>
                       <TextField select fullWidth label="Cartão de crédito" value={expenseCard} onChange={(e) => { setExpenseCard(e.target.value); setExpensePurchaseType('') }}><MenuItem value="visa">Visa Gold</MenuItem><MenuItem value="mastercard">Mastercard</MenuItem></TextField>
                       {expenseCard && <>
