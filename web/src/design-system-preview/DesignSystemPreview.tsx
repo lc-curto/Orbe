@@ -82,6 +82,15 @@ function MUIThemeBridge({ children }: { children: ReactNode }) {
   return <MuiThemeProvider theme={muiTheme}><CssBaseline />{children}</MuiThemeProvider>
 }
 
+function subtractAmounts(left: string, right: string) {
+  const units = (value: string) => {
+    const [whole = '0', fraction = ''] = value.split('.')
+    return BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4))
+  }
+  const result = units(left) - units(right)
+  const absolute = result < 0n ? -result : result
+  return (result < 0n ? '-' : '') + String(absolute / 10000n) + '.' + String(absolute % 10000n).padStart(4, '0')
+}
 function currentMonthKey() {
   const now = new Date()
   return String(now.getFullYear()) + '-' + String(now.getMonth() + 1).padStart(2, '0')
@@ -324,7 +333,7 @@ function PreviewContent() {
                 <Card className="ds-kpi-card ds-kpi-result">
                   <CardContent className="ds-result-content" sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                     <Typography className="ds-kpi-label">Resultado</Typography>
-                    <Typography className="ds-kpi-value ds-result-value">{summary ? formatCurrency((Number(summary.income) - Number(summary.expenses)).toFixed(2), symbol) : "—"}</Typography>
+                    <Typography className="ds-kpi-value ds-result-value">{summary ? formatCurrency(subtractAmounts(summary.income, summary.expenses), symbol) : "—"}</Typography>
                     <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
                   </CardContent>
                 </Card>
