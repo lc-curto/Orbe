@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import {
   Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button, Card,
   CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -693,6 +693,7 @@ function PreviewContent() {
 
           <MovementActionPrototypeDialog
             open={Boolean(selectedMovement)}
+            viewport={viewport}
             title={selectedMovement?.title ?? ''}
             amount={selectedMovement?.amount ?? ''}
             status={selectedMovement?.status ?? 'Pendente'}
