@@ -322,6 +322,7 @@ function PreviewContent() {
                         {expensePurchaseType && <Typography variant="caption" color="text.secondary">O Orbe distribui a compra pelas faturas conforme o ciclo do cartão. Não é necessário escolher a fatura.</Typography>}
                       </Stack>}
                     </Stack>}
+                  </Paper>}
 
                   <TextField fullWidth multiline minRows={2} label="Notas (opcional)" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} />
                   <Alert severity="info" variant="outlined" icon={false}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Alert>
