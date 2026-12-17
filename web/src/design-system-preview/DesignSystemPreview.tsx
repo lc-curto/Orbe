@@ -369,8 +369,8 @@ function PreviewContent() {
                   {operationsLoading && <Box className="ds-empty-state"><Typography color="text.secondary">A carregar movimentos…</Typography></Box>}
                   {!operationsLoading && operationsError && <Box className="ds-empty-state"><Alert severity="error" action={<Button color="inherit" size="small" onClick={() => setReloadVersion((value) => value + 1)}>Tentar novamente</Button>}>{operationsError}{!user && !authLoading ? <Button color="inherit" size="small" onClick={() => window.location.assign("/")}>Abrir aplicação</Button> : null}</Alert></Box>}
                   {!operationsLoading && !operationsError && visibleOperations.length === 0 && <Box className="ds-empty-state"><Typography color="text.secondary">Não existem movimentos para os critérios selecionados.</Typography></Box>}
-                  {!operationsLoading && !operationsError && visibleOperations.map((operation) => {
-                    return (
+                  <List disablePadding className="ds-transaction-list">
+                    {!operationsLoading && !operationsError && visibleOperations.map((operation) => {
                         const purchaseAmount = operation.operation_type === 'PURCHASE' ? purchaseAllocationForMonth(operation, month) : null
                         const amount = purchaseAmount ?? operation.amount
                         const isIncome = operation.operation_type === 'INCOME'
@@ -387,8 +387,8 @@ function PreviewContent() {
                           <ListItemText primary={movementName(operation)} secondary={detail} className="ds-transaction-copy" />
                           <Stack className="ds-transaction-meta" direction="row" sx={{ alignItems: "center", gap: 0.5 }}><Stack sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={isIncome ? "ds-positive" : ""} sx={{ fontWeight: 750 }}>{signedAmount}</Typography><Chip size="small" variant="outlined" color={statusColor} label={status}/></Stack><IconButton size="small" aria-label={"Opções de " + movementName(operation)} onClick={(event) => { event.stopPropagation(); setRowMenuAnchorEl(event.currentTarget); setRowMenuOperation(operation) }}><AppIcon name="more" size={18}/></IconButton></Stack>
                         </ListItemButton>
-                      })}
-                    </List>)})}
+                    })}
+                  </List>)}
                   <Stack direction="row" sx={{ alignItems: "center", justifyContent: "center", gap: 1, p: 1.5 }}>
                     <Button size="small" disabled={!operationsPage || page <= 1 || operationsLoading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Anterior</Button>
                     <Typography variant="caption" color="text.secondary">Página {operationsPage?.meta.current_page ?? page} de {operationsPage?.meta.last_page ?? 1}</Typography>
