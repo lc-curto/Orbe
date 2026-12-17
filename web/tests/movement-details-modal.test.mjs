@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const modal = await readFile(new URL('../src/features/movements/components/MovementDetailsModal.tsx', import.meta.url), 'utf8')
+const preview = await readFile(new URL('../src/design-system-preview/DesignSystemPreview.tsx', import.meta.url), 'utf8')
 const confirmation = await readFile(new URL('../src/features/movements/components/OperationConfirmationForm.tsx', import.meta.url), 'utf8')
 const formContainer = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
 const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
@@ -112,4 +113,13 @@ test('card purchase details keep refund and installment management in the invoic
   assert.doesNotMatch(modal, /movement-details-purchase-plan/)
   assert.doesNotMatch(modal, /updatedPurchaseTotal|originalInstallmentValues|updatedInstallmentValues/)
   assert.match(modal, /operation\.refunded_amount/)
+})
+
+test('Movements preview connects recurrence occurrence actions to the existing API', () => {
+  assert.match(preview, /materializeRecurrenceOccurrence\(occurrenceId, \{ account_id: accountId, effective_at: effectiveAt \}\)/)
+  assert.match(preview, /onConfirmOccurrence=\{confirmOccurrence\}/)
+  assert.match(preview, /updateRecurrenceOccurrence\(occurrenceId, input, andFollowing\)/)
+  assert.match(preview, /onUpdateOccurrence=\{updateOccurrence\}/)
+  assert.match(preview, /cancelRecurrenceOccurrence\(occurrenceId, andFollowing\)/)
+  assert.match(preview, /onCancelOccurrence=\{cancelOccurrence\}/)
 })
