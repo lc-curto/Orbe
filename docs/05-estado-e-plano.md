@@ -1523,3 +1523,14 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Implementação isolada em `web/src/design-system-preview/preview.css`, sem alterações na navegação da aplicação principal.
 - Commit: `0b659b26` — `fix(preview): show sidebar only above 1024px`.
 - QA pendente em 1024 px e 1025 px para confirmar a troca exata de navegação, além dos restantes viewports.
+
+
+### Ajustes de seletor de período e KPIs no protótipo (2026-12-17)
+
+- O seletor de período foi compactado para apresentar mês e ano numa única linha (`Dez 2026`), sem quebra do texto; em viewports até 380 px o ícone de calendário é ocultado para preservar espaço.
+- KPIs reorganizados com hierarquia visual: receitas e despesas em cartões paralelos, ícones semânticos, valores com maior legibilidade e descrições que explicam o total; resultado do período destacado em cartão horizontal com estado positivo.
+- Alterações limitadas ao protótipo MUI:
+  - `web/src/design-system-preview/DesignSystemPreview.tsx`
+  - `web/src/design-system-preview/preview.css`
+- Commits: `9c529135` e `6310a64f`.
+- Validação de lint, testes, build e inspeção visual após estas alterações ainda pendente.
