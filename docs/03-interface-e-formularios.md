@@ -1956,3 +1956,53 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Os componentes MUI devem usar os tokens semânticos `--orbe-*` para superfícies, texto, bordas e estados; os valores de `palette` do MUI são compatibilidade semântica para componentes que dependem do tema.
 - Esta etapa não migra componentes funcionais nem altera API, motor financeiro ou regras de domínio.
 - Validação automatizada: pendente da CI associada ao commit desta etapa. A validação visual deve cobrir quatro paletas, modos claro/escuro/sistema e larguras mobile/tablet/desktop.
+
+
+## Direção do Design System Web — React + MUI v9 (decisão atual)
+
+**Direção aprovada:** o Design System do Orbe será construído sobre Material UI, usando os componentes e APIs oficiais da versão instalada no projeto. O MUI é a base de implementação; tokens, tema, linguagem visual e componentes compostos do Orbe formam a camada de produto. Não criar uma biblioteca visual paralela nem reproduzir componentes básicos que o MUI já fornece.
+
+### Arquitetura e responsabilidades
+- O `ThemeProvider` do Orbe mantém a única fonte de verdade para modo de aparência e paleta. `OrbeMuiThemeProvider` é o único adaptador global para o tema MUI; features e páginas não devem criar ThemeProviders aninhados nem duplicar `createTheme`.
+- O tema central configura paleta, tipografia, breakpoints, shape, CSS variables, estados de interação e defaults globais dos componentes. Alterações de aparência globais são feitas nesse ponto, não por overrides repetidos nas páginas.
+- `web/src/design-system/tokens.ts` mantém os tokens semânticos do Orbe. Componentes compostos devem consumir os tokens/tema, sem criar escalas locais concorrentes.
+- Usar componentes MUI diretamente quando forem suficientes. Criar componentes Orbe apenas para padrões recorrentes ou regras de interação/negócio reutilizáveis (ex.: campos financeiros, estados, cabeçalhos de secção, confirmação contextual).
+- Separar composição visual, estado de interface e regras de domínio. O protótipo da Fase 1 demonstra fluxos e estados; não deve chamar APIs, alterar read models nem simular sucesso de persistência.
+
+### Convenções obrigatórias para MUI v9
+- Usar `sx` para estilos e layout; não usar os antigos system props diretamente em `Box`, `Stack`, `Typography`, `Grid` ou equivalentes.
+- Usar `slotProps` e `slots` nas APIs de composição. Em `TextField`, usar `slotProps.input`, `slotProps.htmlInput`, `slotProps.inputLabel` e `slotProps.formHelperText`; não usar `InputProps`, `inputProps`, `InputLabelProps` ou `FormHelperTextProps`.
+- Usar `Stack` para composição unidimensional e `Grid` para layouts bidimensionais. Não usar Grid para substituir listas ou estruturas semânticas.
+- Preferir tokens do tema e variantes de componentes a CSS específico por página. CSS customizado fica limitado a layout estrutural que não seja adequadamente expresso pelos componentes MUI.
+- Não introduzir dependências adicionais de ícones, formulários ou componentes sem avaliar primeiro as capacidades do MUI e a necessidade concreta.
+- TypeScript deve validar os tipos reais da versão instalada; não contornar incompatibilidades com `any`, casts artificiais ou supressões de erros.
+
+### Padrões responsivos e interação
+- Mobile é uma composição própria, não uma versão desktop comprimida. Definir prioridade, ordem, densidade, navegação e ações considerando a largura disponível.
+- Usar breakpoints do tema e valores responsivos em `sx` para mudanças de layout. Usar `useMediaQuery` apenas quando a estrutura/comportamento do componente realmente muda.
+- Diálogos curtos podem usar Dialog adaptável; formulários complexos em mobile devem avaliar apresentação full-screen ou fluxo dedicado. O conteúdo deve ter scroll previsível, ações persistentes quando necessário e respeitar safe areas.
+- Ações principais e destrutivas devem ser distinguíveis, com rótulos explícitos, confirmação contextual e estados de carregamento/erro. Não mostrar controles que não tenham um fluxo definido no protótipo.
+- Formulários devem agrupar campos por intenção, evitar duplicação, apresentar validação junto ao campo e manter a ação principal clara. Não pedir a mesma informação duas vezes.
+- Garantir teclado, foco visível, labels acessíveis, contraste e alvos de toque adequados; não depender apenas de cor para comunicar estado.
+
+### Fase 1 — protótipos visuais dos fluxos de Movimentos
+- O escopo é demonstrar visualmente todas as ações pertinentes a cada tipo e estado de movimento, incluindo os contextos de compra/cartão, prestação, transferência, recorrência, devolução, cancelamento e reversão, conforme as regras já aprovadas.
+- Cada tipo de movimento apresenta apenas as ações compatíveis com o seu estado e origem. A matriz de ações deve ser explícita e testável; não inferir ações apenas pelo rótulo genérico de receita/despesa.
+- Os formulários de demonstração devem conter os campos, etapas, seletores, resumos e confirmações necessários para representar o fluxo completo. Valores e opções fictícios devem estar claramente identificados como exemplo e nunca ser apresentados como dados reais.
+- Nenhuma ação do protótipo deve afirmar que gravou, liquidou, cancelou ou alterou dados. A integração com API/controllers/read models fica para a fase funcional posterior.
+- O protótipo deve usar os mesmos componentes, tema e tokens previstos para a implementação final, para evitar redesenho na fase de integração.
+
+### Critérios mínimos de qualidade e validação
+- Validar em 320, 360, 390, 768, 1024 e desktop amplo; verificar scroll, overflow, hierarquia, densidade, safe areas e navegação.
+- Validar todos os tipos/estados de movimento e cada ação prevista, incluindo estados de formulário inicial, preenchido, inválido, confirmação, loading e erro quando aplicáveis.
+- Executar testes automatizados, ESLint, TypeScript e build; não declarar conclusão com CI vermelho ou sem evidência de validação.
+- Rever acessibilidade e consistência entre os fluxos antes de aprovar a fase. A aprovação não depende de o utilizador apontar individualmente problemas de cada tela.
+
+### Referências oficiais de implementação
+- MUI v9 — Upgrade guide: https://mui.com/material-ui/migration/upgrade-to-v9/
+- MUI — Theming: https://mui.com/material-ui/customization/theming/
+- MUI — CSS theme variables: https://mui.com/material-ui/customization/css-theme-variables/overview/
+- MUI — Responsive UI: https://mui.com/material-ui/guides/responsive-ui/
+- MUI — Dialog: https://mui.com/material-ui/react-dialog/
+- MUI — TextField API: https://mui.com/material-ui/api/text-field/
+- MUI — Stack API: https://mui.com/material-ui/api/stack/
