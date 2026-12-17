@@ -94,6 +94,9 @@ function PreviewContent() {
   const [searchTerm, setSearchTerm] = useState('')
   const [activeNavigation, setActiveNavigation] = useState('Movimentos')
   const [feedback, setFeedback] = useState('')
+  const [feedbackSeverity, setFeedbackSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('info')
+  const [transferCancelOpen, setTransferCancelOpen] = useState(false)
+  const [transferCancelling, setTransferCancelling] = useState(false)
   const [fabAnchor, setFabAnchor] = useState<HTMLElement | null>(null)
   const [creationType, setCreationType] = useState<'Despesa' | 'Receita' | 'Transferência' | null>(null)
   const [expenseDescription, setExpenseDescription] = useState('')
@@ -128,7 +131,8 @@ function PreviewContent() {
     (activeFilter === 'Todos' || item.status === (activeFilter === 'Pendentes' ? 'Pendente' : 'Realizado')) &&
     (item.title + ' ' + item.detail).toLocaleLowerCase('pt-PT').includes(searchTerm.toLocaleLowerCase('pt-PT')),
   )
-  const notifyPrototype = () => setFeedback('Protótipo visual: nenhuma operação financeira foi criada.')
+  const notify = (message: string, severity: 'success' | 'info' | 'warning' | 'error' = 'info') => { setFeedback(message); setFeedbackSeverity(severity) }
+  const notifyPrototype = () => notify('Protótipo visual: nenhuma operação financeira foi criada.', 'info')
   const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
   const closeCreation = () => setCreationType(null)
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
@@ -185,7 +189,7 @@ function PreviewContent() {
             <Stack component="header" direction="row" className="ds-page-header" sx={{ alignItems: "center", justifyContent: "space-between" }}>
               <Box className="ds-page-header-copy"><Typography variant="h5" sx={{ m: 0, fontSize: '28px', lineHeight: 1.2, fontWeight: 800, letterSpacing: '-0.04em' }}>Movimentos</Typography></Box>
               <Stack direction="row" className="ds-header-actions" sx={{ alignItems: "center", gap: 1 }}>
-                <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={notifyPrototype} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
+                <Tooltip title="Notificações"><IconButton aria-label="Notificações" onClick={() => notify('Não existem notificações novas.', 'info')} sx={{ border: '1px solid var(--orbe-border)' }}><AppIcon name="bell"/></IconButton></Tooltip>
                 <Button variant="outlined" size="small" startIcon={<AppIcon name="calendar" size={16}/>} endIcon={<AppIcon name="chevronRight" size={15}/>} onClick={notifyPrototype} className="ds-period-button"><Box component="span" sx={{ whiteSpace: 'nowrap' }}>Dez 2026</Box></Button>
               </Stack>
             </Stack>
@@ -380,9 +384,9 @@ function PreviewContent() {
                 </Paper>
                 <Box className="ds-detail-fields">{detailFields.map(([label, value, icon]) => <Box key={label}><Typography variant="caption" color="text.secondary"><AppIcon name={icon as AppIconName} size={14}/> {label}</Typography><Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography></Box>)}</Box>
                 {!selectedMovement.card && <Stack direction="row" sx={{ alignItems: "center", justifyContent: "flex-end", gap: 1, mt: 2, flexWrap: "wrap" }}>
-                  <Button variant="outlined" startIcon={<AppIcon name="edit" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Edição demonstrativa: o formulário de edição será apresentado nesta etapa do produto.') }}>Editar</Button>
-                  {selectedMovement.status === 'Pendente' && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: operação pendente selecionada para liquidação.') }}>Liquidar</Button>}
-                  <Tooltip title="Eliminar"><IconButton color="error" aria-label="Eliminar movimento" onClick={() => { setSelectedMovement(null); setFeedback('Ação demonstrativa: pedido de eliminação do movimento.') }}><AppIcon name="trash" size={16}/></IconButton></Tooltip>
+                  <Button variant="outlined" startIcon={<AppIcon name="edit" size={16}/>} onClick={() => { setSelectedMovement(null); notify('Edição demonstrativa: o formulário de edição será apresentado nesta etapa.', 'info') }}>Editar</Button>
+                  {selectedMovement.status === 'Pendente' && selectedMovement.kind !== 'transfer' && <Button variant="contained" startIcon={<AppIcon name="shield" size={16}/>} onClick={() => { setSelectedMovement(null); notify('Ação demonstrativa: operação pendente selecionada para liquidação.', 'info') }}>Liquidar</Button>}
+                  {selectedMovement.kind === 'transfer' && <Button color="error" variant="outlined" startIcon={<AppIcon name="trash" size={16}/>} onClick={() => setTransferCancelOpen(true)}>Cancelar transferência</Button>}
                 </Stack>}
                 {selectedMovement.card && <Stack spacing={1.25} sx={{ mt: 2 }}>
                   <Typography variant="body2" color="text.secondary">A gestão desta compra é feita na fatura do cartão.</Typography>
@@ -405,10 +409,21 @@ function PreviewContent() {
               </DialogContent>
             </>}
           </Dialog>
+          <Dialog open={transferCancelOpen} onClose={() => { if (!transferCancelling) setTransferCancelOpen(false) }} disablePortal fullWidth maxWidth="xs" sx={{ position: 'absolute', inset: 0, '& .MuiDialog-paper': { m: 2 } }}>
+            <DialogTitle>Cancelar transferência?</DialogTitle>
+            <DialogContent dividers>
+              <Typography variant="body2" color="text.secondary">Os efeitos serão revertidos nas duas contas. A ação só poderá ser concluída se a conta de destino ainda tiver saldo suficiente.</Typography>
+              <Alert severity="warning" icon={false} sx={{ mt: 2 }}>Esta ação é irreversível no protótipo e não altera saldos reais.</Alert>
+            </DialogContent>
+            <DialogActions sx={{ p: 2 }}>
+              <Button color="inherit" disabled={transferCancelling} onClick={() => setTransferCancelOpen(false)}>Manter transferência</Button>
+              <Button color="error" variant="contained" disabled={transferCancelling} onClick={() => { setTransferCancelling(true); setTransferCancelOpen(false); setSelectedMovement(null); notify('Protótipo: cancelamento de transferência demonstrado. Nenhum saldo foi alterado.', 'warning'); setTransferCancelling(false) }}>Confirmar cancelamento</Button>
+            </DialogActions>
+          </Dialog>
         </Box>
       </Box>
 
-      {feedback && <Alert severity="info" onClose={() => setFeedback('')} className="ds-feedback">{feedback}</Alert>}
+      {feedback && <Alert severity={feedbackSeverity} onClose={() => setFeedback('')} className="ds-feedback">{feedback}</Alert>}
       <Typography component="footer" className="ds-preview-footer">Protótipo isolado · componentes MUI · sem alterações no comportamento financeiro</Typography>
     </Box>
   )
