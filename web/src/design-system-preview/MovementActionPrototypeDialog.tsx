@@ -117,7 +117,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Typography variant="h5" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{amount}</Typography>
             <Chip label={status} color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'} variant="outlined"/>
           </Stack>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} divider={<Divider flexItem orientation="vertical"/>}>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} divider={<Divider flexItem orientation={isMobile ? "horizontal" : "vertical"}/>}>
             <BoxLike label="Data" value={date}/>
             <BoxLike label="Conta" value={account ?? 'Não identificada'}/>
             <BoxLike label="Categoria" value={category ?? operationType}/>
@@ -133,7 +133,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Ações disponíveis</Typography>
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(150px, 1fr))' }, gap: 1 }}>
             {actions.filter((action) => action !== 'view').map((action) => <Button key={action} size="small" fullWidth={isMobile} sx={{ justifyContent: { xs: 'flex-start', sm: 'center' }, minHeight: 44 }} variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
-          </Stack>
+          </Box>
           {actions.length === 1 && actions[0] === 'view' && <Alert severity="info">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
           {activeAction && <PaperLike>
             <Stack spacing={1.5}>
@@ -155,7 +155,7 @@ export function MovementActionPrototypeDialog(props: Props) {
                 {['settle', 'confirm-transfer', 'refund', 'cancel-refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
                 {['settle', 'confirm-transfer', 'refund', 'edit', 'adjust-plan'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
                 {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
-                {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" InputLabelProps={{ shrink: true }}/>}
+                {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
                 {activeAction === 'edit-occurrence' && <Alert severity="info">A alteração será aplicada apenas a esta ocorrência.</Alert>}{activeAction === 'edit-following' && <Alert severity="info">A alteração será aplicada a esta ocorrência e às seguintes da mesma recorrência.</Alert>}
                 {['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction) && <Alert severity="warning">Esta ação altera o estado financeiro no sistema real. Nesta fase, apenas demonstramos o fluxo e a confirmação.</Alert>}
                 <TextField label="Observações" value={notes} onChange={(event) => setNotes(event.target.value)} fullWidth size="small" multiline minRows={2}/>
