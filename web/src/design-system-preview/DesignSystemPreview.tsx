@@ -548,8 +548,8 @@ function PreviewContent() {
   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minWidth: 0 }}>
     <Typography variant="body2" sx={{ fontWeight: 750, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={transaction.title}>{transaction.title.replace(/QA Preview\s*[—-]\s*/g, '').trim()}</Typography>
     <Typography variant="body2" className={transaction.kind === 'income' ? 'ds-positive' : ''} sx={{ fontWeight: 750, flexShrink: 0, whiteSpace: 'nowrap' }}>{transaction.amount}</Typography>
-  </Stack>
-  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ minWidth: 0 }}>
+   </Box>
+   <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, minWidth: 0 }}>
     <Typography variant="caption" color="text.secondary" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={transaction.detail}>
       {[
   transaction.installment ? 'Prest. ' + transaction.installment : null,
@@ -565,7 +565,7 @@ function PreviewContent() {
 ].filter(Boolean).join(' · ')}
     </Typography>
     <Chip size="small" variant="outlined" color={transaction.status === 'Pendente' ? 'warning' : transaction.status === 'Cancelado' ? 'error' : transaction.status === 'Parcial' ? 'info' : 'success'} label={transaction.status} sx={{ flexShrink: 0 }} />
-  </Stack>
+   </Box>
 </Box>
                     </ListItemButton>                ))}
               </Box>
@@ -589,7 +589,7 @@ function PreviewContent() {
                         showFirstButton
                         showLastButton
                       />
-                    </Stack>
+                    </Box>
                   )}
                 </Paper>
               </Box>
