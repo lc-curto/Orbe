@@ -29,8 +29,11 @@ test('cancellation uses the authenticated API client and sends an idempotency ke
   assert.match(dialog, /disabled=\{submitting\}/)
 })
 
-test('cancellation dialog reuses responsive form and handles business errors accessibly', () => {
-  assert.match(dialog, /ResponsiveFormContainer/)
+test('cancellation dialog uses MUI Dialog and handles business errors accessibly', () => {
+  assert.match(dialog, /Dialog open=\{open\}/)
+  assert.match(dialog, /DialogTitle/)
+  assert.match(dialog, /DialogContent/)
+  assert.match(dialog, /DialogActions/)
   assert.match(dialog, /role="alert"/)
   assert.match(dialog, /error\.status === 422/)
   assert.match(dialog, /error\.status === 403/)
