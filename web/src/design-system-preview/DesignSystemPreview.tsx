@@ -277,7 +277,7 @@ function PreviewContent() {
                     </Stack>
                     {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
                   </Paper>}
-                  {creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
+                  {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2 }}>
                     <Typography fontWeight={700} sx={{ mb: 1.5 }}>Como será pago?</Typography>
                     <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => v && setExpensePayment(v)}>
                       <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
