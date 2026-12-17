@@ -24,12 +24,14 @@ export function CardPaymentDialog({
   return (
     <Dialog
       open
+      role={variant === 'danger' ? 'alertdialog' : 'dialog'}
+      aria-modal="true"
+      slotProps={{ backdrop: { className: 'cards-payment-modal-backdrop' }, paper: { className: 'cards-payment-modal' } }}
       onClose={(_, reason) => { if (!closeDisabled && (reason === 'backdropClick' || reason === 'escapeKeyDown')) onClose() }}
       fullWidth
       maxWidth="sm"
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      PaperProps={{ className: `cards-payment-modal${variant === 'danger' ? ' cards-payment-reversal-modal' : ''} ` }}
     >
       <DialogTitle id={titleId} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         {title}
