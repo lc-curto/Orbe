@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Dialog, DialogTitle, DialogContent, IconButton } from '@mui/material'
 
 type Props = {
   title: string
@@ -21,22 +22,20 @@ export function CardPaymentDialog({
   children,
 }: Props) {
   return (
-    <div className="cards-payment-modal-backdrop" onClick={(event) => {
-      if (event.target === event.currentTarget && !closeDisabled) onClose()
-    }}>
-      <section
-        className={`cards-payment-modal${variant === 'danger' ? ' cards-payment-reversal-modal' : ''}`}
-        role={variant === 'danger' ? 'alertdialog' : 'dialog'}
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={descriptionId}
-      >
-        <header>
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" aria-label="Fechar" onClick={onClose} disabled={closeDisabled} autoFocus>×</button>
-        </header>
-        <div className="cards-payment-modal-scroll">{children}</div>
-      </section>
-    </div>
+    <Dialog
+      open
+      onClose={(_, reason) => { if (!closeDisabled && (reason === 'backdropClick' || reason === 'escapeKeyDown')) onClose() }}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
+      PaperProps={{ className: `cards-payment-modal${variant === 'danger' ? ' cards-payment-reversal-modal' : ''} ` }}
+    >
+      <DialogTitle id={titleId} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        {title}
+        <IconButton aria-label="Fechar" onClick={onClose} disabled={closeDisabled} autoFocus>×</IconButton>
+      </DialogTitle>
+      <DialogContent className="cards-payment-modal-scroll">{children}</DialogContent>
+    </Dialog>
   )
 }
