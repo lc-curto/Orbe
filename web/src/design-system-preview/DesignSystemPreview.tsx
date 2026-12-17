@@ -114,6 +114,9 @@ function PreviewContent() {
   const [expenseRecurring, setExpenseRecurring] = useState(false)
   const [expenseFrequency, setExpenseFrequency] = useState('MONTHLY')
   const [expenseEndDate, setExpenseEndDate] = useState('')
+  const [incomeRecurring, setIncomeRecurring] = useState(false)
+  const [incomeFrequency, setIncomeFrequency] = useState('MONTHLY')
+  const [incomeEndDate, setIncomeEndDate] = useState('')
   const [expenseNotes, setExpenseNotes] = useState('')
   const [selectedMovement, setSelectedMovement] = useState<Movement | null>(null)
   const fabOpen = Boolean(fabAnchor)
@@ -269,7 +272,7 @@ function PreviewContent() {
                       <MenuItem value="habitação">Habitação</MenuItem><MenuItem value="alimentação">Alimentação</MenuItem><MenuItem value="transportes">Transportes</MenuItem><MenuItem value="saúde">Saúde</MenuItem><MenuItem value="lazer">Lazer</MenuItem><MenuItem value="outros">Outros</MenuItem>
                     </TextField>
                   </Stack>
-                  <TextField fullWidth required type="date" label={creationType === 'Despesa' ? 'Data do gasto' : 'Data da receita'} value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                  <TextField fullWidth required type="date" label={creationType === 'Despesa' ? 'Data do gasto' : incomeRecurring ? 'Primeira ocorrência' : 'Data da receita'} value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
                   {creationType === 'Despesa' && <Paper variant="outlined" sx={{ px: 1.5, py: 1.25, borderRadius: 2 }}>
                     <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -281,6 +284,23 @@ function PreviewContent() {
                       </ToggleButtonGroup>
                     </Stack>
                     {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
+                  </Paper>}
+                  {creationType === 'Receita' && <Paper variant="outlined" sx={{ px: 1.5, py: 1.25, borderRadius: 2 }}>
+                    <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 650, lineHeight: 1.3 }}>Mais opções</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.25, mt: 0.25 }}>Recorrência e notas opcionais</Typography>
+                      </Box>
+                      <ToggleButtonGroup exclusive size="small" value={incomeRecurring ? 'yes' : 'no'} onChange={(_, v) => v && setIncomeRecurring(v === 'yes')} sx={{ flexShrink: 0, '& .MuiToggleButton-root': { minWidth: 42, px: 1.25, py: 0.75, fontSize: 13, lineHeight: 1.2 } }}>
+                        <ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton>
+                      </ToggleButtonGroup>
+                    </Stack>
+                    {incomeRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}>
+                      <TextField select fullWidth label="Periodicidade" value={incomeFrequency} onChange={(e) => setIncomeFrequency(e.target.value)}>
+                        <MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem>
+                      </TextField>
+                      <TextField fullWidth type="date" label="Data de fim (opcional)" value={incomeEndDate} onChange={(e) => setIncomeEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+                    </Stack>}
                   </Paper>}
                   {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
                     <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Como será pago?</Typography>
