@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Box, Divider, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery, useTheme,
+  Box, Divider, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 
 type ActionKey =
@@ -12,6 +12,7 @@ type ActionKey =
 
 type Props = {
   open: boolean
+  viewport: 'mobile' | 'tablet' | 'desktop'
   title: string
   amount: string
   status: string
@@ -68,13 +69,14 @@ function actionSet(type: string, status: string, recurring: boolean, reconstruct
 
 export function MovementActionPrototypeDialog(props: Props) {
   const {
-    open, title, amount, status, operationType, date, account, category, card,
+    open, viewport, title, amount, status, operationType, date, account, category, card,
     invoice, installment, hasRecurrence = false, isReconstructed = false,
     onClose, onPreviewAction,
   } = props
   const actions = useMemo(() => actionSet(operationType, status, hasRecurrence, isReconstructed), [operationType, status, hasRecurrence, isReconstructed])
-  const theme = useTheme()
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'))
+  const isMobile = viewport === 'mobile'
+  const isTablet = viewport === 'tablet'
+  const displayDate = (() => { const raw = date.slice(0, 10); const [year, month, day] = raw.split('-').map(Number); return year && month && day ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(year, month - 1, day)) : date || 'Sem data' })()
   const [activeAction, setActiveAction] = useState<ActionKey | null>(null)
   const [description, setDescription] = useState(title)
   const [value, setValue] = useState(amount.replace(/[^0-9,.-]/g, '').replace(',', '.'))
@@ -107,7 +109,7 @@ export function MovementActionPrototypeDialog(props: Props) {
   }
 
   return <>
-    <Dialog open={open} onClose={onClose} fullWidth fullScreen={isMobile} maxWidth="sm" aria-labelledby="movement-preview-title" slotProps={{ paper: { sx: { borderRadius: { xs: 0, sm: 3 }, maxHeight: { xs: "100dvh", sm: "min(760px, calc(100dvh - 64px))" } } } }}>
+    <Dialog open={open} onClose={onClose} disablePortal fullWidth maxWidth={isMobile ? false : "sm"} aria-labelledby="movement-preview-title" sx={isMobile ? { position: "absolute", inset: 0, alignItems: "flex-end", "& .MuiDialog-container": { alignItems: "flex-end" }, "& .MuiDialog-paper": { width: "100%", maxWidth: "none", maxHeight: "88%", m: 0, borderRadius: "20px 20px 0 0" } } : isTablet ? { position: "absolute", inset: 0, "& .MuiDialog-paper": { width: "min(640px, calc(100% - 48px))", maxHeight: "calc(100% - 48px)", m: 3 } } : { "& .MuiDialog-paper": { maxHeight: "min(760px, calc(100dvh - 64px))" } }} slotProps={{ paper: { sx: { borderRadius: isMobile ? "20px 20px 0 0" : 3 } } }}>
       <DialogTitle id="movement-preview-title" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 2.5 }, pb: 1 }}>
         <Typography variant="h6" sx={{ fontWeight: 750 }}>{title}</Typography>
         <Typography variant="caption" color="text.secondary">DETALHES DO MOVIMENTO · {operationType.replaceAll('_', ' ')}</Typography>
@@ -119,7 +121,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Chip label={status} color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'} variant="outlined"/>
           </Stack>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} divider={<Divider flexItem orientation={isMobile ? "horizontal" : "vertical"}/>}>
-            <BoxLike label="Data" value={date}/>
+            <BoxLike label="Data" value={displayDate}/>
             <BoxLike label="Conta" value={account ?? 'Não identificada'}/>
             <BoxLike label="Categoria" value={category ?? operationType}/>
           </Stack>
@@ -165,7 +167,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           </PaperLike>}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, flexDirection: { xs: 'column-reverse', sm: 'row' }, alignItems: 'stretch', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
+      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, flexDirection: isMobile ? 'column-reverse' : 'row', alignItems: 'stretch', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
         {activeAction ? <><Button color="inherit" fullWidth={isMobile} onClick={closeAction}>Voltar</Button>{isFormAction && <Button fullWidth={isMobile} variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}</> : <Button fullWidth={isMobile} onClick={onClose}>Fechar</Button>}
       </DialogActions>
     </Dialog>
