@@ -41,8 +41,8 @@ export function MovementDetailsContent({
           {kindLabel ? <Chip size="small" label={kindLabel} color="success" sx={{ fontWeight: 700, bgcolor: 'success.light', color: 'success.dark' }} /> : <Box />}
           {children}
         </Stack>
-        <Typography variant="h4" sx={{ fontWeight: 650, letterSpacing: '-.035em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{amount}</Typography>
-        {title && <Typography variant="h6" sx={{ fontWeight: 650, letterSpacing: '-.02em', lineHeight: 1.25 }}>{title}</Typography>}
+        <Typography variant="h5" sx={{ fontWeight: 650, letterSpacing: '-.03em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{amount}</Typography>
+        {title && <Typography variant="subtitle1" sx={{ fontWeight: 650, letterSpacing: '-.015em', lineHeight: 1.3 }}>{title}</Typography>}
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
           <Chip size="small" label={status} color={statusColor} sx={{ height: 23, fontWeight: 650, bgcolor: statusColor === 'warning' ? 'warning.light' : statusColor === 'success' ? 'success.light' : statusColor === 'error' ? 'error.light' : undefined, color: statusColor === 'warning' ? 'warning.dark' : statusColor === 'success' ? 'success.dark' : statusColor === 'error' ? 'error.dark' : undefined }} />
           <Typography variant="caption" color="text.secondary">{date}</Typography>
