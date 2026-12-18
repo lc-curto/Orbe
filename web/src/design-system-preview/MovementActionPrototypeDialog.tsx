@@ -129,7 +129,7 @@ export function MovementActionPrototypeDialog(props: Props) {
       onClose={onClose}
       disablePortal
       fullWidth
-      fullScreen={isMobile}
+      fullScreen={false}
       maxWidth={false}
       aria-label="Detalhes do movimento"
       sx={{
@@ -138,7 +138,7 @@ export function MovementActionPrototypeDialog(props: Props) {
         '& .MuiDialog-container': {
           alignItems: 'center',
           justifyContent: 'center',
-          p: isMobile ? 0 : isTablet ? 3 : 4,
+          p: isMobile ? 1.5 : isTablet ? 3 : 4,
         },
         '& .MuiDialog-paper': {
           width: isMobile ? 'calc(100% - 24px)' : isTablet ? 'min(560px, 100%)' : 'min(600px, 100%)',
