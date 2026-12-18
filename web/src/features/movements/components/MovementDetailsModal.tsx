@@ -563,6 +563,133 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           /> : null}
 
         </Stack>
+      ) : isAccountInstallment && installment ? (
+        <Stack spacing={2.25}>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <Chip
+              size="small"
+              label={installment.state === 'PAID' ? 'Paga' : 'Pendente'}
+              sx={{
+                height: 25,
+                borderRadius: 1.5,
+                bgcolor: installment.state === 'PAID' ? 'rgba(22,128,91,.12)' : 'rgba(217,154,32,.14)',
+                color: installment.state === 'PAID' ? '#16805b' : '#946200',
+                fontWeight: 650,
+                '& .MuiChip-label': { px: 1.1 },
+              }}
+            />
+            <Chip
+              size="small"
+              label={`Prestação ${installment.sequence}/${installment.plan?.installments_count ?? '—'}`}
+              sx={{ height: 25, borderRadius: 1.5, bgcolor: 'action.hover', color: 'text.secondary', fontWeight: 600 }}
+            />
+          </Stack>
+
+          <Box>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>Valor da prestação</Typography>
+            <Typography sx={{ mt: 0.2, fontSize: { xs: 32, sm: 34 }, lineHeight: 1.15, letterSpacing: '-.035em', fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
+              {formatCurrency(installment.amount, symbol)}
+            </Typography>
+            <Typography variant="body2" sx={{ mt: 0.6, color: 'text.secondary', fontSize: 12.5 }}>
+              Vencimento: {formatDate(installment.due_at)}
+            </Typography>
+          </Box>
+
+          <Paper variant="outlined" sx={{ borderRadius: 2.5, p: 1.5, boxShadow: 'none' }}>
+            <Typography variant="subtitle2" sx={{ fontWeight: 750, mb: 0.6 }}>Resumo do plano</Typography>
+            <Stack divider={<Divider flexItem />}>
+              <DetailFieldRow label="Despesa" value={movementName(operation) || 'Despesa parcelada'} />
+              <DetailFieldRow label="Categoria" value={operation.category?.name ?? 'Sem categoria disponível'} />
+              <DetailFieldRow label="Total do plano" value={formatCurrency(installment.plan.total_amount, symbol)} />
+              <DetailFieldRow label="Data da despesa" value={formatDate(installment.plan.incurred_at)} />
+              <DetailFieldRow label="Já pago" value={planLoading ? 'A carregar…' : formatCurrency(centsToAmount(paidPlanAmountCents), symbol)} />
+              <DetailFieldRow label="Por pagar" value={planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)} />
+              <DetailFieldRow label="Prestações em falta" value={planLoading ? 'A carregar…' : String(pendingPlanCount)} />
+            </Stack>
+          </Paper>
+
+          {installmentError ? <Alert severity="error">{installmentError}</Alert> : null}
+          {editPlanError && !editPlanOpen ? <Alert severity="error">{editPlanError}</Alert> : null}
+
+          {canPayInstallment && !editPlanOpen ? (
+            <Button fullWidth variant="contained" onClick={() => setInstallmentPaymentOpen(true)} sx={{ minHeight: 50, borderRadius: 2.5, textTransform: 'none', fontWeight: 700 }}>
+              Pagar prestação
+            </Button>
+          ) : null}
+
+          {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? (
+            <Button fullWidth variant="outlined" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0} sx={{ minHeight: 46, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}>
+              Alterar prestações futuras
+            </Button>
+          ) : null}
+
+          {editPlanOpen ? (
+            <Box component="form" onSubmit={(event) => void handlePlanUpdate(event)} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Reorganizar prestações futuras</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: 12.5 }}>
+                A quantidade mantém-se. Prestações pagas e vencidas não são alteradas.
+              </Typography>
+              <TextField
+                fullWidth
+                label="Novo total das prestações futuras"
+                value={editRemainingAmount}
+                onChange={(event) => setEditRemainingAmount(event.target.value)}
+                slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+                disabled={editPlanSubmitting}
+              />
+              <TextField
+                fullWidth
+                type="date"
+                label="Vencimento da próxima prestação"
+                value={editNextDueAt}
+                onChange={(event) => setEditNextDueAt(event.target.value)}
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: currentDateKey() } }}
+                disabled={editPlanSubmitting}
+              />
+              {(() => {
+                const remainingCents = remainingPreviewCents
+                const future = futurePlanInstallments
+                const fixedCents = planInstallments
+                  .filter((item) => !future.some((futureItem) => futureItem.id === item.id))
+                  .reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
+                const preview = remainingCents !== null && future.length > 0 && remainingCents >= BigInt(future.length)
+                  ? Array.from({ length: future.length }, (_, index) => {
+                    const base = remainingCents / BigInt(future.length)
+                    const remainder = remainingCents % BigInt(future.length)
+                    return base + (BigInt(index) < remainder ? 1n : 0n)
+                  })
+                  : []
+                const anchorDay = editNextDueAt === currentFirstFutureDueAt
+                  ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10))
+                  : Number(editNextDueAt.slice(8, 10))
+                const dates = editNextDueAt ? monthlyDates(editNextDueAt, future.length, anchorDay) : []
+                return (
+                  <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+                    <Stack spacing={0.75}>
+                      <DetailFieldRow label="Prestações futuras" value={String(future.length)} />
+                      <DetailFieldRow label="Total futuro atual" value={formatCurrency(centsToAmount(currentFutureAmountCents), symbol)} />
+                      <DetailFieldRow label="Novo total futuro" value={formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)} />
+                      <DetailFieldRow label="Novo total do plano" value={formatCurrency(centsToAmount(fixedCents + (remainingCents ?? 0n)), symbol)} />
+                      {preview.map((value, index) => (
+                        <Typography key={future[index].id} variant="caption" color="text.secondary">
+                          Prestação {future[index].sequence}: {formatCurrency(future[index].amount, symbol)} → {formatCurrency(centsToAmount(value), symbol)} · {formatDate(future[index].due_at)} → {formatDate(dates[index])}
+                        </Typography>
+                      ))}
+                      {!preview.length ? <Typography variant="caption" color="text.secondary">O valor restante deve cobrir pelo menos 0,01 € por prestação futura.</Typography> : null}
+                    </Stack>
+                  </Paper>
+                )
+              })()}
+              {editPlanError ? <Alert severity="error">{editPlanError}</Alert> : null}
+              <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
+                <Button variant="outlined" onClick={() => setEditPlanOpen(false)} disabled={editPlanSubmitting}>Cancelar</Button>
+                <Button type="submit" variant="contained" disabled={planLoading || editPlanSubmitting || !canPreviewPlanUpdate}>
+                  {editPlanSubmitting ? 'A guardar…' : 'Guardar plano'}
+                </Button>
+              </Stack>
+            </Box>
+          ) : null}
+        </Stack>
       ) : isPurchase ? (
         <Stack spacing={2}>
           <Stack direction="row" spacing={0.8} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
@@ -713,73 +840,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <p><span>Destino</span><strong>{incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}</strong></p>
         </div> : null}
 
-        {installment && !installment.plan ? <p className="movement-details-info">Para pagar, reverter ou alterar esta prestação, abre o movimento correspondente em Movimentos.</p> : null}
-        {installment && installment.plan ? <section className="movement-details-installment-plan" aria-label="Plano de prestações">
-          <header><h3>Plano de prestações</h3><span>Prestação {installment.sequence} de {installment.plan?.installments_count ?? '—'}</span></header>
-          <div className="movement-details-installment-values">
-            <div><span>Valor total</span><strong>{formatCurrency(installment.plan?.total_amount ?? installment.amount, symbol)}</strong></div>
-            <div><span>Esta prestação</span><strong>{formatCurrency(installment.amount, symbol)}</strong></div>
-            <div><span>Vencimento</span><strong>{formatDate(installment.due_at)}</strong></div>
-            <div><span>Data da despesa</span><strong>{formatDate(installment.plan?.incurred_at)}</strong></div>
-            <div><span>Já pago</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(paidPlanAmountCents), symbol)}</strong></div>
-            <div><span>Por pagar</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)}</strong></div>
-            <div><span>Prestações em falta</span><strong>{planLoading ? 'A carregar…' : pendingPlanCount}</strong></div>
-          </div>
-          {installmentError ? <p className="movement-details-info" role="alert">{installmentError}</p> : null}
-          {editPlanError && !editPlanOpen ? <p className="movement-details-info" role="alert">{editPlanError}</p> : null}
-          {installment.state === 'PENDING' && onPayInstallment && !editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handleInstallmentPayment(event)}>
-            <FormField label="Conta utilizada no pagamento" name="installment-account" required>
-              <SelectInput id="installment-account" value={installmentAccount} onChange={setInstallmentAccount} options={activeAccounts} placeholder={activeAccounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={installmentSubmitting} />
-            </FormField>
-            <FormField label="Data efetiva do pagamento" name="installment-paid-at" required>
-              <DateInput id="installment-paid-at" value={installmentPaidAt} onChange={setInstallmentPaidAt} min={installment.plan?.incurred_at ?? undefined} max={currentDateKey()} disabled={installmentSubmitting} />
-            </FormField>
-            <button type="submit" className="orbe-button orbe-button-primary" disabled={installmentSubmitting || !installmentAccount}>{installmentSubmitting ? 'A registar…' : 'Pagar prestação'}</button>
-          </form> : null}
-          {installment.state === 'PAID' && onReverseInstallmentPayment && !editPlanOpen ? <button type="button" className="orbe-button orbe-button-danger" onClick={() => setReverseInstallmentOpen(true)} disabled={installmentSubmitting}>Reverter pagamento</button> : null}
-          {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? <button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0}>Alterar prestações futuras</button> : null}
-          {editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handlePlanUpdate(event)}>
-            <strong>Reorganizar prestações futuras</strong>
-            <p className="movement-details-info">A quantidade de prestações mantém-se. Prestações pagas e vencidas não são alteradas.</p>
-            {planLoading ? <p className="movement-details-info">A carregar prestações…</p> : <>
-              <FormField label="Novo total das prestações futuras (€)" name="installment-remaining-amount" required>
-                <MoneyInput id="installment-remaining-amount" value={editRemainingAmount} onChange={setEditRemainingAmount} disabled={editPlanSubmitting} />
-              </FormField>
-              <FormField label="Novo vencimento da próxima prestação" name="installment-next-due" required>
-                <DateInput id="installment-next-due" value={editNextDueAt} onChange={setEditNextDueAt} min={currentDateKey()} disabled={editPlanSubmitting} />
-              </FormField>
-              {(() => {
-                const todayKey = currentDateKey()
-                const future = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= todayKey)
-                const fixed = planInstallments.filter((item) => !future.some((futureItem) => futureItem.id === item.id))
-                const fixedCents = fixed.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-                const remainingCents = amountToCents(editRemainingAmount)
-                const preview = remainingCents !== null && future.length > 0 && remainingCents >= BigInt(future.length)
-                  ? Array.from({ length: future.length }, (_, index) => {
-                    const base = remainingCents / BigInt(future.length)
-                    const remainder = remainingCents % BigInt(future.length)
-                    return base + (BigInt(index) < remainder ? 1n : 0n)
-                  })
-                  : []
-                const previewAnchorDay = editNextDueAt === currentFirstFutureDueAt ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10)) : Number(editNextDueAt.slice(8, 10))
-                const dates = editNextDueAt ? monthlyDates(editNextDueAt, future.length, previewAnchorDay) : []
-                return <div className="movement-details-installment-preview">
-                  <div><span>Prestações futuras</span><strong>{future.length}</strong></div>
-                  <div><span>Total atual futuro</span><strong>{formatCurrency(centsToAmount(future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)), symbol)}</strong></div>
-                  <div><span>Novo total futuro</span><strong>{formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)}</strong></div>
-                  <div><span>Novo total do plano</span><strong>{formatCurrency(centsToAmount(fixedCents + (remainingCents ?? 0n)), symbol)}</strong></div>
-                  {preview.length ? preview.map((value, index) => <p key={future[index].id}>Prestação {future[index].sequence}: {formatCurrency(future[index].amount, symbol)} → {formatCurrency(centsToAmount(value), symbol)} · {formatDate(future[index].due_at)} → {formatDate(dates[index])}</p>) : <p>O valor restante deve cobrir pelo menos 0,01 € por prestação futura.</p>}
-                </div>
-              })()}
-            </>}
-            {editPlanError ? <p className="movement-details-info" role="alert">{editPlanError}</p> : null}
-            <div className="movement-details-installment-actions">
-              <button type="button" className="orbe-button orbe-button-secondary" onClick={() => setEditPlanOpen(false)} disabled={editPlanSubmitting}>Cancelar</button>
-              <button type="submit" className="orbe-button orbe-button-primary" disabled={planLoading || editPlanSubmitting || !canPreviewPlanUpdate}>{editPlanSubmitting ? 'A guardar…' : 'Confirmar alteração'}</button>
-            </div>
-          </form> : null}
-        </section> : null}
-        {reverseInstallmentOpen ? <ConfirmDialog open title="Reverter pagamento?" description="O pagamento será invalidado, a prestação voltará a ficar pendente e o movimento original será preservado no histórico de auditoria." confirmLabel={installmentSubmitting ? 'A reverter…' : 'Reverter pagamento'} danger onCancel={() => setReverseInstallmentOpen(false)} onConfirm={() => void handleInstallmentReversal()} /> : null}
+        {installment && !installment.plan ? <Alert severity="info">Esta prestação não tem um plano associado disponível para gerir o pagamento.</Alert> : null}
 
         {isPurchaseCredit ? creditEntries.length ? <section className="movement-details-refund-destination" aria-label="Destino do crédito">
           <h3>Destino do crédito</h3>
@@ -860,12 +921,82 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </div>
       )}
 
-      {purchaseRefundOpen && canRefundPurchase && onRefundPurchase ? (
-        <PurchaseRefundDialog open purchase={operation} cardId={purchaseCardId} accounts={accounts} onClose={() => setPurchaseRefundOpen(false)} onConfirm={onRefundPurchase} />
-      ) : null}
-      {purchaseCancellationOpen && canCancelPurchase && onCancelPurchase ? (
-        <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setPurchaseCancellationOpen(false)} onConfirm={onCancelPurchase} />
-      ) : null}
+      <Dialog open={installmentPaymentOpen} onClose={() => { if (!installmentSubmitting) setInstallmentPaymentOpen(false) }} fullWidth maxWidth="xs">
+        <Box component="form" onSubmit={(event) => void handleInstallmentPayment(event)}>
+          <DialogTitle>Pagar prestação</DialogTitle>
+          <DialogContent>
+            <Stack spacing={1.5} sx={{ pt: 1 }}>
+              <Typography variant="body2" color="text.secondary">
+                {installment ? `Prestação ${installment.sequence} · ${formatCurrency(installment.amount, symbol)}` : 'Confirma o pagamento desta prestação.'}
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                required
+                label="Conta utilizada no pagamento"
+                value={installmentAccount}
+                onChange={(event) => setInstallmentAccount(event.target.value)}
+                disabled={installmentSubmitting}
+              >
+                {activeAccounts.map((account) => <MenuItem key={account.value} value={account.value}>{account.label}</MenuItem>)}
+              </TextField>
+              <TextField
+                fullWidth
+                required
+                type="date"
+                label="Data efetiva do pagamento"
+                value={installmentPaidAt}
+                onChange={(event) => setInstallmentPaidAt(event.target.value)}
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: installment?.plan?.incurred_at?.slice(0, 10), max: currentDateKey() } }}
+                disabled={installmentSubmitting}
+              />
+              {installmentError ? <Alert severity="error">{installmentError}</Alert> : null}
+              {activeAccounts.length === 0 ? <Alert severity="warning">Não existem contas ativas para registar o pagamento.</Alert> : null}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => setInstallmentPaymentOpen(false)} disabled={installmentSubmitting}>Cancelar</Button>
+            <Button type="submit" variant="contained" disabled={installmentSubmitting || !installmentAccount || !installmentPaidAt}>
+              {installmentSubmitting ? 'A registar…' : 'Confirmar pagamento'}
+            </Button>
+          </DialogActions>
+        </Box>
+      </Dialog>
+      <Dialog open={reverseInstallmentOpen} onClose={() => { if (!installmentSubmitting) setReverseInstallmentOpen(false) }} fullWidth maxWidth="xs">
+        <DialogTitle>Reverter pagamento?</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              O pagamento será invalidado, esta prestação voltará a ficar pendente e o lançamento original será preservado no histórico.
+            </Typography>
+            {installmentError ? <Alert severity="error">{installmentError}</Alert> : null}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setReverseInstallmentOpen(false)} disabled={installmentSubmitting}>Cancelar</Button>
+          <Button variant="contained" color="error" onClick={() => void handleInstallmentReversal()} disabled={installmentSubmitting}>
+            {installmentSubmitting ? 'A reverter…' : 'Reverter pagamento'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={reverseOperationOpen} onClose={() => { if (!reverseOperationSubmitting) setReverseOperationOpen(false) }} fullWidth maxWidth="xs">
+        <DialogTitle>{isIncome ? 'Reverter recebimento?' : 'Reverter pagamento?'}</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              O efeito financeiro será invalidado e o movimento regressará a Pendente. O registo original e o lançamento ficam preservados no histórico.
+            </Typography>
+            {reverseOperationError ? <Alert severity="error">{reverseOperationError}</Alert> : null}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setReverseOperationOpen(false)} disabled={reverseOperationSubmitting}>Cancelar</Button>
+          <Button variant="contained" color="error" onClick={() => void handleBasicPaymentReversal()} disabled={reverseOperationSubmitting}>
+            {reverseOperationSubmitting ? 'A reverter…' : isIncome ? 'Reverter recebimento' : 'Reverter pagamento'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Dialog open={plannedDateOpen} onClose={() => { if (!plannedDateSaving) setPlannedDateOpen(false) }} fullWidth maxWidth="xs">
         <DialogTitle>Alterar data prevista</DialogTitle>
         <DialogContent>
