@@ -130,15 +130,15 @@ export function MovementRow({ operation, accounts = [], onConfirm, onCancelPurch
     ?? null
   const plannedAccountLabel = operation.planned_account?.name ?? null
   const defaultStateText = isOpeningReconstruction ? 'Saldo inicial reconstruído' : operation.state === 'REALIZED'
-    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? (operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura') : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : 'Pago'
-     : operation.state === 'PENDING'
-      ? 'Pendente'
+    ? isTransfer ? 'Realizada' : isPurchase ? 'Compra realizada' : isAccountRefund ? 'Devolução recebida' : isPurchaseRefund ? (operation.plan_adjustment?.action === 'REDUCED' || operation.plan_adjustment?.action === 'CANCELLED' ? 'Aplicada às prestações' : 'Crédito na fatura') : isPurchaseCredit ? 'Crédito de cartão' : isInvoicePaymentReversal ? 'Revertido' : isIncome ? 'Recebido' : 'Pago'
+    : operation.state === 'PENDING'
+      ? isIncome ? 'Por receber' : isExpense ? 'Por pagar' : 'Pendente'
       : operation.state === 'PARTIAL'
         ? isTransfer || isPurchase ? 'Parcial' : isIncome ? 'Parcialmente recebido' : isOutgoing ? 'Parcialmente pago' : 'Parcial'
         : operation.state === 'CANCELLED'
           ? 'Cancelado'
           : operation.state
-  const stateText = statusLabel ?? defaultStateText
+  const stateText = statusLabel?.trim() || defaultStateText || 'Estado não identificado'
   const stateClass = operation.state.toLowerCase()
   const amountClass = isOutgoing ? 'expense' : isCashIncrease ? 'income' : 'transfer'
   const cancelledInstallment = installmentAdjustment?.action === 'CANCELLED'
