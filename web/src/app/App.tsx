@@ -365,6 +365,7 @@ export default function App() {
       description: operation.description ?? '',
       state: 'PENDING',
       planned_at: plannedAt,
+      ...(operation.operation_type === 'EXPENSE' && operation.transaction_at ? { transaction_at: operation.transaction_at.slice(0, 10) } : {}),
       ...(operation.planned_account_id ? { planned_account_id: operation.planned_account_id } : {}),
     })
     setSelectedMovement(null)
