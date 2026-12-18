@@ -1762,3 +1762,13 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
   - o scroll permanece apenas no conteúdo quando exceder a área disponível, sem deslocamento automático inicial.
 - Commits: `dabeaeac` e `41ccdc82`.
 - A validação visual e o CI do novo HEAD ainda são obrigatórios. Não considerar o diálogo concluído nem recomendar pull antes de confirmar ambos.
+
+
+### Correção geométrica do modal mobile por ancoragem — 2026-12-18
+
+- A captura mais recente confirmou que o modal continuava menor do que a área disponível e mantinha scroll interno.
+- A causa remanescente estava na regra CSS mobile: o container continuava em flex com alinhamento central e o Paper dependia de percentuais de altura, concorrendo com as regras do componente MUI.
+- Alteração: container passa a ocupar o frame por ancoragem absoluta (`inset: 0`); Paper é ancorado em `top: 6%` e `bottom: 6%`, com margens laterais de 3%. Isso define a altura pela distância real entre as bordas, em vez de depender de percentuais calculados sobre uma cadeia de alturas indefinidas.
+- Mantida rolagem como fallback de segurança para conteúdos excepcionalmente longos. O caso comum de movimento pendente precisa caber integralmente no espaço ampliado.
+- Commits: `15f65477` e `efa6e9db`.
+- Não altera a página principal nem regras financeiras. Validar visualmente o diálogo em viewport mobile com movimento pendente e movimento realizado com prestações; título, valor, detalhes e ações devem permanecer visíveis.
