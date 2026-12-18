@@ -138,13 +138,14 @@ export function MovementActionPrototypeDialog(props: Props) {
         '& .MuiDialog-container': {
           alignItems: 'center',
           justifyContent: 'center',
-          p: isMobile ? 1.5 : isTablet ? 3 : 4,
+          p: isMobile ? 1 : isTablet ? 2 : 3,
         },
         '& .MuiDialog-paper': {
-          width: isMobile ? 'min(88%, 420px)' : isTablet ? 'min(560px, 100%)' : 'min(600px, 100%)',
+          width: isMobile ? 'min(94%, 520px)' : isTablet ? 'min(640px, 100%)' : 'min(680px, 100%)',
           maxWidth: 'none',
-          height: '80%',
-          maxHeight: '80%',
+          height: isMobile ? 'min(88%, 820px)' : 'min(84%, 820px)',
+          maxHeight: isMobile ? '88%' : '84%',
+          minHeight: isMobile ? 'min(620px, 78%)' : 'min(560px, 70%)',
           display: 'flex',
           flexDirection: 'column',
           minHeight: 0,
@@ -166,10 +167,9 @@ export function MovementActionPrototypeDialog(props: Props) {
           py: { xs: 2, sm: 2.5 },
           flex: '1 1 auto',
           minHeight: 0,
-          overflowY: activeAction ? 'auto' : 'hidden',
+          overflowY: 'auto',
           overscrollBehavior: 'contain',
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
+          scrollbarWidth: 'thin',
         }}
       >
         <Stack spacing={{ xs: 1.5, sm: 2 }}>
