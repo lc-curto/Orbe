@@ -1696,3 +1696,14 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A intenção é preservar semântica financeira (receita/sucesso, pendência/aviso, erro/destrutivo) sem permitir que as cores de estado dominem a interface.
 - A implementação é compatível com as quatro identidades e os modos claro/escuro por consumir os tokens já definidos; ainda é necessário verificar visualmente as oito combinações no browser, incluindo contraste.
 - Commits desta etapa: `4024d9b2`, `fd61bc25`, `ef76f9a6`. A página principal de Movimentos e o motor financeiro não foram alterados.
+
+
+### Densidade e ocupação do diálogo de detalhes — 2026-12-18
+
+- Requisito visual confirmado pelo utilizador: evitar scroll interno na consulta normal e aproveitar aproximadamente 80% do espaço disponível no viewport do protótipo.
+- O Dialog passa a ocupar 80% da altura disponível, com largura mobile limitada a 88% (máximo 420 px), mantendo o alinhamento central e os cantos arredondados.
+- A composição de detalhes recebeu modo compacto: reduziu espaçamentos entre cabeçalho, valor, estado e metadados.
+- A secção “Próxima ação” só é apresentada quando existe uma ação principal ou edição disponível. Movimentos realizados sem ação principal deixam de mostrar uma secção vazia/genérica; ações adicionais permanecem no menu contextual.
+- O conteúdo normal deixa de mostrar scrollbar; formulários de ação continuam com scroll interno como fallback quando necessário.
+- Commits: `25b73a8a` (densidade compacta) e `f568a6a5` (ocupação de 80% e remoção de secção sem ação).
+- A decisão não altera a página principal, os contratos API nem o motor financeiro. Validar visualmente em mobile/tablet/desktop, especialmente em viewports baixos, para garantir que nenhum conteúdo fica cortado.
