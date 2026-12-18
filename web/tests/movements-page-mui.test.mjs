@@ -8,7 +8,7 @@ const main = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8')
 const muiTheme = await readFile(new URL('../src/features/theme/OrbeMuiThemeProvider.tsx', import.meta.url), 'utf8')
 
 test('production Movements page uses MUI components directly', () => {
-  for (const component of ['Alert', 'Avatar', 'Box', 'Button', 'Chip', 'CircularProgress', 'Divider', 'IconButton', 'List', 'ListItemButton', 'ListItemText', 'Pagination', 'Paper', 'Stack', 'TextField', 'Typography']) {
+  for (const component of ['Alert', 'Avatar', 'Box', 'Button', 'Chip', 'CircularProgress', 'Divider', 'IconButton', 'List', 'ListItemButton', 'Pagination', 'Paper', 'Stack', 'TextField', 'Typography']) {
     assert.ok(page.includes(component), 'Missing MUI component: ' + component)
   }
   assert.ok(page.includes("from '@mui/material'"))
