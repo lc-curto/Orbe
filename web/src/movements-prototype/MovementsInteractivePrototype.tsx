@@ -353,7 +353,7 @@ function DetailSurface({
       ? 'Pagar prestação'
       : primary === 'viewInvoice'
         ? 'Ver fatura'
-        : primary ? actionLabel(primary) : ''
+        : primary ? actionLabel(primary, item) : ''
 
   const actionPanel = allActions.length ? (
     <Box sx={{ px: 3, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.1 }}>
@@ -369,7 +369,7 @@ function DetailSurface({
         variant="outlined"
         color={isDangerousAction(visibleSecondaryAction) ? 'error' : 'primary'}
         onClick={() => onAction(visibleSecondaryAction)}
-      >{actionLabel(visibleSecondaryAction)}</Button> : null}
+      >{actionLabel(visibleSecondaryAction, item)}</Button> : null}
       {hiddenActions.length ? <>
         <Button
           fullWidth
@@ -392,7 +392,7 @@ function DetailSurface({
             key={action}
             onClick={() => { setMoreActionsAnchor(null); onAction(action) }}
             sx={isDangerousAction(action) ? { color: 'error.main' } : undefined}
-          >{actionLabel(action)}</MenuItem>)}
+          >{actionLabel(action, item)}</MenuItem>)}
         </Menu>
       </> : null}
     </Box>
@@ -526,12 +526,15 @@ function ActionConfirmation({
   const reverse = action === 'reverse' || action === 'reverseMovement'
   const deleting = action === 'deleteMovement'
   const cancelling = ['cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action)
+  const isIncome = item.type === 'income'
+  const annulmentMovementName = (isIncome ? 'Anulação de rendimento — ' : 'Anulação de despesa — ') + item.title
+  const annulmentActionLabel = isIncome ? 'Anular recebimento' : 'Anular pagamento'
   const title = deleting
-    ? 'Excluir movimento?'
+    ? 'Eliminar movimento pendente?'
     : action === 'reverse'
-      ? 'Reverter pagamento da prestação?'
+      ? 'Anular pagamento da prestação?'
       : action === 'reverseMovement'
-        ? 'Reverter pagamento/recebimento?'
+        ? (isIncome ? 'Anular recebimento?' : 'Anular pagamento?')
         : action === 'cancelTransfer'
           ? 'Cancelar transferência?'
           : action === 'cancelFollowing'
@@ -540,22 +543,31 @@ function ActionConfirmation({
               ? 'Cancelar esta ocorrência?'
               : 'Confirmar ação?'
   const explanation = deleting
-    ? 'O movimento pendente será removido desta demonstração. A exclusão não pode ser desfeita.'
+    ? 'O movimento ainda não foi realizado e será eliminado desta demonstração. Não existe efeito em saldo ou movimento bancário.'
     : action === 'reverseMovement'
-      ? 'Será criado um novo movimento compensatório, ligado a este pagamento ou recebimento. O registo original permanece no histórico.'
+      ? isIncome
+        ? 'Será criada uma despesa de ' + money(item.amount) + ' na mesma conta, com a descrição «' + annulmentMovementName + '». Essa despesa neutraliza este recebimento. O rendimento original continua realizado.'
+        : 'Será criado um rendimento de ' + money(item.amount) + ' na mesma conta, com a descrição «' + annulmentMovementName + '». Esse rendimento neutraliza este pagamento. A despesa original continua realizada.'
       : action === 'reverse'
-        ? 'Será criado um movimento compensatório para repor o valor desta prestação na conta. O pagamento original continuará rastreável.'
+        ? 'O pagamento desta prestação será revertido. A prestação voltará ao estado Pendente; as restantes prestações do plano não serão alteradas.'
         : action === 'cancelFollowing'
           ? 'Esta ocorrência e as seguintes pendentes da mesma série serão canceladas. As anteriores e realizadas serão preservadas.'
           : action === 'cancelOccurrence'
             ? 'Apenas esta ocorrência será cancelada. As restantes continuam programadas.'
             : action === 'cancelTransfer'
-              ? 'Será criado um movimento compensatório com as contas de origem e destino invertidas. A transferência original permanece rastreável.'
-              : 'O movimento será atualizado nesta demonstração.'
+              ? 'Será criada uma nova transferência no sentido inverso: a conta de destino atual passa a ser a origem e a conta de origem atual passa a ser o destino. Os dois movimentos neutralizam-se.'
+              : 'Esta ação altera apenas os dados da demonstração.'
+  const confirmLabel = deleting
+    ? 'Eliminar movimento'
+    : action === 'reverseMovement'
+      ? annulmentActionLabel
+      : action === 'reverse'
+        ? 'Anular pagamento da prestação'
+        : cancelling ? 'Confirmar cancelamento' : 'Confirmar'
   const body = <>
     <DialogContent>
-      <Alert severity="error" variant="outlined" sx={{ mb: 2 }}>
-        A API ainda não executa esta operação. Esta confirmação demonstra o fluxo de interface; nenhum dado real será alterado.
+      <Alert severity="info" variant="outlined" sx={{ mb: 2 }}>
+        Demonstração interativa: esta ação altera apenas os dados locais do protótipo. Não altera movimentos persistidos na aplicação.
       </Alert>
       <Typography variant="body2">{explanation}</Typography>
       <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
@@ -572,7 +584,7 @@ function ActionConfirmation({
     <DialogActions sx={{ px: 3, pb: 2 }}>
       <Button color="inherit" onClick={onClose}>Voltar</Button>
       <Button variant="contained" color="error" onClick={onConfirm}>
-        {deleting ? 'Excluir movimento' : reverse ? 'Confirmar reversão' : cancelling ? 'Confirmar cancelamento' : 'Confirmar'}
+{confirmLabel}
       </Button>
     </DialogActions>
   </>
@@ -827,7 +839,7 @@ export default function MovementsInteractivePrototype() {
       setRows(current => current.filter(item => item.id !== confirming.id))
       setConfirmation(null)
       setCurrentPage(1)
-      setSnackbar('Movimento excluído apenas da demonstração. O endpoint de exclusão ainda precisa ser definido.')
+      setSnackbar('Movimento pendente removido apenas desta demonstração. Nenhum dado persistido foi eliminado.')
       return
     }
 
@@ -880,7 +892,7 @@ export default function MovementsInteractivePrototype() {
       const annulment: DemoMovement = {
         id: reversalId,
         type: reversalType,
-        title: 'Anulação de ' + confirming.title,
+        title: (confirming.type === 'income' ? 'Anulação de rendimento — ' : 'Anulação de despesa — ') + confirming.title,
         amount: confirming.amount,
         status: 'realized',
         date: reversalDate,
@@ -889,7 +901,9 @@ export default function MovementsInteractivePrototype() {
         history: [{
           id: 'h-' + reversalId,
           title: 'Movimento registado',
-          description: 'Lançamento financeiro de sinal oposto.',
+          description: confirming.type === 'income'
+            ? 'Despesa criada na mesma conta para anular este recebimento.'
+            : 'Rendimento criado na mesma conta para anular este pagamento.',
           date: dateLabel(reversalDate),
           tone: 'success',
         }],
@@ -898,14 +912,31 @@ export default function MovementsInteractivePrototype() {
       setMonth(reversalDate.slice(0, 7))
       setCurrentPage(1)
       setConfirmation(null)
-      setSnackbar('Anulação registada como um movimento normal de sinal oposto.')
+      setSnackbar(confirming.type === 'income'
+        ? 'Recebimento anulado: foi criada uma despesa de igual valor na mesma conta.'
+        : 'Pagamento anulado: foi criado um rendimento de igual valor na mesma conta.')
       return
     }
 
     if (isTransferCancellation) {
-      setRows(current => current.map(item => item.id === confirming.id ? { ...item, status: 'cancelled' } : item))
+      const transferReversalId = 'transfer-annulment-' + confirming.id + '-' + String(Date.now())
+      const transferAnnulment: DemoMovement = {
+        id: transferReversalId,
+        type: 'transfer',
+        title: 'Anulação de transferência — ' + confirming.title,
+        amount: confirming.amount,
+        status: 'realized',
+        date: reversalDate,
+        category: 'Transferências',
+        sourceAccount: confirming.destinationAccount,
+        destinationAccount: confirming.sourceAccount,
+        history: [event('h-' + transferReversalId, 'Transferência registada', 'Transferência no sentido inverso para neutralizar a transferência original.', dateLabel(reversalDate), 'success')],
+      }
+      setRows(current => [transferAnnulment, ...current])
+      setMonth(reversalDate.slice(0, 7))
+      setCurrentPage(1)
       setConfirmation(null)
-      setSnackbar('Transferência cancelada na demonstração.')
+      setSnackbar('Transferência cancelada: foi criada outra transferência com as contas invertidas.')
       return
     }
 
