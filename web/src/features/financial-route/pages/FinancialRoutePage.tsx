@@ -11,6 +11,8 @@ import type { RouteFilter, RouteFlowFilter } from '../types'
 import { formatDay, formatMonth, formatMonthRange, shiftMonth } from '../utils'
 import { formatMoneyUnits, isDisplayedNegative, localDateKey, parseMoneyUnits } from '../projection'
 import { useCurrency } from '../../currency/useCurrency'
+import { Box } from '@mui/material'
+import { FinancialWorkspaceSwitcher } from '../../financial-workspace/components/FinancialWorkspaceSwitcher'
 
 const DESKTOP_VISIBLE_MONTHS = 3
 const DESKTOP_PREFETCH_MONTHS = 3
@@ -27,12 +29,13 @@ function hasPositiveAmount(value: string): boolean {
   return units !== null && units > 0n
 }
 
-export function FinancialRoutePage({ accounts, categories, onConfirmOperation, onEditOperation, onViewOperation, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
+export function FinancialRoutePage({ accounts, categories, onConfirmOperation, onEditOperation, onViewOperation, onNavigateToMovements, loading: financeLoading, error: financeError, month, onMonthChange, refreshKey }: {
   accounts: Account[]
   categories: Category[]
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
+  onNavigateToMovements: () => void
   loading: boolean
   error: string | null
   month: string
@@ -144,6 +147,12 @@ export function FinancialRoutePage({ accounts, categories, onConfirmOperation, o
       <span>{formatMonthRange(month, shiftMonth(month, DESKTOP_VISIBLE_MONTHS - 1))}</span>
       <button type="button" aria-label="Período seguinte" disabled={!canNavigateForward} onClick={() => changePeriod(1)}>›</button>
     </div>} mobilePeriod={<MonthSelector month={month} onMonthChange={onMonthChange} maxMonth={maxNavigableMonth} nextDisabledReason={`Limite de projeção: ${formatMonth(projectionHorizonEnd, true)}`} className="route-month-selector-mobile" />} />
+
+    <Box sx={{ display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' }, px: { xs: 2, md: 3 }, mb: 1 }}>
+
+      <FinancialWorkspaceSwitcher value="route" onNavigateToMovements={onNavigateToMovements} />
+
+    </Box>
 
     {loading ? <div className="route-status" role="status">A carregar projeção financeira…</div> : null}
     {!loading && error ? <div className="route-status route-status-error" role="alert">Não foi possível carregar a projeção financeira. {error}</div> : null}
