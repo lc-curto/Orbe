@@ -1,4 +1,4 @@
-export type AppIconName = 'plus' | 'home' | 'activity' | 'route' | 'wallet' | 'creditCard' | 'settings' | 'more' | 'bell' | 'user' | 'eye' | 'eyeOff' | 'expense' | 'income' | 'transfer' | 'store' | 'salary' | 'house' | 'chevronLeft' | 'chevronRight' | 'logout' | 'shield' | 'database' | 'info' | 'tag' | 'sun' | 'moon' | 'monitor'
+export type AppIconName = 'plus' | 'home' | 'activity' | 'route' | 'wallet' | 'creditCard' | 'settings' | 'more' | 'bell' | 'user' | 'eye' | 'eyeOff' | 'expense' | 'income' | 'transfer' | 'store' | 'salary' | 'house' | 'chevronLeft' | 'chevronRight' | 'logout' | 'shield' | 'database' | 'info' | 'tag' | 'sun' | 'moon' | 'monitor' | 'search'
 
 const iconPaths: Record<AppIconName, string> = {
   plus: 'M12 5v14M5 12h14',
@@ -29,6 +29,7 @@ const iconPaths: Record<AppIconName, string> = {
   sun: 'M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
   moon: 'M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z',
   monitor: 'M3 4h18v13H3zM8 21h8m-4-4v4',
+  search: 'M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm6-2 4 4',
 }
 
 export function AppIcon({ name, size = 18, color = 'currentColor', strokeWidth = 1.8 }: { name: AppIconName; size?: number; color?: string; strokeWidth?: number }) {
