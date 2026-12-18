@@ -520,5 +520,170 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertSame('75.0000', $day['expenses']);
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
+
+    #[Test]
+    public function pending_operation_without_financial_effect_can_be_deleted(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/expenses', [
+            'amount' => '45.0000',
+            'category_id' => $category->id,
+            'description' => 'Despesa por pagar',
+            'state' => 'PENDING',
+            'planned_at' => now()->addDay()->toDateString(),
+        ])->assertCreated();
+        $operationId = (int) $created->json('data.id');
+        $this->assertDatabaseCount('financial_entries', 0);
+
+        $this->deleteJson('/api/operations/'.$operationId)
+            ->assertOk()
+            ->assertJsonPath('data.id', $operationId)
+            ->assertJsonPath('data.deleted', true);
+
+        $this->assertDatabaseMissing('operations', ['id' => $operationId]);
+        $this->assertDatabaseCount('financial_entries', 0);
+    }
+
+    #[Test]
+    public function realized_expense_can_be_annulled_by_a_normal_income_in_the_same_account(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta principal', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Alimentação', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/expenses', [
+            'amount' => '82.5000',
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'description' => 'Supermercado',
+            'state' => 'REALIZED',
+            'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+        $originalId = (int) $created->json('data.id');
+
+        $payload = ['idempotency_key' => 'annul-expense-supermarket-001'];
+        $annulment = $this->postJson('/api/operations/'.$originalId.'/annulment', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.operation_type', 'INCOME')
+            ->assertJsonPath('data.state', 'REALIZED')
+            ->assertJsonPath('data.amount', '82.5000')
+            ->assertJsonPath('data.account_id', $account->id)
+            ->assertJsonPath('data.description', 'Anulação de despesa — Supermercado')
+            ->assertJsonPath('data.source_operation_id', $originalId);
+        $annulmentId = (int) $annulment->json('data.id');
+
+        $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'REALIZED', 'operation_type' => 'EXPENSE']);
+        $this->assertDatabaseHas('operations', ['id' => $annulmentId, 'state' => 'REALIZED', 'operation_type' => 'INCOME']);
+        $this->assertDatabaseHas('financial_entries', [
+            'operation_id' => $annulmentId,
+            'account_id' => $account->id,
+            'amount' => '82.5000',
+            'effect' => 'INCREASE',
+            'state' => 'REALIZED',
+        ]);
+
+        $retry = $this->postJson('/api/operations/'.$originalId.'/annulment', $payload)
+            ->assertCreated()
+            ->assertJsonPath('data.id', $annulmentId);
+        $this->assertDatabaseCount('operations', 2);
+        $this->assertDatabaseCount('financial_entries', 2);
+        $this->getJson('/api/accounts')->assertOk()->assertJsonPath('data.0.current_balance', '0.0000');
+    }
+
+    #[Test]
+    public function realized_income_can_be_annulled_by_a_normal_expense_in_the_same_account(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta principal', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Salário', 'nature' => 'INCOME', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/incomes', [
+            'amount' => '1200.0000',
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'description' => 'Salário',
+            'state' => 'REALIZED',
+            'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+        $originalId = (int) $created->json('data.id');
+
+        $annulment = $this->postJson('/api/operations/'.$originalId.'/annulment', [
+            'idempotency_key' => 'annul-income-salary-001',
+        ])->assertCreated()
+            ->assertJsonPath('data.operation_type', 'EXPENSE')
+            ->assertJsonPath('data.state', 'REALIZED')
+            ->assertJsonPath('data.amount', '1200.0000')
+            ->assertJsonPath('data.account_id', $account->id)
+            ->assertJsonPath('data.description', 'Anulação de rendimento — Salário')
+            ->assertJsonPath('data.source_operation_id', $originalId);
+        $annulmentId = (int) $annulment->json('data.id');
+
+        $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'REALIZED', 'operation_type' => 'INCOME']);
+        $this->assertDatabaseHas('operations', ['id' => $annulmentId, 'state' => 'REALIZED', 'operation_type' => 'EXPENSE']);
+        $this->assertDatabaseHas('financial_entries', [
+            'operation_id' => $annulmentId,
+            'account_id' => $account->id,
+            'amount' => '1200.0000',
+            'effect' => 'DECREASE',
+            'state' => 'REALIZED',
+        ]);
+        $this->getJson('/api/accounts')->assertOk()->assertJsonPath('data.0.current_balance', '0.0000');
+    }
+
+    #[Test]
+    public function realized_operations_cannot_be_deleted_and_pending_operations_cannot_be_annulled(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta principal', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $realized = $this->postJson('/api/expenses', [
+            'amount' => '15.0000',
+            'account_id' => $account->id,
+            'category_id' => $category->id,
+            'state' => 'REALIZED',
+            'effective_at' => now()->toDateString(),
+        ])->assertCreated();
+        $realizedId = (int) $realized->json('data.id');
+
+        $this->deleteJson('/api/operations/'.$realizedId)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('financial');
+        $this->assertDatabaseHas('operations', ['id' => $realizedId, 'state' => 'REALIZED']);
+
+        $pending = $this->postJson('/api/expenses', [
+            'amount' => '18.0000',
+            'category_id' => $category->id,
+            'state' => 'PENDING',
+            'planned_at' => now()->addDay()->toDateString(),
+        ])->assertCreated();
+        $pendingId = (int) $pending->json('data.id');
+
+        $this->postJson('/api/operations/'.$pendingId.'/annulment', [
+            'idempotency_key' => 'annul-pending-expense-001',
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+        $this->assertDatabaseHas('operations', ['id' => $pendingId, 'state' => 'PENDING']);
+        $this->assertDatabaseCount('financial_entries', 1);
+    }
     }
 }
