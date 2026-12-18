@@ -241,6 +241,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       setDeletePendingOpen(false)
       onClose()
     } catch (error) {
+      setDeletePendingOpen(false)
       setOperationActionError(error instanceof Error ? error.message : 'Não foi possível eliminar o movimento pendente.')
     } finally {
       setOperationActionSubmitting(false)
@@ -256,6 +257,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       setAnnulmentOpen(false)
       onClose()
     } catch (error) {
+      setAnnulmentOpen(false)
       setOperationActionError(error instanceof Error ? error.message : isIncome ? 'Não foi possível anular o recebimento.' : 'Não foi possível anular o pagamento.')
     } finally {
       setOperationActionSubmitting(false)
@@ -314,8 +316,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             Mais ações
           </Button>
           {movementMenuOpen ? <div className="movement-more-menu" role="menu">
-            {canAnnul ? <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setAnnulmentOpen(true); setMovementMenuOpen(false) }}>{isIncome ? 'Anular recebimento' : 'Anular pagamento'}</Button> : null}
-            {canDeletePending ? <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setDeletePendingOpen(true); setMovementMenuOpen(false) }}>Eliminar movimento pendente</Button> : null}
+            {canAnnul ? <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setOperationActionError(''); setAnnulmentOpen(true); setMovementMenuOpen(false) }}>{isIncome ? 'Anular recebimento' : 'Anular pagamento'}</Button> : null}
+            {canDeletePending ? <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setOperationActionError(''); setDeletePendingOpen(true); setMovementMenuOpen(false) }}>Eliminar movimento pendente</Button> : null}
           </div> : null}
         </div> : null}
       </>}
