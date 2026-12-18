@@ -96,7 +96,7 @@ test('purchase refund totals are exposed by the read model and cash refunds do n
 
 test('realized purchase refund details use a compact source and destination hierarchy', () => {
   assert.match(details, /title=\{isPurchaseRefund \? 'Devolução de compra'/)
-  assert.match(details, /description=\{isPurchase \|\| isPurchaseRefund \? undefined/)
+  assert.match(details, /description=\{undefined\}/)
   assert.match(details, /Compra original/)
   assert.match(details, /Destino do crédito/)
   assert.doesNotMatch(details, /Crédito associado à fatura|não é rendimento comum/)
