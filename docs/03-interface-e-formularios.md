@@ -1028,30 +1028,25 @@ A navegação publicada na `main` em 2026-11-25 utiliza um FAB global (+), fixo 
 
 A presença de uma opção não confirma que o formulário ou contrato esteja implementado. Ações sem suporte devem comunicar indisponibilidade e não criar dados fictícios.
 
-## 14.2 Menu contextual dos movimentos (`⋮`) — aprovado
+## 14.2 Ações do movimento — detalhe e natureza financeira (decisão atualizada em 2026-12-18)
 
-O toque na linha abre o detalhe do movimento. O menu `⋮` é um ponto de ação separado, curto e previsível; não substitui o detalhe e não deve repetir a ação de abrir o movimento.
+- A linha inteira abre o detalhe do movimento. Não apresentar menu de três pontos nem ações independentes na linha.
+- O detalhe é uma superfície única, sem abas artificiais. Apresentar no máximo duas ações prioritárias; as restantes ficam no menu textual «Mais ações».
+- Mostrar apenas ações elegíveis para a natureza e o estado do movimento. Nunca apresentar ações desativadas como decoração nem sugerir que uma ação existe quando o backend não a suporta.
+- Despesa pendente: permitir edição, confirmação do pagamento e eliminação apenas quando não houver lançamento financeiro, prestação ou ocorrência recorrente associada.
+- Rendimento pendente: permitir edição, confirmação do recebimento e eliminação apenas quando cumprir os mesmos critérios de elegibilidade.
+- Despesa realizada: permitir edição e, quando elegível, «Anular pagamento».
+- Rendimento realizado: permitir edição e, quando elegível, «Anular recebimento».
+- **Nunca usar «Estornar» como ação genérica nem combinar «pagamento» e «recebimento» no mesmo rótulo, confirmação ou mensagem.** A natureza tem de ser resolvida antes de mostrar a ação.
+- Anular uma despesa cria um rendimento normal, de igual valor, na mesma conta, com a descrição «Anulação de despesa — [descrição original]». Anular um rendimento cria uma despesa normal, de igual valor, na mesma conta, com a descrição «Anulação de rendimento — [descrição original]». O movimento original permanece realizado; os dois efeitos neutralizam-se.
+- Não criar tipo visual especial de movimento anulado, badge «Estornado», bloco de auditoria, identificador técnico ou ligação à operação original no frontend. A relação de origem, idempotência e auditoria pertencem ao backend.
+- Prestação por conta: manter as ações próprias «Pagar prestação», «Reverter pagamento» e «Alterar prestações futuras» apenas nos estados e condições previstos no respetivo contrato. «Reverter pagamento» aplica-se ao pagamento da prestação, não a rendimentos.
+- Transferência realizada: usar «Cancelar transferência»; o efeito é neutralizado por outra transferência com origem e destino invertidos, não por anulação de despesa/recebimento.
+- Compra no cartão: detalhe consultivo e acesso «Ver fatura». Devolução, anulação de compra e liquidação permanecem no contexto de Cartões/Faturas.
+- Ocorrência recorrente: editar ou cancelar «Esta ocorrência» ou «Esta e as seguintes» no contexto da ocorrência, preservando as anteriores e as já realizadas.
+- Ações destrutivas (eliminação, anulação e cancelamentos) usam tratamento visual de erro/vermelho no menu e na confirmação. A confirmação explica o efeito concreto antes de submeter.
+- Após sucesso, atualizar os read models necessários. Em falha, manter o detalhe aberto e apresentar a mensagem de erro correspondente à natureza da operação; não anunciar sucesso antes da resposta da API.
 
-**Ordem e agrupamento:**
-1. **Editar movimento** — apenas quando a edição é permitida para o tipo e estado.
-2. **Duplicar movimento** — prepara um novo registo com os dados copiados; não duplica efeitos financeiros nem guarda/confirma automaticamente.
-3. **Ação de estado** — uma ação principal adequada ao estado e natureza (por exemplo, confirmar gasto pendente, registar recebimento ou cancelar uma ocorrência futura), apenas quando suportada pelo contrato.
-4. **Ações específicas do tipo**, quando aplicáveis:
-   - Compra parcelada: **Ver plano de prestações**; **Gerir prestações** quando o fluxo estiver implementado.
-   - Fatura do cartão: **Ver movimentos incluídos**; **Registar pagamento** quando o contrato de pagamento estiver disponível.
-   - Programação/ocorrência: **Editar recorrência** ou **Suspender recorrência** apenas no contexto e estado permitidos pelo contrato.
-5. Separador.
-6. **Eliminar** apenas registos não realizados e elegíveis para eliminação; para operações realizadas, usar **Estornar**, nunca apagar o histórico.
-
-**Regras de estado e integridade:**
-- Mostrar apenas ações válidas para aquele movimento; ocultar ações indisponíveis, não as apresentar desativadas como decoração.
-- Operação realizada mantém histórico. Estorno cria operação/efeitos compensatórios ligados à origem, com confirmação que identifica o movimento original; não altera nem elimina lançamentos confirmados.
-- Cancelamento é distinto de estorno e só se aplica a estados/ocorrências canceláveis antes da realização.
-- Ações de pagamento/liquidação não podem criar uma segunda despesa: liquidam a obrigação associada e geram os efeitos financeiros definidos no contrato.
-- Uma operação materializada a partir de recorrência aparece uma única vez em Movimentos; a gestão da programação/ocorrência mantém o seu contexto próprio.
-- Desktop/tablet: menu ancorado ao movimento. Mobile: bottom sheet. Reutilizar o padrão de menu contextual existente.
-
-A composição do menu está aprovada como decisão de interface. Permissões, transições, endpoints e implementação de cada ação continuam subordinados aos contratos de domínio/API; esta secção não autoriza novas regras financeiras nem endpoints.
 
 ## Implementação funcional — Movimentos (Fase 2)
 
