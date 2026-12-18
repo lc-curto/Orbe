@@ -245,7 +245,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const purchaseCardId = selectedAllocation?.invoice?.card_id ?? allocations.find((allocation) => allocation.invoice)?.invoice?.card_id ?? null
   const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
-    || canCancelPurchase || canRefundPurchase || transferCanCancel
+    || canCancelPurchase || canRefundPurchase
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -373,7 +373,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   return <ResponsiveFormContainer
     open
     title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
-    description={isPurchase || isPurchaseRefund ? undefined : typeName}
+    description={undefined}
     headerActions={<div className="movement-details-toolbar-actions">
       {hasMenuActions ? <>
         <IconButton
@@ -437,10 +437,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {canCancelPurchase ? <MenuItem onClick={() => { setPurchaseCancellationOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
             <ListItemText primary="Anular compra" />
-          </MenuItem> : null}
-          {transferCanCancel ? <MenuItem onClick={() => { setTransferCancelConfirmOpen(true); closeMenu() }}>
-            <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
-            <ListItemText primary="Cancelar transferência" />
           </MenuItem> : null}
         </Menu>
       </> : null}
