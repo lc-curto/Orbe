@@ -262,7 +262,7 @@ function FormDialog({
   const previewAnchorDay = nextDue === currentFirstFutureDate
     ? movement?.installment?.dueDay ?? Number(currentFirstFutureDate.slice(8, 10))
     : Number(nextDue.slice(8, 10))
-  const previewFutureDates = canUpdatePlan
+  const previewFutureDates = hasValidFutureProposal
     ? monthlyInstallmentDates(nextDue, eligibleFutureInstallments.length, previewAnchorDay)
     : []
   const overduePendingTotalCents = sumInstallmentCents(overduePendingInstallments)
