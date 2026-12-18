@@ -77,7 +77,25 @@ const references = [
 ] as const
 
 function StateChip({ item }: { item: DemoMovement }) {
-  return <Chip size="small" label={movementStatusLabel(item)} color={statusColor[item.status]} variant={item.status === 'realized' ? 'filled' : 'outlined'} sx={{ flex: '0 0 auto', minWidth: 'max-content', '& .MuiChip-label': { whiteSpace: 'nowrap' } }} />
+  return <Chip size="small" label={movementStatusLabel(item)} color={statusColor[item.status]} variant={item.status === 'realized' ? 'filled' : 'outlined'} sx={{
+    width: 112,
+    minWidth: 112,
+    maxWidth: 112,
+    height: 30,
+    flex: '0 0 112px',
+    justifyContent: 'center',
+    '& .MuiChip-label': {
+      display: '-webkit-box',
+      WebkitBoxOrient: 'vertical',
+      WebkitLineClamp: 2,
+      overflow: 'hidden',
+      whiteSpace: 'normal',
+      textAlign: 'center',
+      lineHeight: 1.05,
+      px: 0.5,
+      fontSize: 10,
+    },
+  }} />
 }
 
 function Amount({ item, strong = false }: { item: DemoMovement; strong?: boolean }) {
@@ -426,7 +444,7 @@ function DetailSurface({
             <Typography variant="h5" sx={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{item.title}</Typography>
             <Stack direction="row" spacing={0.8} sx={{ mt: 1, flexWrap: 'wrap' }}>
               <Chip size="small" label={labels[item.type]} variant="outlined"/>
-              <StateChip status={item.status}/>
+              <StateChip item={item}/>
             </Stack>
           </Box>
           <IconButton onClick={onClose} aria-label="Fechar detalhe"><AppIcon name="close"/></IconButton>
