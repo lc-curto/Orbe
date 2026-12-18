@@ -210,6 +210,87 @@ final class BasicOperationService
         });
     }
 
+    public function reversePayment(int $userId, Operation $operation, string $idempotencyKey): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation, $idempotencyKey): Operation {
+            $payloadHash = hash('sha256', json_encode([
+                'operation_id' => (int) $operation->id,
+                'action' => 'REVERSE_PAYMENT',
+            ], JSON_THROW_ON_ERROR));
+
+            $existing = Operation::query()
+                ->where('user_id', $userId)
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                if (! in_array($existing->operation_type, ['INCOME', 'EXPENSE'], true)
+                    || $existing->state !== 'PENDING'
+                    || ! hash_equals((string) $existing->idempotency_payload_hash, $payloadHash)) {
+                    throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
+                }
+
+                return $existing->fresh()->load(['entries', 'plannedAccount', 'category', 'source']);
+            }
+
+            $original = Operation::query()
+                ->whereKey($operation->id)
+                ->lockForUpdate()
+                ->with('entries')
+                ->firstOrFail();
+
+            if ($original->user_id !== $userId || ! in_array($original->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ter o pagamento revertido.');
+            }
+            if ($original->installment()->exists() || $original->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Prestações e ocorrências recorrentes devem ser revertidas no respetivo fluxo.');
+            }
+            if ($original->state !== 'REALIZED') {
+                throw new FinancialInvariantViolation('Só é possível reverter um movimento realizado.');
+            }
+
+            $realizedEntries = $original->entries()
+                ->where('state', 'REALIZED')
+                ->lockForUpdate()
+                ->get();
+
+            if ($realizedEntries->count() !== 1 || $original->entries->count() !== 1) {
+                throw new FinancialInvariantViolation('O movimento não possui exatamente um lançamento efetivo reversível.');
+            }
+
+            $entry = $realizedEntries->first();
+            $plannedAt = $original->planned_at?->toDateString()
+                ?? $original->effective_at?->toDateString()
+                ?? $original->transaction_at?->toDateString()
+                ?? now()->toDateString();
+
+            // Invalidate only the cash effect. Keep the original operation as an audit record.
+            $original->update(['state' => 'SUPERSEDED']);
+            $entry->update(['state' => 'CANCELLED']);
+
+            $replacement = Operation::query()->create([
+                'user_id' => $userId,
+                'category_id' => $original->category_id,
+                'account_id' => null,
+                'planned_account_id' => $original->operation_type === 'EXPENSE' ? $original->planned_account_id : null,
+                'operation_type' => $original->operation_type,
+                'description' => $original->description,
+                'notes' => $original->notes,
+                'state' => 'PENDING',
+                'amount' => $original->amount,
+                'effective_at' => null,
+                'planned_at' => $plannedAt,
+                'transaction_at' => $original->transaction_at,
+                'source_operation_id' => $original->id,
+                'idempotency_key' => $idempotencyKey,
+                'idempotency_payload_hash' => $payloadHash,
+            ]);
+
+            return $replacement->fresh()->load(['entries', 'plannedAccount', 'category', 'source']);
+        });
+    }
+
     public function confirm(int $userId, Operation $operation, int $accountId, string $effectiveAt): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $accountId, $effectiveAt): Operation {
