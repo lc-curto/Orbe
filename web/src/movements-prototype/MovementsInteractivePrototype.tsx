@@ -210,6 +210,16 @@ function FormDialog({
             </FormField>
           )}
 
+          {mode !== 'recurrence' ? <FormControlLabel control={<Switch checked={recurring} onChange={event => { setRecurring(event.target.checked); if (event.target.checked) setStatus('pending') }}/>} label="Programar recorrência"/> : null}
+          {(recurring || mode === 'recurrence') ? (
+            <>
+              <TextField select label="Periodicidade" value={frequency} onChange={event => setFrequency(event.target.value as typeof frequency)} fullWidth>
+                {['Semanal', 'Mensal', 'Anual'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+              </TextField>
+              <TextField type="date" label="Data de fim (opcional)" value={endDate} onChange={event => setEndDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true }}}/>
+            </>
+          ) : null}
+
           {kind === 'expense' && mode !== 'recurrence' ? (
             <>
               <FormField label="Como será pago?">
@@ -267,15 +277,6 @@ function FormDialog({
             <TextField select label="Conta onde foi recebido" value={account} onChange={event => setAccount(event.target.value)} fullWidth required>
               {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
             </TextField>
-          ) : null}
-          {mode !== 'recurrence' ? <FormControlLabel control={<Switch checked={recurring} onChange={event => { setRecurring(event.target.checked); if (event.target.checked) setStatus('pending') }}/>} label="Programar recorrência"/> : null}
-          {(recurring || mode === 'recurrence') ? (
-            <>
-              <TextField select label="Periodicidade" value={frequency} onChange={event => setFrequency(event.target.value as typeof frequency)} fullWidth>
-                {['Semanal', 'Mensal', 'Anual'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-              </TextField>
-              <TextField type="date" label="Data de fim (opcional)" value={endDate} onChange={event => setEndDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true }}}/>
-            </>
           ) : null}
           <Alert severity="info" variant="outlined">Observações não são persistidas pela API nesta versão; o protótipo não apresenta este campo como gravável.</Alert>
         </>
