@@ -164,10 +164,9 @@ export function MovementActionPrototypeDialog(props: Props) {
         '& .MuiDialog-paper': {
           width: isMobile ? 'min(94%, 520px)' : isTablet ? 'min(640px, 100%)' : 'min(680px, 100%)',
           maxWidth: 'none',
-          height: '80% !important',
-          minHeight: 'min(80%, 640px)',
-          maxHeight: '88% !important',
-          minHeight: 0,
+          height: '88% !important',
+          minHeight: '80% !important',
+          maxHeight: '92% !important',
           display: 'flex',
           flexDirection: 'column',
           m: 0,
@@ -183,8 +182,6 @@ export function MovementActionPrototypeDialog(props: Props) {
     >
       <DialogContent
         dividers={false}
-        tabIndex={-1}
-        autoFocus
         sx={{
           px: { xs: 2, sm: 3 },
           py: { xs: 2, sm: 2.5 },
