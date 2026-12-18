@@ -13,6 +13,7 @@ const routePage = await readFile(new URL('../src/features/financial-route/pages/
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
 const movementStyles = await readFile(new URL('../src/features/movements/styles/movements.css', import.meta.url), 'utf8')
+const appShellStyles = await readFile(new URL('../src/styles/app-shell.css', import.meta.url), 'utf8')
 
 test('movement detail modal reuses the existing edit and confirmation flows', () => {
   assert.match(modal, /ResponsiveFormContainer/)
@@ -34,7 +35,7 @@ test('movement details use the MUI contextual menu and separate editing from set
   assert.ok(modal.includes('<Menu'))
   assert.ok(modal.includes('<MenuItem'))
   assert.ok(modal.includes('ListItemText primary="Editar"'))
-  assert.ok(modal.includes('ListItemText primary="Duplicar"'))
+  assert.doesNotMatch(modal, /Duplicar|onDuplicateOperation|canDuplicate/)
   assert.ok(modal.includes('ListItemText primary="Alterar data prevista"'))
   assert.ok(modal.includes('canReverseBasicPayment'))
   assert.ok(modal.includes("ListItemText primary={isIncome ? 'Reverter recebimento' : 'Reverter pagamento'}"))
@@ -58,7 +59,12 @@ test('movement details use the MUI contextual menu and separate editing from set
 test('editing a movement changes information only and cannot manage settlement', () => {
   const editForm = formContainer.slice(formContainer.indexOf('export function EditMovementForm'))
   assert.ok(editForm.includes('Editing changes movement information only'))
-  assert.doesNotMatch(editForm, /edit-state|edit-account|edit-date|Estado, conta e data/)
+  assert.ok(editForm.includes('<Dialog'))
+  assert.ok(editForm.includes('<TextField'))
+  assert.ok(editForm.includes('useMediaQuery'))
+  assert.doesNotMatch(editForm, /ResponsiveFormContainer open title="Editar movimento"/)
+  assert.doesNotMatch(editForm, /edit-out-state|edit-in-state|onDuplicateOperation|Duplicar/)
+  assert.doesNotMatch(formContainer.slice(formContainer.indexOf('export function MovementForm'), formContainer.indexOf('function editDate')), /initialOperation/)
   assert.ok(modal.includes("const primaryActionLabel = isIncome ? 'Receber' : 'Pagar'"))
   assert.ok(modal.includes('const canConfirm = recurrenceOccurrence'))
   assert.ok(modal.includes("const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED'"))
@@ -72,6 +78,10 @@ test('the MUI Movements page stays visible in the desktop layout', () => {
   assert.doesNotMatch(movementStyles, /\.main-content\.movements-mode > \.desktop-page-content > \*:not\(\.movements-page\)\s*\{\s*display:\s*none;/)
   assert.match(movementStyles, /\.main-content\.movements-mode > \*:not\(\.desktop-page-content\)/)
   assert.match(app, /<DesktopPageFrame>/)
+  assert.match(appShellStyles, /\.desktop-layout\s*\{[^}]*height:\s*100dvh/)
+  assert.match(appShellStyles, /\.desktop-layout > \.main-content\s*\{[^}]*overflow-y:\s*auto/)
+  assert.match(formContainer, /mainContentElement\.style\.overflowY = 'hidden'/)
+  assert.match(formContainer, /mainContentElement\.style\.overflowY = mainContentOverflowBeforeLock/)
 })
 
 test('purchase details show the installment and route all management actions to the invoice', () => {
