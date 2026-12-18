@@ -186,12 +186,12 @@ test('movement details expose at most two primary actions and hide the rest behi
   const start = interactivePrototype.indexOf('function DetailSurface(')
   const end = interactivePrototype.indexOf('\nfunction ActionConfirmation(', start)
   const detail = interactivePrototype.slice(start, end)
-  assert.match(detail, /const primary = primaryAction\\(item\\) \\?\\? allActions\\[0\\] \\?\\? null/)
-  assert.match(detail, /const visibleSecondaryAction = secondaryActions\\[0\\] \\?\\? null/)
-  assert.match(detail, /const hiddenActions = secondaryActions\\.slice\\(1\\)/)
-  assert.match(detail, /aria-haspopup="menu"/)
+  assert.ok(detail.includes('const primary = primaryAction(item) ?? allActions[0] ?? null'))
+  assert.ok(detail.includes('const visibleSecondaryAction = secondaryActions[0] ?? null'))
+  assert.ok(detail.includes('const hiddenActions = secondaryActions.slice(1)'))
+  assert.ok(detail.includes('aria-haspopup="menu"'))
   assert.ok(detail.includes('>Mais ações</Button>'))
-  assert.match(detail, /hiddenActions\\.map\\(action => <MenuItem/)
+  assert.ok(detail.includes('hiddenActions.map(action => <MenuItem'))
 })
 
 test('movement action policy mirrors the existing main detail capabilities', () => {
