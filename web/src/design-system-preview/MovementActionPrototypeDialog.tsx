@@ -130,7 +130,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           width: isMobile ? '100%' : isTablet ? 'min(680px, 100%)' : 'min(720px, 100%)',
           maxWidth: 'none',
           height: isMobile ? '100%' : 'auto',
-          maxHeight: isMobile ? '100%' : 'min(760px, 100%),
+          maxHeight: isMobile ? '100%' : 'min(760px, 100%)',
           minHeight: 0,
           m: 0,
           borderRadius: isMobile ? 0 : 3,
