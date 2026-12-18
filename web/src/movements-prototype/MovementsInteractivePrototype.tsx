@@ -393,7 +393,7 @@ function DetailSurface({
         ? 'Ver fatura'
         : primary ? actionLabel(primary) : ''
 
-  const actionPanel = (
+  const actionPanel = allActions.length ? (
     <Box sx={{ px: 3, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.1 }}>
       {primary ? <Button fullWidth size="large" variant="contained" onClick={() => onAction(primary)}>{primaryLabel}</Button> : null}
       {secondaryActions.length ? <Box sx={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
@@ -404,9 +404,8 @@ function DetailSurface({
           {dangerousActions.map(action => <Button key={action} fullWidth color="error" variant="outlined" onClick={() => onAction(action)}>{actionLabel(action)}</Button>)}
         </Stack>
       </Box> : null}
-      {!allActions.length ? <Typography variant="body2" sx={{ color: 'text.secondary' }}>Não existem ações disponíveis para este movimento.</Typography> : null}
     </Box>
-  )
+  ) : null
 
   const content = (
     <>
