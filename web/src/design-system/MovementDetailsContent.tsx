@@ -1,4 +1,5 @@
 import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
 
 export type MovementDetailField = {
   label: string
@@ -11,7 +12,7 @@ type Props = {
   date: string
   details: MovementDetailField[]
   statusColor?: 'default' | 'success' | 'warning' | 'error' | 'info'
-  children?: React.ReactNode
+  children?: ReactNode
 }
 
 /**
