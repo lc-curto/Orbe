@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  Alert, Button, Chip, Dialog, DialogActions, DialogContent,
+  Alert, Button, Dialog, DialogActions, DialogContent,
   Box, Divider, IconButton, Menu, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { MovementDetailsContent } from '../design-system'
