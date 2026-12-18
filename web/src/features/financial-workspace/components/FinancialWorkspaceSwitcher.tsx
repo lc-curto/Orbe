@@ -1,4 +1,5 @@
 import { ToggleButton, ToggleButtonGroup } from '@mui/material'
+import type { MouseEvent } from 'react'
 
 type FinancialWorkspaceView = 'movements' | 'route'
 
@@ -13,7 +14,7 @@ export function FinancialWorkspaceSwitcher({
   onNavigateToMovements,
   onNavigateToRoute,
 }: Props) {
-  function handleChange(_event: React.MouseEvent<HTMLElement>, next: FinancialWorkspaceView | null) {
+  function handleChange(_event: MouseEvent<HTMLElement>, next: FinancialWorkspaceView | null) {
     if (!next || next === value) return
     if (next === 'movements') onNavigateToMovements?.()
     else onNavigateToRoute?.()
