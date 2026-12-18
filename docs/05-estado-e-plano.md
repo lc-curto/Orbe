@@ -1737,3 +1737,12 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Commit: `0973d020`.
 - Não altera a página principal funcional, contratos API nem regras financeiras.
 - Validação visual ainda necessária em mobile, tablet e desktop; CI do novo commit deve confirmar TypeScript, build, lint e testes.
+
+
+### Ajuste final de altura e posição inicial do conteúdo — 2026-12-18
+
+- A captura após `0973d020` mostrou que o Paper continuava com altura visual menor e o conteúdo abria deslocado, ocultando título e valor.
+- O Dialog root e o container passam a declarar explicitamente largura e altura de 100% do frame simulado; o Paper define 80% de altura com mínimo responsivo e limite máximo de 88%.
+- O conteúdo recebe foco inicial no próprio contêiner (`tabIndex=-1`, `autoFocus`) para evitar que o foco automático salte para uma ação inferior e desloque a leitura para o meio do conteúdo.
+- Commit: `3890883d`.
+- Verificar em browser: título e valor devem iniciar visíveis, Paper deve ocupar pelo menos 80% do frame nos tamanhos usuais e nenhuma ação pode ficar cortada. O uso de foco no contêiner deve manter navegação por teclado funcional.
