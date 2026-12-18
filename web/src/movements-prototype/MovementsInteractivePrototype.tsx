@@ -164,7 +164,7 @@ function FormDialog({
   const body = (
     <Box component="form" id="movement-demo-form" onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {(mode === 'expense' || mode === 'income') ? (
-        <ToggleButtonGroup size="small" exclusive fullWidth value={mode} onChange={(_, value: FormMode | null) => { if (value) setKind(value) }}>
+        <ToggleButtonGroup size="small" exclusive fullWidth value={kind} onChange={(_, value: 'expense' | 'income' | null) => { if (value) setKind(value) }}>
           <ToggleButton value="expense">Gasto</ToggleButton><ToggleButton value="income">Rendimento</ToggleButton>
         </ToggleButtonGroup>
       ) : null}
@@ -648,7 +648,7 @@ export default function MovementsInteractivePrototype() {
         type: mode === 'transfer' ? 'transfer' : values.type === 'income' ? 'income' : 'expense',
         title: String(values.title ?? (mode === 'transfer' ? 'Transferência' : 'Novo movimento')),
         amount: Number(values.amount ?? 0),
-        status: Boolean(values.recurring) ? 'pending' : values.paymentMethod === 'card' ? 'realized' : String(values.status ?? 'pending') as DemoMovementStatus,
+        status: mode === 'transfer' ? 'realized' : Boolean(values.recurring) ? 'pending' : values.paymentMethod === 'card' ? 'realized' : String(values.status ?? 'pending') as DemoMovementStatus,
         date: String(values.date ?? '2026-12-18'),
         category: String(values.category ?? (mode === 'transfer' ? 'Transferência' : 'Outros')),
         account: String(values.account ?? '') || undefined,
@@ -699,7 +699,7 @@ export default function MovementsInteractivePrototype() {
   )
 
   const listPage = (
-    <Stack spacing={2.2} sx={{ p: { xs: 1.5, sm: 2.5, lg: 3 }, minWidth: 0 }}>
+    <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
         <Box minWidth={0}><Typography variant="h4" fontWeight={850} letterSpacing="-.04em">Movimentos</Typography><Typography variant="body2" color="text.secondary">Registo e gestão das operações financeiras</Typography></Box>
         <Stack direction="row" spacing={0.3} alignItems="center">
@@ -712,9 +712,9 @@ export default function MovementsInteractivePrototype() {
       <Box display="grid" gridTemplateColumns={{ xs: '1fr 1fr', md: 'repeat(3, 1fr)' }} gap={1.2}>
         <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Receitas realizadas</Typography><Typography variant="h6" color="success.main" fontWeight={850}>{money(income)}</Typography></CardContent></Card>
         <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Gastos realizados</Typography><Typography variant="h6" fontWeight={850}>{money(expense)}</Typography></CardContent></Card>
-        <Card variant="outlined" sx={{ gridColumn: { xs: '1 / -1', md: 'auto' } }}><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Resultado do período</Typography><Typography variant="h6" fontWeight={850} color={income - expense >= 0 ? 'success.main' : 'error.main'}>{money(income - expense)}</Typography></CardContent></Card>
+        <Card variant="outlined" sx={{ gridColumn: mobile ? '1 / -1' : 'auto' }}><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Resultado do período</Typography><Typography variant="h6" fontWeight={850} color={income - expense >= 0 ? 'success.main' : 'error.main'}>{money(income - expense)}</Typography></CardContent></Card>
       </Box>
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.2}>
+      <Stack direction={mobile ? 'column' : 'row'} spacing={1.2}>
         <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} InputProps={{ startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null }}/>
         <TextField select size="small" label="Tipo" value={typeFilter} onChange={event => { setTypeFilter(event.target.value as DemoMovementType | 'all'); setCurrentPage(1) }} sx={{ minWidth: { md: 190 } }}>
           {typeOptions.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
@@ -782,7 +782,7 @@ export default function MovementsInteractivePrototype() {
     {renderToolbar}
     <Box className="movement-prototype-frame" ref={setFrameElement} sx={{ width: '100%', maxWidth: frameWidth, minHeight: mobile ? '100vh' : 800, mx: 'auto' }}>
       <Stack direction="row" sx={{ minHeight: 'inherit', alignItems: 'stretch' }}>
-        <Box sx={{ width: 220, flex: '0 0 220px', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider', p: 2, display: { xs: 'none', lg: 'flex' }, flexDirection: 'column' }}>
+        <Box sx={{ width: 220, flex: '0 0 220px', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider', p: 2, display: viewport === 'desktop' ? 'flex' : 'none', flexDirection: 'column' }}>
           <Stack direction="row" alignItems="center" spacing={1} px={1} mb={3}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography fontWeight={850}>ORBE</Typography></Stack>
           <Typography variant="overline" color="text.secondary" px={1}>PRINCIPAL</Typography>
           <List dense disablePadding>
@@ -795,7 +795,7 @@ export default function MovementsInteractivePrototype() {
         </Box>
         <Box flex={1} minWidth={0} display="flex" flexDirection="column">
           <Box component="header" sx={{ px: { xs: 1.5, md: 3 }, py: 1.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Stack direction="row" alignItems="center" spacing={1}><Box sx={{ width: 28, height: 28, display: { xs: 'grid', lg: 'none' }, placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" fontWeight={800}>Área financeira</Typography></Stack>
+            <Stack direction="row" alignItems="center" spacing={1}><Box sx={{ width: 28, height: 28, display: viewport === 'desktop' ? 'none' : 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" fontWeight={800}>Área financeira</Typography></Stack>
             <Stack direction="row" alignItems="center" spacing={1}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
           </Box>
           <Box flex={1} minHeight={0}>{area === 'movements' ? listPage : invoicePage}</Box>
