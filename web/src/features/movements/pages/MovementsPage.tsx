@@ -4,7 +4,6 @@ import {
   Avatar,
   Box,
   Button,
-  Chip,
   CircularProgress,
   Divider,
   IconButton,
@@ -15,6 +14,8 @@ import {
   Paper,
   Stack,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import { fetchOperationsPage } from '../../../api/finance'
@@ -52,6 +53,11 @@ function monthName(value: string) {
   const [year, month] = value.split('-').map(Number)
   const label = new Intl.DateTimeFormat('pt-PT', { month: 'long' }).format(new Date(year, month - 1, 1))
   return label.charAt(0).toLocaleUpperCase('pt-PT') + label.slice(1)
+}
+
+function monthLabel(value: string) {
+  const [year] = value.split('-').map(Number)
+  return monthName(value) + ' ' + year
 }
 
 function formatMovementDate(value?: string | null) {
@@ -381,6 +387,7 @@ export function MovementsPage({
   onHelpClick,
 }: Props) {
   const [filter, setFilter] = useState<MovementFilter>('ALL')
+  const [filterCounts, setFilterCounts] = useState<Record<MovementFilter, number> | null>(null)
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [pageSelection, setPageSelection] = useState<{ key: string; page: number }>({ key: '', page: 1 })
@@ -423,6 +430,30 @@ export function MovementsPage({
     return () => controller.abort()
   }, [month, page, filter, debouncedSearch, refreshVersion, reloadVersion, requestKey])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    const baseQuery = { month, page: 1, perPage: 1, search: debouncedSearch || undefined }
+
+    void Promise.all([
+      fetchOperationsPage(baseQuery, controller.signal),
+      fetchOperationsPage({ ...baseQuery, state: 'REALIZED' }, controller.signal),
+      fetchOperationsPage({ ...baseQuery, state: 'PENDING' }, controller.signal),
+    ])
+      .then(([all, realized, pending]) => {
+        if (controller.signal.aborted) return
+        setFilterCounts({
+          ALL: all.meta.total + (all.reconstructed_items?.length ?? 0),
+          REALIZED: realized.meta.total,
+          PENDING: pending.meta.total,
+        })
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFilterCounts(null)
+      })
+
+    return () => controller.abort()
+  }, [month, debouncedSearch, refreshVersion, reloadVersion])
+
   const operations = useMemo(() => {
     if (!pageResult) return []
     const reconstructed = (page === 1 ? pageResult.reconstructed_items ?? [] : []).map((item) => ({
@@ -453,92 +484,189 @@ export function MovementsPage({
           minWidth: 0,
         }}
       >
-        <Stack
-          direction={{ xs: 'column', md: 'row' }}
-          spacing={1.5}
-          sx={{ alignItems: { xs: 'stretch', md: 'center' }, justifyContent: 'space-between', minWidth: 0 }}
-        >
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+        <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+          <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em', lineHeight: 1.15 }}>
+              <Typography
+                component="h1"
+                sx={{
+                  fontSize: { xs: 30, sm: 32 },
+                  fontWeight: 650,
+                  letterSpacing: '-.045em',
+                  lineHeight: 1.12,
+                  color: 'text.primary',
+                }}
+              >
                 Movimentos
               </Typography>
-              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.4 }}>
-                Registo e gestão das operações financeiras
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.35, fontSize: 13 }}>
+                Receitas e despesas do mês
               </Typography>
             </Box>
-            <IconButton size="small" aria-label="Ajuda sobre Movimentos" onClick={onHelpClick}>
+            <IconButton
+              aria-label="Ajuda sobre Movimentos"
+              onClick={onHelpClick}
+              sx={{
+                width: 40,
+                height: 40,
+                flex: '0 0 auto',
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                color: 'text.secondary',
+              }}
+            >
               <AppIcon name="info" size={17} />
             </IconButton>
           </Stack>
 
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', md: 'flex-end' }, flexWrap: 'wrap' }}
+          <Paper
+            variant="outlined"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: '44px minmax(0, 1fr) 44px',
+              alignItems: 'center',
+              gap: 1,
+              width: '100%',
+              minWidth: 0,
+              p: 0.5,
+              borderRadius: 3,
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+              boxShadow: 'none',
+            }}
           >
-            <Stack direction="row" spacing={0.2} sx={{ alignItems: 'center', flex: '0 0 auto' }}>
-              <IconButton
-                size="small"
-                aria-label="Mês anterior"
-                onClick={() => onMonthChange(shiftMonth(month, -1))}
-              >
-                <AppIcon name="chevronLeft" />
-              </IconButton>
-              <Typography
-                variant="body2"
-                sx={{ minWidth: 92, textAlign: 'center', fontWeight: 750, textTransform: 'capitalize' }}
-                aria-live="polite"
-              >
-                {monthName(month)}
-              </Typography>
-              <IconButton
-                size="small"
-                aria-label="Mês seguinte"
-                onClick={() => onMonthChange(shiftMonth(month, 1))}
-              >
-                <AppIcon name="chevronRight" />
-              </IconButton>
-            </Stack>
-          </Stack>
-        </Stack>
+            <IconButton
+              aria-label="Mês anterior"
+              onClick={() => onMonthChange(shiftMonth(month, -1))}
+              sx={{
+                width: 40,
+                height: 40,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                color: 'text.primary',
+              }}
+            >
+              <AppIcon name="chevronLeft" />
+            </IconButton>
+            <Typography
+              variant="subtitle1"
+              sx={{ minWidth: 0, textAlign: 'center', fontWeight: 650, textTransform: 'capitalize' }}
+              aria-live="polite"
+            >
+              {monthLabel(month)}
+            </Typography>
+            <IconButton
+              aria-label="Mês seguinte"
+              onClick={() => onMonthChange(shiftMonth(month, 1))}
+              sx={{
+                width: 40,
+                height: 40,
+                border: 1,
+                borderColor: 'divider',
+                borderRadius: 2,
+                color: 'text.primary',
+              }}
+            >
+              <AppIcon name="chevronRight" />
+            </IconButton>
+          </Paper>
 
-        <TextField
-          size="small"
-          fullWidth
-          placeholder="Pesquisar movimentos"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          slotProps={{
-            htmlInput: { 'aria-label': 'Pesquisar movimentos' },
-            input: {
-              endAdornment: search ? (
-                <InputAdornment position="end">
-                  <Button size="small" onClick={() => setSearch('')} aria-label="Limpar pesquisa">
-                    Limpar
-                  </Button>
-                </InputAdornment>
-              ) : undefined,
-            },
-          }}
-        />
+          <TextField
+            size="medium"
+            fullWidth
+            placeholder="Pesquisar movimentos"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            slotProps={{
+              htmlInput: { 'aria-label': 'Pesquisar movimentos' },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <AppIcon name="search" size={19} color="var(--orbe-muted)" />
+                  </InputAdornment>
+                ),
+                endAdornment: search ? (
+                  <InputAdornment position="end">
+                    <Button size="small" onClick={() => setSearch('')} aria-label="Limpar pesquisa">
+                      Limpar
+                    </Button>
+                  </InputAdornment>
+                ) : undefined,
+              },
+            }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                minHeight: 52,
+                borderRadius: 3,
+                bgcolor: 'background.paper',
+                fontSize: 14,
+              },
+              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
+              '& .MuiInputAdornment-root': { color: 'text.secondary' },
+            }}
+          />
 
-        <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap' }} aria-label="Filtrar movimentos">
-          {([
-            ['ALL', 'Todos'],
-            ['REALIZED', 'Realizados'],
-            ['PENDING', 'Pendentes'],
-          ] as Array<[MovementFilter, string]>).map(([value, label]) => (
-            <Chip
-              key={value}
-              clickable
-              label={label}
-              color={filter === value ? 'primary' : 'default'}
-              variant={filter === value ? 'filled' : 'outlined'}
-              onClick={() => setFilter(value)}
-              aria-pressed={filter === value}
-            />
-          ))}
+          <ToggleButtonGroup
+            exclusive
+            fullWidth
+            value={filter}
+            aria-label="Filtrar movimentos"
+            onChange={(_, value: MovementFilter | null) => {
+              if (value) setFilter(value)
+            }}
+            sx={{
+              display: 'flex',
+              width: '100%',
+              minWidth: 0,
+              p: 0.5,
+              gap: 0.5,
+              border: 1,
+              borderColor: 'divider',
+              borderRadius: 3,
+              bgcolor: 'action.hover',
+              '& .MuiToggleButtonGroup-grouped': {
+                flex: '1 1 0',
+                minWidth: 0,
+                minHeight: 44,
+                px: 0.75,
+                py: 0.75,
+                border: '1px solid transparent !important',
+                borderRadius: '10px !important',
+                color: 'text.secondary',
+                textTransform: 'none',
+                '&:not(:first-of-type)': { borderLeft: '1px solid transparent !important' },
+                '&:hover': { bgcolor: 'transparent' },
+                '&.Mui-selected': {
+                  bgcolor: 'background.paper',
+                  color: 'text.primary',
+                  borderColor: 'divider !important',
+                  boxShadow: '0 1px 3px rgba(16, 24, 40, 0.08)',
+                  '&:hover': { bgcolor: 'background.paper' },
+                },
+              },
+            }}
+          >
+            {([
+              ['ALL', 'Todos'],
+              ['REALIZED', 'Realizados'],
+              ['PENDING', 'Pendentes'],
+            ] as Array<[MovementFilter, string]>).map(([value, label]) => (
+              <ToggleButton key={value} value={value} aria-label={label}>
+                <Stack direction="row" spacing={0.7} sx={{ alignItems: 'center', justifyContent: 'center', minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontSize: { xs: 12, sm: 13 }, fontWeight: filter === value ? 650 : 500, whiteSpace: 'nowrap' }}>
+                    {label}
+                  </Typography>
+                  {filterCounts ? (
+                    <Typography component="span" variant="caption" sx={{ color: 'text.secondary', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+                      {filterCounts[value]}
+                    </Typography>
+                  ) : null}
+                </Stack>
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
         </Stack>
 
         <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', minWidth: 0 }}>
