@@ -65,12 +65,6 @@ const statusOptions: Array<{ value: DemoMovementStatus | 'all'; label: string }>
   { value: 'realized', label: 'Realizados' },
   { value: 'pending', label: 'Pendentes' },
 ]
-const typeOptions: Array<{ value: DemoMovementType | 'all'; label: string }> = [
-  { value: 'all', label: 'Todos os tipos' }, { value: 'expense', label: 'Gastos' },
-  { value: 'income', label: 'Rendimentos' }, { value: 'transfer', label: 'Transferências' },
-  { value: 'cardPurchase', label: 'Compras no cartão' }, { value: 'accountInstallment', label: 'Prestações por conta' },
-  { value: 'invoicePayment', label: 'Liquidações de fatura' },
-]
 const references = [
   ['MUI Material UI', '99,5 mil', 'Componentes, temas e acessibilidade.', 'https://github.com/mui/material-ui'],
   ['React Admin', '27 mil', 'Listas, filtros, formulários e gestão.', 'https://github.com/marmelab/react-admin'],
@@ -628,7 +622,6 @@ export default function MovementsInteractivePrototype() {
   const [rows, setRows] = useState<DemoMovement[]>(initialDemoMovements)
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<DemoMovementStatus | 'all'>('all')
-  const [typeFilter, setTypeFilter] = useState<DemoMovementType | 'all'>('all')
   const [currentPage, setCurrentPage] = useState(1)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [formMode, setFormMode] = useState<FormMode | null>(null)
@@ -652,10 +645,9 @@ export default function MovementsInteractivePrototype() {
     const query = search.trim().toLocaleLowerCase('pt-PT')
     return rows.filter(item => item.date.slice(0, 7) === month)
       .filter(item => statusFilter === 'all' || item.status === statusFilter)
-      .filter(item => typeFilter === 'all' || item.type === typeFilter)
       .filter(item => !query || [item.title, item.category, item.account, item.card, item.invoice].filter(Boolean).join(' ').toLocaleLowerCase('pt-PT').includes(query))
       .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
-  }, [rows, month, statusFilter, typeFilter, search])
+  }, [rows, month, statusFilter, search])
   const pageSize = 8
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const groups = useMemo(() => {
@@ -857,12 +849,7 @@ export default function MovementsInteractivePrototype() {
           <Typography variant="h5" sx={{ mt: 0.35, fontWeight: 850, color: income - expense >= 0 ? 'success.main' : 'error.main' }}>{money(income - expense)}</Typography>
         </CardContent>
       </Card>
-      <Stack direction={mobile ? 'column' : 'row'} spacing={1.2}>
-        <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null } }}/>
-        <TextField select size="small" label="Tipo" value={typeFilter} onChange={event => { setTypeFilter(event.target.value as DemoMovementType | 'all'); setCurrentPage(1) }} sx={{ minWidth: { md: 190 } }}>
-          {typeOptions.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-        </TextField>
-      </Stack>
+      <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null } }}/>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
         {statusOptions.map(option => <Chip key={option.value} clickable label={option.label} color={statusFilter === option.value ? 'primary' : 'default'} variant={statusFilter === option.value ? 'filled' : 'outlined'} onClick={() => { setStatusFilter(option.value); setCurrentPage(1) }}/>)}
       </Stack>
