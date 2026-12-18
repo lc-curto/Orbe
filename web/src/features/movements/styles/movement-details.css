@@ -840,3 +840,65 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Recurrence actions are revealed only after opening the movement detail. */
+.movement-more-wrap {
+  position: relative;
+}
+.movement-more-trigger {
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--orbe-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.movement-more-trigger:hover,
+.movement-more-trigger[aria-expanded="true"] {
+  border-color: var(--orbe-border);
+  background: color-mix(in srgb, var(--orbe-muted) 7%, var(--orbe-surface));
+}
+.movement-more-trigger:focus-visible,
+.movement-more-menu button:focus-visible {
+  outline: 2px solid var(--orbe-focus);
+  outline-offset: 2px;
+}
+.movement-more-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 190px;
+  padding: 5px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+.movement-more-menu button {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--orbe-text);
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.movement-more-menu button:hover {
+  background: color-mix(in srgb, var(--orbe-muted) 8%, var(--orbe-surface));
+}
+.movement-more-menu button.movement-more-danger {
+  color: var(--orbe-danger);
+}
+.movement-more-menu button.movement-more-danger:hover {
+  background: color-mix(in srgb, var(--orbe-danger) 9%, var(--orbe-surface));
+}
