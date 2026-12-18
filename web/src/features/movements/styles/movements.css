@@ -34,10 +34,11 @@
 .movement-main strong { font-size: 15px; }
 .movement-main span { color: var(--orbe-muted); font-size: 13px; }
 .movement-badges { display: flex; gap: 6px; }
-.state-badge { display: inline-flex; width: fit-content; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-style: normal; font-weight: 800; }
+.state-badge { display: inline-flex; width: fit-content; max-width: 100%; white-space: nowrap; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-style: normal; font-weight: 800; }
 .state-badge.pending { background: #fff7e6; color: #9a6700; }
 .state-badge.realized, .state-badge.active { background: #ecfdf3; color: #027a48; }
-.state-badge.cancelled, .state-badge.ended { background: #f2f4f7; color: #667085; }
+.state-badge.cancelled { background: var(--orbe-danger-soft, color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface))); color: var(--orbe-danger); }
+.state-badge.ended { background: #f2f4f7; color: #667085; }
 .state-badge.paused { background: #fff1f3; color: #b4233f; }
 .state-badge.partial { background: #eaf2ff; color: var(--orbe-primary); }
 .movement-amount { min-width: 125px; text-align: right; font-size: 15px; }
