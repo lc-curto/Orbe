@@ -8,17 +8,17 @@ const form = await readFile(new URL('../src/features/movements/components/Moveme
 const details = await readFile(new URL('../src/features/movements/components/MovementDetailsModal.tsx', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const api = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
-const filters = await readFile(new URL('../src/features/movements/styles/movement-filters.css', import.meta.url), 'utf8')
 
-test('movement list keeps only the compact status row and exposes other filters in the filter panel', () => {
-  assert.doesNotMatch(movements, /movement-type-filter-row/)
-  assert.match(movements, /className="movement-filter-row"/)
-  assert.match(movements, /\['ALL', 'Todos'\], \['PENDING', 'Pendentes'\]/)
-  assert.match(movements, /<label>Tipo<select value=\{typeFilter\}/)
-  assert.match(movements, /<label>Conta<select/)
-  assert.match(movements, /<label>Categoria<select/)
-  assert.match(movements, /group\.operations\.map\(\(operation\) => <MovementRow/)
-  assert.match(filters, /movement-filter-row[\s\S]*overflow-x: auto/)
+test('Movements uses the approved MUI list, three status filters and full-row detail navigation', () => {
+  assert.match(movements, /from '@mui\/material'/)
+  assert.match(movements, /\['ALL', 'Todos'\]/)
+  assert.match(movements, /\['REALIZED', 'Realizados'\]/)
+  assert.match(movements, /\['PENDING', 'Pendentes'\]/)
+  assert.match(movements, /<ListItemButton/)
+  assert.match(movements, /onOpen=\{\(\) => onViewOperation\(operation\)\}/)
+  assert.match(movements, /fetchOperationsPage\(/)
+  assert.match(movements, /perPage: 25/)
+  assert.doesNotMatch(movements, /groupOperationsByDate|movement-day-group|MovementFinancialSummary|movement-tabs|Programações|typeFilter|accountFilter|categoryFilter/)
 })
 
 test('modal body scroll locking is reference-counted and restored after the last overlay closes', () => {
