@@ -13,6 +13,7 @@ const routeDayDetails = await readFile(new URL('../src/features/financial-route/
 const routePage = await readFile(new URL('../src/features/financial-route/pages/FinancialRoutePage.tsx', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
+const prototypeStyles = await readFile(new URL('../src/movements-prototype/prototype.css', import.meta.url), 'utf8')
 
 test('movement detail modal reuses the existing edit and confirmation flows', () => {
   assert.match(modal, /ResponsiveFormContainer/)
@@ -328,6 +329,48 @@ test('recurrence-linked movements never fall back to ordinary edit or confirmati
   assert.match(modal, /hasRecurrenceOrigin = Boolean\(recurrenceOccurrence \|\| operation\.recurrence_occurrence\)/)
   assert.match(modal, /canEdit = !hasRecurrenceOrigin/)
   assert.match(modal, /: !operation\.recurrence_occurrence && \(isExpense \|\| isIncome\)/)
+})
+
+
+test('editing a movement keeps settlement state and effective account read-only', () => {
+  const editStart = formContainer.indexOf('export function EditMovementForm(')
+  assert.ok(editStart >= 0)
+  const editForm = formContainer.slice(editStart)
+  assert.match(editForm, /const state: 'REALIZED' \| 'PENDING'/)
+  assert.doesNotMatch(editForm, /setState\(/)
+  assert.doesNotMatch(editForm, /name="edit-state"/)
+  assert.doesNotMatch(editForm, /SelectInput id="edit-account"/)
+  assert.match(editForm, /label="Estado atual"/)
+  assert.match(editForm, /Conta efetiva permanece fixa/)
+  assert.match(editForm, /Anular recebimento/)
+  assert.match(editForm, /Anular pagamento/)
+})
+
+test('demonstration edit form cannot change settlement state, effective account or recurrence', () => {
+  const formStart = interactivePrototype.indexOf('function FormDialog(')
+  const formEnd = interactivePrototype.indexOf('\nfunction DetailSurface(', formStart)
+  const demoForm = interactivePrototype.slice(formStart, formEnd)
+  assert.match(demoForm, /mode === 'edit' \? null : mode === 'recurrence'/)
+  assert.match(demoForm, /mode !== 'edit' && !recurring && mode !== 'recurrence'/)
+  assert.match(demoForm, /mode === 'edit' \? <>[\s\S]*Estado atual/)
+  assert.match(demoForm, /value=\{account \|\| 'Conta não identificada'\}[\s\S]*disabled/)
+  assert.match(interactivePrototype, /status: item\.status,[\s\S]*account: item\.account/)
+})
+
+test('movement badges identify payment or receipt and are never empty', () => {
+  assert.match(prototypeModel, /if \(movement\.type === 'income'\) return 'Por receber'/)
+  assert.match(prototypeModel, /case 'income': return 'Recebido'/)
+  assert.match(prototypeModel, /case 'expense':[\s\S]*case 'accountInstallment': return 'Pago'/)
+  assert.match(interactivePrototype, /label=\{movementStatusLabel\(item\)\}/)
+  assert.match(row, /isIncome \? 'Recebido' : 'Pago'/)
+  assert.match(row, /statusLabel\?\.trim\(\) \|\| defaultStateText \|\| 'Estado não identificado'/)
+})
+
+test('mobile prototype reserves list space for the FAB and safe-area navigation', () => {
+  assert.match(interactivePrototype, /pb: viewport === 'desktop' \? 3 : 'calc\(112px \+ env\(safe-area-inset-bottom\)\)'/)
+  assert.match(interactivePrototype, /viewport !== 'desktop' \? <Box className="movement-prototype-mobile-nav"/)
+  assert.match(interactivePrototype, /bottom: viewport === 'desktop' \? 26 : 'calc\(72px \+ env\(safe-area-inset-bottom\)\)'/)
+  assert.match(prototypeStyles, /padding-bottom: env\(safe-area-inset-bottom\)/)
 })
 
 test('movement detail omits an empty action area for read-only movements', () => {
