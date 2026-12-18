@@ -11,7 +11,6 @@ import {
   InputAdornment,
   List,
   ListItemButton,
-  ListItemText,
   Pagination,
   Paper,
   Stack,
@@ -262,12 +261,14 @@ function MovementListItem({
       onClick={onOpen}
       aria-label={'Ver detalhes: ' + operationTitle(operation) + ', ' + operationNatureLabel(operation)}
       sx={{
+        display: 'grid',
+        gridTemplateColumns: '38px minmax(0, 1fr) max-content',
+        columnGap: 1.2,
+        alignItems: 'center',
         width: '100%',
         px: { xs: 1.5, sm: 2 },
         py: 1.35,
         minWidth: 0,
-        gap: 1.2,
-        alignItems: 'center',
         borderRadius: 1.5,
       }}
     >
@@ -284,30 +285,38 @@ function MovementListItem({
       >
         <AppIcon name={icon} size={18} />
       </Avatar>
-      <ListItemText
-        sx={{ minWidth: 0, width: 0, flex: '1 1 0', my: 0 }}
-        primary={
-          <Typography
-            component="span"
-            variant="body2"
-            sx={{ fontWeight: 750 }}
-            noWrap
-          >
-            {operationTitle(operation)}
-          </Typography>
-        }
-        secondary={
-          <Typography
-            component="span"
-            variant="caption"
-            sx={{ color: 'text.secondary' }}
-            noWrap
-          >
-            {operationSecondary(operation, month, accounts)}
-          </Typography>
-        }
-      />
-      <Stack spacing={0.45} sx={{ ml: 'auto', minWidth: 'max-content', flex: '0 0 auto', alignItems: 'flex-end' }}>
+      <Box sx={{ minWidth: 0, width: '100%', overflow: 'hidden' }}>
+        <Typography
+          component="div"
+          variant="body2"
+          sx={{
+            display: 'block',
+            minWidth: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            fontWeight: 750,
+          }}
+        >
+          {operationTitle(operation)}
+        </Typography>
+        <Typography
+          component="div"
+          variant="caption"
+          sx={{
+            display: 'block',
+            minWidth: 0,
+            mt: 0.35,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            color: 'text.secondary',
+          }}
+        >
+          {operationSecondary(operation, month, accounts)}
+        </Typography>
+      </Box>
+      <Stack spacing={0.45} sx={{ minWidth: 'max-content', alignItems: 'flex-end', justifySelf: 'end' }}>
         <Typography
           variant="body2"
           sx={{ fontWeight: 700, color: amount.color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.035em' }}
