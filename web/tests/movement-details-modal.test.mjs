@@ -231,6 +231,36 @@ test('movement action policy mirrors the existing main detail capabilities', () 
   assert.doesNotMatch(primary, /movement\.status === 'partial'/)
 })
 
+test('destructive movement actions use the red error treatment', () => {
+  const start = interactivePrototype.indexOf('function DetailSurface(')
+  const end = interactivePrototype.indexOf('\nfunction ActionConfirmation(', start)
+  const detail = interactivePrototype.slice(start, end)
+  const confirmationStart = interactivePrototype.indexOf('function ActionConfirmation(')
+  const confirmationEnd = interactivePrototype.indexOf('\nfunction MovementRow(', confirmationStart)
+  const confirmation = interactivePrototype.slice(confirmationStart, confirmationEnd)
+  assert.match(detail, /'reverseMovement', 'deleteMovement', 'cancelTransfer', 'cancelOccurrence', 'cancelFollowing'/)
+  assert.match(detail, /isDangerousAction\\(visibleSecondaryAction\\) \\? 'error' : 'primary'/)
+  assert.match(detail, /isDangerousAction\\(action\\) \\? \\{ color: 'error.main' \\}/)
+  assert.match(confirmation, /severity="error"/)
+  assert.match(confirmation, /color="error"/)
+})
+
+test('generic reversals create a linked compensating movement instead of only changing the source status', () => {
+  assert.match(interactivePrototype, /type: 'operationReversal'/)
+  assert.match(interactivePrototype, /sourceMovementId: confirming\\.id/)
+  assert.match(interactivePrototype, /reversalOfType/)
+  assert.match(interactivePrototype, /Movimento compensatório criado e associado ao original/)
+  assert.match(interactivePrototype, /status: isTransferCancellation \\? 'cancelled' as const : 'reversed' as const/)
+})
+
+test('pending deletion removes only the selected movement and recurrence cancellation respects series scope', () => {
+  assert.match(interactivePrototype, /action === 'deleteMovement'/)
+  assert.match(interactivePrototype, /current\\.filter\\(item => item\\.id !== confirming\\.id\\)/)
+  assert.match(interactivePrototype, /item\\.recurring\\?\\.seriesId === seriesId/)
+  assert.match(interactivePrototype, /action === 'cancelFollowing'/)
+  assert.match(interactivePrototype, /item\\.status === 'pending'/)
+})
+
 test('mobile, tablet and desktop previews use explicit dimensions and contain dialogs', () => {
   assert.match(interactivePrototype, /mobile: \{ width: 390, height: 844 \}/)
   assert.match(interactivePrototype, /tablet: \{ width: 768, height: 1024 \}/)
