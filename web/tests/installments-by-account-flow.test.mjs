@@ -11,15 +11,15 @@ const api = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'u
 const filters = await readFile(new URL('../src/features/movements/styles/movement-filters.css', import.meta.url), 'utf8')
 
 test('movement list uses only the approved three status filters, no grouping and full-row detail navigation', () => {
-  assert.match(movements, /type MovementFilter = 'ALL' \\| 'PENDING' \\| 'REALIZED'/)
-  assert.match(movements, /\\['ALL', 'Todos'\\]/)
-  assert.match(movements, /\\['REALIZED', 'Realizados'\\]/)
-  assert.match(movements, /\\['PENDING', 'Pendentes'\\]/)
+  assert.ok(movements.includes("type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED'"))
+  assert.ok(movements.includes("['ALL', 'Todos']"))
+  assert.ok(movements.includes("['REALIZED', 'Realizados']"))
+  assert.ok(movements.includes("['PENDING', 'Pendentes']"))
   assert.doesNotMatch(movements, /typeFilter|accountFilter|categoryFilter|movement-type-filter-row|groupOperationsByDate|movement-day-group/)
-  assert.match(movements, /fetchOperationsPage\\(\\{/)
-  assert.match(movements, /perPage: 25/)
-  assert.match(movements, /<ListItemButton/)
-  assert.match(movements, /onClick=\\{onOpen\\}/)
+  assert.ok(movements.includes('fetchOperationsPage({'))
+  assert.ok(movements.includes('perPage: 25'))
+  assert.ok(movements.includes('<ListItemButton'))
+  assert.ok(movements.includes('onClick={onOpen}'))
   assert.doesNotMatch(movements, /movement-more-wrap|Mais ações/)
 })
 
