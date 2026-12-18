@@ -248,6 +248,162 @@ final class BasicOperationService
         });
     }
 
+    public function deletePending(int $userId, Operation $operation): void
+    {
+        DB::transaction(function () use ($userId, $operation): void {
+            $locked = Operation::query()
+                ->whereKey($operation->id)
+                ->lockForUpdate()
+                ->with('entries')
+                ->firstOrFail();
+
+            if ($locked->user_id !== $userId || ! in_array($locked->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser excluído.');
+            }
+            if ($locked->state !== 'PENDING') {
+                throw new FinancialInvariantViolation('Só movimentos pendentes podem ser excluídos.');
+            }
+            if ($locked->installment()->exists() || $locked->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Prestações e ocorrências recorrentes devem ser geridas pelo respetivo fluxo.');
+            }
+            if ($locked->entries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('Um movimento com efeitos financeiros não pode ser excluído.');
+            }
+
+            $locked->delete();
+        });
+    }
+
+    public function reverseRealized(int $userId, Operation $operation, string $idempotencyKey): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation, $idempotencyKey): Operation {
+            $locked = Operation::query()
+                ->whereKey($operation->id)
+                ->lockForUpdate()
+                ->with('entries')
+                ->firstOrFail();
+
+            if ($locked->user_id !== $userId || ! in_array($locked->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser anulado.');
+            }
+            if ($locked->state !== 'REALIZED') {
+                throw new FinancialInvariantViolation('Só movimentos realizados podem ser anulados.');
+            }
+            if ($locked->installment()->exists() || $locked->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Prestações e ocorrências recorrentes devem ser geridas pelo respetivo fluxo.');
+            }
+
+            $oppositeNature = $locked->operation_type === 'EXPENSE' ? 'INCOME' : 'EXPENSE';
+            $payloadHash = hash('sha256', json_encode([
+                'source_operation_id' => $locked->id,
+                'operation_type' => $oppositeNature,
+                'amount' => (string) $locked->amount,
+            ], JSON_THROW_ON_ERROR));
+
+            $existing = Operation::query()
+                ->where('user_id', $userId)
+                ->where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($existing !== null) {
+                if ((int) $existing->source_operation_id !== (int) $locked->id
+                    || $existing->operation_type !== $oppositeNature
+                    || ! hash_equals((string) $existing->idempotency_payload_hash, $payloadHash)) {
+                    throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
+                }
+
+                return $existing->fresh()->load(['entries', 'category', 'account']);
+            }
+
+            $alreadyAnnulled = Operation::query()
+                ->where('user_id', $userId)
+                ->where('source_operation_id', $locked->id)
+                ->where('operation_type', $oppositeNature)
+                ->where('state', 'REALIZED')
+                ->exists();
+
+            if ($alreadyAnnulled) {
+                throw new FinancialInvariantViolation('Este movimento já possui uma anulação.');
+            }
+
+            if ($locked->entries->count() !== 1 || $locked->entries->first()->state !== 'REALIZED') {
+                throw new FinancialInvariantViolation('O movimento não possui exatamente um lançamento financeiro válido para anulação.');
+            }
+
+            $originalEntry = $locked->entries->first();
+            $expectedEffect = $locked->operation_type === 'EXPENSE' ? 'DECREASE' : 'INCREASE';
+            if ($originalEntry->effect !== $expectedEffect
+                || bccomp((string) $originalEntry->amount, (string) $locked->amount, 4) !== 0
+                || $originalEntry->account_id === null) {
+                throw new FinancialInvariantViolation('O lançamento financeiro original não pode ser anulado.');
+            }
+
+            $account = FinancialAccount::query()
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->find($originalEntry->account_id);
+            if ($account === null || $account->status !== 'ACTIVE') {
+                throw new FinancialInvariantViolation('A conta original não pertence ao utilizador ou não está ativa.');
+            }
+
+            $categoryKey = $locked->operation_type === 'EXPENSE'
+                ? 'income_expense_annulment'
+                : 'expense_income_annulment';
+            $categoryName = $locked->operation_type === 'EXPENSE'
+                ? 'Anulação de despesas'
+                : 'Anulação de rendimentos';
+
+            $category = Category::query()
+                ->where('user_id', $userId)
+                ->where('system_key', $categoryKey)
+                ->lockForUpdate()
+                ->first();
+
+            if ($category === null) {
+                $category = Category::query()->create([
+                    'user_id' => $userId,
+                    'name' => $categoryName,
+                    'nature' => $oppositeNature,
+                    'status' => 'ACTIVE',
+                    'classification' => 'VARIABLE',
+                    'is_system' => true,
+                    'system_key' => $categoryKey,
+                ]);
+            } elseif ($category->status !== 'ACTIVE' || $category->nature !== $oppositeNature) {
+                throw new FinancialInvariantViolation('A categoria interna de anulação não está disponível.');
+            }
+
+            $effectiveAt = now()->toDateString();
+            $compensation = Operation::query()->create([
+                'user_id' => $userId,
+                'category_id' => $category->id,
+                'account_id' => $account->id,
+                'operation_type' => $oppositeNature,
+                'description' => 'Anulação de '.($locked->description ?: ($locked->operation_type === 'EXPENSE' ? 'despesa' : 'rendimento')),
+                'state' => 'REALIZED',
+                'amount' => $locked->amount,
+                'effective_at' => $effectiveAt,
+                'transaction_at' => $effectiveAt,
+                'source_operation_id' => $locked->id,
+                'idempotency_key' => $idempotencyKey,
+                'idempotency_payload_hash' => $payloadHash,
+            ]);
+
+            FinancialEntry::query()->create([
+                'user_id' => $userId,
+                'operation_id' => $compensation->id,
+                'account_id' => $account->id,
+                'amount' => $locked->amount,
+                'effect' => $oppositeNature === 'INCOME' ? 'INCREASE' : 'DECREASE',
+                'state' => 'REALIZED',
+                'effective_at' => $effectiveAt,
+            ]);
+
+            return $compensation->fresh()->load(['entries', 'category', 'account', 'source']);
+        });
+    }
+
     private function assertEffectiveDateIsNotFuture(string $effectiveAt): void
     {
         if (Carbon::parse($effectiveAt)->toDateString() > now()->toDateString()) {
