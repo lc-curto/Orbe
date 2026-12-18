@@ -374,7 +374,6 @@ export function MovementActionPrototypeDialog(props: Props) {
     </Dialog>
   </>
 }
-}
 
 function MetadataItem({ label, value }: { label: string; value: string }) {
   return <Stack spacing={0.5} sx={{ minWidth: 0 }}>
