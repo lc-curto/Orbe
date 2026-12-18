@@ -352,7 +352,7 @@ export function MovementsPage({
 
   const operations = useMemo(() => {
     if (!pageResult) return []
-    const reconstructed = (pageResult.reconstructed_items ?? []).map((item) => ({
+    const reconstructed = (page === 1 ? pageResult.reconstructed_items ?? [] : []).map((item) => ({
       ...item,
       operation_type: 'OPENING_BALANCE_RECONSTRUCTION',
     } as unknown as Operation))
@@ -364,7 +364,7 @@ export function MovementsPage({
   }, [pageResult, month])
 
   const totalPages = Math.max(1, pageResult?.meta.last_page ?? 1)
-  const totalItems = pageResult?.meta.total ?? 0
+  const totalItems = (pageResult?.meta.total ?? 0) + (pageResult?.reconstructed_items?.length ?? 0)
 
   return (
     <Box sx={{ width: '100%', minWidth: 0 }}>
