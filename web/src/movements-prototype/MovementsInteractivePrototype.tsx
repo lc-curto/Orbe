@@ -471,11 +471,12 @@ function DetailSurface({
 }
 
 function ActionConfirmation({
-  item, action, mobile, onClose, onConfirm,
+  item, action, mobile, container, onClose, onConfirm,
 }: {
   item: DemoMovement
   action: DemoAction
   mobile: boolean
+  container?: HTMLElement | null
   onClose: () => void
   onConfirm: () => void
 }) {
@@ -505,7 +506,7 @@ function ActionConfirmation({
       <Button variant="contained" color="error" onClick={onConfirm}>Confirmar no protótipo</Button>
     </DialogActions>
   </>
-  if (mobile) return <Drawer anchor="bottom" open onClose={onClose} sx={{ '& .MuiDrawer-paper': { borderRadius: '18px 18px 0 0' } }}>
+  if (mobile) return <Drawer anchor="bottom" open onClose={onClose} ModalProps={{ container: container ?? undefined }} sx={{ '& .MuiDrawer-paper': { borderRadius: '18px 18px 0 0' } }}>
     <Typography variant="h6" sx={{ fontWeight: 800, px: 3, pt: 2 }}>{title}</Typography>{body}
   </Drawer>
   return <Dialog open onClose={onClose} fullWidth maxWidth="xs"><DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>{body}</Dialog>
@@ -879,7 +880,7 @@ export default function MovementsInteractivePrototype() {
 
     {selected ? <DetailSurface key={selected.id} item={selected} mobile={mobile} container={frameElement} onClose={() => setSelectedId(null)} onAction={action => handleAction(selected, action)}/> : null}
     {formMode ? <FormDialog key={formMode + ':' + (editing?.id ?? '')} mode={formMode} movement={editing} mobile={mobile} container={frameElement} scope={recurrenceScope} onClose={() => setFormMode(null)} onSubmit={submitForm}/> : null}
-    {confirmation && confirming ? <ActionConfirmation item={confirming} action={confirmation.action} mobile={mobile} onClose={() => setConfirmation(null)} onConfirm={confirmAction}/> : null}
+    {confirmation && confirming ? <ActionConfirmation item={confirming} action={confirmation.action} mobile={mobile} container={frameElement} onClose={() => setConfirmation(null)} onConfirm={confirmAction}/> : null}
 
     <Dialog open={referencesOpen} onClose={() => setReferencesOpen(false)} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ fontWeight: 850 }}>Referências de implementação</DialogTitle>
