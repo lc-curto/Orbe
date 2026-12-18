@@ -102,7 +102,7 @@ function getDemoInstallmentSchedule(movement?: DemoMovement): NonNullable<NonNul
   const paidCents = parseAmountCents(installment.paid)
   if (!Number.isInteger(count) || count < 2 || count > 120
     || !Number.isInteger(sequence) || sequence < 1 || sequence > count
-    || !/^\\d{4}-\\d{2}-\\d{2}$/.test(currentDueDate)
+    || !/^\d{4}-\d{2}-\d{2}$/.test(currentDueDate)
     || totalCents === null || paidCents === null) return []
 
   const dueDay = installment.dueDay ?? Number(currentDueDate.slice(8, 10))
