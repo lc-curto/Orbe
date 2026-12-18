@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  Alert, Avatar, Box, Button, Card, CardContent, Chip, Dialog, DialogActions,
+  Alert, Avatar, Box, Button, Chip, Dialog, DialogActions,
   DialogContent, DialogTitle, Divider, Drawer, Fab, FormControlLabel, IconButton,
   InputAdornment, List, ListItemButton, ListItemText, Menu, MenuItem, Pagination,
   Paper, Radio, RadioGroup, Snackbar, Stack, Switch, TextField,
@@ -52,15 +52,14 @@ const addMonths = (value: string, delta: number) => {
 const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
-  operationReversal: 'transfer',
 }
 const statusColor: Record<DemoMovementStatus, 'success' | 'warning' | 'default' | 'error'> = {
-  pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'default', reversed: 'error',
+  pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'default',
 }
 const labels: Record<DemoMovementType, string> = {
   expense: 'Gasto', income: 'Rendimento', transfer: 'Transferência', cardPurchase: 'Compra no cartão',
   accountInstallment: 'Prestação por conta', invoicePayment: 'Liquidação de fatura', refund: 'Devolução de compra',
-  openingBalance: 'Saldo inicial', operationReversal: 'Movimento de reversão',
+  openingBalance: 'Saldo inicial',
 }
 const statusOptions: Array<{ value: DemoMovementStatus | 'all'; label: string }> = [
   { value: 'all', label: 'Todos' },
@@ -82,10 +81,8 @@ function StateChip({ status }: { status: DemoMovementStatus }) {
 }
 
 function Amount({ item, strong = false }: { item: DemoMovement; strong?: boolean }) {
-  const reversalCredit = item.type === 'operationReversal' && ['expense', 'accountInstallment'].includes(item.reversalOfType ?? '')
-  const reversalDebit = item.type === 'operationReversal' && item.reversalOfType === 'income'
-  const credit = item.type === 'income' || item.type === 'refund' || reversalCredit
-  const debit = item.type === 'expense' || item.type === 'accountInstallment' || reversalDebit
+  const credit = item.type === 'income' || item.type === 'refund'
+  const debit = item.type === 'expense' || item.type === 'accountInstallment'
   const prefix = credit ? '+' : debit ? '−' : ''
   const color = credit ? 'success.main' : debit ? 'error.main' : 'text.primary'
   return <Typography className="movement-prototype-amount" sx={{ fontWeight: strong ? 800 : 700, color, whiteSpace: 'nowrap' }}>{prefix}{money(item.amount)}</Typography>
@@ -196,16 +193,8 @@ function FormDialog({
               <FormControlLabel value="single" control={<Radio size="small"/>} label="Esta ocorrência"/>
               <FormControlLabel value="following" control={<Radio size="small"/>} label="Esta e as seguintes"/>
             </RadioGroup>
-          ) : (
-            <FormField label="Estado">
-              <RadioGroup row value={status} onChange={event => setStatus(event.target.value as DemoMovementStatus)}>
-                <FormControlLabel value="pending" control={<Radio size="small"/>} label="Pendente"/>
-                <FormControlLabel value="realized" control={<Radio size="small"/>} label="Realizado"/>
-              </RadioGroup>
-            </FormField>
-          )}
+          ) : <FormControlLabel control={<Switch checked={recurring} onChange={event => { setRecurring(event.target.checked); if (event.target.checked) setStatus('pending') }}/>} label="Programar recorrência"/>}
 
-          {mode !== 'recurrence' ? <FormControlLabel control={<Switch checked={recurring} onChange={event => { setRecurring(event.target.checked); if (event.target.checked) setStatus('pending') }}/>} label="Programar recorrência"/> : null}
           {(recurring || mode === 'recurrence') ? (
             <>
               <TextField select label="Periodicidade" value={frequency} onChange={event => setFrequency(event.target.value as typeof frequency)} fullWidth>
@@ -215,7 +204,15 @@ function FormDialog({
             </>
           ) : null}
 
-          {kind === 'expense' && mode !== 'recurrence' ? (
+          {!recurring && mode !== 'recurrence' ? <>
+            <FormField label="Estado">
+              <RadioGroup row value={status} onChange={event => setStatus(event.target.value as DemoMovementStatus)}>
+                <FormControlLabel value="pending" control={<Radio size="small"/>} label="Pendente"/>
+                <FormControlLabel value="realized" control={<Radio size="small"/>} label="Realizado"/>
+              </RadioGroup>
+            </FormField>
+
+          {kind === 'expense' ? (
             <>
               <FormField label="Como será pago?">
                 <RadioGroup row value={paymentMethod} onChange={event => setPaymentMethod(event.target.value as 'account' | 'card')}>
@@ -268,11 +265,12 @@ function FormDialog({
             </>
           ) : null}
 
-          {kind === 'income' && status === 'realized' && mode !== 'recurrence' ? (
+          {kind === 'income' && status === 'realized' ? (
             <TextField select label="Conta onde foi recebido" value={account} onChange={event => setAccount(event.target.value)} fullWidth required>
               {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
             </TextField>
           ) : null}
+          </> : null}
         </>
       ) : null}
 
@@ -467,14 +465,6 @@ function DetailSurface({
           <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Esta operação depende dos fluxos da página Cartões/Faturas, fora do escopo atual. Nesta entrega, o movimento fica disponível apenas para consulta.</Alert>
         </Paper> : null}
 
-        {item.type === 'operationReversal' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Movimento compensatório</Typography>
-          <MetaLine label="Movimento original" value={item.originDescription}/>
-          <MetaLine label="Origem" value={item.sourceMovementId}/>
-          <MetaLine label="Natureza revertida" value={item.reversalOfType === 'income' ? 'Recebimento' : item.reversalOfType === 'transfer' ? 'Transferência' : 'Pagamento'}/>
-          <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Este registo preserva a reversão como um movimento separado, associado à operação original.</Alert>
-        </Paper> : null}
-
         {item.recurring ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
           <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Programação associada</Typography>
           <MetaLine label="Periodicidade" value={item.recurring.frequency}/>
@@ -603,9 +593,7 @@ function MovementRow({
     ? (item.sourceAccount ?? 'Origem') + ' → ' + (item.destinationAccount ?? 'Destino')
     : item.type === 'cardPurchase' || item.type === 'invoicePayment' || item.type === 'refund'
       ? [item.card, item.invoice].filter(Boolean).join(' · ')
-      : item.type === 'operationReversal'
-        ? 'Reversão de ' + (item.originDescription ?? 'movimento original')
-        : item.category + (item.recurring ? ' · Recorrente' : '')
+      : item.category + (item.recurring ? ' · Recorrente' : '')
   return <ListItemButton className="movement-prototype-row" onClick={onOpen} sx={{ px: compact ? 1.5 : 2, py: 1.35, gap: 1.2, borderRadius: 1.5 }}>
     <Avatar variant="rounded" sx={{ width: 38, height: 38, bgcolor: 'action.hover', color: 'text.secondary' }}><AppIcon name={typeIcon[item.type]} size={18}/></Avatar>
     <ListItemText sx={{ minWidth: 0, m: 0 }}
@@ -657,17 +645,6 @@ export default function MovementsInteractivePrototype() {
     pageItems.forEach(item => result.set(item.date, [...(result.get(item.date) ?? []), item]))
     return [...result.entries()]
   }, [pageItems])
-  const income = rows.filter(item => {
-    const posted = item.status === 'realized' || item.status === 'reversed'
-    const reversalCredit = item.type === 'operationReversal' && ['expense', 'accountInstallment'].includes(item.reversalOfType ?? '')
-    return item.date.slice(0, 7) === month && posted && (item.type === 'income' || reversalCredit)
-  }).reduce((sum, item) => sum + item.amount, 0)
-  const expense = rows.filter(item => {
-    const posted = item.status === 'realized' || item.status === 'reversed'
-    const reversalDebit = item.type === 'operationReversal' && item.reversalOfType === 'income'
-    return item.date.slice(0, 7) === month && posted && (['expense', 'cardPurchase', 'accountInstallment'].includes(item.type) || reversalDebit)
-  }).reduce((sum, item) => sum + item.amount, 0)
-
   function addEvent(item: DemoMovement, title: string, description: string, tone: DemoMovement['history'][number]['tone'] = 'neutral') {
     return [...item.history, { id: 'h-' + String(Date.now()), title, description, date: '18 dez 2026', tone }]
   }
@@ -972,12 +949,6 @@ export default function MovementsInteractivePrototype() {
         </Stack>
       </Stack>
       <Alert severity="info" icon={false} sx={{ py: 0.1 }}><Typography component="span" variant="caption" sx={{ fontWeight: 800 }}>DEMONSTRAÇÃO — </Typography><Typography component="span" variant="caption">dados fictícios e ações simuladas. Nenhuma informação é enviada à API.</Typography></Alert>
-      <Card variant="outlined">
-        <CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>Resultado do período</Typography>
-          <Typography variant="h5" sx={{ mt: 0.35, fontWeight: 850, color: income - expense >= 0 ? 'success.main' : 'error.main' }}>{money(income - expense)}</Typography>
-        </CardContent>
-      </Card>
       <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null } }}/>
       <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
         {statusOptions.map(option => <Chip key={option.value} clickable label={option.label} color={statusFilter === option.value ? 'primary' : 'default'} variant={statusFilter === option.value ? 'filled' : 'outlined'} onClick={() => { setStatusFilter(option.value); setCurrentPage(1) }}/>)}
