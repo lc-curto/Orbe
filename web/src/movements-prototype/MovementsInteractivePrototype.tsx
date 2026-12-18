@@ -826,9 +826,9 @@ export default function MovementsInteractivePrototype() {
       </CardContent></Card>
       <Paper variant="outlined" sx={{ borderRadius: 2 }}>
         <Box sx={{ px: 2, py: 1.5 }}><Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos incluídos</Typography></Box>
-        {[
+        {([
           ['Portátil', 'Compra · 4/12', 312], ['Acessórios de informática', 'Compra', 72.5], ['Pagamento de fatura', 'Liquidação', -600],
-        ].map(item => <Box key={item[0]}><Divider/><Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.5 }}>
+        ] as Array<[string, string, number]>).map(item => <Box key={item[0]}><Divider/><Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.5 }}>
           <Box><Typography variant="body2" sx={{ fontWeight: 750 }}>{item[0]}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>{item[1]}</Typography></Box>
           <Typography sx={{ fontWeight: 750, color: item[2] < 0 ? 'success.main' : 'text.primary' }}>{money(Math.abs(item[2]))}</Typography>
         </Stack></Box>)}
@@ -852,7 +852,7 @@ export default function MovementsInteractivePrototype() {
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="route"/><ListItemText sx={{ ml: 1 }} primary="Rota Financeira"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="wallet"/><ListItemText sx={{ ml: 1 }} primary="Contas"/></ListItemButton>
           </List>
-          <Box sx={{ mt: 'auto' }}><Divider sx={{ mb: 1.5 }}/><Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1 }}><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>Conta de demonstração</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Ambiente isolado</Typography></Box></Stack></Box>
+          <Box sx={{ mt: 'auto' }}><Divider sx={{ mb: 1.5 }}/><Stack direction="row" spacing={1} sx={{ px: 1, alignItems: "center" }}><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>Conta de demonstração</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Ambiente isolado</Typography></Box></Stack></Box>
         </Box>
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Box component="header" sx={{ px: { xs: 1.5, md: 3 }, py: 1.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
