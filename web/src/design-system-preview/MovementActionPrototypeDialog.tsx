@@ -3,6 +3,7 @@ import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   Box, Divider, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
+import { MovementDetailsContent } from '../design-system'
 
 type ActionKey =
   | 'edit' | 'settle' | 'cancel' | 'reverse' | 'view-installments'
@@ -114,23 +115,25 @@ export function MovementActionPrototypeDialog(props: Props) {
       onClose={onClose}
       disablePortal
       fullWidth
+      fullScreen={isMobile}
       maxWidth={false}
       aria-labelledby="movement-preview-title"
       sx={{
         position: 'absolute',
         inset: 0,
         '& .MuiDialog-container': {
-          alignItems: isMobile ? 'flex-end' : 'center',
+          alignItems: 'center',
           justifyContent: 'center',
           p: isMobile ? 0 : isTablet ? 3 : 4,
         },
         '& .MuiDialog-paper': {
           width: isMobile ? '100%' : isTablet ? 'min(680px, 100%)' : 'min(720px, 100%)',
           maxWidth: 'none',
-          maxHeight: isMobile ? 'min(88%, 760px)' : 'min(760px, 100%)',
+          height: isMobile ? '100%' : 'auto',
+          maxHeight: isMobile ? '100%' : 'min(760px, 100%),
           minHeight: 0,
           m: 0,
-          borderRadius: isMobile ? '24px 24px 0 0' : 3,
+          borderRadius: isMobile ? 0 : 3,
           overflow: 'hidden',
           boxShadow: '0 24px 72px rgba(15, 23, 42, .24)',
         },
@@ -150,7 +153,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Chip
               size="small"
-              label={operationType.replaceAll('_', ' ')}
+              label={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()}
               sx={{ maxWidth: '100%', fontWeight: 700, letterSpacing: '.025em' }}
             />
             {hasRecurrence && <Chip size="small" variant="outlined" color="info" label="Recorrente" />}
@@ -179,54 +182,19 @@ export function MovementActionPrototypeDialog(props: Props) {
         }}
       >
         <Stack spacing={{ xs: 2.5, sm: 3 }}>
-          <Paper
-            variant="outlined"
-            sx={{
-              p: { xs: 2, sm: 2.5 },
-              borderRadius: 2.5,
-              bgcolor: 'background.default',
-              borderColor: 'divider',
-            }}
-          >
-            <Stack
-              direction="row"
-              useFlexGap
-              sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5 }}
-            >
-              <Box sx={{ minWidth: 0 }}>
-                <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, lineHeight: 1.4 }}>
-                  Valor do movimento
-                </Typography>
-                <Typography
-                  variant={isMobile ? 'h4' : 'h3'}
-                  sx={{ fontWeight: 800, letterSpacing: '-.04em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {amount}
-                </Typography>
-              </Box>
-              <Chip
-                label={status}
-                color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'}
-                variant="outlined"
-                sx={{ fontWeight: 700 }}
-              />
-            </Stack>
-          </Paper>
-
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
-              gap: { xs: 2, sm: 2.5 },
-            }}
-          >
-            <MetadataItem label="Data" value={displayDate} />
-            <MetadataItem label="Conta" value={account ?? 'Não identificada'} />
-            <MetadataItem label="Categoria" value={category ?? operationType.replaceAll('_', ' ')} />
-            {card && <MetadataItem label="Cartão" value={card} />}
-            {invoice && <MetadataItem label="Fatura" value={invoice} />}
-            {installment && <MetadataItem label="Prestação" value={installment} />}
-          </Box>
+          <MovementDetailsContent
+            amount={amount}
+            status={status}
+            date={displayDate}
+            statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
+            details={[
+              { label: 'Conta', value: account ?? 'Não identificada' },
+              { label: 'Categoria', value: category ?? operationType.replaceAll('_', ' ') },
+              ...(card ? [{ label: 'Cartão', value: card }] : []),
+              ...(invoice ? [{ label: 'Fatura', value: invoice }] : []),
+              ...(installment ? [{ label: 'Prestação', value: installment }] : []),
+            ]}
+          />
 
           {hasRecurrence && (
             <Alert severity="info" variant="outlined">
@@ -252,7 +220,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(2, minmax(0, 1fr))',
+                gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
                 gap: 1,
               }}
             >
@@ -274,7 +242,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(2, minmax(0, 1fr))',
+                gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
                 gap: 1,
               }}
             >
@@ -290,7 +258,7 @@ export function MovementActionPrototypeDialog(props: Props) {
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 700 }}>
                   AÇÕES DE RISCO
                 </Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
                   {actions.filter((action) => ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)).map((action) => (
                     <Button key={action} size="medium" fullWidth color="error" variant="text" onClick={() => setActiveAction(action)} sx={{ minHeight: 40 }}>
                       {actionTitles[action]}
