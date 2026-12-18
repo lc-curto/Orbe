@@ -304,6 +304,7 @@ export function MovementForm({
   categories: categoryRecords,
   onClose,
   onSuccess,
+  initialOperation,
 }: {
   kind: FormKind
   accounts: Account[]
@@ -311,6 +312,7 @@ export function MovementForm({
   categories: Category[]
   onClose: () => void
   onSuccess: (message: string) => void
+  initialOperation?: Operation
 }) {
   const { symbol } = useCurrency()
   const [latestAccounts, setLatestAccounts] = useState(accountRecords)
@@ -323,10 +325,10 @@ export function MovementForm({
     return () => { active = false }
   }, [accountRecords])
 
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState(initialOperation?.description ?? '')
   const [notes, setNotes] = useState('')
-  const [amount, setAmount] = useState('')
-  const [category, setCategory] = useState('')
+  const [amount, setAmount] = useState(initialOperation ? normalizeMoney(String(initialOperation.amount)) : '')
+  const [category, setCategory] = useState(String(initialOperation?.category?.id ?? ''))
   const [account, setAccount] = useState('')
   const [date, setDate] = useState(today)
   const [expenseDate, setExpenseDate] = useState(today)
@@ -334,10 +336,10 @@ export function MovementForm({
   const [frequency, setFrequency] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('MONTHLY')
   const [endAt, setEndAt] = useState('')
   const [destination, setDestination] = useState('')
-  const [operationState, setOperationState] = useState<'REALIZED' | 'PENDING'>(kind === 'expense' ? 'REALIZED' : 'PENDING')
+  const [operationState, setOperationState] = useState<'REALIZED' | 'PENDING'>(initialOperation ? 'PENDING' : kind === 'expense' ? 'REALIZED' : 'PENDING')
   const [paymentMethod, setPaymentMethod] = useState<'account' | 'card'>('account')
-  const [accountMode, setAccountMode] = useState<'immediate' | 'future' | 'installments'>('immediate')
-  const [plannedAccount, setPlannedAccount] = useState('')
+  const [accountMode, setAccountMode] = useState<'immediate' | 'future' | 'installments'>(initialOperation?.operation_type === 'EXPENSE' ? 'future' : 'immediate')
+  const [plannedAccount, setPlannedAccount] = useState(String(initialOperation?.planned_account_id ?? initialOperation?.account_id ?? ''))
   const [selectedCard, setSelectedCard] = useState('')
   const [purchaseType, setPurchaseType] = useState<'single' | 'installments'>('single')
   const [installmentCount, setInstallmentCount] = useState('2')
@@ -351,7 +353,9 @@ export function MovementForm({
   const installmentPlanIdempotency = useRef({ fingerprint: '', key: '' })
   const isTransfer = kind === 'transfer'
   const isRecurring = !isTransfer && entryMode === 'recurrence'
-  const title = kind === 'expense' ? 'Novo gasto' : kind === 'income' ? 'Novo rendimento' : 'Nova transferência'
+  const title = initialOperation
+    ? kind === 'expense' ? 'Duplicar gasto' : 'Duplicar rendimento'
+    : kind === 'expense' ? 'Novo gasto' : kind === 'income' ? 'Novo rendimento' : 'Nova transferência'
   const nature = kind === 'income' ? 'INCOME' : 'EXPENSE'
   const accounts: SelectOption[] = useMemo(
     () => latestAccounts.filter((item) => item.status === 'ACTIVE').map((item) => ({
