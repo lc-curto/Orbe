@@ -819,7 +819,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </header>
           <div className="movement-details-purchase-plan-summary" aria-label="Plano vigente">
             <strong>{currentPlanLabel}</strong>
-            <span>{formatCurrency(updatedPurchaseTotal, symbol)} no total</span>
+            <span>{formatCurrency(centsToAmount(currentPlanTotalCents), symbol)} no total</span>
           </div>
         </section>
         <section className="movement-details-purchase-meta" aria-label="Contexto da compra">
