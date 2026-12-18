@@ -160,6 +160,14 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     const label = `${values.length} × ${valueLabel}`
     return cancelledCount > 0 ? `${label} + ${cancelledCount} canceladas` : label
   }
+  const planAdjustmentAction = selectedAllocation?.plan_adjustment_action ?? operation.plan_adjustment?.action ?? null
+  const updatedPlanLabel = planAdjustmentAction === 'REDUCED'
+    ? `${planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)} · ${formatCurrency(updatedPurchaseTotal, symbol)} no total`
+    : planAdjustmentAction === 'CANCELLED'
+      ? planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)
+      : planAdjustmentAction === 'KEEP'
+        ? `${planLabel(originalInstallmentValues)} · Plano mantido`
+        : planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
@@ -269,7 +277,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   return <ResponsiveFormContainer
     open
     title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
-    description={isPurchaseRefund ? undefined : typeName}
+    description={isPurchase || isPurchaseRefund ? undefined : typeName}
     headerActions={<div className="movement-details-toolbar-actions">
       {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <div className="movement-more-wrap">
         <button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais opções da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
@@ -331,11 +339,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <strong>Devolução parcial</strong>
             <span>{formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos</span>
           </div>
-          <p>{selectedAllocation?.plan_adjustment_action === 'REDUCED'
+          <p>{planAdjustmentAction === 'REDUCED'
             ? 'As prestações futuras foram reduzidas.'
-            : selectedAllocation?.plan_adjustment_action === 'CANCELLED'
+            : planAdjustmentAction === 'CANCELLED'
               ? 'As prestações futuras foram canceladas.'
-              : operation.plan_adjustment?.action === 'KEEP'
+              : planAdjustmentAction === 'KEEP'
                 ? 'O plano de pagamento foi mantido.'
                 : 'Devolução registada.'}</p>
         </section> : null}<section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
@@ -344,17 +352,13 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
           <div className="movement-details-purchase-plan-values">
-            <div><span>Plano original</span><strong>{planLabel(originalInstallmentValues)}</strong></div>
+            <div><span>Plano original</span><strong>{planLabel(originalInstallmentValues)} · {formatCurrency(operation.amount, symbol)} no total</strong></div>
             {refundedAmount > 0
-              ? <div><span>Novo plano</span><strong>{formatCurrency(updatedPurchaseTotal, symbol)} no total</strong></div>
+              ? <div><span>Novo plano</span><strong>{updatedPlanLabel}</strong></div>
               : <div><span>Plano atual</span><strong>{planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)}</strong></div>}
           </div>
         </section>
-        <section className="movement-details-purchase-meta" aria-label="Resumo da compra">
-          <div className="movement-details-purchase-totals">
-            <div><span>Compra original</span><strong>{formatCurrency(operation.amount, symbol)}</strong></div>
-            {refundedAmount > 0 ? <div><span>Compra atualizada</span><strong>{formatCurrency(updatedPurchaseTotal, symbol)}</strong></div> : null}
-          </div>
+        <section className="movement-details-purchase-meta" aria-label="Contexto da compra">
           <div className="movement-details-purchase-context">
             <div><span>Categoria</span><strong>{operation.category?.name ?? 'Sem categoria disponível'}</strong></div>
             <div><span>Data efetiva</span><strong>{formatDate(operationDate(operation))}</strong></div>
