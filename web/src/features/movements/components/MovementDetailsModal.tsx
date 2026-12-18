@@ -89,7 +89,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onUpdateOccurrence?: (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => Promise<void>
   onCancelOccurrence?: (occurrenceId: number, andFollowing: boolean) => Promise<void>
   onDeletePendingOperation?: (operationId: number) => Promise<void>
-  onAnnulOperation?: (operationId: number) => Promise<void>
+  onAnnulOperation?: (operationId: number, operationType: 'EXPENSE' | 'INCOME') => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
@@ -252,7 +252,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     setOperationActionSubmitting(true)
     setOperationActionError('')
     try {
-      await onAnnulOperation(operation.id)
+      await onAnnulOperation(operation.id, isIncome ? 'INCOME' : 'EXPENSE')
       setAnnulmentOpen(false)
       onClose()
     } catch (error) {
