@@ -193,8 +193,8 @@ export function getDemoActions(movement: DemoMovement): DemoAction[] {
 }
 
 export function primaryAction(movement: DemoMovement): DemoAction | null {
-  if (movement.status === 'pending' && movement.type === 'income') return 'settle'
-  if (movement.status === 'pending' && movement.type === 'expense') return 'settle'
+  if ((movement.status === 'pending' || movement.status === 'partial') && movement.type === 'income') return 'settle'
+  if ((movement.status === 'pending' || movement.status === 'partial') && movement.type === 'expense') return 'settle'
   if (movement.status === 'pending' && movement.type === 'accountInstallment') return 'payInstallment'
   return null
 }
