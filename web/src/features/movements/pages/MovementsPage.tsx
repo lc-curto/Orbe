@@ -164,6 +164,30 @@ function operationIcon(operation: Operation): AppIconName {
   return 'expense'
 }
 
+function operationIconTone(operation: Operation) {
+  const type = operation.operation_type
+
+  if (operation.state === 'CANCELLED' || type === 'PURCHASE_REVERSAL' || type === 'PAYMENT_REVERSAL') {
+    return { backgroundColor: 'var(--orbe-danger-soft)', color: 'var(--orbe-danger)' }
+  }
+  if (type === 'INCOME' || type === 'PURCHASE_REFUND') {
+    return { backgroundColor: 'var(--orbe-success-soft)', color: 'var(--orbe-success-text)' }
+  }
+  if (type === 'EXPENSE' || operation.installment) {
+    return { backgroundColor: 'var(--orbe-danger-soft)', color: 'var(--orbe-danger)' }
+  }
+  if (type === 'TRANSFER') {
+    return { backgroundColor: 'var(--orbe-primary-soft)', color: 'var(--orbe-primary)' }
+  }
+  if (type === 'PURCHASE' || type === 'INVOICE_PAYMENT' || type === 'CARD_OPENING_BALANCE') {
+    return {
+      backgroundColor: 'color-mix(in srgb, #6941c6 12%, var(--orbe-surface))',
+      color: '#6941c6',
+    }
+  }
+  return { backgroundColor: 'var(--orbe-bg)', color: 'var(--orbe-muted)' }
+}
+
 function amountPresentation(operation: Operation, month: string, symbol: CurrencySymbol) {
   const amount = operation.operation_type === 'PURCHASE'
     ? purchaseAllocationForMonth(operation, month) ?? operation.amount
@@ -237,6 +261,7 @@ function MovementListItem({
   const { symbol } = useCurrency()
   const amount = amountPresentation(operation, month, symbol)
   const icon = operationIcon(operation)
+  const iconTone = operationIconTone(operation)
 
   return (
     <ListItemButton
@@ -260,9 +285,9 @@ function MovementListItem({
           width: 38,
           height: 38,
           flex: '0 0 auto',
-          bgcolor: 'action.hover',
-          color: 'text.secondary',
-          borderRadius: 1.5,
+          bgcolor: iconTone.backgroundColor,
+          color: iconTone.color,
+          borderRadius: '50%',
         }}
       >
         <AppIcon name={icon} size={18} />
