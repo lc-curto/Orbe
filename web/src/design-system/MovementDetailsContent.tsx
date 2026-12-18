@@ -1,4 +1,4 @@
-import { Box, Card, CardContent, Chip, Stack, Typography } from '@mui/material'
+import { Box, Chip, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
 export type MovementDetailField = {
@@ -8,6 +8,8 @@ export type MovementDetailField = {
 
 type Props = {
   amount: string
+  title?: string
+  kindLabel?: string
   status: string
   date: string
   details: MovementDetailField[]
@@ -23,6 +25,8 @@ type Props = {
  */
 export function MovementDetailsContent({
   amount,
+  title,
+  kindLabel,
   status,
   date,
   details,
@@ -34,34 +38,20 @@ export function MovementDetailsContent({
 
   return (
     <Stack spacing={{ xs: 2, sm: 2.5 }} sx={{ minWidth: 0 }}>
-      <Card
-        variant="outlined"
-        sx={{
-          borderRadius: 3,
-          borderColor: 'divider',
-          borderLeft: 3,
-          borderLeftColor: 'primary.main',
-          boxShadow: 'none',
-          bgcolor: 'action.hover',
-        }}
-      >
-        <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
-          <Stack spacing={1.5}>
-            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.1em', lineHeight: 1 }}>VALOR DO MOVIMENTO</Typography>
-              <Chip size="small" label={status} color={statusColor} variant="outlined" sx={{ fontWeight: 750, bgcolor: 'background.paper' }} />
-            </Stack>
-            <Typography
-              variant="h3"
-              sx={{ fontWeight: 800, letterSpacing: '-.045em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}
-            >
-              {amount}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">Valor registado nesta operação</Typography>
-          </Stack>
-        </CardContent>
-      </Card>
+      <Stack spacing={1.5}>
+        <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+          {kindLabel ? <Chip size="small" label={kindLabel} color="success" sx={{ fontWeight: 700, bgcolor: 'success.light', color: 'success.dark' }} /> : <Box />}
+          {children}
+        </Stack>
+        <Typography variant="h4" sx={{ fontWeight: 650, letterSpacing: '-.035em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{amount}</Typography>
+        {title && <Typography variant="h6" sx={{ fontWeight: 650, letterSpacing: '-.02em', lineHeight: 1.25 }}>{title}</Typography>}
+        <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+          <Chip size="small" label={status} color={statusColor} sx={{ fontWeight: 650 }} />
+          <Typography variant="caption" color="text.secondary">{date}</Typography>
+        </Stack>
+      </Stack>
 
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mt: .5 }} />
       <Box
         component="dl"
         sx={{
