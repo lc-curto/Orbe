@@ -205,6 +205,20 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Receber' : 'Pagar'
   const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
+  const orderedPurchaseAllocations = [...allocations].sort((left, right) => {
+    const leftDate = left.invoice?.period_end ?? ''
+    const rightDate = right.invoice?.period_end ?? ''
+    return leftDate.localeCompare(rightDate) || left.invoice_id - right.invoice_id || left.id - right.id
+  })
+  const selectedPurchaseInstallmentIndex = selectedAllocation
+    ? orderedPurchaseAllocations.findIndex((allocation) => allocation.id === selectedAllocation.id)
+    : -1
+  const purchaseInstallmentsCount = operation.installments_count ?? orderedPurchaseAllocations.length
+  const purchaseInstallmentLabel = purchaseInstallmentsCount > 1
+    ? selectedPurchaseInstallmentIndex >= 0
+      ? `Prestação ${selectedPurchaseInstallmentIndex + 1} de ${purchaseInstallmentsCount}`
+      : `${purchaseInstallmentsCount} prestações`
+    : 'Valor da compra'
   const currentPlanTotalCents = allocations.reduce((total, allocation) =>
     total + (amountToCents(allocation.adjusted_amount ?? allocation.amount) ?? 0n), 0n)
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
@@ -651,7 +665,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </Stack>
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-              {allocations.length > 1 ? 'Prestação atual' : 'Valor da compra'}
+              {purchaseInstallmentLabel}
             </Typography>
             <Typography sx={{ mt: 0.2, fontSize: { xs: 32, sm: 34 }, lineHeight: 1.15, letterSpacing: '-.035em', fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
               {formatCurrency(selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount, symbol)}
