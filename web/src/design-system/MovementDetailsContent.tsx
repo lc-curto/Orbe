@@ -12,6 +12,7 @@ type Props = {
   date: string
   details: MovementDetailField[]
   statusColor?: 'default' | 'success' | 'warning' | 'error' | 'info'
+  compact?: boolean
   children?: ReactNode
 }
 
@@ -26,6 +27,7 @@ export function MovementDetailsContent({
   date,
   details,
   statusColor = 'default',
+  compact = false,
   children,
 }: Props) {
   const fields = [{ label: 'Data', value: date }, ...details.filter((field) => field.value.trim().length > 0)]
@@ -60,7 +62,7 @@ export function MovementDetailsContent({
         sx={{
           m: 0,
           display: 'grid',
-          gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(3, minmax(0, 1fr))' },
+          gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
           columnGap: 2,
           rowGap: 2,
         }}
