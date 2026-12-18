@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  Collapse,
   Divider,
   IconButton,
   InputAdornment,
@@ -389,6 +390,7 @@ export function MovementsPage({
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [filterCounts, setFilterCounts] = useState<Record<MovementFilter, number> | null>(null)
   const [search, setSearch] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [pageSelection, setPageSelection] = useState<{ key: string; page: number }>({ key: '', page: 1 })
   const [reloadVersion, setReloadVersion] = useState(0)
@@ -467,6 +469,16 @@ export function MovementsPage({
     })
   }, [pageResult, month, page])
 
+  function toggleSearch() {
+    if (searchOpen) {
+      setSearch('')
+      setDebouncedSearch('')
+      setSearchOpen(false)
+      return
+    }
+    setSearchOpen(true)
+  }
+
   const totalPages = Math.max(1, pageResult?.meta.last_page ?? 1)
   const totalItems = (pageResult?.meta.total ?? 0) + (pageResult?.reconstructed_items?.length ?? 0)
 
@@ -503,21 +515,40 @@ export function MovementsPage({
                 Receitas e despesas do mês
               </Typography>
             </Box>
-            <IconButton
-              aria-label="Ajuda sobre Movimentos"
-              onClick={onHelpClick}
-              sx={{
-                width: 40,
-                height: 40,
-                flex: '0 0 auto',
-                border: 1,
-                borderColor: 'divider',
-                borderRadius: 2,
-                color: 'text.secondary',
-              }}
-            >
-              <AppIcon name="info" size={17} />
-            </IconButton>
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flex: '0 0 auto' }}>
+              <IconButton
+                aria-label={searchOpen ? 'Fechar pesquisa' : 'Pesquisar movimentos'}
+                aria-expanded={searchOpen}
+                aria-controls="movements-search-field"
+                onClick={toggleSearch}
+                sx={{
+                  width: 40,
+                  height: 40,
+                  border: 1,
+                  borderColor: searchOpen ? 'primary.main' : 'divider',
+                  borderRadius: 2,
+                  color: searchOpen ? 'primary.main' : 'text.secondary',
+                  bgcolor: searchOpen ? 'action.selected' : 'transparent',
+                }}
+              >
+                <AppIcon name="search" size={19} />
+              </IconButton>
+              <IconButton
+                aria-label="Ajuda sobre Movimentos"
+                onClick={onHelpClick}
+                sx={{
+                  width: 40,
+                  height: 40,
+                  flex: '0 0 auto',
+                  border: 1,
+                  borderColor: 'divider',
+                  borderRadius: 2,
+                  color: 'text.secondary',
+                }}
+              >
+                <AppIcon name="info" size={17} />
+              </IconButton>
+            </Stack>
           </Stack>
 
           <Paper
@@ -573,40 +604,38 @@ export function MovementsPage({
             </IconButton>
           </Paper>
 
-          <TextField
-            size="medium"
-            fullWidth
-            placeholder="Pesquisar movimentos"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            slotProps={{
-              htmlInput: { 'aria-label': 'Pesquisar movimentos' },
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <AppIcon name="search" size={19} color="var(--orbe-muted)" />
-                  </InputAdornment>
-                ),
-                endAdornment: search ? (
-                  <InputAdornment position="end">
-                    <Button size="small" onClick={() => setSearch('')} aria-label="Limpar pesquisa">
-                      Limpar
-                    </Button>
-                  </InputAdornment>
-                ) : undefined,
-              },
-            }}
-            sx={{
-              '& .MuiOutlinedInput-root': {
-                minHeight: 52,
-                borderRadius: 3,
-                bgcolor: 'background.paper',
-                fontSize: 14,
-              },
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
-              '& .MuiInputAdornment-root': { color: 'text.secondary' },
-            }}
-          />
+          <Collapse in={searchOpen} timeout={180} unmountOnExit>
+            <TextField
+              id="movements-search-field"
+              size="medium"
+              fullWidth
+              autoFocus
+              placeholder="Pesquisar movimentos"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              slotProps={{
+                htmlInput: { 'aria-label': 'Pesquisar movimentos' },
+                input: {
+                  endAdornment: search ? (
+                    <InputAdornment position="end">
+                      <Button size="small" onClick={() => { setSearch(''); setDebouncedSearch('') }} aria-label="Limpar pesquisa">
+                        Limpar
+                      </Button>
+                    </InputAdornment>
+                  ) : undefined,
+                },
+              }}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  minHeight: 52,
+                  borderRadius: 3,
+                  bgcolor: 'background.paper',
+                  fontSize: 14,
+                },
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: 'divider' },
+              }}
+            />
+          </Collapse>
 
           <ToggleButtonGroup
             exclusive
