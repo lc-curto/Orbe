@@ -1672,3 +1672,17 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O resumo deixou de usar cartão interno destacado e acento lateral. A hierarquia passa a depender de tipografia, alinhamento, espaço e divisores leves.
 - Commits de implementação desta revisão: `0c061bca`, `0e4d8fbb`, `0d8ce27a`, `8d0fb9fb`, `a2101c65`, `218f1eca`, `1c054845`. Alguns commits intermediários tiveram falhas de lint/TypeScript já identificadas; consultar apenas o CI do HEAD mais recente para o estado atual.
 - A validação visual no browser permanece pendente. Não avançar para a aplicação funcional até validar a composição e resolver todos os gates de CI.
+
+
+### Correção após comparação com a referência visual enviada — 2026-12-18
+
+- O utilizador apontou que a renderização real não correspondia à proposta Minimal Premium apresentada no chat. Causa: a composição anterior mantinha o Dialog mobile em modo fullScreen, um rodapé de fecho permanente, tipografia maior/pesada e separação excessiva das ações.
+- Correção aplicada no protótipo:
+  - Dialog mobile passa a ser centralizado, com margem lateral, largura limitada, altura automática, cantos arredondados e contorno/sombra discretos; não usa fullScreen.
+  - Removido o rodapé permanente de “Fechar”; o controlo de fecho fica no cabeçalho, sempre disponível.
+  - O rodapé de ações só aparece durante a pré-visualização de uma operação.
+  - Valor e descrição usam escala tipográfica mais contida; estado tem superfície suave; CTA e edição permanecem discretos.
+  - Texto da próxima ação é contextualizado para recebimentos e pagamentos.
+- Commits: `e987c327`, `daa75a1e`, `42a93f3c`, `f9829079`, `a491cf94`.
+- O CI do commit `e987c327` passou. Os commits seguintes estavam a executar Web CI no momento do registo; verificar o run associado ao HEAD antes de declarar aprovação.
+- A captura do browser após a correção ainda não foi fornecida. A validação visual final continua pendente; não assumir correspondência exata com a referência apenas pela inspeção do código.
