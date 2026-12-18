@@ -146,8 +146,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const updatedPurchaseTotal = isPurchase && refundedAmount > 0
     ? subtractCurrencyAmounts(operation.amount, operation.refunded_amount ?? '0')
     : operation.amount
-  const originalInstallmentValues = allocations.map((allocation) => Number(allocation.amount)).filter(Number.isFinite)
-  const updatedInstallmentValues = allocations
+  const currentInstallmentValues = allocations
     .map((allocation) => Number(allocation.adjusted_amount ?? allocation.amount))
     .filter((amount) => Number.isFinite(amount) && amount > 0)
   const planLabel = (values: number[], cancelledCount = 0) => {
@@ -160,14 +159,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     const label = `${values.length} × ${valueLabel}`
     return cancelledCount > 0 ? `${label} + ${cancelledCount} canceladas` : label
   }
+  const currentPlanLabel = planLabel(currentInstallmentValues, allocations.length - currentInstallmentValues.length)
   const planAdjustmentAction = selectedAllocation?.plan_adjustment_action ?? operation.plan_adjustment?.action ?? null
-  const updatedPlanLabel = planAdjustmentAction === 'REDUCED'
-    ? `${planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)} · ${formatCurrency(updatedPurchaseTotal, symbol)} no total`
-    : planAdjustmentAction === 'CANCELLED'
-      ? planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)
-      : planAdjustmentAction === 'KEEP'
-        ? `${planLabel(originalInstallmentValues)} · Plano mantido`
-        : planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
@@ -305,7 +298,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito'  : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : operation.installment ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? 'Valor da prestação' : operation.installment ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? (operation.state === 'PENDING' ? 'Valor a receber' : operation.state === 'PARTIAL' ? 'Valor do rendimento' : 'Valor recebido') : 'Valor da despesa'}</span>
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           {!(isPurchase && refundedAmount > 0) ? <div className="movement-details-overview-meta">
@@ -351,11 +344,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <h3>Plano de pagamento</h3>
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
           </header>
-          <div className="movement-details-purchase-plan-values">
-            <div><span>Plano original</span><strong>{planLabel(originalInstallmentValues)} · {formatCurrency(operation.amount, symbol)} no total</strong></div>
-            {refundedAmount > 0
-              ? <div><span>Novo plano</span><strong>{updatedPlanLabel}</strong></div>
-              : <div><span>Plano atual</span><strong>{planLabel(updatedInstallmentValues, allocations.length - updatedInstallmentValues.length)}</strong></div>}
+          <div className="movement-details-purchase-plan-summary" aria-label="Plano vigente">
+            <strong>{currentPlanLabel}</strong>
+            <span>{formatCurrency(updatedPurchaseTotal, symbol)} no total</span>
           </div>
         </section>
         <section className="movement-details-purchase-meta" aria-label="Contexto da compra">
