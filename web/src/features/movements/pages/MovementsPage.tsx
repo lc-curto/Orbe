@@ -62,16 +62,6 @@ function monthLabel(value: string) {
   return monthName(value) + ' ' + year
 }
 
-function formatMovementDate(value?: string | null) {
-  if (!value) return null
-  const key = value.slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null
-  const [year, month, day] = key.split('-').map(Number)
-  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short' })
-    .format(new Date(year, month - 1, day))
-    .replace(/ de /g, ' ')
-}
-
 function operationDate(operation: Operation, month: string) {
   return purchaseInstallmentDateForMonth(operation, month)
     ?? operation.installment?.due_at
