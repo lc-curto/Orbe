@@ -188,7 +188,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const remainingPreviewCents = amountToCents(editRemainingAmount)
   const canPreviewPlanUpdate = futurePlanInstallmentCount > 0 && Boolean(editNextDueAt) && remainingPreviewCents !== null && remainingPreviewCents >= BigInt(futurePlanInstallmentCount)
     && (remainingPreviewCents !== currentFutureAmountCents || editNextDueAt !== currentFirstFutureDueAt)
-  const paidPlanAmountCents = planInstallments.filter((item) => item.state === 'PAID').reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const pendingPlanAmountCents = planInstallments.filter((item) => item.state === 'PENDING').reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const pendingPlanCount = planInstallments.filter((item) => item.state === 'PENDING').length
 
