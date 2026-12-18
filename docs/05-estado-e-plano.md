@@ -1640,3 +1640,11 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Quando a operação é consultiva e não existe ação suportada, não renderizar aviso nem contentor vazio de ações. O detalhe apresenta apenas os dados relevantes.
 - Esta revisão aplica-se ao protótipo da PR #39. A `main` e os seus fluxos funcionais não foram alterados.
 - A validação automatizada deve ser confirmada no último commit da branch. A inspeção visual real continua necessária nos diferentes viewports e temas.
+
+### Hierarquia das ações no detalhe de Movimentos — 2026-12-18
+
+- O detalhe mantém no máximo duas ações prioritárias visíveis: a principal e, quando existir, uma secundária escolhida por relevância.
+- Todas as ações elegíveis adicionais ficam sob um controlo textual «Mais ações». Não usar o menu de overflow na listagem; esse controlo só existe dentro do detalhe já aberto.
+- Ações destrutivas ou irreversíveis ficam visualmente diferenciadas, incluindo quando agrupadas no menu.
+- A seleção da ação principal respeita tipo, estado e capacidades já disponíveis na `main`; não introduzir operações financeiras novas.
+- Operações sem ações aplicáveis não mostram o painel de ações.
