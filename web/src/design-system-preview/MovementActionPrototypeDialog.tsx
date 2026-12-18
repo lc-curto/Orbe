@@ -50,21 +50,30 @@ const actionTitles: Record<ActionKey, string> = {
 function actionSet(type: string, status: string, recurring: boolean, reconstructed: boolean): ActionKey[] {
   if (reconstructed || type.includes('OPENING_BALANCE')) return ['view']
   if (type === 'PURCHASE') return status === 'Realizado'
-    ? ['view-installments', 'refund', 'cancel', ...(recurring ? ['edit-occurrence' as const, 'edit-following' as const, 'cancel-occurrence' as const, 'cancel-following' as const] : [])]
-    : ['view-installments', 'edit', 'cancel', ...(recurring ? ['edit-occurrence' as const, 'edit-following' as const, 'cancel-occurrence' as const, 'cancel-following' as const] : [])]
-  if (type === 'PURCHASE_REFUND') return ['view', ...(status === 'Realizado' ? ['cancel-refund' as const] : [])]
+    ? ['view-installments', 'refund', 'cancel']
+    : ['view-installments', 'view']
+  if (type === 'PURCHASE_REFUND') return ['view']
   if (type === 'PURCHASE_REVERSAL') return ['view']
-  if (type === 'TRANSFER') return status === 'Pendente'
-    ? ['edit', 'confirm-transfer', 'cancel']
-    : ['view', 'reverse']
+  if (type === 'TRANSFER') return status === 'Realizado'
+    ? ['view', 'cancel']
+    : ['view']
   if (type === 'INSTALLMENT' || type === 'CARD_INSTALLMENT') return status === 'Realizado'
     ? ['view', 'reverse', 'adjust-plan']
     : ['view', 'settle', 'adjust-plan']
-  const actions: ActionKey[] = ['view']
-  if (status === 'Pendente') actions.unshift('edit', 'settle', 'cancel')
-  else if (status === 'Realizado') actions.push('edit', 'reverse')
-  else if (status === 'Parcial') actions.push('settle', 'adjust-plan')
-  if (recurring) actions.push('edit-occurrence', 'edit-following', 'cancel-occurrence', 'cancel-following')
+
+  if (type !== 'INCOME' && type !== 'EXPENSE') return ['view']
+
+  const actions: ActionKey[] = status === 'Pendente'
+    ? ['view', 'edit', 'settle']
+    : status === 'Realizado'
+      ? ['view', 'edit']
+      : status === 'Parcial'
+        ? ['view', 'settle', 'adjust-plan']
+        : ['view']
+
+  if (recurring && status === 'Pendente') {
+    actions.push('edit-occurrence', 'edit-following', 'cancel-occurrence', 'cancel-following')
+  }
   return [...new Set(actions)]
 }
 
