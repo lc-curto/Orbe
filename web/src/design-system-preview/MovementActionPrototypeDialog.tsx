@@ -141,29 +141,31 @@ export function MovementActionPrototypeDialog(props: Props) {
           p: isMobile ? 0 : isTablet ? 3 : 4,
         },
         '& .MuiDialog-paper': {
-          width: isMobile ? '100%' : isTablet ? 'min(680px, 100%)' : 'min(720px, 100%)',
+          width: isMobile ? 'calc(100% - 24px)' : isTablet ? 'min(560px, 100%)' : 'min(600px, 100%)',
           maxWidth: 'none',
-          height: isMobile ? '100%' : 'auto',
-          maxHeight: isMobile ? '100%' : 'min(760px, 100%)',
+          height: 'auto',
+          maxHeight: isMobile ? 'calc(100% - 24px)' : 'min(760px, 100%)',
           minHeight: 0,
           m: 0,
-          borderRadius: isMobile ? 0 : 3,
+          borderRadius: 3,
+          border: 1,
+          borderColor: 'divider',
           overflow: 'hidden',
-          boxShadow: '0 24px 72px rgba(15, 23, 42, .24)',
+          boxShadow: '0 18px 54px rgba(15, 23, 42, .14)',
         },
       }}
     >
       <DialogContent
         dividers={false}
         sx={{
-          px: { xs: 2.5, sm: 3.5 },
-          py: { xs: 2.5, sm: 3 },
+          px: { xs: 2, sm: 3 },
+          py: { xs: 2, sm: 2.5 },
           overflowY: 'auto',
           overscrollBehavior: 'contain',
           scrollbarWidth: 'thin',
         }}
       >
-        <Stack spacing={{ xs: 2.5, sm: 3 }}>
+        <Stack spacing={{ xs: 2, sm: 2.5 }}>
           <MovementDetailsContent
             amount={amount}
             title={title}
@@ -180,6 +182,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             ]}
           >
             {additionalActions.length > 0 && <>
+              <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
               <IconButton
                 aria-label="Mais ações do movimento"
                 aria-haspopup="menu"
@@ -203,6 +206,8 @@ export function MovementActionPrototypeDialog(props: Props) {
                   return <MenuItem key={action} onClick={() => { setMoreActionsAnchor(null); setActiveAction(action) }} sx={{ minHeight: 44, color: danger ? 'error.main' : 'text.primary', fontWeight: 600 }}>{actionTitles[action]}</MenuItem>
                 })}
               </Menu>
+              <IconButton aria-label="Fechar detalhes" onClick={onClose} size="small" sx={{ width: 36, height: 36, color: 'text.secondary', fontSize: 20 }}>×</IconButton>
+              </Stack>
             </>}
           </MovementDetailsContent>
           {hasRecurrence && (
@@ -221,7 +226,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Próxima ação</Typography>
               <Typography variant="caption" color="text.secondary">
-                {primaryAction ? 'Esta operação ainda está pendente.' : 'As opções disponíveis estão organizadas no menu.'}
+                {primaryAction && operationType === 'INCOME' ? 'Este recebimento ainda não foi confirmado.' : primaryAction && operationType === 'EXPENSE' ? 'Este pagamento ainda não foi confirmado.' : primaryAction ? 'Esta operação ainda não foi confirmada.' : 'As opções disponíveis estão organizadas no menu.'}
               </Typography>
             </Box>
             {primaryAction && (
@@ -301,7 +306,7 @@ export function MovementActionPrototypeDialog(props: Props) {
         </Stack>
       </DialogContent>
 
-      <DialogActions
+      {activeAction && <DialogActions
         sx={{
           px: { xs: 2.5, sm: 3.5 },
           py: 1.5,
@@ -317,10 +322,8 @@ export function MovementActionPrototypeDialog(props: Props) {
             <Button color="inherit" onClick={closeAction}>Voltar</Button>
             {isFormAction && <Button variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}
           </>
-        ) : (
-          <Button color="inherit" onClick={onClose} sx={{ ml: 'auto' }}>Fechar</Button>
-        )}
-      </DialogActions>
+        ) : null}
+      </DialogActions>}
     </Dialog>
   </>
 }
