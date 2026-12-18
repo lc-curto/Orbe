@@ -87,13 +87,13 @@ test('invoice detail mixes immediate and installment purchases in one newest-fir
   assert.match(cardsPage, /cards-invoices-carousel/)
 })
 test('Movements MUI list uses the selected invoice-cycle installment and does not group by day', () => {
-  assert.match(movementsPage, /purchaseAllocationForMonth\\(operation, month\\)/)
-  assert.match(movementsPage, /purchaseInstallmentDateForMonth\\(operation, month\\)/)
-  assert.match(movementsPage, /purchaseInstallmentLabelForMonth\\(operation, month\\)/)
+  assert.ok(movementsPage.includes('purchaseAllocationForMonth(operation, month)'))
+  assert.ok(movementsPage.includes('purchaseInstallmentDateForMonth(operation, month)'))
+  assert.ok(movementsPage.includes('purchaseInstallmentLabelForMonth(operation, month)'))
   assert.doesNotMatch(movementsPage, /groupOperationsByDate|movement-day-group|MovementRow|Mais ações/)
-  assert.match(dashboardSections, /groupOperationsByDate\\(recentMovements\\)/)
-  assert.match(dashboardSections, /grouped by the real transaction date/)
-  assert.match(movementsUtils, /installment\\?\\.date/)
+  assert.ok(dashboardSections.includes('groupOperationsByDate(recentMovements)'))
+  assert.ok(dashboardSections.includes('grouped by the real transaction date'))
+  assert.ok(movementsUtils.includes('installment?.date'))
 })
 
 test('shared movement row places description and overflow menu on first line, status and amount on second', () => {
