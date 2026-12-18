@@ -420,7 +420,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? <Button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0}>Alterar prestações futuras</Button> : null}
           {editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handlePlanUpdate(event)}>
             <strong>Reorganizar prestações futuras</strong>
-            <p className="movement-details-info">Só são reorganizadas as prestações PENDENTES com vencimento hoje ou posterior. As prestações pagas e as pendentes vencidas permanecem inalteradas. A quantidade de prestações mantém-se; a quantidade de prestações elegíveis também permanece igual.</p>
+            <p className="movement-details-info">Prestações pagas e vencidas não são alteradas. Só são reorganizadas as prestações PENDENTES com vencimento hoje ou posterior. A quantidade de prestações mantém-se; a quantidade elegível também permanece igual.</p>
             {planLoading ? <p className="movement-details-info">A carregar prestações…</p> : <>
               <FormField label="Novo total das prestações futuras" name="installment-remaining-amount" required>
                 <MoneyInput id="installment-remaining-amount" value={editRemainingAmount} onChange={setEditRemainingAmount} disabled={editPlanSubmitting} />
