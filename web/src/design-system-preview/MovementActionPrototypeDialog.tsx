@@ -153,14 +153,17 @@ export function MovementActionPrototypeDialog(props: Props) {
         '& .MuiDialog-container': {
           alignItems: 'center',
           justifyContent: 'center',
+          height: '100%',
+          minHeight: 0,
+          boxSizing: 'border-box',
           p: isMobile ? 1 : isTablet ? 2 : 3,
         },
         '& .MuiDialog-paper': {
           width: isMobile ? 'min(94%, 520px)' : isTablet ? 'min(640px, 100%)' : 'min(680px, 100%)',
           maxWidth: 'none',
-          height: isMobile ? 'min(88%, 820px)' : 'min(84%, 820px)',
-          maxHeight: isMobile ? '88%' : '84%',
-          minHeight: isMobile ? 'min(620px, 78%)' : 'min(560px, 70%)',
+          height: '80%',
+          maxHeight: '88%',
+          minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
           m: 0,
@@ -194,7 +197,6 @@ export function MovementActionPrototypeDialog(props: Props) {
             status={status}
             date={displayDate}
             statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
-            compact
             details={[
               { label: 'Categoria', value: category ?? movementKindLabel(operationType) },
               { label: 'Conta', value: account ?? 'Não identificada' },
