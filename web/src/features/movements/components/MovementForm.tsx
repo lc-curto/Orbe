@@ -682,9 +682,8 @@ function editDate(value?: string | null): string {
   return value ? value.slice(0, 10) : today()
 }
 
-export function EditMovementForm({ operation, accounts: accountRecords, categories: categoryRecords, onClose, onSuccess }: {
+export function EditMovementForm({ operation, categories: categoryRecords, onClose, onSuccess }: {
   operation: Operation
-  accounts: Account[]
   categories: Category[]
   onClose: () => void
   onSuccess: (message: string) => void
