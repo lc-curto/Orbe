@@ -237,13 +237,13 @@ export function MovementActionPrototypeDialog(props: Props) {
                 sx={{
                   minHeight: 48,
                   borderRadius: 2,
-                  borderColor: 'divider',
-                  color: 'text.primary',
-                  bgcolor: 'action.hover',
+                  borderColor: 'var(--orbe-selected-border)',
+                  color: 'var(--orbe-primary)',
+                  bgcolor: 'var(--orbe-primary-soft)',
                   fontWeight: 700,
                   textTransform: 'none',
                   boxShadow: 'none',
-                  '&:hover': { bgcolor: 'action.selected', borderColor: 'text.disabled', boxShadow: 'none' },
+                  '&:hover': { bgcolor: 'var(--orbe-selected-bg)', borderColor: 'var(--orbe-primary)', boxShadow: 'none' },
                 }}
               >
                 {actionTitles[primaryAction] === 'Liquidar movimento' ? 'Confirmar recebimento' : actionTitles[primaryAction]}
