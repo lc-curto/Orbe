@@ -69,6 +69,7 @@ function formatMovementDate(value?: string | null) {
 
 function operationDate(operation: Operation, month: string) {
   return purchaseInstallmentDateForMonth(operation, month)
+    ?? operation.installment?.due_at
     ?? movementDate(operation)
     ?? operation.purchased_at
     ?? null
@@ -309,12 +310,15 @@ export function MovementsPage({
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [page, setPage] = useState(1)
+  const [pageSelection, setPageSelection] = useState<{ key: string; page: number }>({ key: '', page: 1 })
   const [reloadVersion, setReloadVersion] = useState(0)
-  const [pageResult, setPageResult] = useState<OperationPage | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const { symbol } = useCurrency()
+  const [responseState, setResponseState] = useState<{ key: string; data?: OperationPage; error?: string } | null>(null)
+  const queryKey = JSON.stringify([month, filter, debouncedSearch])
+  const page = pageSelection.key === queryKey ? pageSelection.page : 1
+  const requestKey = JSON.stringify([month, page, filter, debouncedSearch, refreshVersion, reloadVersion])
+  const pageResult = responseState?.key === requestKey ? responseState.data ?? null : null
+  const error = responseState?.key === requestKey ? responseState.error ?? null : null
+  const loading = responseState?.key !== requestKey
 
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
@@ -322,13 +326,7 @@ export function MovementsPage({
   }, [search])
 
   useEffect(() => {
-    setPage(1)
-  }, [month, filter, debouncedSearch])
-
-  useEffect(() => {
     const controller = new AbortController()
-    setLoading(true)
-    setError(null)
 
     void fetchOperationsPage({
       month,
@@ -338,19 +336,19 @@ export function MovementsPage({
       search: debouncedSearch || undefined,
     }, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setPageResult(result)
+        if (!controller.signal.aborted) setResponseState({ key: requestKey, data: result })
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted) {
-          setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os movimentos.')
+          setResponseState({
+            key: requestKey,
+            error: cause instanceof Error ? cause.message : 'Não foi possível carregar os movimentos.',
+          })
         }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
       })
 
     return () => controller.abort()
-  }, [month, page, filter, debouncedSearch, refreshVersion, reloadVersion])
+  }, [month, page, filter, debouncedSearch, refreshVersion, reloadVersion, requestKey])
 
   const operations = useMemo(() => {
     if (!pageResult) return []
@@ -536,7 +534,7 @@ export function MovementsPage({
               <Pagination
                 count={totalPages}
                 page={page}
-                onChange={(_, nextPage) => setPage(nextPage)}
+                onChange={(_, nextPage) => setPageSelection({ key: queryKey, page: nextPage })}
                 size="small"
                 color="primary"
                 disabled={loading}
