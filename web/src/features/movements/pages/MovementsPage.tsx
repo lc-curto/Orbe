@@ -1,6 +1,6 @@
 import { PageHeader } from '../../../shared/components/PageHeader'
 import { useEffect, useState } from 'react'
-import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary } from '../../../api/finance'
+import { fetchOperationsPage, fetchRecurrenceOccurrences } from '../../../api/finance'
 import { MonthSelector } from '../../../shared/components/MonthSelector'
 import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
 import { formatCurrency } from '../../currency/formatCurrency'
@@ -32,20 +32,6 @@ const money = (value: string | number, sign = '', symbol: CurrencySymbol = '€'
 const dateText = (value?: string | null) => value ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) : 'Sem data'
 const frequencyLabel = (frequency: RecurrenceSchedule['frequency']) => ({ DAILY: 'Diária', WEEKLY: 'Semanal', MONTHLY: 'Mensal' })[frequency]
 
-function MovementFinancialSummary({ income, expenses, symbol }: { income: number; expenses: number; symbol: CurrencySymbol }) {
-  const result = income - expenses
-  return <section className="orbe-financial-highlight-card movement-financial-summary" aria-label="Resumo financeiro dos movimentos">
-    <div className="movement-financial-result">
-      <span>Resultado</span>
-      <strong>{money(Math.abs(result), result >= 0 ? '+ ' : '− ', symbol)}</strong>
-    </div>
-    <div className="movement-financial-breakdown">
-      <div><span>Ganhos</span><strong>{money(income, '+ ', symbol)}</strong></div>
-      <div><span>Gastos</span><strong>{money(expenses, '− ', symbol)}</strong></div>
-    </div>
-  </section>
-}
-
 function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loading, onToggle }: { schedule: RecurrenceSchedule; accounts: Account[]; categories: Category[]; expanded: boolean; occurrence?: RecurrenceOccurrence; loading: boolean; onToggle: () => void }) {
   const { symbol } = useCurrency()
   const account = schedule.account?.name ?? accounts.find((item) => item.id === schedule.account_id)?.name ?? 'Conta não identificada'
@@ -57,7 +43,6 @@ function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loa
 }
 
 export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation, onHelpClick }: Props) {
-  const { symbol } = useCurrency()
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
   const [showFilters, setShowFilters] = useState(false)
@@ -72,7 +57,6 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   const [occurrenceLoading, setOccurrenceLoading] = useState(false)
   const [pageState, setPageState] = useState({ key: '', page: 1 })
   const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
-  const [summaryState, setSummaryState] = useState<{ month: string; data?: OperationsSummary; error?: string }>({ month: '' })
   const [debouncedSearch, setDebouncedSearch] = useState(search)
   useEffect(() => {
     const timeout = window.setTimeout(() => setDebouncedSearch(search), 300)
@@ -88,16 +72,6 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
   const operationsPage = pageResult.key === queryKey ? pageResult.data ?? null : null
   const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
   const pageLoading = tab === 'movements' && pageResult.key !== queryKey
-  useEffect(() => {
-    if (tab !== 'movements') return
-    const controller = new AbortController()
-    void fetchOperationsSummary(month, controller.signal)
-      .then((data) => setSummaryState({ month, data }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setSummaryState({ month, error: error instanceof Error ? error.message : 'Não foi possível carregar o resumo.' })
-      })
-    return () => controller.abort()
-  }, [tab, month, refreshVersion])
   useEffect(() => {
     if (tab !== 'movements') return
     const controller = new AbortController()
@@ -117,7 +91,6 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
       })
     return () => controller.abort()
   }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
-  const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
   const visibleOperations = [
     ...(operationsPage?.items ?? []),
     ...(operationsPage?.reconstructed_items ?? []).map((item) => ({
@@ -150,7 +123,6 @@ export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accoun
     <PageHeader title="Movimentos" className="movements-header" onHelpClick={onHelpClick} helpLabel="Ajuda sobre Movimentos" period={<MonthSelector month={month} onMonthChange={onMonthChange} className="movement-month-selector" />} />
     <div className="movement-tabs" role="tablist"><button type="button" role="tab" aria-selected={tab === 'movements'} className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}>Movimentos</button><button type="button" role="tab" aria-selected={tab === 'schedules'} className={tab === 'schedules' ? 'active' : ''} onClick={() => setTab('schedules')}>Programações</button></div>
     {tab === 'movements' ? <>
-      {summaryState.month !== month ? <div className="empty-state" role="status">A carregar resumo financeiro…</div> : summaryState.error ? <div className="empty-state" role="alert">{summaryState.error}</div> : <MovementFinancialSummary income={kpis.income} expenses={kpis.expenses} symbol={symbol} />}
       <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar movimentos" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar movimentos por descrição ou conta…" /></label></div>
       <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([['ALL', 'Todos'], ['PENDING', 'Pendentes'], ['REALIZED', 'Realizados'], ['CANCELLED', 'Cancelados']] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
       {showFilters ? <div className="filter-panel"><label>Tipo<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Todos</option><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option><option value="CARD">Cartão de crédito</option><option value="TRANSFER">Transferência</option><option value="INSTALLMENT">Parcelamento</option></select></label><label>Conta<select value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Categoria<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div> : null}
