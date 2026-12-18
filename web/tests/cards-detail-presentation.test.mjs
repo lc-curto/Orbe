@@ -201,7 +201,7 @@ test('MUI movement purchases show card context without a redundant card badge', 
   assert.doesNotMatch(movementsPage, /label="Cartão de crédito"/)
   assert.ok(movementsPage.includes('purchaseAllocationForMonth(operation, month)'))
   assert.ok(movementsPage.includes('purchaseInstallmentLabelForMonth(operation, month)'))
-  assert.ok(movementsPage.includes('<Chip'))
+  assert.ok(movementsPage.includes('<ToggleButtonGroup'))
   assert.doesNotMatch(movementsPage, /onConfirmOperation|onEditOperation|onCancelPurchase|Mais ações/)
 })
 
