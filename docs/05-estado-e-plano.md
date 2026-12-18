@@ -614,9 +614,9 @@ Este documento é um mapa de execução, não substitui as especificações func
 - Não existe ação genérica **Nova dívida** no FAB nem página autónoma de Dívidas. Financiamento recebido ou registo de obrigação preexistente exige fluxo próprio ainda por especificar; obrigações ligadas a gastos são consultadas/liquidadas no contexto dos movimentos/faturas associados.
 - Não existe ação **Nova projeção** no FAB: a projeção é calculada na Rota Financeira.
 - Relatórios e Configurações não apresentam FAB quando não há ação de criação aprovada.
-- O menu contextual `⋮` dos movimentos tem composição aprovada em `docs/03-interface-e-formularios.md`; a implementação e as ações por estado dependem dos contratos API pendentes.
+- A lista de Movimentos não apresenta menu de três pontos por linha. A linha abre o detalhe; o detalhe usa no máximo duas ações prioritárias e reúne as restantes em «Mais ações».
 - A linha de uma compra parcelada apresenta o valor da prestação do período; o valor total da compra só é mostrado ao abrir o detalhe. A indicação de prestações pagas é secundária/discreta.
-- O menu contextual `⋮` dos movimentos tem hierarquia aprovada: Editar, Duplicar, ação de estado, ações específicas do tipo, separador e ação destrutiva final (Eliminar se elegível; Estornar para operação realizada). A composição está aprovada; contratos de permissões, transições, endpoints e fluxos de pagamento/estorno continuam pendentes.
+- As ações do detalhe dependem da natureza/estado: para despesa realizada «Anular pagamento»; para rendimento realizado «Anular recebimento»; para movimento pendente elegível «Eliminar movimento pendente». Não usar «Estornar» como ação genérica nem combinar pagamento e recebimento na mesma mensagem. A anulação gera uma operação comum de sinal oposto, mesmo valor e mesma conta; a associação técnica permanece no backend.
 - Ações sem formulário/contrato não são executáveis nem criam registos fictícios. Relatórios e Configurações têm interface implementada na branch feature/reports-settings-ui-clean; lint, TypeScript e build de produção passaram no CI atualizado (run 45975362442, commit 1e8a55b), enquanto QA visual no browser continua pendente. A página autónoma de Dívidas está descontinuada.
 
 
@@ -1614,7 +1614,7 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O detalhe demonstrativo foi substituído por `MovementDetailsModal`; edição usa `EditMovementForm` e as ações de confirmação, cancelamento de transferência e gestão de prestações chamam os serviços existentes.
 - A compra de cartão mantém o escopo consultivo: «Ver fatura» encaminha para Cartões/Faturas com o contexto da compra; a gestão da compra continua fora de Movimentos.
 - Ações de edição, cancelamento e confirmação/materialização de ocorrência recorrente foram ligadas no detalhe quando a ocorrência é recuperada, reutilizando os serviços existentes.
-- A criação no preview MUI deve reutilizar `MovementForm`, com formulários ligados à API para gasto, rendimento, transferência e recorrência. O protótipo isolado `MovementsInteractivePrototype` permanece demonstrativo e deve identificar claramente essa limitação.
+- O preview MUI reutiliza `MovementForm` para criar gasto, rendimento, transferência e recorrência através da API. O detalhe reutiliza `MovementDetailsModal`, com confirmação, cancelamento de transferência, prestações, recorrências, eliminação de pendentes e anulação de despesas/rendimentos. O protótipo isolado `MovementsInteractivePrototype` permanece demonstrativo/local e identifica claramente essa limitação.
 - Os commits intermédios tiveram falhas temporárias de lint, TypeScript e testes durante a implementação; as correções foram publicadas na mesma branch. No commit de código `5464925a`, a CI Web passou: 177 testes, lint e TypeScript/build aprovados. O QA visual manual permanece pendente.
 - QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
 
@@ -1628,15 +1628,15 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A linha inteira abre o detalhe. Não há menu de três pontos nem ações por linha.
 - O detalhe é uma superfície única, sem abas artificiais. Apresenta no máximo duas ações prioritárias; as restantes ficam em «Mais ações».
 - Excluir, cancelar e reverter são ações destrutivas: texto/ícone, ação no menu e confirmação usam o tratamento de erro/vermelho.
-- Exclusão pendente, cancelamento de ocorrência/série e cancelamento de transferência têm confirmações próprias. A transferência cancelada gera um movimento compensatório demonstrativo com origem/destino invertidos.
+- Exclusão pendente, cancelamento de ocorrência/série e cancelamento de transferência têm confirmações próprias. No protótipo isolado, as ações alteram apenas dados locais; na aplicação/preview MUI, eliminação e anulação chamam os endpoints próprios e atualizam os read models após sucesso.
 - Anular uma despesa/receita cria um movimento comum de natureza oposta, na mesma conta e pelo mesmo valor. A despesa anulada gera um rendimento; o rendimento anulado gera uma despesa. O original mantém-se realizado, sem estado especial ou bloco de auditoria no frontend.
 - Os fluxos de recorrência mantêm «Esta ocorrência» vs. «Esta e as seguintes», usando o identificador da série e preservando ocorrências anteriores e já realizadas.
-- Nos formulários de criação e edição, recorrência, periodicidade e fim da série aparecem antes do modo de pagamento. O aviso interno sobre persistência de observações foi removido.
+- No formulário de criação, recorrência surge imediatamente após a data. Quando ativa, mantém descrição, valor, categoria, data inicial, periodicidade e fim opcional; oculta estado, forma de pagamento, conta/cartão e liquidação. A edição de ocorrência continua a usar o contexto «Esta ocorrência»/«Esta e as seguintes».
 - Os frames de referência são Mobile 390 × 844 px, Tablet 768 × 1024 px e Desktop 1440 × 900 px. Os overlays são ancorados ao frame simulado. Estes tamanhos são referências de QA; não substituem a validação em ecrãs intermédios e extremos.
-- Os dados e as ações permanecem demonstrativos e locais. A PR não liga API nem altera backend, migrations, contratos ou motor financeiro. Antes da ligação, definir contratos/idempotência para exclusão de movimentos pendentes e reversão genérica de movimentos realizados; não assumir que os endpoints atuais de operações especializadas cobrem esses casos.
+- Apenas o ficheiro isolado `MovementsInteractivePrototype` usa dados e ações demonstrativos locais. O preview MUI e a aplicação usam a API: `DELETE /api/operations/{id}` elimina operações pendentes elegíveis; `POST /api/operations/{id}/annulment` cria o movimento normal de natureza oposta e exige chave de idempotência. O backend valida estados, efeitos financeiros, conta, prestações e recorrências; preserva o original e mantém a relação técnica fora da interface.
 - Não existem formulários funcionais de Cartões/Faturas nesta entrega. As operações de compra, devolução, anulação de compra, reversão de pagamento de fatura e identificação de saldo inicial permanecem fora deste protótipo e apresentam limitação contextual.
 - A `main` permanece intacta. A implementação está na branch `feat/design-system-responsive-prototype` e na PR #39 em Draft. Não fazer merge sem aprovação explícita.
-- **Validação automatizada do último bloco concluído:** Web CI aprovado no commit `9abf679` (testes, ESLint, TypeScript e Vite build); PR Quality Gate aprovado. QA visual manual nos viewports/temas continua obrigatório antes de promover qualquer componente para produção.
+- **Validação automatizada:** consultar sempre os resultados do head atual da PR #39; não reutilizar o estado de CI de commits anteriores. O QA visual manual nos viewports/temas continua pendente e obrigatório antes de promover qualquer componente para produção.
 
 
 ## Clarificação funcional — anulação e comunicação sem ambiguidade (2026-12-18)
