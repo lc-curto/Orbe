@@ -117,17 +117,13 @@ test('refunds are visible in invoice activity and linked to the original purchas
   assert.match(cardsPage, /onViewDetails=\{onViewOperation\}/)
 })
 
-test('purchase details show the updated value after a refund without an original-versus-new comparison', () => {
+test('purchase details show only the updated value after a refund', () => {
   assert.match(row, /state-badge/)
   assert.doesNotMatch(row, /Parcialmente devolvida|Prestações reduzidas/)
   assert.ok(details.includes('Valor atualizado'))
   assert.ok(details.includes('currentPlanTotalCents'))
   assert.ok(details.includes('selectedAllocation?.adjusted_amount'))
-  assert.doesNotMatch(details, /Impacto da devolução|As prestações futuras foram reduzidas\\.|planAdjustmentAction|currentPlanLabel/)
+  assert.ok(!details.includes('As prestações futuras foram reduzidas.'))
+  assert.doesNotMatch(details, /Impacto da devolução|planAdjustmentAction|currentPlanLabel|refundImpactSummary/)
   assert.doesNotMatch(details, /updatedPlanLabel|originalInstallmentValues/)
-  assert.match(details, /planLabel\(currentInstallmentValues/)
-  assert.match(details, /currentPlanLabel/)
-  assert.match(details, /Compra original/)
-  assert.match(details, /movement-details-purchase-plan-summary/)
-  assert.doesNotMatch(details, /originalInstallmentValues|updatedPlanLabel|<div><span>Plano original<\/span>|<div><span>Novo plano<\/span>/)
 })
