@@ -26,10 +26,14 @@ test('month-following pages resync on focus and visibility return', () => {
   assert.equal((appSource.match(/onMonthChange=\{changeReportsMonth\}/g) ?? []).length, 2)
 })
 
-test('Movements month selector has no hardcoded November/December bounds', async () => {
+test('Movements MUI month selector is dynamic and displays month without year', async () => {
   const movementsSource = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
-  assert.match(movementsSource, /<MonthSelector month=\{month\} onMonthChange=\{onMonthChange\} className="movement-month-selector" \/>/)
-  assert.doesNotMatch(movementsSource, /minMonth="2026-11"|maxMonth="2026-12"/)
+  assert.match(movementsSource, /function shiftMonth\(value: string, offset: number\)/)
+  assert.match(movementsSource, /function monthName\(value: string\)/)
+  assert.match(movementsSource, /new Intl\.DateTimeFormat\('pt-PT', \{ month: 'long' \}\)/)
+  assert.match(movementsSource, /shiftMonth\(month, -1\)/)
+  assert.match(movementsSource, /shiftMonth\(month, 1\)/)
+  assert.doesNotMatch(movementsSource, /year: 'numeric'|<MonthSelector/)
 })
 
 test('authenticated session changes reset all finance pages to current month', () => {
