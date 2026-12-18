@@ -333,10 +333,13 @@ test('recurrence-linked movements never fall back to ordinary edit or confirmati
 })
 
 
-test('all movement status badges share one fixed size in the list and prototype', () => {
-  assert.match(movementListStyles, /\.movement-row-wrap \.movement-status-left > \.state-badge\s*\{[\s\S]*width: 112px;[\s\S]*min-width: 112px;[\s\S]*max-width: 112px;[\s\S]*height: 30px;[\s\S]*flex: 0 0 112px;/)
-  assert.match(interactivePrototype, /width: 112,[\s\S]*minWidth: 112,[\s\S]*maxWidth: 112,[\s\S]*height: 30,[\s\S]*flex: '0 0 112px'/)
-  assert.match(interactivePrototype, /<StateChip item=\{item\} \/>/)
+test('movement status badges share a compact height without forcing a wide fixed width', () => {
+  assert.match(movementListStyles, /\.movement-row-wrap \.movement-status-left > \.state-badge\s*\{[\s\S]*width: fit-content;[\s\S]*min-width: 0;[\s\S]*min-height: 22px;[\s\S]*height: 22px;[\s\S]*padding: 2px 7px;[\s\S]*font-size: 10px;/)
+  assert.match(interactivePrototype, /height: 22,[\s\S]*minWidth: 0,[\s\S]*flex: '0 1 auto'/)
+  assert.match(interactivePrototype, /background: 'var\(--orbe-success-soft\)'/)
+  assert.match(interactivePrototype, /background: 'var\(--orbe-warning-soft\)'/)
+  assert.doesNotMatch(interactivePrototype, /width: 112|0 0 112px/)
+  assert.match(interactivePrototype, /<StateChip item=\{item\}\/ >|<StateChip item=\{item\} \/>|<StateChip item=\{item\}\/>/)
   assert.doesNotMatch(interactivePrototype, /<StateChip status=/)
 })
 
@@ -355,9 +358,9 @@ test('editing a movement keeps settlement state and effective account read-only'
   const editForm = formContainer.slice(editStart)
   assert.match(editForm, /const state: 'REALIZED' \| 'PENDING'/)
   assert.doesNotMatch(editForm, /setState\(/)
-  assert.doesNotMatch(editForm, /name="edit-state"/)
+  assert.match(editForm, /<FormField label="Estado atual" name="edit-state">[\s\S]*?<TextField[\s\S]*?disabled/)
+  assert.match(editForm, /name="edit-account">[\s\S]*?<TextField[\s\S]*?disabled/)
   assert.doesNotMatch(editForm, /SelectInput id="edit-account"/)
-  assert.match(editForm, /label="Estado atual"/)
   assert.match(editForm, /conta efetiva permanece fixa/i)
   assert.match(editForm, /Anular recebimento/)
   assert.match(editForm, /Anular pagamento/)
