@@ -84,6 +84,9 @@ export function MovementActionPrototypeDialog(props: Props) {
     onClose, onPreviewAction,
   } = props
   const actions = useMemo(() => actionSet(operationType, status, hasRecurrence, isReconstructed), [operationType, status, hasRecurrence, isReconstructed])
+  const primaryAction = actions.find((action) => ['settle', 'confirm-transfer', 'refund'].includes(action))
+  const editAction = actions.find((action) => action === 'edit')
+  const additionalActions = actions.filter((action) => action !== 'view' && action !== primaryAction && action !== editAction)
   const isMobile = viewport === 'mobile'
   const isTablet = viewport === 'tablet'
   const displayDate = (() => { const raw = date.slice(0, 10); const [year, month, day] = raw.split('-').map(Number); return year && month && day ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(year, month - 1, day)) : date || 'Sem data' })()
@@ -128,7 +131,7 @@ export function MovementActionPrototypeDialog(props: Props) {
       fullWidth
       fullScreen={isMobile}
       maxWidth={false}
-      aria-labelledby="movement-preview-title"
+      aria-label="Detalhes do movimento"
       sx={{
         position: 'absolute',
         inset: 0,
@@ -150,20 +153,6 @@ export function MovementActionPrototypeDialog(props: Props) {
         },
       }}
     >
-      <DialogTitle
-        id="movement-preview-title"
-        sx={{ px: { xs: 2.5, sm: 3.5 }, pt: { xs: 2.5, sm: 3 }, pb: 2.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
-      >
-        <Stack spacing={1.25}>
-          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.12em', lineHeight: 1 }}>DETALHES DO MOVIMENTO</Typography>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Chip size="small" label={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()} sx={{ maxWidth: '100%', fontWeight: 750 }} />
-            {hasRecurrence && <Chip size="small" variant="outlined" color="info" label="Recorrente" />}
-          </Stack>
-          <Typography variant={isMobile ? 'h6' : 'h5'} sx={{ fontWeight: 780, lineHeight: 1.18, letterSpacing: '-.025em', overflowWrap: 'anywhere' }}>{title}</Typography>
-        </Stack>
-      </DialogTitle>
-
       <DialogContent
         dividers={false}
         sx={{
@@ -177,19 +166,46 @@ export function MovementActionPrototypeDialog(props: Props) {
         <Stack spacing={{ xs: 2.5, sm: 3 }}>
           <MovementDetailsContent
             amount={amount}
+            title={title}
+            kindLabel={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()}
             status={status}
             date={displayDate}
             statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
             compact={isMobile || isTablet}
             details={[
-              { label: 'Conta', value: account ?? 'Não identificada' },
               { label: 'Categoria', value: category ?? operationType.replaceAll('_', ' ') },
+              { label: 'Conta', value: account ?? 'Não identificada' },
               ...(card ? [{ label: 'Cartão', value: card }] : []),
               ...(invoice ? [{ label: 'Fatura', value: invoice }] : []),
               ...(installment ? [{ label: 'Prestação', value: installment }] : []),
             ]}
-          />
-
+          >
+            {additionalActions.length > 0 && <>
+              <IconButton
+                aria-label="Mais ações do movimento"
+                aria-haspopup="menu"
+                aria-expanded={Boolean(moreActionsAnchor)}
+                onClick={(event) => setMoreActionsAnchor(event.currentTarget)}
+                size="small"
+                sx={{ width: 36, height: 36, color: 'text.secondary' }}
+              >
+                <Typography component="span" sx={{ fontSize: 24, lineHeight: 1 }}>⋯</Typography>
+              </IconButton>
+              <Menu
+                anchorEl={moreActionsAnchor}
+                open={Boolean(moreActionsAnchor)}
+                onClose={() => setMoreActionsAnchor(null)}
+                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2 } } }}
+              >
+                {additionalActions.map((action) => {
+                  const danger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)
+                  return <MenuItem key={action} onClick={() => { setMoreActionsAnchor(null); setActiveAction(action) }} sx={{ minHeight: 44, color: danger ? 'error.main' : 'text.primary', fontWeight: 600 }}>{actionTitles[action]}</MenuItem>
+                })}
+              </Menu>
+            </>}
+          </MovementDetailsContent>
           {hasRecurrence && (
             <Alert severity="info" variant="outlined">
               Este movimento pertence a uma recorrência. Podes atuar apenas nesta ocorrência ou nesta e nas seguintes.
@@ -203,29 +219,50 @@ export function MovementActionPrototypeDialog(props: Props) {
 
           <Divider />
 
-          {(() => {
-            const primary = actions.find((action) => ['settle', 'confirm-transfer', 'refund'].includes(action))
-            const edit = actions.find((action) => action === 'edit')
-            const more = actions.filter((action) => action !== 'view' && action !== primary && action !== edit)
-            return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, borderColor: 'divider', bgcolor: 'background.paper' }}>
-              <Stack spacing={1.5}>
-                <Box>
-                  <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.1em', lineHeight: 1 }}>PRÓXIMA AÇÃO</Typography>
-                  <Typography variant="subtitle1" sx={{ fontWeight: 760, mt: .5 }}>{primary ? actionTitles[primary] : 'Gerir movimento'}</Typography>
-                  <Typography variant="body2" color="text.secondary">{primary ? 'A operação está disponível para este movimento.' : 'Consulta ou altera os dados disponíveis.'}</Typography>
-                </Box>
-                {primary && <Button fullWidth variant="contained" onClick={() => setActiveAction(primary)} sx={{ minHeight: 48, borderRadius: 2, fontWeight: 750, textTransform: 'none', boxShadow: 'none', '&:hover': { boxShadow: 'none' } }}>{actionTitles[primary]}</Button>}
-                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                  {edit && <Button fullWidth variant="outlined" onClick={() => setActiveAction(edit)} sx={{ minHeight: 44, borderRadius: 2, fontWeight: 700, textTransform: 'none' }}>Editar movimento</Button>}
-                  {more.length > 0 && <IconButton aria-label="Mais ações do movimento" aria-haspopup="menu" aria-expanded={Boolean(moreActionsAnchor)} onClick={(event) => setMoreActionsAnchor(event.currentTarget)} sx={{ width: 44, height: 44, border: 1, borderColor: 'divider', borderRadius: 2, flexShrink: 0 }}><Typography component="span" sx={{ fontSize: 24, lineHeight: 1 }}>⋯</Typography></IconButton>}
-                  <Menu anchorEl={moreActionsAnchor} open={Boolean(moreActionsAnchor)} onClose={() => setMoreActionsAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }} slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2 } } }}>
-                    {more.map((action) => { const danger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action); return <MenuItem key={action} onClick={() => { setMoreActionsAnchor(null); setActiveAction(action) }} sx={{ minHeight: 44, color: danger ? 'error.main' : 'text.primary', fontWeight: 600 }}>{actionTitles[action]}</MenuItem> })}
-                  </Menu>
-                </Stack>
-                {actions.length === 1 && actions[0] === 'view' && <Alert severity="info" variant="outlined">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
-              </Stack>
-            </Paper>
-          })()}
+          <Divider />
+          <Stack spacing={1.5} sx={{ px: .25 }}>
+            <Box>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Próxima ação</Typography>
+              <Typography variant="caption" color="text.secondary">
+                {primaryAction ? 'Esta operação ainda está pendente.' : 'As opções disponíveis estão organizadas no menu.'}
+              </Typography>
+            </Box>
+            {primaryAction && (
+              <Button
+                fullWidth
+                variant="outlined"
+                onClick={() => setActiveAction(primaryAction)}
+                sx={{
+                  minHeight: 48,
+                  borderRadius: 2,
+                  borderColor: 'divider',
+                  color: 'text.primary',
+                  bgcolor: 'action.hover',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  boxShadow: 'none',
+                  '&:hover': { bgcolor: 'action.selected', borderColor: 'text.disabled', boxShadow: 'none' },
+                }}
+              >
+                {actionTitles[primaryAction] === 'Liquidar movimento' ? 'Confirmar recebimento' : actionTitles[primaryAction]}
+              </Button>
+            )}
+            {editAction && (
+              <Button
+                variant="text"
+                color="inherit"
+                onClick={() => setActiveAction(editAction)}
+                sx={{ alignSelf: 'center', minHeight: 40, color: 'text.secondary', fontWeight: 500, textTransform: 'none' }}
+              >
+                Editar movimento
+              </Button>
+            )}
+            {actions.length === 1 && actions[0] === 'view' && (
+              <Alert severity="info" variant="outlined">
+                Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.
+              </Alert>
+            )}
+          </Stack>
           {activeAction && (
             <PaperLike>
               <Stack spacing={1.5}>
