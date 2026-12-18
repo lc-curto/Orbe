@@ -361,7 +361,7 @@ export function MovementsPage({
       const rightDate = (operationDate(right, month) ?? '').slice(0, 10)
       return rightDate.localeCompare(leftDate) || right.id - left.id
     })
-  }, [pageResult, month])
+  }, [pageResult, month, page])
 
   const totalPages = Math.max(1, pageResult?.meta.last_page ?? 1)
   const totalItems = (pageResult?.meta.total ?? 0) + (pageResult?.reconstructed_items?.length ?? 0)
