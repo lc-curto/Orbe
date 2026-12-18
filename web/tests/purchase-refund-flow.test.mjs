@@ -121,5 +121,7 @@ test('purchase details distinguish refund status from the still-active installme
   assert.match(details, /planLabel\(originalInstallmentValues\)/)
   assert.match(details, /planLabel\(updatedInstallmentValues/)
   assert.match(details, /Compra original/)
-  assert.match(details, /Compra atualizada/)
+  assert.match(details, /updatedPlanLabel/)
+  assert.match(details, /Novo plano/)
+  assert.doesNotMatch(details, /movement-details-purchase-totals|Compra atualizada/)
 })
