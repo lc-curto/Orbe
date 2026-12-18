@@ -293,25 +293,39 @@ function MovementListItem({
           </Typography>
         }
       />
-      <Stack spacing={0.55} sx={{ alignItems: 'flex-end', flex: '0 0 auto', minWidth: 'max-content', maxWidth: '42%' }}>
+      <Stack spacing={0.55} sx={{ alignItems: 'flex-end', flex: '0 0 auto', minWidth: 0, maxWidth: '46%' }}>
         <Typography
           variant="body2"
           sx={{ fontWeight: 800, color: amount.color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
         >
           {amount.text}
         </Typography>
-        <Chip
-          size="small"
-          label={operationStatusLabel(operation)}
-          variant="outlined"
-          sx={{
-            ...statusTone(operation),
-            height: 22,
-            maxWidth: '100%',
-            borderRadius: 999,
-            '& .MuiChip-label': { px: 0.8, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' },
-          }}
-        />
+        <Stack direction="row" spacing={0.5} useFlexGap sx={{ alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          {operation.operation_type === 'PURCHASE' ? (
+            <Chip
+              size="small"
+              label="Cartão de crédito"
+              variant="outlined"
+              sx={{
+                height: 22,
+                borderRadius: 999,
+                '& .MuiChip-label': { px: 0.8, fontSize: 10, fontWeight: 650, whiteSpace: 'nowrap' },
+              }}
+            />
+          ) : null}
+          <Chip
+            size="small"
+            label={operationStatusLabel(operation)}
+            variant="outlined"
+            sx={{
+              ...statusTone(operation),
+              height: 22,
+              maxWidth: '100%',
+              borderRadius: 999,
+              '& .MuiChip-label': { px: 0.8, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' },
+            }}
+          />
+        </Stack>
       </Stack>
     </ListItemButton>
   )
