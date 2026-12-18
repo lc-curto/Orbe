@@ -28,11 +28,11 @@ test('month-following pages resync on focus and visibility return', () => {
 
 test('Movements month selector is dynamic and displays the month without the year', async () => {
   const movementsSource = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
-  assert.match(movementsSource, /function shiftMonth\\(value: string, offset: number\\)/)
-  assert.match(movementsSource, /new Intl\\.DateTimeFormat\\('pt-PT', \\{ month: 'long' \\}\\)/)
-  assert.match(movementsSource, /monthName\\(month\\)/)
-  assert.match(movementsSource, /shiftMonth\\(month, -1\\)/)
-  assert.match(movementsSource, /shiftMonth\\(month, 1\\)/)
+  assert.ok(movementsSource.includes('function shiftMonth(value: string, offset: number)'))
+  assert.ok(movementsSource.includes("new Intl.DateTimeFormat('pt-PT', { month: 'long' })"))
+  assert.ok(movementsSource.includes('monthName(month)'))
+  assert.ok(movementsSource.includes('shiftMonth(month, -1)'))
+  assert.ok(movementsSource.includes('shiftMonth(month, 1)'))
   assert.doesNotMatch(movementsSource, /year: 'numeric'|<MonthSelector/)
 })
 
