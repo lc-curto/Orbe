@@ -225,10 +225,12 @@ function FormDialog({
                       <TextField label="Quantidade de prestações" type="number" value={installments} onChange={event => setInstallments(event.target.value)} fullWidth inputProps={{ min: 2, max: 120 }}/>
                       <TextField type="date" label="Vencimento da primeira prestação" value={date} onChange={event => setDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true }}}/>
                       <FormControlLabel control={<Switch checked={firstPaid} onChange={event => setFirstPaid(event.target.checked)}/>} label="Já paguei a primeira prestação"/>
-                      {firstPaid ? <TextField select label="Conta usada no primeiro pagamento" value={firstPaidAccount} onChange={event => setFirstPaidAccount(event.target.value)} fullWidth required>
-                        {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-                      </TextField>
-                      <TextField type="date" label="Data efetiva do primeiro pagamento" value={firstPaidDate} onChange={event => setFirstPaidDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/> : null}
+                      {firstPaid ? <>
+                        <TextField select label="Conta usada no primeiro pagamento" value={firstPaidAccount} onChange={event => setFirstPaidAccount(event.target.value)} fullWidth required>
+                          {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+                        </TextField>
+                        <TextField type="date" label="Data efetiva do primeiro pagamento" value={firstPaidDate} onChange={event => setFirstPaidDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/>
+                      </> : null}
                     </>
                   ) : null}
                 </>
