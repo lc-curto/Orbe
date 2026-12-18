@@ -248,8 +248,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     description={isPurchaseRefund ? undefined : typeName}
     headerActions={<div className="movement-details-toolbar-actions">
       {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <div className="movement-more-wrap">
-        <Button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais opções da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
+        <Button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais ações da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
+          Mais ações
         </Button>
         {recurrenceMenuOpen ? <div className="movement-more-menu" role="menu">
           {onUpdateOccurrence ? <>
@@ -257,8 +257,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <Button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('following'); setRecurrenceMenuOpen(false) }}>Editar esta e as seguintes</Button>
           </> : null}
           {onCancelOccurrence ? <>
-            <Button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('single'); setRecurrenceMenuOpen(false) }}>Cancelar ocorrência</Button>
-            <Button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</Button>
+            <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setRecurrenceCancelMode('single'); setRecurrenceMenuOpen(false) }}>Cancelar ocorrência</Button>
+            <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</Button>
           </> : null}
         </div> : null}
       </div> : canEdit ? <Button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
