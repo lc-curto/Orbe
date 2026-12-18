@@ -220,6 +220,8 @@ function FormDialog({
   const overduePendingInstallments = planSchedule.filter(item => item.state === 'pending' && item.dueDate < DEMO_TODAY)
   const currentFutureTotalCents = sumInstallmentCents(eligibleFutureInstallments)
   const fixedPlanTotalCents = sumInstallmentCents(fixedPlanInstallments)
+  const paidPlanInstallments = planSchedule.filter(item => item.state === 'realized')
+  const paidPlanTotalCents = sumInstallmentCents(paidPlanInstallments)
   const currentFirstFutureDate = eligibleFutureInstallments[0]?.dueDate ?? ''
   const [kind, setKind] = useState<'expense' | 'income'>(movement?.type === 'income' || mode === 'income' ? 'income' : 'expense')
   const [title, setTitle] = useState(movement?.title ?? '')
@@ -247,13 +249,14 @@ function FormDialog({
 
   const requestedFutureCents = parseAmountCents(remaining)
   const minimumFutureCents = BigInt(eligibleFutureInstallments.length)
-  const canUpdatePlan = eligibleFutureInstallments.length > 0
+  const hasValidFutureProposal = eligibleFutureInstallments.length > 0
     && requestedFutureCents !== null
     && requestedFutureCents >= minimumFutureCents
     && Boolean(nextDue)
     && nextDue >= DEMO_TODAY
+  const canUpdatePlan = hasValidFutureProposal
     && (requestedFutureCents !== currentFutureTotalCents || nextDue !== currentFirstFutureDate)
-  const previewFutureAmounts = canUpdatePlan
+  const previewFutureAmounts = hasValidFutureProposal
     ? splitInstallmentCents(requestedFutureCents, eligibleFutureInstallments.length)
     : []
   const previewAnchorDay = nextDue === currentFirstFutureDate
@@ -301,7 +304,7 @@ function FormDialog({
     <Stack direction="row" spacing={1} sx={{ pt: 2, justifyContent: 'flex-end' }}>
       <Button color="inherit" onClick={onClose}>Cancelar</Button>
       <Button variant="contained" type="submit" form="movement-demo-form" disabled={!valid()}>
-        {isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Guardar nova distribuição' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
+        {isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Confirmar alteração' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
       </Button>
     </Stack>
   )
@@ -477,24 +480,66 @@ function FormDialog({
               required
               slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: DEMO_TODAY } }}
             />
-            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Pré-visualização da alteração</Typography>
-              <MetaLine label="Prestações a reorganizar" value={String(eligibleFutureInstallments.length)}/>
-              <MetaLine label="Total atual elegível" value={money(Number(currentFutureTotalCents) / 100)}/>
-              <MetaLine label="Total preservado (fora do âmbito da alteração)" value={money(Number(fixedPlanTotalCents) / 100)}/>
-              <MetaLine label="Prestações vencidas preservadas" value={overduePendingInstallments.length + ' · ' + money(Number(overduePendingTotalCents) / 100)}/>
-              <MetaLine label="Novo total das prestações futuras" value={requestedFutureCents === null ? '—' : money(Number(requestedFutureCents) / 100)}/>
-              <MetaLine label="Novo total do plano" value={requestedFutureCents === null ? '—' : money(Number(fixedPlanTotalCents + requestedFutureCents) / 100)}/>
-              <Divider sx={{ my: 1 }}/>
-              {previewFutureAmounts.length ? <Stack spacing={0.75}>
+            <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 850 }}>Resumo do plano atual</Typography>
+                <Typography variant="caption" color="text.secondary">Apenas as prestações elegíveis entram na nova distribuição.</Typography>
+              </Box>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.25 }}>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">Total já pago</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 800 }}>{money(Number(paidPlanTotalCents) / 100)}</Typography>
+                  <Typography variant="caption" color="text.secondary">{paidPlanInstallments.length} prestações</Typography>
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">Futuro elegível</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 800 }}>{money(Number(currentFutureTotalCents) / 100)}</Typography>
+                  <Typography variant="caption" color="text.secondary">{eligibleFutureInstallments.length} prestações</Typography>
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">Vencidas preservadas</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 800 }}>{money(Number(overduePendingTotalCents) / 100)}</Typography>
+                  <Typography variant="caption" color="text.secondary">{overduePendingInstallments.length} prestações</Typography>
+                </Box>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="text.secondary">Total fora da alteração</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 800 }}>{money(Number(fixedPlanTotalCents) / 100)}</Typography>
+                  <Typography variant="caption" color="text.secondary">Valores preservados</Typography>
+                </Box>
+              </Box>
+            </Paper>
+            <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 850 }}>Nova distribuição</Typography>
+                <Chip size="small" color="info" variant="outlined" label={eligibleFutureInstallments.length + ' prestações'}/>
+              </Box>
+              {previewFutureAmounts.length ? <Stack spacing={1}>
                 {eligibleFutureInstallments.map((installment, index) => (
-                  <Typography key={installment.sequence} variant="caption" sx={{ color: 'text.secondary' }}>
-                    Prestação {installment.sequence}: {money(installment.amount)} → {money(Number(previewFutureAmounts[index]) / 100)} · {dateLabel(installment.dueDate)} → {dateLabel(previewFutureDates[index])}
-                  </Typography>
+                  <Box key={installment.sequence} sx={{ border: 1, borderColor: 'divider', borderRadius: 1.5, p: 1.25, display: 'grid', gap: 0.8 }}>
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                      <Typography variant="body2" sx={{ fontWeight: 800 }}>Prestação {installment.sequence}</Typography>
+                      <Chip size="small" label="Pendente" color="warning" variant="outlined"/>
+                    </Stack>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)', gap: 1, alignItems: 'center' }}>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary">Atual</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 700 }}>{money(installment.amount)}</Typography>
+                        <Typography variant="caption" color="text.secondary">{dateLabel(installment.dueDate)}</Typography>
+                      </Box>
+                      <Typography aria-hidden="true" color="text.secondary">→</Typography>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="caption" color="text.secondary">Proposta</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 800, color: 'primary.main' }}>{money(Number(previewFutureAmounts[index]) / 100)}</Typography>
+                        <Typography variant="caption" color="text.secondary">{dateLabel(previewFutureDates[index])}</Typography>
+                      </Box>
+                    </Box>
+                  </Box>
                 ))}
-              </Stack> : <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>
-                O novo total tem de permitir pelo menos 0,01 € por cada prestação futura e representar uma alteração efetiva.
-              </Alert>}
+              </Stack> : <Alert severity="error" variant="outlined">O novo total tem de permitir pelo menos 0,01 € por cada prestação elegível, e a data tem de ser hoje ou posterior.</Alert>}
+              <Divider/>
+              <MetaLine label="Novo total futuro" value={requestedFutureCents === null ? '—' : money(Number(requestedFutureCents) / 100)}/>
+              <MetaLine label="Novo total do plano" value={requestedFutureCents === null ? '—' : money(Number(fixedPlanTotalCents + requestedFutureCents) / 100)}/>
+              {!canUpdatePlan && hasValidFutureProposal ? <Alert severity="info" variant="outlined">A proposta mantém os mesmos valores e vencimentos. Altera o total ou a próxima data para confirmar uma reorganização.</Alert> : null}
             </Paper>
           </> : <Alert severity="error" variant="outlined">Não existem prestações pendentes com vencimento hoje ou posterior para reorganizar. Nenhuma prestação será alterada.</Alert>}
         </>
