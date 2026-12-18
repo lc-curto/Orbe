@@ -43,6 +43,7 @@ export type DemoMovement = {
   recurring?: {
     frequency: 'Semanal' | 'Mensal' | 'Anual'
     scope: 'Série mensal' | 'Série semanal' | 'Série anual'
+    seriesId?: string
   }
   originDescription?: string
   notes?: string
@@ -68,7 +69,7 @@ export const initialDemoMovements: DemoMovement[] = [
   },
   {
     id: 'm-03', type: 'expense', title: 'Renda', amount: 950, status: 'pending',
-    date: '2026-12-20', category: 'Habitação', recurring: { frequency: 'Mensal', scope: 'Série mensal' },
+    date: '2026-12-20', category: 'Habitação', recurring: { frequency: 'Mensal', scope: 'Série mensal', seriesId: 'series-rent' },
     history: [event('h-03', 'Ocorrência criada', 'Esta ocorrência pertence a uma série mensal.', '01 dez 2026')],
   },
   {
@@ -97,7 +98,7 @@ export const initialDemoMovements: DemoMovement[] = [
   },
   {
     id: 'm-08', type: 'expense', title: 'Internet', amount: 39.99, status: 'pending',
-    date: '2026-12-19', category: 'Comunicações', recurring: { frequency: 'Mensal', scope: 'Série mensal' },
+    date: '2026-12-19', category: 'Comunicações', recurring: { frequency: 'Mensal', scope: 'Série mensal', seriesId: 'series-internet' },
     history: [event('h-08', 'Ocorrência criada', 'Próxima ocorrência da programação.', '19 nov 2026')],
   },
   {
