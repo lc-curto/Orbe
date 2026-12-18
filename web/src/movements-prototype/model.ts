@@ -31,6 +31,7 @@ export type DemoMovement = {
   destinationAccount?: string
   card?: string
   invoice?: string
+  dueDate?: string
   installment?: {
     sequence: number
     count: number
@@ -74,7 +75,7 @@ export const initialDemoMovements: DemoMovement[] = [
     history: [event('h-04', 'Prestação criada', 'A quinta prestação está pendente.', '20 ago 2026')],
   },
   {
-    id: 'm-05', type: 'cardPurchase', title: 'Portátil', amount: 1248, status: 'realized',
+    id: 'm-05', type: 'cardPurchase', title: 'Portátil', amount: 104, status: 'realized',
     date: '2026-12-12', category: 'Equipamento', card: 'Visa Infinite', invoice: 'Janeiro 2027',
     installment: { sequence: 4, count: 12, total: 1248, paid: 312, remaining: 936 },
     history: [event('h-05', 'Compra registada', 'Compra original associada ao cartão.', '12 dez 2026', 'success')],
