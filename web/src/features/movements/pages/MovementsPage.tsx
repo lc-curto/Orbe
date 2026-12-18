@@ -20,6 +20,7 @@ import {
 } from '@mui/material'
 import { fetchOperationsPage } from '../../../api/finance'
 import type { Account, Operation, OperationPage } from '../../../api/types'
+import type { CurrencySymbol } from '../../currency/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { AppIcon, type AppIconName } from '../../../shared/components/AppIcon'
@@ -161,7 +162,7 @@ function operationIcon(operation: Operation): AppIconName {
   return 'expense'
 }
 
-function amountPresentation(operation: Operation, month: string, symbol: string) {
+function amountPresentation(operation: Operation, month: string, symbol: CurrencySymbol) {
   const amount = operation.operation_type === 'PURCHASE'
     ? purchaseAllocationForMonth(operation, month) ?? operation.amount
     : operation.amount
@@ -518,7 +519,7 @@ export function MovementsPage({
                     accounts={accounts}
                     onOpen={() => onViewOperation(operation)}
                   />
-                  {index < operations.length - 1 ? <Divider component="li" sx={{ ml: { xs: 1.5, sm: 2 } }} /> : null}
+                  {index < operations.length - 1 ? <Divider sx={{ ml: { xs: 1.5, sm: 2 } }} /> : null}
                 </Box>
               ))}
             </List>
