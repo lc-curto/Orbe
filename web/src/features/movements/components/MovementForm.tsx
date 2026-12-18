@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, DialogActions as MuiDialogActions, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery } from '@mui/material'
+import { Alert, Box, Button, Chip, Dialog, DialogActions as MuiDialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery } from '@mui/material'
 import { createPortal } from 'react-dom'
 import { OrbeDisclosure, OrbeFormToggle } from '../../../design-system/components'
 import { OrbeIcon } from '../../../design-system/Icon'
