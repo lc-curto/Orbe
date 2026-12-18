@@ -78,7 +78,7 @@ A aprovação de uma página isolada não comprova consistência global. Qualque
 Movimentos é o centro de registo, consulta e gestão das operações financeiras. Deve resolver, numa única experiência, as necessidades normalmente distribuídas por folhas de cálculo: despesas fixas e variáveis, receitas, compras/prestações, recorrências, pagamentos e recebimentos.
 
 ### Estrutura da página
-- Uma única listagem cronológica de movimentos, agrupada por dia quando aplicável.
+- Uma única listagem cronológica e contínua de movimentos, sem agrupamento visual por dia.
 - Cabeçalho com título, navegação mensal e ajuda contextual.
 - **Sem KPIs na página Movimentos.** Não apresentar cartões de receitas, despesas ou resultado do período. Os indicadores e a análise agregada pertencem ao Dashboard/Relatórios; Movimentos é uma página operacional.
 - Pesquisa comum e apenas três filtros de estado: «Todos», «Pendentes» e «Realizados». Não apresentar filtros por tipo, conta ou categoria nesta página.
@@ -2007,6 +2007,18 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A anulação cria um movimento comum de natureza oposta, na mesma conta e pelo mesmo valor, com descrição explícita. Esse lançamento aparece na listagem como operação normal; não existe estado visual «revertido», tipo especial ou badge de reversão.
 - A ligação à operação original, a idempotência e o histórico técnico da anulação são exclusivamente responsabilidade do backend. Não apresentar histórico, referência ou ligação de reversão na listagem nem no detalhe.
 - O backend deve rejeitar tentativas de alteração do estado ou da conta efetiva, mesmo quando enviadas diretamente à API. A confirmação e a anulação usam os seus endpoints próprios.
+### Integração MUI da listagem e alternância entre visões — 2026-12-18
+
+- A página funcional de Movimentos na PR #39 passa a renderizar uma listagem MUI ligada à API real; não utiliza os dados, ações ou estado local demonstrativos de `MovementsInteractivePrototype`.
+- A listagem consulta `fetchOperationsPage`, com paginação de servidor de 25 operações, mês selecionado, pesquisa e filtro de estado. Os únicos filtros de estado são «Todos», «Realizados» e «Pendentes».
+- A listagem é contínua e cronológica, sem agrupamento por dia, sem KPIs, sem filtros por tipo/conta/categoria e sem menu de três pontos. A linha inteira abre o detalhe.
+- O seletor mensal apresenta apenas o nome do mês, sem ano. A pesquisa e os filtros mantêm-se ligados à consulta real e reiniciam a paginação quando o critério muda.
+- A alternância «Movimentos» / «Rota Financeira» é um controlo MUI discreto no cabeçalho da área financeira, presente nas duas visões. A opção ativa fica identificada; a navegação usa o mecanismo existente da aplicação e mantém as duas páginas mutuamente exclusivas.
+- A alternância não cria uma segunda fonte de dados nem um segundo motor financeiro. Movimentos continua a ser a visão operacional e a Rota a visão temporal/projetada do mesmo domínio.
+- O FAB global continua a pertencer ao AppShell. A listagem não cria um segundo botão de criação.
+- Nesta primeira integração, a linha MUI abre o detalhe funcional já existente na aplicação e os formulários reais permanecem ligados ao fluxo atual do App. A migração visual MUI do detalhe e dos formulários é uma etapa posterior; não considerar esses componentes já migrados.
+- O read model devolve `reconstructed_items` fora da paginação normal de operações. Para evitar repetir os mesmos itens em todas as páginas, a listagem apresenta essas reconstruções apenas na primeira página e inclui-as na contagem total. A paginação global cronológica que combine reconstruções e operações permanece uma limitação do contrato atual e deve ser tratada como melhoria específica do read model.
+
 ### Movimentos — dimensões e hierarquia visual dos badges (2026-12-18)
 - Todos os badges de estado partilham a mesma altura compacta (22 px), tamanho de letra, peso, padding e raio; não devem variar verticalmente em função do texto.
 - A largura é ajustada ao texto (fit-content), sem reservar uma coluna fixa larga. Não aplicar larguras fixas como 112 px nem deixar o badge comprimir a descrição, a conta ou outros metadados.
