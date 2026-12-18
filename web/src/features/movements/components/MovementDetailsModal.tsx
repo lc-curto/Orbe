@@ -173,6 +173,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const futurePlanInstallments = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= currentDateKey())
   const futurePlanInstallmentCount = futurePlanInstallments.length
   const currentFutureAmountCents = futurePlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
+  const overduePendingPlanInstallments = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at < currentDateKey())
+  const overduePendingPlanAmountCents = overduePendingPlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
+  const fixedPlanAmountCents = planInstallments
+    .filter((item) => !futurePlanInstallments.some((futureItem) => futureItem.id === item.id))
+    .reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const currentFirstFutureDueAt = futurePlanInstallments[0]?.due_at ?? ''
   const remainingPreviewCents = amountToCents(editRemainingAmount)
   const canPreviewPlanUpdate = futurePlanInstallmentCount > 0 && Boolean(editNextDueAt) && remainingPreviewCents !== null && remainingPreviewCents >= BigInt(futurePlanInstallmentCount)
@@ -394,7 +399,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <div><span>Vencimento</span><strong>{formatDate(installment.due_at)}</strong></div>
             <div><span>Data da despesa</span><strong>{formatDate(installment.plan?.incurred_at)}</strong></div>
             <div><span>Já pago</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(paidPlanAmountCents), symbol)}</strong></div>
-            <div><span>Por pagar</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)}</strong></div>
+            <div><span>Por pagar (inclui vencidas)</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)}</strong></div>
+            <div><span>Total futuro reorganizável</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(currentFutureAmountCents), symbol)}</strong></div>
+            <div><span>Prestações vencidas preservadas</span><strong>{planLoading ? 'A carregar…' : overduePendingPlanInstallments.length + ' · ' + formatCurrency(centsToAmount(overduePendingPlanAmountCents), symbol)}</strong></div>
             <div><span>Prestações em falta</span><strong>{planLoading ? 'A carregar…' : pendingPlanCount}</strong></div>
           </div>
           {installmentError ? <p className="movement-details-info" role="alert">{installmentError}</p> : null}
@@ -412,9 +419,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? <Button type="button" className="orbe-button orbe-button-secondary" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0}>Alterar prestações futuras</Button> : null}
           {editPlanOpen ? <form className="movement-details-installment-form" onSubmit={(event) => void handlePlanUpdate(event)}>
             <strong>Reorganizar prestações futuras</strong>
-            <p className="movement-details-info">A quantidade de prestações mantém-se. Prestações pagas e vencidas não são alteradas.</p>
+            <p className="movement-details-info">Só são reorganizadas as prestações PENDENTES com vencimento hoje ou posterior. As prestações pagas e as pendentes vencidas permanecem inalteradas; a quantidade de prestações elegíveis mantém-se.</p>
             {planLoading ? <p className="movement-details-info">A carregar prestações…</p> : <>
-              <FormField label="Novo total das prestações futuras (€)" name="installment-remaining-amount" required>
+              <FormField label="Novo total das prestações futuras" name="installment-remaining-amount" required>
                 <MoneyInput id="installment-remaining-amount" value={editRemainingAmount} onChange={setEditRemainingAmount} disabled={editPlanSubmitting} />
               </FormField>
               <FormField label="Novo vencimento da próxima prestação" name="installment-next-due" required>
@@ -437,8 +444,10 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
                 const dates = editNextDueAt ? monthlyDates(editNextDueAt, future.length, previewAnchorDay) : []
                 return <div className="movement-details-installment-preview">
                   <div><span>Prestações futuras</span><strong>{future.length}</strong></div>
-                  <div><span>Total atual futuro</span><strong>{formatCurrency(centsToAmount(future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)), symbol)}</strong></div>
-                  <div><span>Novo total futuro</span><strong>{formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)}</strong></div>
+                  <div><span>Total atual elegível</span><strong>{formatCurrency(centsToAmount(future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)), symbol)}</strong></div>
+                  <div><span>Total preservado (fora do âmbito)</span><strong>{formatCurrency(centsToAmount(fixedCents), symbol)}</strong></div>
+                  <div><span>Prestações vencidas preservadas</span><strong>{overduePendingPlanInstallments.length} · {formatCurrency(centsToAmount(overduePendingPlanAmountCents), symbol)}</strong></div>
+                  <div><span>Novo total das prestações futuras</span><strong>{formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)}</strong></div>
                   <div><span>Novo total do plano</span><strong>{formatCurrency(centsToAmount(fixedCents + (remainingCents ?? 0n)), symbol)}</strong></div>
                   {preview.length ? preview.map((value, index) => <p key={future[index].id}>Prestação {future[index].sequence}: {formatCurrency(future[index].amount, symbol)} → {formatCurrency(centsToAmount(value), symbol)} · {formatDate(future[index].due_at)} → {formatDate(dates[index])}</p>) : <p>O valor restante deve cobrir pelo menos 0,01 € por prestação futura.</p>}
                 </div>
