@@ -1629,5 +1629,5 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A aba Observações permanece desativada para escrita porque a persistência ainda não está disponível. O protótipo não simula gravação de notas.
 - O preview usa 8 registos por página para facilitar a avaliação da interação; a especificação de produção mantém paginação server-side de 25 operações.
 - Não houve alteração de backend, contratos API, migrations, motor financeiro ou da composição da página Movimentos de produção.
-- **Validação:** execução de lint, 179 testes e build TypeScript/Vite no CI deve ser confirmada no head final deste registo. QA visual manual em browser, nos viewports e temas aprovados, continua obrigatório antes de promover qualquer componente para produção.
+- **Validação automatizada:** Web CI aprovado no head `165f1504` (run `50200997642`): 179 testes, ESLint, TypeScript e build Vite passaram. PR Quality Gate aprovado no run `50200997747`. QA visual manual em browser, nos viewports e temas aprovados, continua obrigatório antes de promover qualquer componente para produção.
 - A implementação permanece na branch existente `feat/design-system-responsive-prototype`, na PR #39 em Draft. Não fazer merge sem aprovação explícita.
