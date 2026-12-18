@@ -156,7 +156,7 @@ export function MovementActionPrototypeDialog(props: Props) {
       >
         <Stack spacing={1.25}>
           <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.12em', lineHeight: 1 }}>DETALHES DO MOVIMENTO</Typography>
-          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ alignItems: 'center' }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip size="small" label={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()} sx={{ maxWidth: '100%', fontWeight: 750 }} />
             {hasRecurrence && <Chip size="small" variant="outlined" color="info" label="Recorrente" />}
           </Stack>
@@ -215,7 +215,7 @@ export function MovementActionPrototypeDialog(props: Props) {
                   <Typography variant="body2" color="text.secondary">{primary ? 'A operação está disponível para este movimento.' : 'Consulta ou altera os dados disponíveis.'}</Typography>
                 </Box>
                 {primary && <Button fullWidth variant="contained" onClick={() => setActiveAction(primary)} sx={{ minHeight: 48, borderRadius: 2, fontWeight: 750, textTransform: 'none', boxShadow: 'none', '&:hover': { boxShadow: 'none' } }}>{actionTitles[primary]}</Button>}
-                <Stack direction="row" spacing={1} alignItems="center">
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
                   {edit && <Button fullWidth variant="outlined" onClick={() => setActiveAction(edit)} sx={{ minHeight: 44, borderRadius: 2, fontWeight: 700, textTransform: 'none' }}>Editar movimento</Button>}
                   {more.length > 0 && <IconButton aria-label="Mais ações do movimento" aria-haspopup="menu" aria-expanded={Boolean(moreActionsAnchor)} onClick={(event) => setMoreActionsAnchor(event.currentTarget)} sx={{ width: 44, height: 44, border: 1, borderColor: 'divider', borderRadius: 2, flexShrink: 0 }}><Typography component="span" sx={{ fontSize: 24, lineHeight: 1 }}>⋯</Typography></IconButton>}
                   <Menu anchorEl={moreActionsAnchor} open={Boolean(moreActionsAnchor)} onClose={() => setMoreActionsAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }} slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2 } } }}>
