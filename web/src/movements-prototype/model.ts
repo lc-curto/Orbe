@@ -155,8 +155,6 @@ export type DemoAction =
   | 'cancelFollowing'
   | 'reverseMovement'
   | 'deleteMovement'
-  | 'identifyOpeningBalance'
-  | 'cancelOpeningReconstruction'
   | 'view'
 
 export function typeLabel(type: DemoMovementType): string {
@@ -236,8 +234,6 @@ export function actionLabel(action: DemoAction): string {
     cancelFollowing: 'Cancelar esta e as seguintes',
     reverseMovement: 'Reverter pagamento/recebimento',
     deleteMovement: 'Excluir movimento',
-    identifyOpeningBalance: 'Identificar valor',
-    cancelOpeningReconstruction: 'Eliminar identificação',
     view: 'Ver detalhes',
   }
   return labels[action]
