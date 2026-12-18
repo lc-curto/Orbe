@@ -28,6 +28,17 @@ test('uses the first available operation date and keeps undated operations last'
   assert.equal(groups[1].key, 'undated')
 })
 
+test('groups pending account installments by their due date with other movements on that day', () => {
+  const groups = groupOperationsByDate([
+    { id: 11, operation_type: 'EXPENSE', state: 'PENDING', amount: '110.0000', installment: { due_at: '2026-12-20' } },
+    { id: 12, operation_type: 'INCOME', state: 'PENDING', amount: '180.0000', planned_at: '2026-12-20T09:00:00Z' },
+    { id: 13, operation_type: 'EXPENSE', state: 'PENDING', amount: '50.0000', planned_at: '2026-12-21T09:00:00Z' },
+  ])
+
+  assert.deepEqual(groups.map((group) => group.key), ['2026-12-21', '2026-12-20'])
+  assert.deepEqual(groups[1].operations.map((operation) => operation.id), [11, 12])
+})
+
 test('shows the allocation amount and installment number for the selected invoice month', () => {
   const purchase = {
     id: 10,
