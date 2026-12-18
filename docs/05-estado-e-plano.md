@@ -1621,30 +1621,19 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 
 ## Protótipo interativo isolado — Movimentos, ações e formulários (2026-12-18)
 
-- Criada a entrada independente `web/movements-interactive-prototype.html`, servida em desenvolvimento por `/movements-interactive-prototype.html`. O preview existente `/design-system-preview.html` e a página funcional do produto não são substituídos.
-- A implementação utiliza MUI 9 e a ponte de tema/ThemeProvider existente do Orbe, permitindo alternar desktop/tablet/mobile, quatro paletas e modos claro/escuro.
-- A demonstração cobre listagem e filtros, seleção de movimentos, detalhe com Resumo/Histórico/Observações, menu de ações, confirmações, formulários de criação/edição, pagamento/recebimento, prestações, recorrências e ligação contextual a Cartões/Faturas.
-- Os movimentos e opções de formulário em `web/src/movements-prototype/model.ts` são dados demonstrativos. Todas as interações são locais à página; não chamam a API, não gravam operações e não validam o motor financeiro. As opções de contas, cartões, categorias e valores não representam dados reais.
-- Os formulários de liquidação de fatura e devolução são apenas uma representação visual dos fluxos especializados de Cartões/Faturas; não substituem os formulários funcionais já existentes.
-- A aba Observações permanece desativada para escrita porque a persistência ainda não está disponível. O protótipo não simula gravação de notas.
-- O preview usa 8 registos por página para facilitar a avaliação da interação; a especificação de produção mantém paginação server-side de 25 operações.
-- Não houve alteração de backend, contratos API, migrations, motor financeiro ou da composição da página Movimentos de produção.
-- **Validação automatizada:** Web CI aprovado no head `165f1504` (run `50200997642`): 179 testes, ESLint, TypeScript e build Vite passaram. PR Quality Gate aprovado no run `50200997747`. QA visual manual em browser, nos viewports e temas aprovados, continua obrigatório antes de promover qualquer componente para produção.
-- A implementação permanece na branch existente `feat/design-system-responsive-prototype`, na PR #39 em Draft. Não fazer merge sem aprovação explícita.
-
-### Ajustes de UX confirmados pelo QA visual — protótipo de Movimentos (2026-12-18)
-
-- A listagem mantém apenas «Todos», «Realizados» e «Pendentes» como filtros de estado; não oferecer «Parciais», «Cancelados» ou «Estornados».
-- Não existem menus de três pontos nem ações por linha. Selecionar a linha abre o detalhe.
-- O detalhe é uma superfície única, sem abas artificiais. As ações compatíveis com o tipo/estado aparecem diretamente no detalhe.
-- Quando a operação é consultiva e não existe ação suportada, não renderizar aviso nem contentor vazio de ações. O detalhe apresenta apenas os dados relevantes.
-- Esta revisão aplica-se ao protótipo da PR #39. A `main` e os seus fluxos funcionais não foram alterados.
-- A validação automatizada deve ser confirmada no último commit da branch. A inspeção visual real continua necessária nos diferentes viewports e temas.
-
-### Hierarquia das ações no detalhe de Movimentos — 2026-12-18
-
-- O detalhe mantém no máximo duas ações prioritárias visíveis: a principal e, quando existir, uma secundária escolhida por relevância.
-- Todas as ações elegíveis adicionais ficam sob um controlo textual «Mais ações». Não usar o menu de overflow na listagem; esse controlo só existe dentro do detalhe já aberto.
-- Ações destrutivas ou irreversíveis ficam visualmente diferenciadas, incluindo quando agrupadas no menu.
-- A seleção da ação principal respeita tipo, estado e capacidades já disponíveis na `main`; não introduzir operações financeiras novas.
-- Operações sem ações aplicáveis não mostram o painel de ações.
+- A entrada de avaliação é `web/movements-interactive-prototype.html`, servida por `/movements-interactive-prototype.html`. Continua separada da aplicação funcional e do preview geral.
+- **Âmbito desta entrega: apenas a página Movimentos.** Não existe subpágina Cartões/Faturas neste protótipo. A navegação para a gestão de faturas não é simulada; quando necessária, a interface comunica explicitamente que a operação depende de uma área fora do âmbito.
+- Compras no cartão, liquidações e devoluções podem aparecer como movimentos consultivos. Os detalhes indicam a limitação e não inventam formulários de fatura, ações de devolução/anulação ou navegação que não existe nesta entrega.
+- A listagem apresenta um único cartão «Resultado do período», pesquisa e somente os estados «Todos», «Realizados» e «Pendentes». Não apresenta filtro por tipo, conta ou categoria.
+- A linha inteira abre o detalhe. Não há menu de três pontos nem ações por linha.
+- O detalhe é uma superfície única, sem abas artificiais. Apresenta no máximo duas ações prioritárias; as restantes ficam em «Mais ações».
+- Excluir, cancelar e reverter são ações destrutivas: texto/ícone, ação no menu e confirmação usam o tratamento de erro/vermelho.
+- Exclusão pendente, cancelamento de ocorrência/série e cancelamento de transferência têm confirmações próprias. A transferência cancelada gera um movimento compensatório demonstrativo com origem/destino invertidos.
+- A reversão de despesa, rendimento ou prestação paga cria um novo `operationReversal` associado ao original por `sourceMovementId`. O original permanece no histórico e o movimento compensatório tem valor/sinal correspondente. O resultado do período considera os dois registos para que a reversão neutralize o efeito original, sem apagar a rastreabilidade.
+- Os fluxos de recorrência mantêm «Esta ocorrência» vs. «Esta e as seguintes», usando o identificador da série e preservando ocorrências anteriores e já realizadas.
+- Nos formulários de criação e edição, recorrência, periodicidade e fim da série aparecem antes do modo de pagamento. O aviso interno sobre persistência de observações foi removido.
+- Os frames de referência são Mobile 390 × 844 px, Tablet 768 × 1024 px e Desktop 1440 × 900 px. Os overlays são ancorados ao frame simulado. Estes tamanhos são referências de QA; não substituem a validação em ecrãs intermédios e extremos.
+- Os dados e as ações permanecem demonstrativos e locais. A PR não liga API nem altera backend, migrations, contratos ou motor financeiro. Antes da ligação, definir contratos/idempotência para exclusão de movimentos pendentes e reversão genérica de movimentos realizados; não assumir que os endpoints atuais de operações especializadas cobrem esses casos.
+- Não existem formulários funcionais de Cartões/Faturas nesta entrega. As operações de compra, devolução, anulação de compra, reversão de pagamento de fatura e identificação de saldo inicial permanecem fora deste protótipo e apresentam limitação contextual.
+- A `main` permanece intacta. A implementação está na branch `feat/design-system-responsive-prototype` e na PR #39 em Draft. Não fazer merge sem aprovação explícita.
+- **Validação automatizada do último bloco concluído:** Web CI aprovado no commit `9abf679` (testes, ESLint, TypeScript e Vite build); PR Quality Gate aprovado. QA visual manual nos viewports/temas continua obrigatório antes de promover qualquer componente para produção.
