@@ -135,8 +135,24 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('O movimento pendente já possui efeitos financeiros e não pode ser editado.');
             }
 
+            $requestedState = $data['state'] ?? null;
+            if ($requestedState !== $operation->state) {
+                $nextAction = $operation->state === 'REALIZED'
+                    ? ($operation->operation_type === 'INCOME' ? 'Anular recebimento' : 'Anular pagamento')
+                    : ($operation->operation_type === 'INCOME' ? 'Confirmar recebimento' : 'Confirmar pagamento');
+
+                throw new FinancialInvariantViolation('O estado não pode ser alterado pela edição. Utiliza a ação «'.$nextAction.'» no detalhe do movimento.');
+            }
+
+            if ($operation->state === 'REALIZED') {
+                $originalAccountId = (int) $operation->entries->first()->account_id;
+                if ((int) ($data['account_id'] ?? 0) !== $originalAccountId) {
+                    throw new FinancialInvariantViolation('A conta efetiva de um movimento realizado não pode ser alterada. Para corrigir o efeito financeiro, utiliza a ação de anulação própria.');
+                }
+            }
+
             $nature = $operation->operation_type;
-            $state = $data['state'];
+            $state = $requestedState;
             $amount = (string) $data['amount'];
             if (bccomp($amount, '0', 4) <= 0) {
                 throw new FinancialInvariantViolation('O valor deve ser positivo.');
