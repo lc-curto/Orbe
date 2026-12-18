@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  Box, Divider, MenuItem, Paper, Stack, TextField, Typography,
+  Box, Divider, IconButton, Menu, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { MovementDetailsContent } from '../design-system'
 
@@ -88,6 +88,7 @@ export function MovementActionPrototypeDialog(props: Props) {
   const isTablet = viewport === 'tablet'
   const displayDate = (() => { const raw = date.slice(0, 10); const [year, month, day] = raw.split('-').map(Number); return year && month && day ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(year, month - 1, day)) : date || 'Sem data' })()
   const [activeAction, setActiveAction] = useState<ActionKey | null>(null)
+  const [moreActionsAnchor, setMoreActionsAnchor] = useState<HTMLElement | null>(null)
   const [description, setDescription] = useState(title)
   const [value, setValue] = useState(amount.replace(/[^0-9,.-]/g, '').replace(',', '.'))
   const [actionDate, setActionDate] = useState(date)
@@ -104,6 +105,7 @@ export function MovementActionPrototypeDialog(props: Props) {
   const isDanger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction ?? '')
 
   function closeAction() {
+    setMoreActionsAnchor(null)
     setActiveAction(null)
     setShowValidation(false)
   }
@@ -150,32 +152,15 @@ export function MovementActionPrototypeDialog(props: Props) {
     >
       <DialogTitle
         id="movement-preview-title"
-        sx={{
-          px: { xs: 2.5, sm: 3.5 },
-          pt: { xs: 2.5, sm: 3 },
-          pb: 2,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
+        sx={{ px: { xs: 2.5, sm: 3.5 }, pt: { xs: 2.5, sm: 3 }, pb: 2.25, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}
       >
-        <Stack spacing={0.75}>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Chip
-              size="small"
-              label={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()}
-              sx={{ maxWidth: '100%', fontWeight: 700, letterSpacing: '.025em' }}
-            />
+        <Stack spacing={1.25}>
+          <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.12em', lineHeight: 1 }}>DETALHES DO MOVIMENTO</Typography>
+          <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ alignItems: 'center' }}>
+            <Chip size="small" label={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()} sx={{ maxWidth: '100%', fontWeight: 750 }} />
             {hasRecurrence && <Chip size="small" variant="outlined" color="info" label="Recorrente" />}
           </Stack>
-          <Typography
-            variant={isMobile ? 'h6' : 'h5'}
-            sx={{ fontWeight: 750, lineHeight: 1.25, overflowWrap: 'anywhere' }}
-          >
-            {title}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Detalhes e ações disponíveis
-          </Typography>
+          <Typography variant={isMobile ? 'h6' : 'h5'} sx={{ fontWeight: 780, lineHeight: 1.18, letterSpacing: '-.025em', overflowWrap: 'anywhere' }}>{title}</Typography>
         </Stack>
       </DialogTitle>
 
@@ -218,72 +203,29 @@ export function MovementActionPrototypeDialog(props: Props) {
 
           <Divider />
 
-          <Stack spacing={1.5}>
-            <Box>
-              <Typography variant="subtitle1" sx={{ fontWeight: 750 }}>Ações disponíveis</Typography>
-              <Typography variant="body2" color="text.secondary">
-                Seleciona a operação que pretendes realizar.
-              </Typography>
-            </Box>
-
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
-                gap: 1,
-              }}
-            >
-              {actions.filter((action) => action !== 'view' && ['settle', 'confirm-transfer', 'refund'].includes(action)).map((action) => (
-                <Button
-                  key={action}
-                  size="medium"
-                  fullWidth
-                  variant="contained"
-                  color="primary"
-                  onClick={() => setActiveAction(action)}
-                  sx={{ minHeight: 44, gridColumn: actions.filter((item) => item !== 'view' && ['settle', 'confirm-transfer', 'refund'].includes(item)).length === 1 ? '1 / -1' : 'auto' }}
-                >
-                  {actionTitles[action]}
-                </Button>
-              ))}
-            </Box>
-
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
-                gap: 1,
-              }}
-            >
-              {actions.filter((action) => action !== 'view' && !['settle', 'confirm-transfer', 'refund'].includes(action) && !['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)).map((action) => (
-                <Button key={action} size="medium" fullWidth variant="outlined" onClick={() => setActiveAction(action)} sx={{ minHeight: 42 }}>
-                  {actionTitles[action]}
-                </Button>
-              ))}
-            </Box>
-
-            {actions.some((action) => ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)) && (
-              <Box sx={{ pt: 0.5 }}>
-                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 700 }}>
-                  AÇÕES DE RISCO
-                </Typography>
-                <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
-                  {actions.filter((action) => ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)).map((action) => (
-                    <Button key={action} size="medium" fullWidth color="error" variant="text" onClick={() => setActiveAction(action)} sx={{ minHeight: 40 }}>
-                      {actionTitles[action]}
-                    </Button>
-                  ))}
+          {(() => {
+            const primary = actions.find((action) => ['settle', 'confirm-transfer', 'refund'].includes(action))
+            const edit = actions.find((action) => action === 'edit')
+            const more = actions.filter((action) => action !== 'view' && action !== primary && action !== edit)
+            return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, borderColor: 'divider', bgcolor: 'background.paper' }}>
+              <Stack spacing={1.5}>
+                <Box>
+                  <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.1em', lineHeight: 1 }}>PRÓXIMA AÇÃO</Typography>
+                  <Typography variant="subtitle1" sx={{ fontWeight: 760, mt: .5 }}>{primary ? actionTitles[primary] : 'Gerir movimento'}</Typography>
+                  <Typography variant="body2" color="text.secondary">{primary ? 'A operação está disponível para este movimento.' : 'Consulta ou altera os dados disponíveis.'}</Typography>
                 </Box>
-              </Box>
-            )}
-
-            {actions.length === 1 && actions[0] === 'view' && (
-              <Alert severity="info" variant="outlined">
-                Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.
-              </Alert>
-            )}
-          </Stack>
-
+                {primary && <Button fullWidth variant="contained" onClick={() => setActiveAction(primary)} sx={{ minHeight: 48, borderRadius: 2, fontWeight: 750, textTransform: 'none', boxShadow: 'none', '&:hover': { boxShadow: 'none' } }}>{actionTitles[primary]}</Button>}
+                <Stack direction="row" spacing={1} alignItems="center">
+                  {edit && <Button fullWidth variant="outlined" onClick={() => setActiveAction(edit)} sx={{ minHeight: 44, borderRadius: 2, fontWeight: 700, textTransform: 'none' }}>Editar movimento</Button>}
+                  {more.length > 0 && <IconButton aria-label="Mais ações do movimento" aria-haspopup="menu" aria-expanded={Boolean(moreActionsAnchor)} onClick={(event) => setMoreActionsAnchor(event.currentTarget)} sx={{ width: 44, height: 44, border: 1, borderColor: 'divider', borderRadius: 2, flexShrink: 0 }}><Typography component="span" sx={{ fontSize: 24, lineHeight: 1 }}>⋯</Typography></IconButton>}
+                  <Menu anchorEl={moreActionsAnchor} open={Boolean(moreActionsAnchor)} onClose={() => setMoreActionsAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }} slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2 } } }}>
+                    {more.map((action) => { const danger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action); return <MenuItem key={action} onClick={() => { setMoreActionsAnchor(null); setActiveAction(action) }} sx={{ minHeight: 44, color: danger ? 'error.main' : 'text.primary', fontWeight: 600 }}>{actionTitles[action]}</MenuItem> })}
+                  </Menu>
+                </Stack>
+                {actions.length === 1 && actions[0] === 'view' && <Alert severity="info" variant="outlined">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
+              </Stack>
+            </Paper>
+          })()}
           {activeAction && (
             <PaperLike>
               <Stack spacing={1.5}>
