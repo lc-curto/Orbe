@@ -1726,3 +1726,14 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O fallback do campo Categoria também utiliza o rótulo de domínio, sem expor enum.
 - Commit de correção: `e1cd58ae`, `df095afb`.
 - Não altera tipos persistidos, regras financeiras, API nem a página principal. Verificar no browser os tipos PURCHASE_REFUND, PURCHASE_REVERSAL e INSTALLMENT/CARD_INSTALLMENT.
+
+
+### Dimensionamento do diálogo de detalhes — 2026-12-18
+
+- As capturas mostraram que o diálogo de detalhes continuava substancialmente menor que a área útil do dispositivo simulado, com o botão principal parcialmente cortado.
+- Causa tratada: o diálogo usava percentuais de altura sem assegurar uma altura explícita no contêiner MUI. O frame mobile possui altura definida por container query; o Dialog agora recebe contêiner com `height: 100%` e `minHeight: 0`, permitindo que a altura do Paper seja calculada contra o frame.
+- O Paper passa a ocupar 80% da altura do frame, limitado a 88%, com conteúdo rolável apenas quando exceder a área interna.
+- Removida a prop `compact` de `MovementDetailsContent`, que não existe no contrato do componente e causava falha TypeScript no CI.
+- Commit: `0973d020`.
+- Não altera a página principal funcional, contratos API nem regras financeiras.
+- Validação visual ainda necessária em mobile, tablet e desktop; CI do novo commit deve confirmar TypeScript, build, lint e testes.
