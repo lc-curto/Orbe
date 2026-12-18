@@ -100,23 +100,28 @@ test('account selectors show the latest account balance beside the account name'
 })
 
 test('card purchase details do not repeat the operation type or description', () => {
+  assert.match(modal, /description=\{isPurchase \|\| isPurchaseRefund \? undefined : typeName\}/)
   assert.match(modal, /!isPurchase && !isPurchaseRefund \? <span className="movement-details-type">/)
   assert.match(modal, /\{isPurchase \? null : isPurchaseRefund \?/)
   assert.match(modal, /movement-details-purchase-plan/)
 })
 
 
-test('refunded purchase details show original and updated installment plans and net purchase total', () => {
+test('refunded purchase details compare original and updated installment plans without repeating totals', () => {
   assert.match(modal, /Devolução/)
   assert.match(modal, /movement-details-purchase-plan-values/)
   assert.match(modal, /planLabel\(originalInstallmentValues\)/)
-  assert.match(modal, /planLabel\(originalInstallmentValues\)/)
-  assert.match(modal, /Novo plano/)
+  assert.match(modal, /planAdjustmentAction === 'REDUCED'/)
+  assert.match(modal, /updatedPlanLabel/)
+  assert.match(modal, /formatCurrency\(operation\.amount, symbol\).*no total/)
   assert.match(modal, /formatCurrency\(updatedPurchaseTotal, symbol\).*no total/)
   assert.match(modal, /Compra original/)
-  assert.match(modal, /Compra atualizada/)
+  assert.doesNotMatch(modal, /movement-details-purchase-totals|Compra atualizada/)
   assert.match(modal, /Valor da prestação atualizada/)
   assert.match(modal, /Data efetiva/)
   assert.match(modal, /subtractCurrencyAmounts\(operation\.amount, operation\.refunded_amount/)
   assert.doesNotMatch(modal, /Valor total da compra/)
+  assert.doesNotMatch(styles, /movement-details-purchase-totals/)
+  assert.match(styles, /body:has\(\.orbe-form-backdrop \.movement-details-content\) \.mobile-bottom-bar/)
+  assert.match(styles, /height: min\(88dvh, 720px\)/)
 })
