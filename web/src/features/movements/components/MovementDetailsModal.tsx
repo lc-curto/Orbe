@@ -400,6 +400,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <div><span>Data da despesa</span><strong>{formatDate(installment.plan?.incurred_at)}</strong></div>
             <div><span>Já pago</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(paidPlanAmountCents), symbol)}</strong></div>
             <div><span>Por pagar (inclui vencidas)</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)}</strong></div>
+            <div><span>Total fixo (fora do âmbito)</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(fixedPlanAmountCents), symbol)}</strong></div>
             <div><span>Total futuro reorganizável</span><strong>{planLoading ? 'A carregar…' : formatCurrency(centsToAmount(currentFutureAmountCents), symbol)}</strong></div>
             <div><span>Prestações vencidas preservadas</span><strong>{planLoading ? 'A carregar…' : overduePendingPlanInstallments.length + ' · ' + formatCurrency(centsToAmount(overduePendingPlanAmountCents), symbol)}</strong></div>
             <div><span>Prestações em falta</span><strong>{planLoading ? 'A carregar…' : pendingPlanCount}</strong></div>
