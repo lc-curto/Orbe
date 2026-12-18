@@ -77,7 +77,7 @@ test('Movements and Financial Route share the same operation detail callback', (
   assert.match(routeDayDetails, /\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'\]\.includes\(operation\.operation_type\)/)
   assert.match(app, /confirmDiscardOpenOverlay/)
   assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
-  assert.match(movements, /onViewDetails=\{onViewOperation\}/)
+  assert.match(movements, /onOpen=\{\(\) => onViewOperation\(operation\)\}/)
   assert.match(routeDay, /onViewDetails=\{onViewOperation\}/)
   assert.match(routePage, /onViewOperation=\{onViewOperation\}/)
 })
