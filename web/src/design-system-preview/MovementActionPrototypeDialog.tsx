@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
-  Alert, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
+  Alert, Button, Chip, Dialog, DialogActions, DialogContent,
   Box, Divider, IconButton, Menu, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { MovementDetailsContent } from '../design-system'
@@ -216,8 +216,6 @@ export function MovementActionPrototypeDialog(props: Props) {
               Este registo foi reconstruído a partir de uma prestação ou fatura. As ações de origem são geridas no respetivo cartão.
             </Alert>
           )}
-
-          <Divider />
 
           <Divider />
           <Stack spacing={1.5} sx={{ px: .25 }}>
