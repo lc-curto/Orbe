@@ -112,8 +112,6 @@ function PreviewContent() {
   const [operationsLoading, setOperationsLoading] = useState(false)
   const [operationsError, setOperationsError] = useState<string | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
-  const [rowMenuAnchorEl, setRowMenuAnchorEl] = useState<HTMLElement | null>(null)
-  const [rowMenuOperation, setRowMenuOperation] = useState<Operation | null>(null)
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [recurrenceOccurrence, setRecurrenceOccurrence] = useState<RecurrenceOccurrence | undefined>()
   const requestKeys = useRef(new Map<string, string>())
@@ -396,16 +394,16 @@ function PreviewContent() {
                         return <ListItemButton key={operation.id} onClick={() => setSelectedMovement(operation)} className="ds-transaction-row" aria-label={"Ver detalhes de " + movementName(operation)}>
                           <ListItemIcon><Box className={"ds-transaction-icon ds-transaction-icon--" + (isIncome ? "income" : isTransfer ? "transfer" : "expense")}><AppIcon name={icon} size={18}/></Box></ListItemIcon>
                           <ListItemText primary={movementName(operation)} secondary={detail} className="ds-transaction-copy" />
-                          <Stack className="ds-transaction-meta" direction="row" sx={{ alignItems: "center", gap: 0.5 }}><Stack sx={{ alignItems: "flex-end", gap: 0.5 }}><Typography variant="body2" className={isIncome ? "ds-positive" : ""} sx={{ fontWeight: 750 }}>{signedAmount}</Typography><Chip size="small" variant="outlined" color={statusColor} label={status}/></Stack><IconButton size="small" aria-label={"Opções de " + movementName(operation)} onClick={(event) => { event.stopPropagation(); setRowMenuAnchorEl(event.currentTarget); setRowMenuOperation(operation) }}><AppIcon name="more" size={18}/></IconButton></Stack>
+                          <Stack className="ds-transaction-meta" direction="row" sx={{ alignItems: "flex-end", gap: 0.5 }}>
+                            <Stack sx={{ alignItems: "flex-end", gap: 0.5 }}>
+                              <Typography variant="body2" className={isIncome ? "ds-positive" : ""} sx={{ fontWeight: 750 }}>{signedAmount}</Typography>
+                              <Chip size="small" variant="outlined" color={statusColor} label={status}/>
+                            </Stack>
+                          </Stack>
                         </ListItemButton>
                     })}
                   </List>
                   <Box ref={loadMoreRef} aria-hidden="true" sx={{ height: 1 }} />
-                  <Menu anchorEl={rowMenuAnchorEl} open={Boolean(rowMenuAnchorEl)} onClose={() => { setRowMenuAnchorEl(null); setRowMenuOperation(null) }}>
-                    {rowMenuOperation && rowMenuOperation.operation_type !== "PURCHASE" && rowMenuOperation.operation_type !== "TRANSFER" && ["EXPENSE", "INCOME"].includes(rowMenuOperation.operation_type) && ["PENDING", "REALIZED"].includes(rowMenuOperation.state) && !rowMenuOperation.installment && !rowMenuOperation.recurrence_occurrence ? <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); setEditingOperation(target) }}>Editar movimento</MenuItem> : null}
-                    {rowMenuOperation && ["EXPENSE", "INCOME"].includes(rowMenuOperation.operation_type) && rowMenuOperation.state === "PENDING" && !rowMenuOperation.installment ? <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); setSelectedMovement(target) }}>{rowMenuOperation.operation_type === "INCOME" ? "Confirmar recebimento" : "Confirmar pagamento"}</MenuItem> : null}
-                    <MenuItem onClick={() => { const target = rowMenuOperation; setRowMenuAnchorEl(null); setRowMenuOperation(null); if (target) setSelectedMovement(target) }}>Ver detalhes</MenuItem>
-                  </Menu>
                 </Paper>
               </Box>
             </Box>
