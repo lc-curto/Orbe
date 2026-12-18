@@ -1035,7 +1035,7 @@ O toque na linha abre o detalhe do movimento. O menu `⋮` é um ponto de ação
 **Ordem e agrupamento:**
 1. **Editar movimento** — apenas quando a edição é permitida para o tipo e estado.
 2. **Duplicar movimento** — prepara um novo registo com os dados copiados; não duplica efeitos financeiros nem guarda/confirma automaticamente.
-3. **Ação de estado** — uma ação principal adequada ao estado e natureza (por exemplo, confirmar gasto pendente, registar recebimento ou cancelar uma ocorrência futura), apenas quando suportada pelo contrato.
+3. **Ação principal contextual no detalhe** — se pendente, **Pagar** ou **Receber**; se realizado e reversível, **Reverter pagamento** ou **Reverter recebimento** no menu `⋮`. A confirmação exige os dados de liquidação próprios do fluxo.
 4. **Ações específicas do tipo**, quando aplicáveis:
    - Compra parcelada: **Ver plano de prestações**; **Gerir prestações** quando o fluxo estiver implementado.
    - Fatura do cartão: **Ver movimentos incluídos**; **Registar pagamento** quando o contrato de pagamento estiver disponível.
@@ -1044,6 +1044,10 @@ O toque na linha abre o detalhe do movimento. O menu `⋮` é um ponto de ação
 6. **Eliminar** apenas registos não realizados e elegíveis para eliminação; para operações realizadas, usar **Estornar**, nunca apagar o histórico.
 
 **Regras de estado e integridade:**
+- **Editar** altera apenas informação do movimento; não apresenta controlos de estado, conta utilizada, data efetiva nem ações de pagamento.
+- Movimento `PENDING`: mostrar botão principal **Pagar** (despesa) ou **Receber** (receita). O diálogo de liquidação recolhe conta ativa e data efetiva (hoje ou anterior).
+- Movimento `REALIZED` simples e reversível: apresentar **Reverter pagamento/recebimento** no menu `⋮`. Confirmar a reversão; o movimento original é preservado e a substituição volta a `PENDING`.
+- Prestação por conta `PENDING`: botão **Pagar prestação**; recolher conta ativa e data efetiva. Prestação paga: **Reverter pagamento** no menu, usando o endpoint próprio da prestação.
 - Mostrar apenas ações válidas para aquele movimento; ocultar ações indisponíveis, não as apresentar desativadas como decoração.
 - Operação realizada mantém histórico. Estorno cria operação/efeitos compensatórios ligados à origem, com confirmação que identifica o movimento original; não altera nem elimina lançamentos confirmados.
 - Cancelamento é distinto de estorno e só se aplica a estados/ocorrências canceláveis antes da realização.
@@ -1709,10 +1713,10 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - O cabeçalho interno apresenta ações discretas de edição e «Mais ações». O controlo de fechar continua a ser o do contentor partilhado.
 - O resumo apresenta valor, estado, tipo e data; os metadados específicos permanecem no corpo.
 - A confirmação de despesa/receita pendente aparece num bloco contextual destacado, apenas quando a operação permite confirmação. Ao abrir o formulário, reutiliza-se `OperationConfirmationForm`.
-- A devolução e a anulação de compras são geridas exclusivamente na página Cartões/Faturas. Movimentos é uma área de consulta e encaminhamento para a compra original.
+- A devolução e a anulação de compras são geridas exclusivamente na página Cartões/Faturas. Movimentos é uma área de consulta e encaminhamento para a compra original, por **Ver compra**.
 - A compra no cartão continua a distinguir valor da prestação apresentado na linha, valor total da compra e plano de pagamento no detalhe.
 - O modal não apresenta uma barra fixa de botões no rodapé.
-- A listagem mantém o menu contextual enxuto: mostrar apenas operações disponíveis para o estado atual, preservando a ação de abrir detalhes.
+- A listagem mantém o menu contextual enxuto: mostrar apenas operações disponíveis para o estado atual, preservando a ação de abrir detalhes. Em `PENDING` a ação principal de pagar/receber fica no corpo do detalhe; editar permanece no menu `⋮` e não gere a liquidação.
 - QA obrigatório: despesa/receita pendente e realizada, transferência, compra parcelada, compra anulável, compra devolvível, compra sem ações, devolução efetivada; desktop/mobile e temas claro/escuro.
 
 
