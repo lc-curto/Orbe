@@ -125,7 +125,6 @@ export const initialDemoMovements: DemoMovement[] = [
 
 export type DemoAction =
   | 'edit'
-  | 'duplicate'
   | 'settle'
   | 'cancel'
   | 'reverse'
@@ -181,10 +180,10 @@ export function getDemoActions(movement: DemoMovement): DemoAction[] {
   }
 
   const actions: DemoAction[] = movement.status === 'pending'
-    ? ['view', 'edit', 'duplicate', 'settle', 'cancel']
+    ? ['view', 'edit', 'settle', 'cancel']
     : movement.status === 'partial'
-      ? ['view', 'settle', 'duplicate']
-      : ['view', 'edit', 'duplicate', 'reverse']
+      ? ['view', 'settle']
+      : ['view', 'edit', 'reverse']
 
   if (movement.recurring && movement.status === 'pending') {
     actions.push('editOccurrence', 'editFollowing', 'cancelOccurrence', 'cancelFollowing')
@@ -202,7 +201,6 @@ export function primaryAction(movement: DemoMovement): DemoAction | null {
 export function actionLabel(action: DemoAction): string {
   const labels: Record<DemoAction, string> = {
     edit: 'Editar movimento',
-    duplicate: 'Duplicar movimento',
     settle: 'Registar pagamento/recebimento',
     cancel: 'Cancelar movimento',
     reverse: 'Estornar movimento',
