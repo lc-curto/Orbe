@@ -47,6 +47,21 @@ const actionTitles: Record<ActionKey, string> = {
   view: 'Detalhes do movimento',
 }
 
+function movementKindLabel(type: string): string {
+  const labels: Record<string, string> = {
+    INCOME: 'Receita',
+    EXPENSE: 'Despesa',
+    TRANSFER: 'Transferência',
+    PURCHASE: 'Compra no cartão',
+    PURCHASE_REFUND: 'Devolução de compra',
+    PURCHASE_REVERSAL: 'Estorno de compra',
+    INSTALLMENT: 'Prestação',
+    CARD_INSTALLMENT: 'Prestação do cartão',
+    OPENING_BALANCE: 'Saldo inicial',
+  }
+  return labels[type] ?? 'Movimento'
+}
+
 function actionSet(type: string, status: string, recurring: boolean, reconstructed: boolean): ActionKey[] {
   if (reconstructed || type.includes('OPENING_BALANCE')) return ['view']
   if (type === 'PURCHASE') return status === 'Realizado'
@@ -175,7 +190,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           <MovementDetailsContent
             amount={amount}
             title={title}
-            kindLabel={operationType === 'INCOME' ? 'Receita' : operationType === 'EXPENSE' ? 'Despesa' : operationType === 'TRANSFER' ? 'Transferência' : operationType === 'PURCHASE' ? 'Compra no cartão' : operationType.replaceAll('_', ' ').toLowerCase()}
+            kindLabel={movementKindLabel(operationType)}
             status={status}
             date={displayDate}
             statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
