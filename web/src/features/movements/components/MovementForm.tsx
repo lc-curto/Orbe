@@ -710,8 +710,8 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
   const [description, setDescription] = useState(operation.description ?? '')
   const [amount, setAmount] = useState(normalizeMoney(String(operation.amount)))
   const [category, setCategory] = useState(String(operation.category?.id ?? ''))
-  const [state, setState] = useState<'REALIZED' | 'PENDING'>(operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
-  const [account, setAccount] = useState(String(operation.account_id ?? operation.account?.id ?? ''))
+  const state: 'REALIZED' | 'PENDING' = operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
+  const account = String(operation.account_id ?? operation.account?.id ?? '')
   const [date, setDate] = useState(editDate(operation.effective_at ?? operation.planned_at))
   const [transactionDate, setTransactionDate] = useState(editDate(operation.transaction_at))
   const [plannedAccount, setPlannedAccount] = useState(String(operation.planned_account_id ?? ''))
@@ -733,7 +733,7 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
     if (isTransfer && (!outAccount || !inAccount || outAccount === inAccount)) { setError('Seleciona contas de origem e destino diferentes.'); return }
     if (!isTransfer && (!description.trim() || !category)) { setError('Preenche a descrição e a categoria.'); return }
     if (!isTransfer && state === 'REALIZED' && !account) { setError('Seleciona a conta efetiva.'); return }
-    if (!isTransfer && state === 'REALIZED' && (!date || date > today())) { setError('Um movimento realizado não pode ter data futura. Marca-o como Pendente para agendar uma data futura.'); return }
+    if (!isTransfer && state === 'REALIZED' && (!date || date > today())) { setError('Um movimento realizado não pode ter data futura.'); return }
     if (!isTransfer && state === 'PENDING' && !date) { setError('Introduz uma data prevista válida.'); return }
     if (isTransfer && ((outState === 'REALIZED' && (!outDate || outDate > today())) || (inState === 'REALIZED' && (!inDate || inDate > today())) || (outState === 'PENDING' && !outDate) || (inState === 'PENDING' && !inDate))) { setError('Confere as datas efetivas e previstas das duas pernas.'); return }
 
@@ -818,22 +818,42 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           </FormField> : null}
         </div>
         <div className="orbe-edit-section">
-          <h3>Estado, conta e data</h3>
-          <FormField label="Estado" name="edit-state" required>
-            <div className="orbe-edit-state-switch" role="group" aria-label="Estado do movimento">
-              <button type="button" className={state === 'PENDING' ? 'is-selected' : ''} aria-pressed={state === 'PENDING'} onClick={() => setState('PENDING')} disabled={submitting}>Pendente</button>
-              <button type="button" className={state === 'REALIZED' ? 'is-selected' : ''} aria-pressed={state === 'REALIZED'} onClick={() => setState('REALIZED')} disabled={submitting}>Realizado</button>
-            </div>
+          <h3>Dados do movimento</h3>
+          <FormField label="Estado atual" name="edit-state">
+            <TextField
+              value={state === 'REALIZED'
+                ? (nature === 'INCOME' ? 'Recebido' : 'Pago')
+                : (nature === 'INCOME' ? 'Por receber' : 'Por pagar')}
+              disabled
+              fullWidth
+              size="small"
+              variant="outlined"
+            />
           </FormField>
-          {state === 'REALIZED' ? <FormField label="Conta" name="edit-account" required>
-            <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta" disabled={submitting} />
+          {state === 'REALIZED' ? <FormField label={nature === 'INCOME' ? 'Conta onde foi recebido' : 'Conta utilizada no pagamento'} name="edit-account">
+            <TextField
+              value={operation.account?.name ?? accountRecords.find((item) => String(item.id) === account)?.name ?? 'Conta não identificada'}
+              disabled
+              fullWidth
+              size="small"
+              variant="outlined"
+            />
           </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
             <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
           </FormField> : null}
-          <FormField label={state === 'REALIZED' ? 'Data do movimento' : 'Previsto para'} name="edit-date" required error={state === 'REALIZED' && date > today() ? 'Data futura. Marca o movimento como Pendente para o agendar.' : undefined}>
+          <FormField
+            label={state === 'REALIZED'
+              ? (nature === 'INCOME' ? 'Data do recebimento' : 'Data do pagamento')
+              : (nature === 'INCOME' ? 'Data prevista de recebimento' : 'Data prevista de pagamento')}
+            name="edit-date"
+            required
+            error={state === 'REALIZED' && date > today() ? 'A data efetiva não pode ser posterior a hoje.' : undefined}
+          >
             <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
-            {state === 'REALIZED' ? <p className="orbe-form-helper">Movimentos realizados só podem ter data até hoje. Para agendar uma data futura, seleciona Pendente.</p> : null}
           </FormField>
+          {state === 'REALIZED'
+            ? <p className="orbe-form-helper">O movimento já foi {nature === 'INCOME' ? 'recebido' : 'pago'}. Para desfazer o efeito financeiro, usa «{nature === 'INCOME' ? 'Anular recebimento' : 'Anular pagamento'}» no detalhe. A conta efetiva permanece fixa.</p>
+            : <p className="orbe-form-helper">O estado permanece pendente. Para registar o {nature === 'INCOME' ? 'recebimento' : 'pagamento'}, usa a ação de confirmação no detalhe.</p>}
         </div>
       </>}
       <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
