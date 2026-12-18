@@ -301,6 +301,13 @@ export async function confirmOperation(operationId: number, input: ConfirmOperat
   return apiRequest<Operation>(`/operations/${operationId}/confirm`, { method: 'POST', body: JSON.stringify(input) })
 }
 
+export async function reverseOperationPayment(operationId: number, idempotencyKey: string): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/reverse-payment`, {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  })
+}
+
 export type CardPurchaseWriteInput = {
   card_id: number
   amount: string
