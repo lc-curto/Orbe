@@ -23,6 +23,11 @@ test('movement list uses only the approved three status filters, no grouping and
   assert.doesNotMatch(movements, /movement-more-wrap|Mais ações/)
 })
 
+test('reconstructed opening-balance rows are not duplicated across paginated requests', () => {
+  assert.ok(movements.includes('page === 1 ? pageResult.reconstructed_items ?? [] : []'))
+  assert.ok(movements.includes('(pageResult?.meta.total ?? 0) + (pageResult?.reconstructed_items?.length ?? 0)'))
+})
+
 test('modal body scroll locking is reference-counted and restored after the last overlay closes', () => {
   assert.match(form, /let bodyScrollLockCount = 0/)
   assert.match(form, /if \(bodyScrollLockCount === 0\) bodyOverflowBeforeLock = document\.body\.style\.overflow/)
