@@ -521,4 +521,111 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
     }
+
+    #[Test]
+    public function paid_basic_expense_and_income_can_be_reversed_to_pending_idempotently(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta principal', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $expenseCategory = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $incomeCategory = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Salário', 'nature' => 'INCOME', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        foreach ([
+            ['nature' => 'EXPENSE', 'endpoint' => '/api/expenses', 'category' => $expenseCategory->id, 'key' => 'reverse-expense-001'],
+            ['nature' => 'INCOME', 'endpoint' => '/api/incomes', 'category' => $incomeCategory->id, 'key' => 'reverse-income-001'],
+        ] as $case) {
+            $pending = $this->postJson($case['endpoint'], [
+                'amount' => '125.5000',
+                'category_id' => $case['category'],
+                'description' => 'Movimento para reverter',
+                'state' => 'PENDING',
+                'planned_at' => '2026-12-10',
+                ...($case['nature'] === 'EXPENSE' ? ['transaction_at' => '2026-12-08'] : []),
+            ])->assertCreated();
+            $originalId = (int) $pending->json('data.id');
+
+            $this->postJson('/api/operations/'.$originalId.'/confirm', [
+                'account_id' => $account->id,
+                'effective_at' => now()->toDateString(),
+            ])->assertOk();
+
+            $reversed = $this->postJson('/api/operations/'.$originalId.'/reverse-payment', [
+                'idempotency_key' => $case['key'],
+            ])->assertOk()
+                ->assertJsonPath('data.operation_type', $case['nature'])
+                ->assertJsonPath('data.state', 'PENDING')
+                ->assertJsonPath('data.account_id', null)
+                ->assertJsonPath('data.source_operation_id', $originalId)
+                ->assertJsonPath('data.amount', '125.5000')
+                ->assertJsonCount(0, 'data.entries');
+
+            $replacementId = (int) $reversed->json('data.id');
+            $this->assertNotSame($originalId, $replacementId);
+            $this->assertDatabaseHas('operations', ['id' => $originalId, 'state' => 'SUPERSEDED']);
+            $this->assertDatabaseHas('operations', [
+                'id' => $replacementId,
+                'state' => 'PENDING',
+                'planned_at' => '2026-12-10 00:00:00',
+                'source_operation_id' => $originalId,
+                'idempotency_key' => $case['key'],
+            ]);
+            $this->assertDatabaseHas('financial_entries', [
+                'operation_id' => $originalId, 'state' => 'CANCELLED',
+            ]);
+
+            $again = $this->postJson('/api/operations/'.$originalId.'/reverse-payment', [
+                'idempotency_key' => $case['key'],
+            ])->assertOk();
+            $this->assertSame($replacementId, (int) $again->json('data.id'));
+        }
+
+        $this->getJson('/api/accounts')->assertOk()
+            ->assertJsonPath('data.0.current_balance', '0.0000');
+        $this->assertDatabaseCount('financial_entries', 2);
+    }
+
+    #[Test]
+    public function basic_payment_reversal_rejects_pending_and_foreign_movements(): void
+    {
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $category = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $pending = Operation::query()->create([
+            'user_id' => $user->id,
+            'category_id' => $category->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'PENDING',
+            'amount' => '20.0000',
+            'planned_at' => now()->toDateString(),
+        ]);
+        $foreign = Operation::query()->create([
+            'user_id' => $other->id,
+            'operation_type' => 'EXPENSE',
+            'state' => 'REALIZED',
+            'amount' => '20.0000',
+            'effective_at' => now()->toDateString(),
+        ]);
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/operations/'.$pending->id.'/reverse-payment', [
+            'idempotency_key' => 'reverse-pending-001',
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+        $this->postJson('/api/operations/'.$foreign->id.'/reverse-payment', [
+            'idempotency_key' => 'reverse-foreign-001',
+        ])->assertNotFound();
+
+        $this->assertDatabaseHas('operations', ['id' => $pending->id, 'state' => 'PENDING']);
+        $this->assertDatabaseCount('financial_entries', 0);
+    }
+
+
 }
