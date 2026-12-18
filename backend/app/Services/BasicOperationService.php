@@ -380,7 +380,7 @@ final class BasicOperationService
                 'category_id' => $category->id,
                 'account_id' => $account->id,
                 'operation_type' => $oppositeNature,
-                'description' => 'Anulação de '.($locked->description ?: ($locked->operation_type === 'EXPENSE' ? 'despesa' : 'rendimento')),
+                'description' => ($locked->operation_type === 'EXPENSE' ? 'Anulação de despesa — ' : 'Anulação de rendimento — ').($locked->description ?: ($locked->operation_type === 'EXPENSE' ? 'despesa' : 'rendimento')),
                 'state' => 'REALIZED',
                 'amount' => $locked->amount,
                 'effective_at' => $effectiveAt,
