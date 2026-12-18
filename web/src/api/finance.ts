@@ -359,6 +359,17 @@ export async function updateOperation(operationId: number, input: OperationWrite
   return apiRequest<Operation>(`/operations/${operationId}`, { method: 'PATCH', body: JSON.stringify(input) })
 }
 
+export async function deletePendingOperation(operationId: number): Promise<void> {
+  await apiRequest(`/operations/${operationId}`, { method: 'DELETE' })
+}
+
+export async function annulOperation(operationId: number, idempotencyKey: string): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/annulment`, {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  })
+}
+
 export async function cancelTransfer(operationId: number): Promise<Operation> {
   return apiRequest<Operation>(`/transfers/${operationId}/cancel`, { method: 'POST' })
 }
