@@ -857,54 +857,55 @@ export default function MovementsInteractivePrototype() {
     const isInstallmentReversal = action === 'reverse'
     const isMovementReversal = action === 'reverseMovement'
     const isTransferCancellation = action === 'cancelTransfer'
-    if (isInstallmentReversal || isMovementReversal || isTransferCancellation) {
-      const reversalDate = '2026-12-18'
-      const reversalOfType: DemoMovement['reversalOfType'] = isTransferCancellation
-        ? 'transfer'
-        : isInstallmentReversal
-          ? 'accountInstallment'
-          : confirming.type === 'income' ? 'income' : 'expense'
-      const reversalId = 'reversal-' + confirming.id + '-' + String(Date.now())
-      const reversal: DemoMovement = {
+    const reversalDate = '2026-12-18'
+
+    if (isInstallmentReversal) {
+      setRows(current => current.map(item => item.id === confirming.id ? {
+        ...item,
+        status: 'pending',
+        installment: item.installment ? {
+          ...item.installment,
+          paid: Math.max(0, item.installment.paid - item.amount),
+          remaining: item.installment.remaining + item.amount,
+        } : item.installment,
+      } : item))
+      setConfirmation(null)
+      setSnackbar('Pagamento revertido. A prestação voltou a ficar pendente.')
+      return
+    }
+
+    if (isMovementReversal) {
+      const reversalId = 'annulment-' + confirming.id + '-' + String(Date.now())
+      const reversalType: 'expense' | 'income' = confirming.type === 'income' ? 'expense' : 'income'
+      const annulment: DemoMovement = {
         id: reversalId,
-        type: 'operationReversal',
-        title: (isTransferCancellation ? 'Cancelamento' : 'Reversão') + ' · ' + confirming.title,
+        type: reversalType,
+        title: 'Anulação de ' + confirming.title,
         amount: confirming.amount,
         status: 'realized',
         date: reversalDate,
-        category: confirming.category,
-        account: isTransferCancellation ? undefined : confirming.account,
-        sourceAccount: isTransferCancellation ? confirming.destinationAccount : undefined,
-        destinationAccount: isTransferCancellation ? confirming.sourceAccount : undefined,
-        sourceMovementId: confirming.id,
-        reversalOfType,
-        originDescription: confirming.title,
+        category: reversalType === 'income' ? 'Outros rendimentos' : 'Outros',
+        account: confirming.account,
         history: [{
           id: 'h-' + reversalId,
-          title: isTransferCancellation ? 'Transferência compensada' : 'Pagamento/recebimento revertido',
-          description: 'Movimento compensatório associado ao movimento original ' + confirming.id + '.',
+          title: 'Movimento registado',
+          description: 'Lançamento financeiro de sinal oposto.',
           date: dateLabel(reversalDate),
           tone: 'success',
         }],
       }
-      setRows(current => [
-        reversal,
-        ...current.map(item => item.id === confirming.id ? {
-          ...item,
-          status: isTransferCancellation ? 'cancelled' as const : 'reversed' as const,
-          installment: isInstallmentReversal && item.installment ? {
-            ...item.installment,
-            paid: Math.max(0, item.installment.paid - item.amount),
-            remaining: item.installment.remaining + item.amount,
-          } : item.installment,
-          history: addEvent(item, isTransferCancellation ? 'Transferência cancelada' : 'Pagamento/recebimento revertido',
-            'Movimento compensatório criado: ' + reversalId + '. O original permanece rastreável.', 'warning'),
-        } : item),
-      ])
+      setRows(current => [annulment, ...current])
       setMonth(reversalDate.slice(0, 7))
       setCurrentPage(1)
       setConfirmation(null)
-      setSnackbar('Movimento compensatório criado e associado ao original. A API ainda precisa fornecer a operação correspondente.')
+      setSnackbar('Anulação registada como um movimento normal de sinal oposto.')
+      return
+    }
+
+    if (isTransferCancellation) {
+      setRows(current => current.map(item => item.id === confirming.id ? { ...item, status: 'cancelled' } : item))
+      setConfirmation(null)
+      setSnackbar('Transferência cancelada na demonstração.')
       return
     }
 
@@ -995,7 +996,7 @@ export default function MovementsInteractivePrototype() {
           </Stack></Box> : null}
         </Box>
       </Stack>
-      <Fab color="primary" aria-label="Novo movimento" onClick={event => setFabAnchor(event.currentTarget)} sx={{ position: 'absolute', right: { xs: 18, md: 28 }, bottom: { xs: 78, md: 26 }, zIndex: 5 }}><AppIcon name="plus" color="inherit" size={24}/></Fab>
+      <Fab color="primary" aria-label="Novo movimento" onClick={event => setFabAnchor(event.currentTarget)} sx={{ position: 'absolute', right: { xs: 18, md: 28 }, bottom: { xs: 78, md: 26 }, zIndex: 5, color: '#fff' }}><Typography component="span" sx={{ color: 'inherit', fontSize: 30, lineHeight: 1, fontWeight: 500 }}>+</Typography></Fab>
     </Box>
 
     <Menu anchorEl={fabAnchor} open={Boolean(fabAnchor)} onClose={() => setFabAnchor(null)}>
