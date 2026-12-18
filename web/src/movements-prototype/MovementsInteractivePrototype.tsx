@@ -77,14 +77,14 @@ function StateChip({ status }: { status: DemoMovementStatus }) {
 function Amount({ item, strong = false }: { item: DemoMovement; strong?: boolean }) {
   const prefix = item.type === 'income' || item.type === 'refund' ? '+' : item.type === 'expense' || item.type === 'accountInstallment' ? '−' : ''
   const color = item.type === 'income' || item.type === 'refund' ? 'success.main' : 'text.primary'
-  return <Typography className="movement-prototype-amount" fontWeight={strong ? 800 : 700} color={color} whiteSpace="nowrap">{prefix}{money(item.amount)}</Typography>
+  return <Typography className="movement-prototype-amount" sx={{ fontWeight: strong ? 800 : 700, color, whiteSpace: 'nowrap' }}>{prefix}{money(item.amount)}</Typography>
 }
 
 function MetaLine({ label, value }: { label: string; value?: string }) {
   if (!value) return null
-  return <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={2} sx={{ py: 0.75 }}>
-    <Typography variant="body2" color="text.secondary">{label}</Typography>
-    <Typography variant="body2" fontWeight={650} textAlign="right">{value}</Typography>
+  return <Stack direction="row" spacing={2} sx={{ py: 0.75, justifyContent: 'space-between', alignItems: 'baseline' }}>
+    <Typography variant="body2" sx={{ color: 'text.secondary' }}>{label}</Typography>
+    <Typography variant="body2" sx={{ fontWeight: 650, textAlign: 'right' }}>{value}</Typography>
   </Stack>
 }
 
@@ -161,7 +161,7 @@ function FormDialog({
   }
 
   const footer = (
-    <Stack direction="row" justifyContent="flex-end" spacing={1} sx={{ pt: 2 }}>
+    <Stack direction="row" spacing={1} sx={{ pt: 2, justifyContent: 'flex-end' }}>
       <Button color="inherit" onClick={onClose}>Cancelar</Button>
       <Button variant="contained" type="submit" form="movement-demo-form" disabled={!valid()}>
         {mode === 'duplicate' ? 'Criar cópia' : isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Guardar novo plano' : mode === 'invoicePayment' ? 'Rever pagamento' : mode === 'refund' ? 'Rever devolução' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
@@ -180,7 +180,7 @@ function FormDialog({
       {isCommon ? (
         <>
           <TextField label="Descrição" value={title} onChange={event => setTitle(event.target.value)} fullWidth required/>
-          <TextField label="Valor total" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required inputProps={{ min: 0.01, step: 0.01 }} InputProps={{ startAdornment: <InputAdornment position="start">€</InputAdornment> }}/>
+          <TextField label="Valor total" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required slotProps={{ htmlInput: { min: 0.01, step: 0.01 }, input: { startAdornment: <InputAdornment position="start">€</InputAdornment> } }}/>
           <TextField select label="Categoria" value={category} onChange={event => setCategory(event.target.value)} fullWidth required>
             {['Alimentação', 'Habitação', 'Comunicações', 'Transporte', 'Equipamento', 'Serviços', 'Rendimento', 'Saúde', 'Outros'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
           </TextField>
@@ -222,14 +222,14 @@ function FormDialog({
                   {paymentMode === 'future' ? <Alert severity="info" variant="outlined">O gasto permanece pendente. Não é apresentado destino de liquidação nesta fase.</Alert> : null}
                   {paymentMode === 'installments' ? (
                     <>
-                      <TextField label="Quantidade de prestações" type="number" value={installments} onChange={event => setInstallments(event.target.value)} fullWidth inputProps={{ min: 2, max: 120 }}/>
+                      <TextField label="Quantidade de prestações" type="number" value={installments} onChange={event => setInstallments(event.target.value)} fullWidth slotProps={{ htmlInput: { min: 2, max: 120 } }}/>
                       <TextField type="date" label="Vencimento da primeira prestação" value={date} onChange={event => setDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true }}}/>
                       <FormControlLabel control={<Switch checked={firstPaid} onChange={event => setFirstPaid(event.target.checked)}/>} label="Já paguei a primeira prestação"/>
                       {firstPaid ? <>
                         <TextField select label="Conta usada no primeiro pagamento" value={firstPaidAccount} onChange={event => setFirstPaidAccount(event.target.value)} fullWidth required>
                           {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
                         </TextField>
-                        <TextField type="date" label="Data efetiva do primeiro pagamento" value={firstPaidDate} onChange={event => setFirstPaidDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/>
+                        <TextField type="date" label="Data efetiva do primeiro pagamento" value={firstPaidDate} onChange={event => setFirstPaidDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2026-12-18' } }}/>
                       </> : null}
                     </>
                   ) : null}
@@ -245,7 +245,7 @@ function FormDialog({
                       <FormControlLabel value="installments" control={<Radio size="small"/>} label="Parcelada"/>
                     </RadioGroup>
                   </FormField>
-                  {installments !== '1' ? <TextField label="Quantidade de prestações" type="number" value={installments} onChange={event => setInstallments(event.target.value)} fullWidth inputProps={{ min: 2, max: 120 }}/> : null}
+                  {installments !== '1' ? <TextField label="Quantidade de prestações" type="number" value={installments} onChange={event => setInstallments(event.target.value)} fullWidth slotProps={{ htmlInput: { min: 2, max: 120 } }}/> : null}
                   <Alert severity="info" variant="outlined">Uma compra original, com alocações por fatura. Sem criação de despesas artificiais por prestação.</Alert>
                 </>
               )}
@@ -272,11 +272,11 @@ function FormDialog({
 
       {isTransfer ? (
         <>
-          <TextField label="Valor" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required inputProps={{ min: 0.01, step: 0.01 }} InputProps={{ startAdornment: <InputAdornment position="start">€</InputAdornment> }}/>
+          <TextField label="Valor" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required slotProps={{ htmlInput: { min: 0.01, step: 0.01 }, input: { startAdornment: <InputAdornment position="start">€</InputAdornment> } }}/>
           <TextField select label="Conta de origem" value={origin} onChange={event => setOrigin(event.target.value)} fullWidth required>
             {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
           </TextField>
-          <Box display="flex" justifyContent="center"><AppIcon name="transfer" color="var(--orbe-muted)" size={22}/></Box>
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}><AppIcon name="transfer" color="var(--orbe-muted)" size={22}/></Box>
           <TextField select label="Conta de destino" value={destination} onChange={event => setDestination(event.target.value)} fullWidth required>
             {['Conta principal', 'Poupança', 'Carteira'].filter(option => option !== origin).map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
           </TextField>
@@ -291,15 +291,15 @@ function FormDialog({
           <TextField select label="Conta efetiva" value={account} onChange={event => setAccount(event.target.value)} fullWidth required>
             {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
           </TextField>
-          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/>
+          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2026-12-18' } }}/>
         </>
       ) : null}
 
       {mode === 'adjustPlan' ? (
         <>
           <Alert severity="warning" variant="outlined">Apenas prestações futuras pendentes são reorganizadas. Prestações pagas e a quantidade total não são alteradas.</Alert>
-          <TextField label="Novo valor total em aberto" type="number" value={remaining} onChange={event => setRemaining(event.target.value)} fullWidth required InputProps={{ startAdornment: <InputAdornment position="start">€</InputAdornment> }}/>
-          <TextField type="date" label="Novo vencimento da próxima prestação" value={nextDue} onChange={event => setNextDue(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ min: '2026-12-18' }}/>
+          <TextField label="Novo valor total em aberto" type="number" value={remaining} onChange={event => setRemaining(event.target.value)} fullWidth required slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> } }}/>
+          <TextField type="date" label="Novo vencimento da próxima prestação" value={nextDue} onChange={event => setNextDue(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: '2026-12-18' } }}/>
         </>
       ) : null}
 
@@ -307,18 +307,18 @@ function FormDialog({
         <>
           <Alert severity="info" variant="outlined">Pagamento parcial ou total da fatura. A liquidação não cria uma segunda despesa.</Alert>
           <MetaLine label="Cartão" value="Visa Infinite"/><MetaLine label="Fatura" value="Dezembro 2026"/><MetaLine label="Em aberto (exemplo)" value={money(840)}/>
-          <TextField label="Valor a pagar" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required inputProps={{ min: 0.01, max: 840, step: 0.01 }}/>
+          <TextField label="Valor a pagar" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required slotProps={{ htmlInput: { min: 0.01, max: 840, step: 0.01 } }}/>
           <TextField select label="Conta de origem" value={account} onChange={event => setAccount(event.target.value)} fullWidth required>
             {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
           </TextField>
-          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/>
+          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2026-12-18' } }}/>
         </>
       ) : null}
 
       {mode === 'refund' ? (
         <>
           <Alert severity="info" variant="outlined">A devolução é gerida em Cartões/Faturas. A compra original e os pagamentos históricos permanecem preservados.</Alert>
-          <TextField label="Valor a devolver" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required inputProps={{ min: 0.01, max: 1248, step: 0.01 }}/>
+          <TextField label="Valor a devolver" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required slotProps={{ htmlInput: { min: 0.01, max: 1248, step: 0.01 } }}/>
           <RadioGroup value={refundDestination} onChange={event => setRefundDestination(event.target.value as 'invoice' | 'account')}>
             <FormControlLabel value="invoice" control={<Radio/>} label="Crédito na fatura"/>
             <FormControlLabel value="account" control={<Radio/>} label="Reembolso numa conta"/>
@@ -329,7 +329,7 @@ function FormDialog({
             <MenuItem value="Visa Infinite · Dezembro 2026">Visa Infinite · Dezembro 2026</MenuItem>
             <MenuItem value="Visa Infinite · Janeiro 2027">Visa Infinite · Janeiro 2027</MenuItem>
           </TextField>}
-          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/>
+          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2026-12-18' } }}/>
           <TextField select label="Tratamento das prestações futuras" value={refundPlanAction} onChange={event => setRefundPlanAction(event.target.value as typeof refundPlanAction)} fullWidth>
             <MenuItem value="KEEP">Manter o plano</MenuItem><MenuItem value="REDUCED">Reduzir prestações futuras</MenuItem><MenuItem value="CANCELLED">Cancelar prestações elegíveis</MenuItem>
           </TextField>
@@ -344,21 +344,21 @@ function FormDialog({
   if (mobile) {
     return <Drawer anchor="bottom" open onClose={onClose} ModalProps={{ container: container ?? undefined, keepMounted: true }} sx={{ '& .MuiDrawer-paper': { height: 'min(92vh, 900px)', borderRadius: '18px 18px 0 0', backgroundImage: 'none' } }}>
       <Box sx={{ width: 36, height: 4, borderRadius: 99, bgcolor: 'action.disabled', mx: 'auto', mt: 1.2 }}/>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" px={2.5} py={2}>
-        <Box><Typography variant="h6" fontWeight={800}>{titleMap[mode]}</Typography><Typography variant="caption" color="text.secondary">Protótipo · dados demonstrativos</Typography></Box>
+      <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', px: 2.5, py: 2 }}>
+        <Box><Typography variant="h6" sx={{ fontWeight: 800 }}>{titleMap[mode]}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Protótipo · dados demonstrativos</Typography></Box>
         <IconButton onClick={onClose} aria-label="Fechar"><AppIcon name="close"/></IconButton>
       </Stack>
       <Box sx={{ px: 2.5, pb: 3, overflowY: 'auto' }}>{body}</Box>
     </Drawer>
   }
   return <Dialog open fullWidth maxWidth="sm" onClose={onClose}>
-    <DialogTitle><Typography variant="h6" fontWeight={800}>{titleMap[mode]}</Typography><Typography variant="caption" color="text.secondary">Protótipo · dados demonstrativos</Typography></DialogTitle>
+    <DialogTitle><Typography variant="h6" sx={{ fontWeight: 800 }}>{titleMap[mode]}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Protótipo · dados demonstrativos</Typography></DialogTitle>
     <DialogContent dividers>{body}</DialogContent>
   </Dialog>
 }
 
 function FormField({ label, children }: { label: string; children: ReactNode }) {
-  return <Stack spacing={0.4}><Typography variant="caption" fontWeight={750} color="text.secondary">{label}</Typography>{children}</Stack>
+  return <Stack spacing={0.4}><Typography variant="caption" sx={{ fontWeight: 750, color: 'text.secondary' }}>{label}</Typography>{children}</Stack>
 }
 
 function DetailSurface({
@@ -377,11 +377,11 @@ function DetailSurface({
   const summary = (
     <>
       <Box sx={{ px: 3, pt: 2.5, pb: 1.5 }}>
-        <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={2}>
-          <Box minWidth={0}>
-            <Typography variant="overline" color="text.secondary" letterSpacing={1}>DETALHE DO MOVIMENTO</Typography>
-            <Typography variant="h5" fontWeight={800}>{item.title}</Typography>
-            <Stack direction="row" spacing={0.8} mt={1} flexWrap="wrap"><Chip size="small" label={labels[item.type]} variant="outlined"/><StateChip status={item.status}/></Stack>
+        <Stack direction="row" spacing={2} sx={{ alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="overline" sx={{ color: 'text.secondary', letterSpacing: 1 }}>DETALHE DO MOVIMENTO</Typography>
+            <Typography variant="h5" sx={{ fontWeight: 800 }}>{item.title}</Typography>
+            <Stack direction="row" spacing={0.8} sx={{ mt: 1, flexWrap: 'wrap' }}><Chip size="small" label={labels[item.type]} variant="outlined"/><StateChip status={item.status}/></Stack>
           </Box>
           <IconButton onClick={event => setAnchor(event.currentTarget)} aria-label="Mais ações"><AppIcon name="more"/></IconButton>
           <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
@@ -389,7 +389,7 @@ function DetailSurface({
           </Menu>
         </Stack>
         <Typography variant="h3" fontWeight={850} className="movement-prototype-amount" sx={{ mt: 2 }}><Amount item={item} strong/></Typography>
-        <Typography variant="body2" color="text.secondary">{dateLabel(item.date)} · {item.category}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{dateLabel(item.date)} · {item.category}</Typography>
       </Box>
       <Tabs value={tab} onChange={(_, value: number) => setTab(value)} variant="fullWidth" sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}>
         <Tab label="Resumo"/><Tab label="Histórico"/><Tab label="Observações"/>
@@ -397,40 +397,40 @@ function DetailSurface({
       <Box sx={{ px: 3, py: 2.5, minHeight: 240 }}>
         {tab === 0 ? <Stack spacing={2}>
           <Paper variant="outlined" sx={{ borderRadius: 2, p: 2 }}>
-            <Typography variant="subtitle2" fontWeight={800} mb={1}>Informações do movimento</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Informações do movimento</Typography>
             <MetaLine label="Tipo" value={labels[item.type]}/><MetaLine label="Categoria" value={item.category}/>
             <MetaLine label="Data" value={dateLabel(item.date)}/><MetaLine label="Estado" value={statusLabel(item.status)}/>
             {item.account ? <MetaLine label="Conta" value={item.account}/> : null}
             {item.recurring ? <MetaLine label="Periodicidade" value={item.recurring.frequency}/> : null}
           </Paper>
           {item.type === 'transfer' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography fontWeight={800} variant="subtitle2" mb={1}>Contas da transferência</Typography>
-            <MetaLine label="Origem" value={item.sourceAccount}/><Box textAlign="center" py={0.5}><AppIcon name="transfer" color="var(--orbe-muted)"/></Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Contas da transferência</Typography>
+            <MetaLine label="Origem" value={item.sourceAccount}/><Box sx={{ textAlign: 'center', py: 0.5 }}><AppIcon name="transfer" color="var(--orbe-muted)"/></Box>
             <MetaLine label="Destino" value={item.destinationAccount}/>
             <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Transferência não é receita nem gasto.</Alert>
           </Paper> : null}
           {item.type === 'cardPurchase' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography fontWeight={800} variant="subtitle2" mb={1}>Compra no cartão</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Compra no cartão</Typography>
             <MetaLine label="Cartão" value={item.card}/><MetaLine label="Fatura" value={item.invoice}/>
             <MetaLine label="Valor original" value={money(item.installment?.total ?? item.amount)}/><MetaLine label="Plano" value={item.installment ? item.installment.count + ' prestações' : 'Compra única'}/>
             <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Devolução e anulação continuam em Cartões/Faturas.</Alert>
             <Button sx={{ mt: 1 }} variant="outlined" onClick={() => onAction('viewInvoice')}>Ver fatura</Button>
           </Paper> : null}
           {item.type === 'accountInstallment' && item.installment ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography fontWeight={800} variant="subtitle2" mb={1}>Plano de prestações</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Plano de prestações</Typography>
             <MetaLine label="Prestação" value={item.installment.sequence + ' de ' + item.installment.count}/>
             <MetaLine label="Valor total" value={money(item.installment.total)}/><MetaLine label="Total pago" value={money(item.installment.paid)}/>
             <MetaLine label="Saldo em aberto" value={money(item.installment.remaining)}/><MetaLine label="Esta prestação" value={money(item.amount)}/><MetaLine label="Vencimento" value={dateLabel(item.dueDate ?? item.date)}/>{item.status === 'realized' ? <MetaLine label="Data do pagamento" value={dateLabel(item.date)}/> : null}
-            <Stack direction="row" spacing={1} mt={1}><Button variant="outlined" onClick={() => onAction('adjustPlan')}>Alterar futuras</Button></Stack>
+            <Stack direction="row" spacing={1} sx={{ mt: 1 }}><Button variant="outlined" onClick={() => onAction('adjustPlan')}>Alterar futuras</Button></Stack>
           </Paper> : null}
           {item.type === 'invoicePayment' || item.type === 'refund' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography fontWeight={800} variant="subtitle2" mb={1}>{item.type === 'refund' ? 'Destino do crédito' : 'Fatura liquidada'}</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>{item.type === 'refund' ? 'Destino do crédito' : 'Fatura liquidada'}</Typography>
             <MetaLine label="Cartão" value={item.card}/><MetaLine label="Fatura" value={item.invoice}/><MetaLine label="Conta" value={item.account}/>
             <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>A gestão especializada permanece em Cartões/Faturas.</Alert>
             <Button sx={{ mt: 1 }} variant="outlined" onClick={() => onAction('viewInvoice')}>Abrir Cartões/Faturas</Button>
           </Paper> : null}
           {item.recurring ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-            <Typography fontWeight={800} variant="subtitle2" mb={1}>Programação associada</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Programação associada</Typography>
             <MetaLine label="Periodicidade" value={item.recurring.frequency}/><MetaLine label="Âmbito" value={item.recurring.scope}/>
             <MetaLine label="Ocorrência" value={dateLabel(item.date)}/>
             <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Editar esta ocorrência ou esta e as seguintes; preservar passado e realizadas.</Alert>
@@ -441,8 +441,8 @@ function DetailSurface({
           <Typography variant="subtitle2" fontWeight={800}>Eventos associados</Typography>
           {item.history.map((event, index) => <Stack key={event.id} direction="row" spacing={1.4}>
             <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: event.tone === 'success' ? 'success.main' : event.tone === 'warning' ? 'warning.main' : event.tone === 'danger' ? 'error.main' : 'text.disabled', mt: 0.8, flex: '0 0 auto' }}/>
-            <Box flex={1} pb={index === item.history.length - 1 ? 0 : 1.2} borderBottom={index === item.history.length - 1 ? 0 : 1} borderColor="divider">
-              <Typography variant="body2" fontWeight={750}>{event.title}</Typography><Typography variant="body2" color="text.secondary">{event.description}</Typography><Typography variant="caption" color="text.secondary">{event.date}</Typography>
+            <Box sx={{ flex: 1, pb: index === item.history.length - 1 ? 0 : 1.2, borderBottom: index === item.history.length - 1 ? 0 : 1, borderColor: 'divider' }}>
+              <Typography variant="body2" sx={{ fontWeight: 750 }}>{event.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{event.description}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>{event.date}</Typography>
             </Box>
           </Stack>)}
           <Alert severity="info" variant="outlined">Eventos ilustrativos. O histórico definitivo depende dos eventos disponibilizados pela API.</Alert>
@@ -461,11 +461,11 @@ function DetailSurface({
   )
   if (mobile) return <Drawer anchor="bottom" open onClose={onClose} ModalProps={{ container: container ?? undefined, keepMounted: true }} sx={{ '& .MuiDrawer-paper': { height: 'min(91vh, 820px)', borderRadius: '18px 18px 0 0', backgroundImage: 'none' } }}>
     <Box sx={{ width: 36, height: 4, borderRadius: 99, bgcolor: 'action.disabled', mx: 'auto', mt: 1.2 }}/>
-    <Stack direction="row" justifyContent="flex-end" px={2} pt={0.5}><IconButton onClick={onClose} aria-label="Fechar detalhe"><AppIcon name="close"/></IconButton></Stack>
+    <Stack direction="row" sx={{ justifyContent: 'flex-end', px: 2, pt: 0.5 }}><IconButton onClick={onClose} aria-label="Fechar detalhe"><AppIcon name="close"/></IconButton></Stack>
     <Box sx={{ overflowY: 'auto', pb: 2 }}>{summary}</Box>
   </Drawer>
   return <Dialog open fullWidth maxWidth="md" onClose={onClose} sx={{ '& .MuiDialog-paper': { maxHeight: '86vh' } }}>
-    <Stack direction="row" justifyContent="flex-end" px={2} pt={1}><IconButton onClick={onClose} aria-label="Fechar detalhe"><AppIcon name="close"/></IconButton></Stack>
+    <Stack direction="row" sx={{ justifyContent: 'flex-end', px: 2, pt: 1 }}><IconButton onClick={onClose} aria-label="Fechar detalhe"><AppIcon name="close"/></IconButton></Stack>
     {summary}
   </Dialog>
 }
@@ -496,8 +496,8 @@ function ActionConfirmation({
       <Typography variant="body2">{explanation}</Typography>
       <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
         <Typography variant="subtitle2" fontWeight={800}>{item.title}</Typography>
-        <Typography variant="body2" color="text.secondary">{labels[item.type]} · {dateLabel(item.date)}</Typography>
-        <Typography variant="h6" fontWeight={800} mt={1}>{money(item.amount)}</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>{labels[item.type]} · {dateLabel(item.date)}</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 800, mt: 1 }}>{money(item.amount)}</Typography>
       </Paper>
     </DialogContent>
     <DialogActions sx={{ px: 3, pb: 2 }}>
@@ -506,7 +506,7 @@ function ActionConfirmation({
     </DialogActions>
   </>
   if (mobile) return <Drawer anchor="bottom" open onClose={onClose} sx={{ '& .MuiDrawer-paper': { borderRadius: '18px 18px 0 0' } }}>
-    <Typography variant="h6" fontWeight={800} px={3} pt={2}>{title}</Typography>{body}
+    <Typography variant="h6" sx={{ fontWeight: 800, px: 3, pt: 2 }}>{title}</Typography>{body}
   </Drawer>
   return <Dialog open onClose={onClose} fullWidth maxWidth="xs"><DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>{body}</Dialog>
 }
@@ -527,10 +527,10 @@ function MovementRow({
   return <ListItemButton className="movement-prototype-row" onClick={onOpen} sx={{ px: compact ? 1.5 : 2, py: 1.35, gap: 1.2, borderRadius: 1.5 }}>
     <Avatar variant="rounded" sx={{ width: 38, height: 38, bgcolor: 'action.hover', color: 'text.secondary' }}><AppIcon name={typeIcon[item.type]} size={18}/></Avatar>
     <ListItemText sx={{ minWidth: 0, m: 0 }}
-      primary={<Typography variant="body2" fontWeight={750} noWrap>{item.title}</Typography>}
+      primary={<Typography variant="body2" sx={{ fontWeight: 750 }} noWrap>{item.title}</Typography>}
       secondary={<Typography variant="caption" color="text.secondary" noWrap>{secondary}{item.installment && item.type === 'cardPurchase' ? ' · ' + item.installment.sequence + '/' + item.installment.count : ''}</Typography>}
     />
-    <Stack alignItems="flex-end" spacing={0.45} sx={{ ml: 'auto', minWidth: compact ? 90 : 120 }}>
+    <Stack spacing={0.45} sx={{ ml: 'auto', minWidth: compact ? 90 : 120, alignItems: 'flex-end' }}>
       <Amount item={item}/><StateChip status={item.status}/>
     </Stack>
     <Tooltip title="Ações do movimento"><IconButton size="small" aria-label={'Ações de ' + item.title} onClick={event => { event.stopPropagation(); onMenu(event) }}><AppIcon name="more" size={17}/></IconButton></Tooltip>
@@ -761,8 +761,8 @@ export default function MovementsInteractivePrototype() {
 
   const listPage = (
     <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1}>
-        <Box minWidth={0}><Typography variant="h4" fontWeight={850} letterSpacing="-.04em">Movimentos</Typography><Typography variant="body2" color="text.secondary">Registo e gestão das operações financeiras</Typography></Box>
+      <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <Box sx={{ minWidth: 0 }}><Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em' }}>Movimentos</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Registo e gestão das operações financeiras</Typography></Box>
         <Stack direction="row" spacing={0.3} alignItems="center">
           <IconButton size="small" onClick={() => { setMonth(shiftMonth(month, -1)); setCurrentPage(1) }} aria-label="Mês anterior"><AppIcon name="chevronLeft"/></IconButton>
           <Button size="small" color="inherit" onClick={() => { setMonth('2026-12'); setCurrentPage(1) }}>{monthLabel(month)}</Button>
@@ -776,7 +776,7 @@ export default function MovementsInteractivePrototype() {
         <Card variant="outlined" sx={{ gridColumn: mobile ? '1 / -1' : 'auto' }}><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Resultado do período</Typography><Typography variant="h6" fontWeight={850} color={income - expense >= 0 ? 'success.main' : 'error.main'}>{money(income - expense)}</Typography></CardContent></Card>
       </Box>
       <Stack direction={mobile ? 'column' : 'row'} spacing={1.2}>
-        <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} InputProps={{ startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null }}/>
+        <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null } }}/>
         <TextField select size="small" label="Tipo" value={typeFilter} onChange={event => { setTypeFilter(event.target.value as DemoMovementType | 'all'); setCurrentPage(1) }} sx={{ minWidth: { md: 190 } }}>
           {typeOptions.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
         </TextField>
@@ -785,11 +785,11 @@ export default function MovementsInteractivePrototype() {
         {statusOptions.map(option => <Chip key={option.value} clickable label={option.label} color={statusFilter === option.value ? 'primary' : 'default'} variant={statusFilter === option.value ? 'filled' : 'outlined'} onClick={() => { setStatusFilter(option.value); setCurrentPage(1) }}/>)}
       </Stack>
       <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
-        <Stack direction="row" justifyContent="space-between" alignItems="center" px={2} py={1.35} borderBottom={1} borderColor="divider">
-          <Typography variant="subtitle2" fontWeight={800}>Movimentos do período</Typography><Typography variant="caption" color="text.secondary">{filtered.length} registos · cronológico</Typography>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.35, borderBottom: 1, borderColor: 'divider' }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos do período</Typography><Typography variant="caption" color="text.secondary">{filtered.length} registos · cronológico</Typography>
         </Stack>
-        {groups.length === 0 ? <Box py={6} textAlign="center"><Typography fontWeight={750}>Nenhum movimento encontrado</Typography><Typography variant="body2" color="text.secondary" mt={0.5}>Altera os filtros ou a pesquisa.</Typography></Box> : groups.map(([date, items]) => <Box key={date}>
-          <Box px={2} py={0.8} bgcolor="action.hover" borderBottom={1} borderColor="divider"><Typography variant="caption" color="text.secondary" fontWeight={800}>{dateLabel(date)}</Typography></Box>
+        {groups.length === 0 ? <Box sx={{ py: 6, textAlign: 'center' }}><Typography sx={{ fontWeight: 750 }}>Nenhum movimento encontrado</Typography><Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>Altera os filtros ou a pesquisa.</Typography></Box> : groups.map(([date, items]) => <Box key={date}>
+          <Box sx={{ px: 2, py: 0.8, bgcolor: 'action.hover', borderBottom: 1, borderColor: 'divider' }}><Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>{dateLabel(date)}</Typography></Box>
           <List disablePadding>{items.map(item => <Box key={item.id}><MovementRow item={item} compact={mobile} onOpen={() => setSelectedId(item.id)} onMenu={event => setRowMenu({ anchor: event.currentTarget, id: item.id })}/><Divider component="li" sx={{ ml: 2 }}/></Box>)}</List>
         </Box>)}
         <Stack direction={mobile ? 'column' : 'row'} alignItems="center" justifyContent="space-between" gap={1} px={2} py={1.4}>
@@ -804,13 +804,13 @@ export default function MovementsInteractivePrototype() {
   const invoicePage = (
     <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
       <Breadcrumbs><Button size="small" color="inherit" onClick={() => setArea('movements')}>Movimentos</Button><Typography variant="body2" color="text.primary">Cartões/Faturas</Typography></Breadcrumbs>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
-        <Box><Typography variant="h4" fontWeight={850} letterSpacing="-.04em">Cartões/Faturas</Typography><Typography variant="body2" color="text.secondary">Gestão especializada da fatura selecionada</Typography></Box>
+      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+        <Box><Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em' }}>Cartões/Faturas</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Gestão especializada da fatura selecionada</Typography></Box>
         <Button color="inherit" startIcon={<AppIcon name="chevronLeft"/>} onClick={() => setArea('movements')}>Voltar</Button>
       </Stack>
       <Card variant="outlined"><CardContent>
-        <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}>
-          <Box><Typography variant="overline" color="text.secondary">CARTÃO</Typography><Typography variant="h6" fontWeight={850}>Visa Infinite</Typography><Typography variant="body2" color="text.secondary">Fatura de Dezembro 2026</Typography></Box>
+        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
+          <Box><Typography variant="overline" color="text.secondary">CARTÃO</Typography><Typography variant="h6" fontWeight={850}>Visa Infinite</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Fatura de Dezembro 2026</Typography></Box>
           <Chip color="warning" label="Parcialmente paga"/>
         </Stack>
         <Divider sx={{ my: 2 }}/>
@@ -825,12 +825,12 @@ export default function MovementsInteractivePrototype() {
         </Stack>
       </CardContent></Card>
       <Paper variant="outlined" sx={{ borderRadius: 2 }}>
-        <Box px={2} py={1.5}><Typography variant="subtitle2" fontWeight={800}>Movimentos incluídos</Typography></Box>
+        <Box sx={{ px: 2, py: 1.5 }}><Typography variant="subtitle2" fontWeight={800}>Movimentos incluídos</Typography></Box>
         {[
           ['Portátil', 'Compra · 4/12', 312], ['Acessórios de informática', 'Compra', 72.5], ['Pagamento de fatura', 'Liquidação', -600],
-        ].map(item => <Box key={item[0]}><Divider/><Stack direction="row" justifyContent="space-between" alignItems="center" px={2} py={1.5}>
-          <Box><Typography variant="body2" fontWeight={750}>{item[0]}</Typography><Typography variant="caption" color="text.secondary">{item[1]}</Typography></Box>
-          <Typography fontWeight={750} color={item[2] < 0 ? 'success.main' : 'text.primary'}>{money(Math.abs(item[2]))}</Typography>
+        ].map(item => <Box key={item[0]}><Divider/><Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.5 }}>
+          <Box><Typography variant="body2" sx={{ fontWeight: 750 }}>{item[0]}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>{item[1]}</Typography></Box>
+          <Typography sx={{ fontWeight: 750, color: item[2] < 0 ? 'success.main' : 'text.primary' }}>{money(Math.abs(item[2]))}</Typography>
         </Stack></Box>)}
       </Paper>
       <Alert severity="info" variant="outlined">Subpágina ilustrativa de ligação contextual. Os fluxos reais permanecem em Cartões/Faturas.</Alert>
@@ -844,22 +844,22 @@ export default function MovementsInteractivePrototype() {
     <Box className="movement-prototype-frame" ref={setFrameElement} sx={{ width: '100%', maxWidth: frameWidth, minHeight: mobile ? '100vh' : 800, mx: 'auto' }}>
       <Stack direction="row" sx={{ minHeight: 'inherit', alignItems: 'stretch' }}>
         <Box sx={{ width: 220, flex: '0 0 220px', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider', p: 2, display: viewport === 'desktop' ? 'flex' : 'none', flexDirection: 'column' }}>
-          <Stack direction="row" alignItems="center" spacing={1} px={1} mb={3}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography fontWeight={850}>ORBE</Typography></Stack>
-          <Typography variant="overline" color="text.secondary" px={1}>PRINCIPAL</Typography>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1, mb: 3 }}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography fontWeight={850}>ORBE</Typography></Stack>
+          <Typography variant="overline" sx={{ color: 'text.secondary', px: 1 }}>PRINCIPAL</Typography>
           <List dense disablePadding>
             <ListItemButton selected sx={{ borderRadius: 1.5 }} onClick={() => setArea('movements')}><AppIcon name="activity"/><ListItemText sx={{ ml: 1 }} primary="Movimentos"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }} onClick={() => setArea('invoice')}><AppIcon name="creditCard"/><ListItemText sx={{ ml: 1 }} primary="Cartões/Faturas"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="route"/><ListItemText sx={{ ml: 1 }} primary="Rota Financeira"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="wallet"/><ListItemText sx={{ ml: 1 }} primary="Contas"/></ListItemButton>
           </List>
-          <Box mt="auto"><Divider sx={{ mb: 1.5 }}/><Stack direction="row" alignItems="center" spacing={1} px={1}><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar><Box><Typography variant="caption" fontWeight={800} display="block">Conta de demonstração</Typography><Typography variant="caption" color="text.secondary">Ambiente isolado</Typography></Box></Stack></Box>
+          <Box sx={{ mt: 'auto' }}><Divider sx={{ mb: 1.5 }}/><Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1 }}><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar><Box><Typography variant="caption" fontWeight={800} display="block">Conta de demonstração</Typography><Typography variant="caption" color="text.secondary">Ambiente isolado</Typography></Box></Stack></Box>
         </Box>
-        <Box flex={1} minWidth={0} display="flex" flexDirection="column">
+        <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Box component="header" sx={{ px: { xs: 1.5, md: 3 }, py: 1.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Stack direction="row" alignItems="center" spacing={1}><Box sx={{ width: 28, height: 28, display: viewport === 'desktop' ? 'none' : 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" fontWeight={800}>Área financeira</Typography></Stack>
             <Stack direction="row" alignItems="center" spacing={1}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
           </Box>
-          <Box flex={1} minHeight={0}>{area === 'movements' ? listPage : invoicePage}</Box>
+          <Box sx={{ flex: 1, minHeight: 0 }}>{area === 'movements' ? listPage : invoicePage}</Box>
           {mobile ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" justifyContent="space-around" py={1}>
             {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} alignItems="center" spacing={0.2} sx={{ color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" fontWeight={text === 'Movimentos' ? 800 : 500}>{text}</Typography></Stack>)}
           </Stack></Box> : null}
@@ -869,9 +869,9 @@ export default function MovementsInteractivePrototype() {
     </Box>
 
     <Menu anchorEl={fabAnchor} open={Boolean(fabAnchor)} onClose={() => setFabAnchor(null)}>
-      <MenuItem onClick={() => openForm('expense')}><AppIcon name="expense"/><Box ml={1}>Novo gasto</Box></MenuItem>
-      <MenuItem onClick={() => openForm('income')}><AppIcon name="income"/><Box ml={1}>Novo rendimento</Box></MenuItem>
-      <MenuItem onClick={() => openForm('transfer')}><AppIcon name="transfer"/><Box ml={1}>Nova transferência</Box></MenuItem>
+      <MenuItem onClick={() => openForm('expense')}><AppIcon name="expense"/><Box sx={{ ml: 1 }}>Novo gasto</Box></MenuItem>
+      <MenuItem onClick={() => openForm('income')}><AppIcon name="income"/><Box sx={{ ml: 1 }}>Novo rendimento</Box></MenuItem>
+      <MenuItem onClick={() => openForm('transfer')}><AppIcon name="transfer"/><Box sx={{ ml: 1 }}>Nova transferência</Box></MenuItem>
     </Menu>
     <Menu anchorEl={rowMenu?.anchor ?? null} open={Boolean(rowMenu)} onClose={() => setRowMenu(null)}>
       {currentMenuItem ? getDemoActions(currentMenuItem).filter(action => action !== 'view').map(action => <MenuItem key={action} onClick={() => { setRowMenu(null); handleAction(currentMenuItem, action) }}>{actionLabel(action)}</MenuItem>) : null}
@@ -887,8 +887,8 @@ export default function MovementsInteractivePrototype() {
         <Stack spacing={2}>
           <Alert severity="info" variant="outlined">Referências usadas para estudar padrões. O protótipo não copia código, imagens ou identidade visual desses projetos.</Alert>
           {references.map(ref => <Box key={ref[0]}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}><Typography fontWeight={800}>{ref[0]}</Typography><Chip size="small" label={ref[1] + ' estrelas'} variant="outlined"/></Stack>
-            <Typography variant="body2" color="text.secondary" my={0.5}>{ref[2]}</Typography>
+            <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}><Typography sx={{ fontWeight: 800 }}>{ref[0]}</Typography><Chip size="small" label={ref[1] + ' estrelas'} variant="outlined"/></Stack>
+            <Typography variant="body2" sx={{ color: 'text.secondary', my: 0.5 }}>{ref[2]}</Typography>
             <Button size="small" href={ref[3]} target="_blank" rel="noreferrer">Abrir repositório</Button>
           </Box>)}
           <Alert severity="warning" variant="outlined">Maybe Finance está arquivado; Sure é o fork comunitário. Estrelas medem adoção, não certificam qualidade.</Alert>
