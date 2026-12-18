@@ -929,7 +929,13 @@ export default function MovementsInteractivePrototype() {
         category: 'Transferências',
         sourceAccount: confirming.destinationAccount,
         destinationAccount: confirming.sourceAccount,
-        history: [event('h-' + transferReversalId, 'Transferência registada', 'Transferência no sentido inverso para neutralizar a transferência original.', dateLabel(reversalDate), 'success')],
+        history: [{
+          id: 'h-' + transferReversalId,
+          title: 'Transferência registada',
+          description: 'Transferência no sentido inverso para neutralizar a transferência original.',
+          date: dateLabel(reversalDate),
+          tone: 'success',
+        }],
       }
       setRows(current => [transferAnnulment, ...current])
       setMonth(reversalDate.slice(0, 7))
