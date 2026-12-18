@@ -631,8 +631,7 @@ body:has(.orbe-form-backdrop .movement-details-content) .mobile-bottom-bar {
 
 
 /* Compact financial summary for refunded card purchases. */
-.movement-details-refund-line,
-.movement-details-purchase-plan-values > div {
+.movement-details-refund-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
