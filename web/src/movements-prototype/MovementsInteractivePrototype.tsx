@@ -382,9 +382,12 @@ function DetailSurface({
   onAction: (action: DemoAction) => void
 }) {
   const allActions = getDemoActions(item).filter(action => action !== 'view')
-  const primary = primaryAction(item) ?? (allActions.length === 1 && allActions[0] === 'viewInvoice' ? 'viewInvoice' : null)
-  const dangerousActions = allActions.filter(action => ['cancel', 'reverse', 'cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action) && action !== primary)
-  const secondaryActions = allActions.filter(action => action !== primary && !dangerousActions.includes(action))
+  const primary = primaryAction(item) ?? allActions[0] ?? null
+  const secondaryActions = allActions.filter(action => action !== primary)
+  const visibleSecondaryAction = secondaryActions[0] ?? null
+  const hiddenActions = secondaryActions.slice(1)
+  const [moreActionsAnchor, setMoreActionsAnchor] = useState<HTMLElement | null>(null)
+  const isDangerousAction = (action: DemoAction) => ['reverse', 'cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action)
   const primaryLabel = primary === 'settle'
     ? (item.type === 'income' ? 'Confirmar recebimento' : 'Confirmar pagamento')
     : primary === 'payInstallment'
@@ -395,15 +398,44 @@ function DetailSurface({
 
   const actionPanel = allActions.length ? (
     <Box sx={{ px: 3, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.1 }}>
-      {primary ? <Button fullWidth size="large" variant="contained" onClick={() => onAction(primary)}>{primaryLabel}</Button> : null}
-      {secondaryActions.length ? <Box sx={{ display: 'grid', gridTemplateColumns: mobile ? '1fr' : 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
-        {secondaryActions.map(action => <Button key={action} fullWidth variant="outlined" onClick={() => onAction(action)}>{actionLabel(action)}</Button>)}
-      </Box> : null}
-      {dangerousActions.length ? <Box sx={{ pt: 1, borderTop: 1, borderColor: 'divider' }}>
-        <Stack direction={mobile ? 'column' : 'row'} spacing={1}>
-          {dangerousActions.map(action => <Button key={action} fullWidth color="error" variant="outlined" onClick={() => onAction(action)}>{actionLabel(action)}</Button>)}
-        </Stack>
-      </Box> : null}
+      {primary ? <Button
+        fullWidth
+        size="large"
+        color={isDangerousAction(primary) ? 'error' : 'primary'}
+        variant={isDangerousAction(primary) ? 'outlined' : 'contained'}
+        onClick={() => onAction(primary)}
+      >{primaryLabel}</Button> : null}
+      {visibleSecondaryAction ? <Button
+        fullWidth
+        variant="outlined"
+        color={isDangerousAction(visibleSecondaryAction) ? 'error' : 'primary'}
+        onClick={() => onAction(visibleSecondaryAction)}
+      >{actionLabel(visibleSecondaryAction)}</Button> : null}
+      {hiddenActions.length ? <>
+        <Button
+          fullWidth
+          color="inherit"
+          variant="text"
+          aria-haspopup="menu"
+          aria-expanded={Boolean(moreActionsAnchor)}
+          onClick={event => setMoreActionsAnchor(event.currentTarget)}
+          sx={{ alignSelf: 'flex-start', minHeight: 40, px: 1 }}
+        >Mais ações</Button>
+        <Menu
+          anchorEl={moreActionsAnchor}
+          container={container ?? undefined}
+          open={Boolean(moreActionsAnchor)}
+          onClose={() => setMoreActionsAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'left' }}
+        >
+          {hiddenActions.map(action => <MenuItem
+            key={action}
+            onClick={() => { setMoreActionsAnchor(null); onAction(action) }}
+            sx={isDangerousAction(action) ? { color: 'error.main' } : undefined}
+          >{actionLabel(action)}</MenuItem>)}
+        </Menu>
+      </> : null}
     </Box>
   ) : null
 
