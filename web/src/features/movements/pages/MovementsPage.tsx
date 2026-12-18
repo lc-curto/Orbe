@@ -437,16 +437,18 @@ export function MovementsPage({
           placeholder="Pesquisar movimentos"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          inputProps={{ 'aria-label': 'Pesquisar movimentos' }}
-          InputProps={{
-            startAdornment: <InputAdornment position="start"><AppIcon name="search" size={18} /></InputAdornment>,
-            endAdornment: search ? (
-              <InputAdornment position="end">
-                <IconButton size="small" aria-label="Limpar pesquisa" onClick={() => setSearch('')}>
-                  <AppIcon name="close" size={15} />
-                </IconButton>
-              </InputAdornment>
-            ) : undefined,
+          slotProps={{
+            htmlInput: { 'aria-label': 'Pesquisar movimentos' },
+            input: {
+              startAdornment: <InputAdornment position="start"><AppIcon name="search" size={18} /></InputAdornment>,
+              endAdornment: search ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="Limpar pesquisa" onClick={() => setSearch('')}>
+                    <AppIcon name="close" size={15} />
+                  </IconButton>
+                </InputAdornment>
+              ) : undefined,
+            },
           }}
         />
 
