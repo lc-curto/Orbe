@@ -1614,7 +1614,7 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O detalhe demonstrativo foi substituído por `MovementDetailsModal`; edição usa `EditMovementForm` e as ações de confirmação, cancelamento de transferência e gestão de prestações chamam os serviços existentes.
 - A compra de cartão mantém o escopo consultivo: «Ver fatura» encaminha para Cartões/Faturas com o contexto da compra; a gestão da compra continua fora de Movimentos.
 - Ações de edição, cancelamento e confirmação/materialização de ocorrência recorrente foram ligadas no detalhe quando a ocorrência é recuperada, reutilizando os serviços existentes.
-- Criação de despesa, receita e transferência no preview continua demonstrativa e não persiste dados. O próximo passo é integrar os formulários funcionais existentes, sem duplicar regras ou serviços.
+- A criação no preview MUI deve reutilizar `MovementForm`, com formulários ligados à API para gasto, rendimento, transferência e recorrência. O protótipo isolado `MovementsInteractivePrototype` permanece demonstrativo e deve identificar claramente essa limitação.
 - Os commits intermédios tiveram falhas temporárias de lint, TypeScript e testes durante a implementação; as correções foram publicadas na mesma branch. No commit de código `5464925a`, a CI Web passou: 177 testes, lint e TypeScript/build aprovados. O QA visual manual permanece pendente.
 - QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
 
@@ -1624,12 +1624,12 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A entrada de avaliação é `web/movements-interactive-prototype.html`, servida por `/movements-interactive-prototype.html`. Continua separada da aplicação funcional e do preview geral.
 - **Âmbito desta entrega: apenas a página Movimentos.** Não existe subpágina Cartões/Faturas neste protótipo. A navegação para a gestão de faturas não é simulada; quando necessária, a interface comunica explicitamente que a operação depende de uma área fora do âmbito.
 - Compras no cartão, liquidações e devoluções podem aparecer como movimentos consultivos. Os detalhes indicam a limitação e não inventam formulários de fatura, ações de devolução/anulação ou navegação que não existe nesta entrega.
-- A listagem apresenta um único cartão «Resultado do período», pesquisa e somente os estados «Todos», «Realizados» e «Pendentes». Não apresenta filtro por tipo, conta ou categoria.
+- A listagem não apresenta KPIs nem cartões de resumo financeiro. Mostra pesquisa, somente os estados «Todos», «Realizados» e «Pendentes», e a lista. Não apresenta filtro por tipo, conta ou categoria.
 - A linha inteira abre o detalhe. Não há menu de três pontos nem ações por linha.
 - O detalhe é uma superfície única, sem abas artificiais. Apresenta no máximo duas ações prioritárias; as restantes ficam em «Mais ações».
 - Excluir, cancelar e reverter são ações destrutivas: texto/ícone, ação no menu e confirmação usam o tratamento de erro/vermelho.
 - Exclusão pendente, cancelamento de ocorrência/série e cancelamento de transferência têm confirmações próprias. A transferência cancelada gera um movimento compensatório demonstrativo com origem/destino invertidos.
-- A reversão de despesa, rendimento ou prestação paga cria um novo `operationReversal` associado ao original por `sourceMovementId`. O original permanece no histórico e o movimento compensatório tem valor/sinal correspondente. O resultado do período considera os dois registos para que a reversão neutralize o efeito original, sem apagar a rastreabilidade.
+- Anular uma despesa/receita cria um movimento comum de natureza oposta, na mesma conta e pelo mesmo valor. A despesa anulada gera um rendimento; o rendimento anulado gera uma despesa. O original mantém-se realizado, sem estado especial ou bloco de auditoria no frontend.
 - Os fluxos de recorrência mantêm «Esta ocorrência» vs. «Esta e as seguintes», usando o identificador da série e preservando ocorrências anteriores e já realizadas.
 - Nos formulários de criação e edição, recorrência, periodicidade e fim da série aparecem antes do modo de pagamento. O aviso interno sobre persistência de observações foi removido.
 - Os frames de referência são Mobile 390 × 844 px, Tablet 768 × 1024 px e Desktop 1440 × 900 px. Os overlays são ancorados ao frame simulado. Estes tamanhos são referências de QA; não substituem a validação em ecrãs intermédios e extremos.
@@ -1637,3 +1637,18 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Não existem formulários funcionais de Cartões/Faturas nesta entrega. As operações de compra, devolução, anulação de compra, reversão de pagamento de fatura e identificação de saldo inicial permanecem fora deste protótipo e apresentam limitação contextual.
 - A `main` permanece intacta. A implementação está na branch `feat/design-system-responsive-prototype` e na PR #39 em Draft. Não fazer merge sem aprovação explícita.
 - **Validação automatizada do último bloco concluído:** Web CI aprovado no commit `9abf679` (testes, ESLint, TypeScript e Vite build); PR Quality Gate aprovado. QA visual manual nos viewports/temas continua obrigatório antes de promover qualquer componente para produção.
+
+
+## Clarificação funcional — anulação e comunicação sem ambiguidade (2026-12-18)
+
+- Movimento realizado não é apagado para anular o seu efeito. A anulação cria uma segunda operação comum, com o mesmo montante e conta, mas natureza financeira oposta.
+- Para despesa: ação «Anular pagamento»; confirmação «Anular pagamento?»; o novo rendimento deve ser descrito «Anulação de despesa — [descrição original]».
+- Para rendimento: ação «Anular recebimento»; confirmação «Anular recebimento?»; a nova despesa deve ser descrita «Anulação de rendimento — [descrição original]».
+- É proibido misturar «pagamento» e «recebimento» na mesma mensagem, nome, botão ou diálogo. Cada texto tem de refletir a natureza real da operação.
+- O efeito líquido do original e do novo movimento é zero. O original continua com estado Realizado; não existe tipo especial ou estado visual «Estornado» para anulações genéricas.
+- A associação técnica à operação original, a idempotência e a auditoria ficam no backend; o frontend não mostra identificadores nem blocos de auditoria.
+- Eliminar só é permitido para despesa/rendimento pendente elegível, sem lançamento financeiro associado, prestação ou ocorrência recorrente. Os restantes casos têm de explicar por que a ação não está disponível.
+- A recorrência fica imediatamente depois da data. Com recorrência ativa, o formulário oculta estado, forma de pagamento, conta/cartão e liquidação; mostra apenas descrição, valor, categoria, data inicial, periodicidade e fim opcional.
+- O FAB do preview MUI tem de abrir o `MovementForm` funcional existente. Não pode fechar um formulário demonstrativo e apresentar sucesso.
+- Toda a mensagem de estado identifica o resultado real. Diferenciar explicitamente dados de demonstração de dados persistidos pela API; nunca anunciar gravação antes da resposta de sucesso.
+- Movimentos não apresenta KPIs. A página mantém cabeçalho, mês, pesquisa, os três filtros de estado e a listagem.
