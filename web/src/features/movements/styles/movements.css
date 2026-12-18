@@ -34,13 +34,13 @@
 .movement-main strong { font-size: 15px; }
 .movement-main span { color: var(--orbe-muted); font-size: 13px; }
 .movement-badges { display: flex; gap: 6px; }
-.state-badge { display: inline-flex; width: fit-content; max-width: 100%; white-space: nowrap; border-radius: 999px; padding: 3px 8px; font-size: 11px; font-style: normal; font-weight: 800; }
-.state-badge.pending { background: #fff7e6; color: #9a6700; }
-.state-badge.realized, .state-badge.active { background: #ecfdf3; color: #027a48; }
-.state-badge.cancelled { background: var(--orbe-danger-soft, color-mix(in srgb, var(--orbe-danger) 12%, var(--orbe-surface))); color: var(--orbe-danger); }
-.state-badge.ended { background: #f2f4f7; color: #667085; }
-.state-badge.paused { background: #fff1f3; color: #b4233f; }
-.state-badge.partial { background: #eaf2ff; color: var(--orbe-primary); }
+.state-badge { display: inline-flex; align-items: center; justify-content: center; width: fit-content; min-width: 0; max-width: 100%; min-height: 22px; height: 22px; white-space: nowrap; border: 1px solid transparent; border-radius: 999px; padding: 2px 7px; font-size: 10px; line-height: 1; font-style: normal; font-weight: 650; }
+.state-badge.pending { background: var(--orbe-warning-soft, #FFF3D6); color: var(--orbe-warning, #8A5A00); border-color: color-mix(in srgb, var(--orbe-warning, #8A5A00) 16%, transparent); }
+.state-badge.realized, .state-badge.active { background: var(--orbe-success-soft, #E7F5EC); color: var(--orbe-success-text, #145C3C); border-color: color-mix(in srgb, var(--orbe-success, #18794E) 16%, transparent); }
+.state-badge.cancelled { background: var(--orbe-danger-soft, #FDECEF); color: var(--orbe-danger, #B4233B); border-color: color-mix(in srgb, var(--orbe-danger, #B4233B) 16%, transparent); }
+.state-badge.ended { background: var(--orbe-neutral-soft, #EEF1F5); color: var(--orbe-muted, #667085); border-color: var(--orbe-border, #D8E0EA); }
+.state-badge.paused { background: var(--orbe-danger-soft, #FDECEF); color: var(--orbe-danger, #B4233B); border-color: color-mix(in srgb, var(--orbe-danger, #B4233B) 16%, transparent); }
+.state-badge.partial { background: var(--orbe-primary-soft, #E6EDFF); color: var(--orbe-primary, #2457D6); border-color: color-mix(in srgb, var(--orbe-primary, #2457D6) 16%, transparent); }
 .movement-amount { min-width: 125px; text-align: right; font-size: 15px; }
 .empty-state { color: var(--orbe-muted); padding: 48px 20px; text-align: center; }
 .schedules-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin: 6px 0 18px; }
@@ -286,20 +286,22 @@
 .movement-status-line .state-badge { flex: 0 0 auto; }
 .movement-row-wrap .movement-status-left > .state-badge {
   display: inline-flex;
-  width: 112px;
-  min-width: 112px;
-  max-width: 112px;
-  height: 30px;
-  flex: 0 0 112px;
+  width: fit-content;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 22px;
+  height: 22px;
+  flex: 0 1 auto;
   box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  padding: 2px 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  padding: 2px 7px;
+  white-space: nowrap;
   text-align: center;
-  line-height: 1.05;
+  line-height: 1;
   font-size: 10px;
+  font-weight: 650;
+  border: 1px solid transparent;
 }
 .movement-meta {
   color: var(--orbe-muted);
