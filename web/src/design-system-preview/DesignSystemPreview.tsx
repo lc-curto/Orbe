@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import {
-  Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button, Card,
-  CardContent, Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle,
+  Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button,
+  Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle,
   Fab, IconButton, InputAdornment, List, ListItemButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Paper, Select, Stack, TextField, ThemeProvider as MuiThemeProvider,
   ToggleButton, ToggleButtonGroup, Tooltip, Typography, createTheme,
@@ -14,7 +14,7 @@ import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import { AuthProvider } from '../api/AuthProvider'
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
-import { fetchOperationsPage, fetchOperationsSummary, confirmOperation, materializeRecurrenceOccurrence, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
+import { fetchOperationsPage, confirmOperation, materializeRecurrenceOccurrence, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
 import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
 import { EditMovementForm } from '../features/movements/components/MovementForm'
@@ -82,15 +82,6 @@ function MUIThemeBridge({ children }: { children: ReactNode }) {
   return <MuiThemeProvider theme={muiTheme}><CssBaseline />{children}</MuiThemeProvider>
 }
 
-function subtractAmounts(left: string, right: string) {
-  const units = (value: string) => {
-    const [whole = '0', fraction = ''] = value.split('.')
-    return BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4))
-  }
-  const result = units(left) - units(right)
-  const absolute = result < 0n ? -result : result
-  return (result < 0n ? '-' : '') + String(absolute / 10000n) + '.' + String(absolute % 10000n).padStart(4, '0')
-}
 function currentMonthKey() {
   const now = new Date()
   return String(now.getFullYear()) + '-' + String(now.getMonth() + 1).padStart(2, '0')
@@ -107,8 +98,6 @@ function PreviewContent() {
   const [page, setPage] = useState(1)
   const [reloadVersion, setReloadVersion] = useState(0)
   const [operationsPage, setOperationsPage] = useState<OperationPage | null>(null)
-  const [summary, setSummary] = useState<{ income: string; expenses: string } | null>(null)
-  const [summaryError, setSummaryError] = useState<string | null>(null)
   const [operationsLoading, setOperationsLoading] = useState(false)
   const [operationsError, setOperationsError] = useState<string | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
@@ -191,24 +180,6 @@ function PreviewContent() {
     })
     return () => controller.abort()
   }, [month, page, activeFilter, debouncedSearch, reloadVersion, user, authLoading])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    void Promise.resolve().then(() => {
-      if (controller.signal.aborted) return
-      if (authLoading || !user) {
-        setSummary(null)
-        setSummaryError(authLoading ? null : 'Inicie sessão na aplicação para consultar o resumo financeiro.')
-        return
-      }
-      setSummary(null)
-      setSummaryError(null)
-      return fetchOperationsSummary(month, controller.signal)
-        .then((nextSummary) => { setSummary(nextSummary) })
-        .catch((error: unknown) => { if (!controller.signal.aborted) setSummaryError(error instanceof Error ? error.message : 'Não foi possível carregar o resumo financeiro.') })
-    })
-    return () => controller.abort()
-  }, [month, reloadVersion, user, authLoading])
 
   useEffect(() => {
     const occurrenceId = selectedMovement?.recurrence_occurrence?.id
@@ -331,37 +302,6 @@ function PreviewContent() {
             </Stack>
 
             <Box className="ds-page-content">
-              {summaryError && <Alert severity="error" sx={{ mb: 1 }}>{summaryError}</Alert>}
-              <Box component="section" className="ds-kpi-grid" aria-label="Resumo financeiro do período">
-                <Card className="ds-kpi-card ds-kpi-income">
-                  <CardContent sx={{ p: '16px !important' }}>
-                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                      <Typography className="ds-kpi-label">Receitas</Typography>
-                      <Box className="ds-kpi-icon ds-kpi-icon--income"><AppIcon name="income" size={17}/></Box>
-                    </Stack>
-                    <Typography className="ds-kpi-value ds-positive">{summary ? formatCurrency(summary.income, symbol) : "—"}</Typography>
-                    <Typography className="ds-kpi-foot">Total recebido no período</Typography>
-                  </CardContent>
-                </Card>
-                <Card className="ds-kpi-card ds-kpi-expense">
-                  <CardContent sx={{ p: '16px !important' }}>
-                    <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                      <Typography className="ds-kpi-label">Despesas</Typography>
-                      <Box className="ds-kpi-icon ds-kpi-icon--expense"><AppIcon name="expense" size={17}/></Box>
-                    </Stack>
-                    <Typography className="ds-kpi-value">{summary ? formatCurrency(summary.expenses, symbol) : "—"}</Typography>
-                    <Typography className="ds-kpi-foot">Total gasto no período</Typography>
-                  </CardContent>
-                </Card>
-                <Card className="ds-kpi-card ds-kpi-result">
-                  <CardContent className="ds-result-content" sx={{ p: '16px !important', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                    <Typography className="ds-kpi-label">Resultado</Typography>
-                    <Typography className="ds-kpi-value ds-result-value">{summary ? formatCurrency(subtractAmounts(summary.income, summary.expenses), symbol) : "—"}</Typography>
-                    <Typography className="ds-kpi-foot">Receitas menos despesas</Typography>
-                  </CardContent>
-                </Card>
-              </Box>
-
               <Box component="section" className="ds-movements-section">
                 <Paper variant="outlined" className="ds-panel ds-transactions-panel">
                   <Stack direction="row" className="ds-panel-heading" sx={{ alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
