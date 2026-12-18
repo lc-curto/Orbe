@@ -38,6 +38,8 @@ test('movement details follow the MUI references and expose context-specific act
   assert.match(modal, /ListItemText primary="Registar devolução"/)
   assert.match(modal, /ListItemText primary="Anular compra"/)
   assert.match(modal, /<Dialog open=\{plannedDateOpen\}/)
+  assert.match(app, /transaction_at: operation\.transaction_at\.slice\(0, 10\)/)
+  assert.doesNotMatch(modal, /ListItemText primary="Cancelar transferência"/)
   assert.match(modal, /movement-details-primary-action/)
   assert.match(modal, /Ver compra/)
   assert.match(modal, /<Button[\s\S]*?Confirmar recebimento|Confirmar pagamento/)
