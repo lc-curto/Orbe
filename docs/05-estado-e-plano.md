@@ -1716,3 +1716,13 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Ajuste: ampliar o Paper do Dialog (mobile até 94% de largura e 88% de altura, com limite máximo), remover a regra que escondia o scroll e manter `overflowY: auto` como fallback para conteúdo longo. O modal deve mostrar o máximo possível sem cortar informações.
 - Commits: `c15cb171`, `218e202e`.
 - Não altera a página principal, contratos API nem motor financeiro. Validar em browser com conteúdo curto e longo e em viewports baixos; confirmar que o Alert final não fica cortado e que a janela usa efetivamente a área disponível.
+
+
+### Terminologia do domínio no protótipo de movimentos — 2026-12-18
+
+- A captura do utilizador revelou identificadores internos expostos como rótulos de interface (`purchase refund`; o mesmo fallback também podia expor `installment` e outros enums).
+- Foi criada uma tradução explícita dos tipos de movimento para terminologia portuguesa do Orbe: Receita, Despesa, Transferência, Compra no cartão, Devolução de compra, Estorno de compra, Prestação, Prestação do cartão e Saldo inicial.
+- Tipos desconhecidos passam a apresentar o rótulo neutro “Movimento”, em vez de converter o identificador técnico para texto visível.
+- O fallback do campo Categoria também utiliza o rótulo de domínio, sem expor enum.
+- Commit de correção: `e1cd58ae`, `df095afb`.
+- Não altera tipos persistidos, regras financeiras, API nem a página principal. Verificar no browser os tipos PURCHASE_REFUND, PURCHASE_REVERSAL e INSTALLMENT/CARD_INSTALLMENT.
