@@ -52,7 +52,7 @@ const labels: Record<DemoMovementType, string> = {
 const statusOptions: Array<{ value: DemoMovementStatus | 'all'; label: string }> = [
   { value: 'all', label: 'Todos' }, { value: 'pending', label: 'Pendentes' },
   { value: 'realized', label: 'Realizados' }, { value: 'partial', label: 'Parciais' },
-  { value: 'cancelled', label: 'Cancelados' },
+  { value: 'cancelled', label: 'Cancelados' }, { value: 'reversed', label: 'Estornados' },
 ]
 const typeOptions: Array<{ value: DemoMovementType | 'all'; label: string }> = [
   { value: 'all', label: 'Todos os tipos' }, { value: 'expense', label: 'Gastos' },
@@ -420,7 +420,7 @@ function DetailSurface({
             <Typography fontWeight={800} variant="subtitle2" mb={1}>Plano de prestações</Typography>
             <MetaLine label="Prestação" value={item.installment.sequence + ' de ' + item.installment.count}/>
             <MetaLine label="Valor total" value={money(item.installment.total)}/><MetaLine label="Total pago" value={money(item.installment.paid)}/>
-            <MetaLine label="Saldo em aberto" value={money(item.installment.remaining)}/><MetaLine label="Esta prestação" value={money(item.amount)}/>
+            <MetaLine label="Saldo em aberto" value={money(item.installment.remaining)}/><MetaLine label="Esta prestação" value={money(item.amount)}/><MetaLine label="Vencimento" value={dateLabel(item.dueDate ?? item.date)}/>{item.status === 'realized' ? <MetaLine label="Data do pagamento" value={dateLabel(item.date)}/> : null}
             <Stack direction="row" spacing={1} mt={1}><Button variant="outlined" onClick={() => onAction('adjustPlan')}>Alterar futuras</Button></Stack>
           </Paper> : null}
           {item.type === 'invoicePayment' || item.type === 'refund' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
@@ -671,6 +671,7 @@ export default function MovementsInteractivePrototype() {
           amount: installmentValue,
           status: firstPaid && index === 0 ? 'realized' : 'pending',
           date: firstPaid && index === 0 ? paidDate : dueDate,
+          dueDate,
           category: String(values.category),
           account: firstPaid && index === 0 ? paidAccount : undefined,
           installment: {
