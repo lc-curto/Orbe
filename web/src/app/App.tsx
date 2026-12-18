@@ -475,7 +475,7 @@ export default function App() {
   }
 
   function openDuplicateOperation(operation: Operation) {
-    if (operation.operation_type !== 'INCOME' && operation.operation_type !== 'EXPENSE') return
+    if (!['INCOME', 'EXPENSE', 'PURCHASE'].includes(operation.operation_type)) return
     setSelectedMovement(null)
     setEditingOperation(null)
     setDuplicatingOperation(operation)
