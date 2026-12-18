@@ -103,7 +103,7 @@ function FormDialog({
   const [origin, setOrigin] = useState(movement?.sourceAccount ?? '')
   const [destination, setDestination] = useState(movement?.destinationAccount ?? '')
   const [paymentMethod, setPaymentMethod] = useState<'account' | 'card'>('account')
-  const [paymentMode, setPaymentMode] = useState<'immediate' | 'future' | 'installments'>('immediate')
+  const [paymentMode, setPaymentMode] = useState<'immediate' | 'future' | 'installments'>(movement?.status === 'realized' ? 'immediate' : 'future')
   const [card, setCard] = useState(movement?.card ?? '')
   const [installments, setInstallments] = useState('1')
   const [firstPaid, setFirstPaid] = useState(false)
@@ -255,7 +255,7 @@ function FormDialog({
               <TextField type="date" label="Data de fim (opcional)" value={endDate} onChange={event => setEndDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true }}}/>
             </>
           ) : null}
-          <TextField label="Observações (opcional)" value={notes} onChange={event => setNotes(event.target.value)} multiline minRows={2} fullWidth/>
+          <Alert severity="info" variant="outlined">Observações não são persistidas pela API nesta versão; o protótipo não apresenta este campo como gravável.</Alert>
         </>
       ) : null}
 
@@ -497,7 +497,7 @@ function ActionConfirmation({
   if (mobile) return <Drawer anchor="bottom" open onClose={onClose} sx={{ '& .MuiDrawer-paper': { borderRadius: '18px 18px 0 0' } }}>
     <Typography variant="h6" fontWeight={800} px={3} pt={2}>{title}</Typography>{body}
   </Drawer>
-  return <Dialog open onClose={onClose} fullWidth maxWidth="xs"><DialogTitle fontWeight={800}>{title}</DialogTitle>{body}</Dialog>
+  return <Dialog open onClose={onClose} fullWidth maxWidth="xs"><DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>{body}</Dialog>
 }
 
 function MovementRow({
@@ -709,7 +709,7 @@ export default function MovementsInteractivePrototype() {
         </Stack>
       </Stack>
       <Alert severity="info" icon={false} sx={{ py: 0.1 }}><Typography component="span" variant="caption" fontWeight={800}>DEMONSTRAÇÃO — </Typography><Typography component="span" variant="caption">dados fictícios e ações simuladas. Nenhuma informação é enviada à API.</Typography></Alert>
-      <Box display="grid" gridTemplateColumns={{ xs: '1fr 1fr', md: 'repeat(3, 1fr)' }} gap={1.2}>
+      <Box display="grid" gridTemplateColumns={mobile ? '1fr 1fr' : 'repeat(3, 1fr)'} gap={1.2}>
         <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Receitas realizadas</Typography><Typography variant="h6" color="success.main" fontWeight={850}>{money(income)}</Typography></CardContent></Card>
         <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Gastos realizados</Typography><Typography variant="h6" fontWeight={850}>{money(expense)}</Typography></CardContent></Card>
         <Card variant="outlined" sx={{ gridColumn: mobile ? '1 / -1' : 'auto' }}><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Resultado do período</Typography><Typography variant="h6" fontWeight={850} color={income - expense >= 0 ? 'success.main' : 'error.main'}>{money(income - expense)}</Typography></CardContent></Card>
@@ -731,7 +731,7 @@ export default function MovementsInteractivePrototype() {
           <Box px={2} py={0.8} bgcolor="action.hover" borderBottom={1} borderColor="divider"><Typography variant="caption" color="text.secondary" fontWeight={800}>{dateLabel(date)}</Typography></Box>
           <List disablePadding>{items.map(item => <Box key={item.id}><MovementRow item={item} compact={mobile} onOpen={() => setSelectedId(item.id)} onMenu={event => setRowMenu({ anchor: event.currentTarget, id: item.id })}/><Divider component="li" sx={{ ml: 2 }}/></Box>)}</List>
         </Box>)}
-        <Stack direction={{ xs: 'column', sm: 'row' }} alignItems="center" justifyContent="space-between" gap={1} px={2} py={1.4}>
+        <Stack direction={mobile ? 'column' : 'row'} alignItems="center" justifyContent="space-between" gap={1} px={2} py={1.4}>
           <Typography variant="caption" color="text.secondary">Página {currentPage} de {Math.max(1, Math.ceil(filtered.length / pageSize))} · 25 por página no produto</Typography>
           <Pagination count={Math.max(1, Math.ceil(filtered.length / pageSize))} page={currentPage} onChange={(_, value) => setCurrentPage(value)} size="small"/>
         </Stack>
@@ -741,7 +741,7 @@ export default function MovementsInteractivePrototype() {
   )
 
   const invoicePage = (
-    <Stack spacing={2.2} sx={{ p: { xs: 1.5, sm: 2.5, lg: 3 }, minWidth: 0 }}>
+    <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
       <Breadcrumbs><Button size="small" color="inherit" onClick={() => setArea('movements')}>Movimentos</Button><Typography variant="body2" color="text.primary">Cartões/Faturas</Typography></Breadcrumbs>
       <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
         <Box><Typography variant="h4" fontWeight={850} letterSpacing="-.04em">Cartões/Faturas</Typography><Typography variant="body2" color="text.secondary">Gestão especializada da fatura selecionada</Typography></Box>
@@ -753,7 +753,7 @@ export default function MovementsInteractivePrototype() {
           <Chip color="warning" label="Parcialmente paga"/>
         </Stack>
         <Divider sx={{ my: 2 }}/>
-        <Box display="grid" gridTemplateColumns={{ xs: '1fr 1fr', md: 'repeat(3,1fr)' }} gap={2}>
+        <Box display="grid" gridTemplateColumns={mobile ? '1fr 1fr' : 'repeat(3,1fr)'} gap={2}>
           <Box><Typography variant="caption" color="text.secondary">Total da fatura</Typography><Typography variant="h6" fontWeight={850}>{money(1440)}</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Pago</Typography><Typography variant="h6" color="success.main" fontWeight={850}>{money(600)}</Typography></Box>
           <Box><Typography variant="caption" color="text.secondary">Em aberto</Typography><Typography variant="h6" fontWeight={850}>{money(840)}</Typography></Box>
@@ -821,7 +821,7 @@ export default function MovementsInteractivePrototype() {
     {confirmation && confirming ? <ActionConfirmation item={confirming} action={confirmation.action} mobile={mobile} onClose={() => setConfirmation(null)} onConfirm={confirmAction}/> : null}
 
     <Dialog open={referencesOpen} onClose={() => setReferencesOpen(false)} maxWidth="sm" fullWidth>
-      <DialogTitle fontWeight={850}>Referências de implementação</DialogTitle>
+      <DialogTitle sx={{ fontWeight: 850 }}>Referências de implementação</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
           <Alert severity="info" variant="outlined">Referências usadas para estudar padrões. O protótipo não copia código, imagens ou identidade visual desses projetos.</Alert>
