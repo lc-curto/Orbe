@@ -1,6 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Divider,
+  IconButton,
+  ListItemIcon,
+  ListItemText,
+  Menu,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
 import type { Account, CardInvoice, Category, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
-import { fetchInstallments } from '../../../api/finance'
+import { fetchInstallments, type PurchaseRefundInput } from '../../../api/finance'
+import { AppIcon } from '../../../shared/components/AppIcon'
+import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
+import { PurchaseRefundDialog } from './PurchaseRefundDialog'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
@@ -78,14 +101,53 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+function formatDateNumeric(value: string | null | undefined) {
+  if (!value) return 'Sem data'
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  if (!year || !month || !day) return 'Sem data'
+  return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`
+}
+
+function relativeDateLabel(value: string | null | undefined) {
+  if (!value) return 'Data não definida'
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+  if (!year || !month || !day) return 'Data não definida'
+  const target = Date.UTC(year, month - 1, day)
+  const today = new Date()
+  const current = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  const diff = Math.round((target - current) / 86_400_000)
+  if (diff === 0) return 'hoje'
+  if (diff === 1) return 'amanhã'
+  if (diff > 1) return `daqui a ${diff} dias`
+  if (diff === -1) return 'há 1 dia'
+  return `há ${Math.abs(diff)} dias`
+}
+
+function DetailFieldRow({ label, value }: { label: string; value: string }) {
+  return (
+    <Stack direction="row" spacing={2} alignItems="flex-start" justifyContent="space-between" sx={{ py: 1.35, minWidth: 0 }}>
+      <Typography variant="body2" sx={{ flex: '0 0 94px', color: 'text.secondary', fontSize: 13 }}>
+        {label}
+      </Typography>
+      <Typography variant="body2" sx={{ flex: '1 1 auto', minWidth: 0, textAlign: 'right', color: 'text.primary', fontWeight: 550, fontSize: 13, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
+        {value}
+      </Typography>
+    </Stack>
+  )
+}
+
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onDuplicateOperation, onChangePlannedDate, onConfirmOperation, onCancelTransfer, onCancelPurchase, onRefundPurchase, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
   invoices?: CardInvoice[]
   onClose: () => void
   onEditOperation: (operation: Operation) => void
+  onDuplicateOperation?: (operation: Operation) => void
+  onChangePlannedDate?: (operation: Operation, plannedAt: string) => Promise<void>
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
+  onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
+  onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
@@ -99,7 +161,13 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
-  const [recurrenceMenuOpen, setRecurrenceMenuOpen] = useState(false)
+  const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null)
+  const [plannedDateOpen, setPlannedDateOpen] = useState(false)
+  const [plannedDateValue, setPlannedDateValue] = useState(operation.planned_at?.slice(0, 10) ?? '')
+  const [plannedDateError, setPlannedDateError] = useState('')
+  const [plannedDateSaving, setPlannedDateSaving] = useState(false)
+  const [purchaseRefundOpen, setPurchaseRefundOpen] = useState(false)
+  const [purchaseCancellationOpen, setPurchaseCancellationOpen] = useState(false)
   const [recurrenceEditMode, setRecurrenceEditMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceCancelMode, setRecurrenceCancelMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceActionError, setRecurrenceActionError] = useState('')
@@ -127,7 +195,10 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
+  const isBasicMovement = (isExpense || isIncome) && !operation.installment
   const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
+  const canDuplicate = Boolean(onDuplicateOperation) && isBasicMovement && !recurrenceOccurrence
+  const canChangePlannedDate = Boolean(onChangePlannedDate) && isBasicMovement && operation.state === 'PENDING' && !recurrenceOccurrence
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
@@ -162,6 +233,19 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const currentPlanLabel = planLabel(currentInstallmentValues, allocations.length - currentInstallmentValues.length)
   const planAdjustmentAction = selectedAllocation?.plan_adjustment_action ?? operation.plan_adjustment?.action ?? null
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
+  const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
+  const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
+    const invoice = allocation.invoice
+    return invoice !== null && invoice !== undefined
+      && ['OPEN', 'PLANNED'].includes(invoice.cycle_state.toUpperCase())
+      && invoice.period_end.slice(0, 10) >= currentDateKey()
+  })
+  const canCancelPurchase = purchaseCanBeReversed && refundedAmount === 0 && cancellationWindowOpen && Boolean(onCancelPurchase)
+  const canRefundPurchase = purchaseCanBeReversed && Number(operation.amount) - refundedAmount > 0 && Boolean(onRefundPurchase)
+  const purchaseCardId = selectedAllocation?.invoice?.card_id ?? allocations.find((allocation) => allocation.invoice)?.invoice?.card_id ?? null
+  const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate
+    || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
+    || canCancelPurchase || canRefundPurchase || transferCanCancel
   const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -262,9 +346,28 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     }
   }
 
+  function closeMenu() {
+    setMenuAnchorEl(null)
+  }
+
   function editOperation() {
+    closeMenu()
     onClose()
     onEditOperation(operation)
+  }
+
+  async function savePlannedDate() {
+    if (!onChangePlannedDate || !plannedDateValue || plannedDateSaving) return
+    setPlannedDateSaving(true)
+    setPlannedDateError('')
+    try {
+      await onChangePlannedDate(operation, plannedDateValue)
+      setPlannedDateOpen(false)
+    } catch (error) {
+      setPlannedDateError(error instanceof Error ? error.message : 'Não foi possível alterar a data prevista.')
+    } finally {
+      setPlannedDateSaving(false)
+    }
   }
 
   return <ResponsiveFormContainer
@@ -272,29 +375,266 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     title={isPurchaseRefund ? 'Devolução de compra' : movementName(operation) || typeName}
     description={isPurchase || isPurchaseRefund ? undefined : typeName}
     headerActions={<div className="movement-details-toolbar-actions">
-      {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <div className="movement-more-wrap">
-        <button type="button" className="movement-more-trigger" onClick={() => setRecurrenceMenuOpen((open) => !open)} aria-label="Mais opções da ocorrência" aria-expanded={recurrenceMenuOpen} aria-haspopup="menu">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" /></svg>
-        </button>
-        {recurrenceMenuOpen ? <div className="movement-more-menu" role="menu">
-          {onUpdateOccurrence ? <>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('single'); setRecurrenceMenuOpen(false) }}>Editar esta ocorrência</button>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceEditMode('following'); setRecurrenceMenuOpen(false) }}>Editar esta e as seguintes</button>
+      {hasMenuActions ? <>
+        <IconButton
+          aria-label="Mais ações do movimento"
+          aria-haspopup="menu"
+          aria-expanded={Boolean(menuAnchorEl)}
+          onClick={(event) => setMenuAnchorEl(event.currentTarget)}
+          size="small"
+          sx={{ width: 38, height: 38, border: 1, borderColor: menuAnchorEl ? 'divider' : 'transparent', borderRadius: 2, color: 'text.secondary' }}
+        >
+          <AppIcon name="more" size={20} />
+        </IconButton>
+        <Menu
+          anchorEl={menuAnchorEl}
+          open={Boolean(menuAnchorEl)}
+          onClose={closeMenu}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+          slotProps={{ paper: { sx: { minWidth: 220, borderRadius: 2.5, py: 0.5, boxShadow: '0 8px 28px rgba(16,24,40,.16)' } } }}
+        >
+          {canEdit ? <MenuItem onClick={editOperation}>
+            <ListItemIcon><AppIcon name="edit" size={18} /></ListItemIcon>
+            <ListItemText primary="Editar" />
+          </MenuItem> : null}
+          {canDuplicate ? <MenuItem onClick={() => { closeMenu(); onDuplicateOperation?.(operation); onClose() }}>
+            <ListItemIcon><AppIcon name="copy" size={18} /></ListItemIcon>
+            <ListItemText primary="Duplicar" />
+          </MenuItem> : null}
+          {canChangePlannedDate ? <MenuItem onClick={() => { setPlannedDateValue(operation.planned_at?.slice(0, 10) ?? ''); setPlannedDateError(''); setPlannedDateOpen(true); closeMenu() }}>
+            <ListItemIcon><AppIcon name="calendar" size={18} /></ListItemIcon>
+            <ListItemText primary="Alterar data prevista" />
+          </MenuItem> : null}
+          {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <>
+            {onUpdateOccurrence ? <>
+              <MenuItem onClick={() => { setRecurrenceEditMode('single'); closeMenu() }}>
+                <ListItemIcon><AppIcon name="edit" size={18} /></ListItemIcon>
+                <ListItemText primary="Editar esta ocorrência" />
+              </MenuItem>
+              <MenuItem onClick={() => { setRecurrenceEditMode('following'); closeMenu() }}>
+                <ListItemIcon><AppIcon name="copy" size={18} /></ListItemIcon>
+                <ListItemText primary="Editar esta e as seguintes" />
+              </MenuItem>
+            </> : null}
+            {onCancelOccurrence ? <>
+              <Divider />
+              <MenuItem onClick={() => { setRecurrenceCancelMode('single'); closeMenu() }}>
+                <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+                <ListItemText primary="Cancelar ocorrência" />
+              </MenuItem>
+              <MenuItem onClick={() => { setRecurrenceCancelMode('following'); closeMenu() }}>
+                <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+                <ListItemText primary="Cancelar esta e as seguintes" />
+              </MenuItem>
+            </> : null}
           </> : null}
-          {onCancelOccurrence ? <>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('single'); setRecurrenceMenuOpen(false) }}>Cancelar ocorrência</button>
-            <button type="button" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</button>
-          </> : null}
-        </div> : null}
-      </div> : canEdit ? <button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
-      </button> : null}
+          {canRefundPurchase || canCancelPurchase ? <Divider /> : null}
+          {canRefundPurchase ? <MenuItem onClick={() => { setPurchaseRefundOpen(true); closeMenu() }}>
+            <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-success-text)" /></ListItemIcon>
+            <ListItemText primary="Registar devolução" />
+          </MenuItem> : null}
+          {canCancelPurchase ? <MenuItem onClick={() => { setPurchaseCancellationOpen(true); closeMenu() }}>
+            <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+            <ListItemText primary="Anular compra" />
+          </MenuItem> : null}
+          {transferCanCancel ? <MenuItem onClick={() => { setTransferCancelConfirmOpen(true); closeMenu() }}>
+            <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+            <ListItemText primary="Cancelar transferência" />
+          </MenuItem> : null}
+        </Menu>
+      </> : null}
     </div>}
     onClose={onClose}
     dirty={confirmationDirty}
     submitting={submitting}
   >
-    <div className="movement-details-content">
+    <Box className="movement-details-content" sx={{ display: 'flex', flexDirection: 'column', gap: 2.25, minWidth: 0, p: { xs: 2, sm: 2.5 } }}>
+      {isBasicMovement ? (
+        <Stack spacing={2.25}>
+          <Stack spacing={1.35}>
+            <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap">
+              <Chip
+                size="small"
+                label={operationStateName(operation)}
+                sx={{
+                  height: 25,
+                  borderRadius: 1.5,
+                  bgcolor: operation.state === 'PENDING' ? 'rgba(217,154,32,.14)' : operation.state === 'REALIZED' ? 'rgba(22,128,91,.12)' : 'action.hover',
+                  color: operation.state === 'PENDING' ? '#946200' : operation.state === 'REALIZED' ? '#16805b' : 'text.secondary',
+                  fontWeight: 650,
+                  '& .MuiChip-label': { px: 1.1 },
+                }}
+              />
+              <Chip
+                size="small"
+                icon={<AppIcon name={isIncome ? 'income' : 'expense'} size={15} color={isIncome ? '#16805b' : '#c2415d'} />}
+                label={isIncome ? 'Ganho' : 'Despesa'}
+                sx={{
+                  height: 25,
+                  borderRadius: 1.5,
+                  bgcolor: isIncome ? 'rgba(22,128,91,.12)' : 'rgba(194,65,93,.10)',
+                  color: isIncome ? '#16805b' : '#b42345',
+                  fontWeight: 650,
+                  '& .MuiChip-label': { px: 1 },
+                  '& .MuiChip-icon': { ml: 0.8 },
+                }}
+              />
+            </Stack>
+            <Box sx={{ pt: 0.35 }}>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
+                {isIncome ? operation.state === 'PENDING' ? 'Valor a receber' : 'Valor recebido' : operation.state === 'PENDING' ? 'Valor a pagar' : 'Valor da despesa'}
+              </Typography>
+              <Typography sx={{ mt: 0.25, fontSize: { xs: 32, sm: 34 }, lineHeight: 1.15, letterSpacing: '-.035em', fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
+                {formatCurrency(operation.amount, symbol)}
+              </Typography>
+              {operation.state === 'PENDING' ? (
+                <Typography variant="body2" sx={{ mt: 0.65, color: 'text.secondary', fontSize: 12.5 }}>
+                  Previsto para {formatDateNumeric(operation.planned_at ?? operationDate(operation))}, {relativeDateLabel(operation.planned_at ?? operationDate(operation))}
+                </Typography>
+              ) : null}
+            </Box>
+          </Stack>
+
+          <Stack divider={<Divider flexItem />} sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
+            <DetailFieldRow label="Descrição" value={movementName(operation) || typeName} />
+            <DetailFieldRow label="Categoria" value={operation.category?.name ?? 'Sem categoria disponível'} />
+            <DetailFieldRow label={dateLabel} value={formatDateNumeric(operationDate(operation))} />
+            {accountName(operation) ? <DetailFieldRow label="Conta" value={accountName(operation) ?? ''} /> : null}
+            {operation.planned_account?.name ? <DetailFieldRow label="Conta prevista" value={operation.planned_account.name} /> : null}
+          </Stack>
+
+          {canConfirm && !confirmationOpen ? (
+            <Stack spacing={1.4}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', fontSize: 12.5 }}>
+                {isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}
+              </Typography>
+              <Stack direction="row" spacing={1.1}>
+                <Button
+                  fullWidth
+                  variant="outlined"
+                  startIcon={<AppIcon name="edit" size={17} />}
+                  onClick={editOperation}
+                  sx={{ minHeight: 48, borderRadius: 2.5, textTransform: 'none', fontWeight: 650, flex: 0.8 }}
+                >
+                  Editar
+                </Button>
+                <Button
+                  fullWidth
+                  variant="contained"
+                  onClick={() => setConfirmationOpen(true)}
+                  disabled={submitting}
+                  sx={{ minHeight: 48, borderRadius: 2.5, textTransform: 'none', fontWeight: 700, flex: 1.5 }}
+                >
+                  {primaryActionLabel}
+                </Button>
+              </Stack>
+            </Stack>
+          ) : null}
+
+          {confirmationOpen && canConfirm ? <OperationConfirmationForm
+            operation={operation}
+            occurrenceId={recurrenceOccurrence?.id}
+            nature={recurrenceOccurrence?.schedule?.nature}
+            accounts={accounts}
+            onConfirm={onConfirmOperation}
+            onConfirmOccurrence={onConfirmOccurrence}
+            onCancel={() => { setConfirmationOpen(false); setConfirmationDirty(false) }}
+            onSuccess={onClose}
+            onSubmittingChange={setSubmitting}
+            onDirtyChange={setConfirmationDirty}
+          /> : null}
+
+          {!canConfirm && canEdit ? (
+            <Button fullWidth variant="outlined" startIcon={<AppIcon name="edit" size={17} />} onClick={editOperation} sx={{ minHeight: 46, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}>
+              Editar movimento
+            </Button>
+          ) : null}
+        </Stack>
+      ) : isPurchase ? (
+        <Stack spacing={2}>
+          <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap">
+            <Chip
+              size="small"
+              icon={<AppIcon name="creditCard" size={15} />}
+              label="Cartão"
+              sx={{ height: 25, borderRadius: 1.5, bgcolor: 'action.hover', color: 'text.primary', fontWeight: 650, '& .MuiChip-label': { px: 1 }, '& .MuiChip-icon': { ml: 0.8 } }}
+            />
+            {refundedAmount > 0 ? (
+              <Chip
+                size="small"
+                icon={<AppIcon name="undo" size={14} color="#16805b" />}
+                label="Devolução parcial"
+                sx={{ height: 25, borderRadius: 1.5, bgcolor: 'rgba(22,128,91,.12)', color: '#16805b', fontWeight: 650, '& .MuiChip-label': { px: 1 }, '& .MuiChip-icon': { ml: 0.8 } }}
+              />
+            ) : null}
+          </Stack>
+          <Box>
+            <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
+              {allocations.length > 1 ? 'Prestação atual' : 'Valor da compra'}
+            </Typography>
+            <Typography sx={{ mt: 0.2, fontSize: { xs: 32, sm: 34 }, lineHeight: 1.15, letterSpacing: '-.035em', fontWeight: 650, fontVariantNumeric: 'tabular-nums' }}>
+              {formatCurrency(selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount, symbol)}
+            </Typography>
+          </Box>
+
+          {refundedAmount > 0 ? (
+            <Stack spacing={0.55}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+                <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13 }}>Devolução parcial</Typography>
+                <Typography variant="body2" sx={{ color: '#16805b', fontWeight: 700, fontSize: 13, textAlign: 'right' }}>
+                  {formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos
+                </Typography>
+              </Stack>
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
+                {planAdjustmentAction === 'REDUCED'
+                  ? 'As prestações futuras foram reduzidas.'
+                  : planAdjustmentAction === 'CANCELLED'
+                    ? 'As prestações futuras foram canceladas.'
+                    : planAdjustmentAction === 'KEEP'
+                      ? 'O plano de pagamento foi mantido.'
+                      : 'Devolução registada.'}
+              </Typography>
+            </Stack>
+          ) : null}
+
+          <Paper variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden', boxShadow: 'none' }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ px: 1.5, py: 1.25, bgcolor: 'action.hover' }}>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>Plano de pagamento</Typography>
+              <Typography variant="caption" sx={{ color: refundedAmount > 0 ? '#16805b' : 'text.secondary', fontWeight: 650, textAlign: 'right' }}>
+                {refundedAmount > 0 ? `${formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos` : (selectedAllocation?.invoice?.card?.name ?? 'Cartão')}
+              </Typography>
+            </Stack>
+            <Divider />
+            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} sx={{ px: 1.5, py: 1.5 }}>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5 }}>Plano vigente</Typography>
+              <Box sx={{ minWidth: 0, textAlign: 'right' }}>
+                <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{currentPlanLabel}</Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(updatedPurchaseTotal, symbol)} no total</Typography>
+              </Box>
+            </Stack>
+          </Paper>
+
+          <Stack divider={<Divider flexItem />} sx={{ borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
+            <DetailFieldRow label="Categoria" value={operation.category?.name ?? 'Sem categoria disponível'} />
+            <DetailFieldRow label="Data efetiva" value={formatDateNumeric(operationDate(operation))} />
+          </Stack>
+
+          {selectedAllocation?.invoice && onViewPurchase ? (
+            <Button
+              fullWidth
+              variant="outlined"
+              endIcon={<AppIcon name="chevronRight" size={17} />}
+              onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}
+              sx={{ minHeight: 48, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}
+            >
+              Ver compra
+            </Button>
+          ) : null}
+        </Stack>
+      ) : (
+        <div className="movement-details-legacy">
+          
       <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
@@ -506,6 +846,37 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         }}
       /> : null}
       {recurrenceActionError ? <p className="movement-details-info" role="alert">{recurrenceActionError}</p> : null}
-    </div>
+        </div>
+      )}
+
+      {purchaseRefundOpen && canRefundPurchase && onRefundPurchase ? (
+        <PurchaseRefundDialog open purchase={operation} cardId={purchaseCardId} accounts={accounts} onClose={() => setPurchaseRefundOpen(false)} onConfirm={onRefundPurchase} />
+      ) : null}
+      {purchaseCancellationOpen && canCancelPurchase && onCancelPurchase ? (
+        <PurchaseCancellationDialog open purchaseId={operation.id} purchase={operation} onClose={() => setPurchaseCancellationOpen(false)} onConfirm={onCancelPurchase} />
+      ) : null}
+      <Dialog open={plannedDateOpen} onClose={() => { if (!plannedDateSaving) setPlannedDateOpen(false) }} fullWidth maxWidth="xs">
+        <DialogTitle>Alterar data prevista</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">Escolhe a nova data para este movimento pendente.</Typography>
+            <TextField
+              fullWidth
+              type="date"
+              label="Data prevista"
+              value={plannedDateValue}
+              onChange={(event) => setPlannedDateValue(event.target.value)}
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: currentDateKey() } }}
+              disabled={plannedDateSaving}
+            />
+            {plannedDateError ? <Alert severity="error">{plannedDateError}</Alert> : null}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setPlannedDateOpen(false)} disabled={plannedDateSaving}>Cancelar</Button>
+          <Button variant="contained" onClick={() => void savePlannedDate()} disabled={plannedDateSaving || !plannedDateValue}>Guardar</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   </ResponsiveFormContainer>
 }
