@@ -620,7 +620,6 @@ function MovementRow({
 export default function MovementsInteractivePrototype() {
   const { theme, setTheme, colorPalette, setColorPalette } = useTheme()
   const [viewport, setViewport] = useState<Viewport>(initialViewport)
-  const [area, setArea] = useState<'movements' | 'invoice'>('movements')
   const [month, setMonth] = useState('2026-12')
   const [rows, setRows] = useState<DemoMovement[]>(initialDemoMovements)
   const [search, setSearch] = useState('')
@@ -632,7 +631,6 @@ export default function MovementsInteractivePrototype() {
   const [recurrenceScope, setRecurrenceScope] = useState<'single' | 'following'>('single')
   const [confirmation, setConfirmation] = useState<{ id: string; action: DemoAction } | null>(null)
   const [fabAnchor, setFabAnchor] = useState<HTMLElement | null>(null)
-  const [invoiceContext, setInvoiceContext] = useState<DemoMovement | null>(null)
   const [referencesOpen, setReferencesOpen] = useState(false)
   const [snackbar, setSnackbar] = useState<string | null>(null)
   const [frameElement, setFrameElement] = useState<HTMLDivElement | null>(null)
@@ -673,17 +671,14 @@ export default function MovementsInteractivePrototype() {
     setFabAnchor(null)
   }
 
-  function openInvoice(item?: DemoMovement) {
-    setInvoiceContext(item ?? null)
-    setArea('invoice')
-    setSelectedId(null)
-    setFormMode(null)
-  }
 
   function handleAction(item: DemoMovement, action: DemoAction) {
-    setSelectedId(null)
     if (action === 'view') { setSelectedId(item.id); return }
-    if (action === 'viewInvoice') { openInvoice(item); return }
+    if (action === 'viewInvoice') {
+      setSnackbar('As ações de fatura, devolução e anulação de compras no cartão dependem da página Cartões/Faturas, fora do escopo desta entrega.')
+      return
+    }
+    setSelectedId(null)
     if (action === 'edit') { openForm('edit', item.id); return }
     if (action === 'settle') { openForm('confirm', item.id); return }
     if (action === 'payInstallment') { openForm('payInstallment', item.id); return }
@@ -713,12 +708,6 @@ export default function MovementsInteractivePrototype() {
       setSnackbar('Plano atualizado apenas na simulação.')
       return
     }
-    if (mode === 'invoicePayment' || mode === 'refund') {
-      setFormMode(null)
-      setSnackbar(mode === 'invoicePayment' ? 'Pagamento simulado em Cartões/Faturas.' : 'Devolução simulada em Cartões/Faturas.')
-      return
-    }
-
     if ((mode === 'edit' || mode === 'recurrence') && editing) {
       setRows(current => current.map(item => item.id === editing.id ? {
         ...item, title: String(values.title ?? item.title), amount: Number(values.amount ?? item.amount),
@@ -873,41 +862,6 @@ export default function MovementsInteractivePrototype() {
     </Stack>
   )
 
-  const invoicePage = (
-    <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
-      <Breadcrumbs><Button size="small" color="inherit" onClick={() => setArea('movements')}>Movimentos</Button><Typography variant="body2" sx={{ color: 'text.primary' }}>Cartões/Faturas</Typography></Breadcrumbs>
-      <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-        <Box><Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em' }}>Cartões/Faturas</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Gestão especializada da fatura selecionada</Typography></Box>
-        <Button color="inherit" startIcon={<AppIcon name="chevronLeft"/>} onClick={() => setArea('movements')}>Voltar</Button>
-      </Stack>
-      <Card variant="outlined"><CardContent>
-        <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
-          <Box><Typography variant="overline" sx={{ color: 'text.secondary' }}>CARTÃO</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>Visa Infinite</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Fatura de Dezembro 2026</Typography></Box>
-          <Chip color="warning" label="Parcialmente paga"/>
-        </Stack>
-        <Divider sx={{ my: 2 }}/>
-        <Box sx={{ display: 'grid', gridTemplateColumns: mobile ? '1fr 1fr' : 'repeat(3,1fr)', gap: 2 }}>
-          <Box><Typography variant="caption" sx={{ color: 'text.secondary' }}>Total da fatura</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>{money(1440)}</Typography></Box>
-          <Box><Typography variant="caption" sx={{ color: 'text.secondary' }}>Pago</Typography><Typography variant="h6" sx={{ color: 'success.main', fontWeight: 850 }}>{money(600)}</Typography></Box>
-          <Box><Typography variant="caption" sx={{ color: 'text.secondary' }}>Em aberto</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>{money(840)}</Typography></Box>
-        </Box>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 2.5 }}>
-          <Button variant="contained" onClick={() => openForm('invoicePayment')}>Registar pagamento</Button>
-          <Button variant="outlined" onClick={() => openForm('refund', invoiceContext?.id)}>Registar devolução</Button>
-        </Stack>
-      </CardContent></Card>
-      <Paper variant="outlined" sx={{ borderRadius: 2 }}>
-        <Box sx={{ px: 2, py: 1.5 }}><Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos incluídos</Typography></Box>
-        {([
-          ['Portátil', 'Compra · 4/12', 312], ['Acessórios de informática', 'Compra', 72.5], ['Pagamento de fatura', 'Liquidação', -600],
-        ] as Array<[string, string, number]>).map(item => <Box key={item[0]}><Divider/><Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.5 }}>
-          <Box><Typography variant="body2" sx={{ fontWeight: 750 }}>{item[0]}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>{item[1]}</Typography></Box>
-          <Typography sx={{ fontWeight: 750, color: item[2] < 0 ? 'success.main' : 'text.primary' }}>{money(Math.abs(item[2]))}</Typography>
-        </Stack></Box>)}
-      </Paper>
-      <Alert severity="info" variant="outlined">Subpágina ilustrativa de ligação contextual. Os fluxos reais permanecem em Cartões/Faturas.</Alert>
-    </Stack>
-  )
 
   return <Box className="movement-prototype-root">
     {renderToolbar}
@@ -917,8 +871,6 @@ export default function MovementsInteractivePrototype() {
           <Stack direction="row" spacing={1} sx={{ px: 1, mb: 3, alignItems: "center" }}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography sx={{ fontWeight: 850 }}>ORBE</Typography></Stack>
           <Typography variant="overline" sx={{ color: 'text.secondary', px: 1 }}>PRINCIPAL</Typography>
           <List dense disablePadding>
-            <ListItemButton selected sx={{ borderRadius: 1.5 }} onClick={() => setArea('movements')}><AppIcon name="activity"/><ListItemText sx={{ ml: 1 }} primary="Movimentos"/></ListItemButton>
-            <ListItemButton sx={{ borderRadius: 1.5 }} onClick={() => setArea('invoice')}><AppIcon name="creditCard"/><ListItemText sx={{ ml: 1 }} primary="Cartões/Faturas"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="route"/><ListItemText sx={{ ml: 1 }} primary="Rota Financeira"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="wallet"/><ListItemText sx={{ ml: 1 }} primary="Contas"/></ListItemButton>
           </List>
@@ -929,13 +881,13 @@ export default function MovementsInteractivePrototype() {
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Box sx={{ width: 28, height: 28, display: viewport === 'desktop' ? 'none' : 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Área financeira</Typography></Stack>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
           </Box>
-          <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{area === 'movements' ? listPage : invoicePage}</Box>
+          <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{listPage}</Box>
           {mobile ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" sx={{ justifyContent: 'space-around', py: 1 }}>
             {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} spacing={0.2} sx={{ alignItems: "center", color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" sx={{ fontWeight: text === 'Movimentos' ? 800 : 500 }}>{text}</Typography></Stack>)}
           </Stack></Box> : null}
         </Box>
       </Stack>
-      {area === 'movements' ? <Fab color="primary" aria-label="Novo movimento" onClick={event => setFabAnchor(event.currentTarget)} sx={{ position: 'absolute', right: { xs: 18, md: 28 }, bottom: { xs: 78, md: 26 }, zIndex: 5 }}><AppIcon name="plus" color="inherit" size={24}/></Fab> : null}
+      <Fab color="primary" aria-label="Novo movimento" onClick={event => setFabAnchor(event.currentTarget)} sx={{ position: 'absolute', right: { xs: 18, md: 28 }, bottom: { xs: 78, md: 26 }, zIndex: 5 }}><AppIcon name="plus" color="inherit" size={24}/></Fab>
     </Box>
 
     <Menu anchorEl={fabAnchor} open={Boolean(fabAnchor)} onClose={() => setFabAnchor(null)}>
