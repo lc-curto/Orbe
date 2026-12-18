@@ -78,6 +78,16 @@ test('movement rows follow the approved prototype layout', () => {
   assert.match(page, /accountLabel\(operation, accounts\).*Transferência entre contas/s)
 })
 
+test('movement icons use semantic colors for income, expense, card and transfer operations', () => {
+  assert.match(page, /function operationIconTone\(operation: Operation\)/)
+  assert.match(page, /var\(--orbe-success-soft\)/)
+  assert.match(page, /var\(--orbe-danger-soft\)/)
+  assert.match(page, /var\(--orbe-primary-soft\)/)
+  assert.match(page, /#6941c6/)
+  assert.match(page, /bgcolor: iconTone\.backgroundColor/)
+  assert.match(page, /color: iconTone\.color/)
+})
+
 test('Movements is mounted directly in desktop and mobile application frames without the prototype', () => {
   assert.equal((app.match(/<MovementsPage /g) ?? []).length, 2)
   assert.doesNotMatch(app, /movementTab|changeMovementTab|MovementsInteractivePrototype|DesignSystemPreview/)
