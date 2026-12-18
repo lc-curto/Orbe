@@ -13,11 +13,11 @@ const movements = await readFile(new URL('../src/features/movements/pages/Moveme
 const reports = await readFile(new URL('../src/features/reports/pages/ReportsPage.tsx', import.meta.url), 'utf8')
 const monthSelector = await readFile(new URL('../src/shared/components/MonthSelector.tsx', import.meta.url), 'utf8')
 
-test('contextual help reuses PageHeader info control across desktop and mobile pages', () => {
-  assert.ok(header.includes('{onHelpClick ? <button className="orbe-page-header-info"'))
+test('Movements keeps contextual help accessible in the MUI production view', () => {
   assert.ok(dashboard.includes('onHelpClick={onHelpClick}'))
   assert.ok(mobileDashboard.includes('onHelpClick={onHelpClick}'))
-  assert.ok(movements.includes('onHelpClick={onHelpClick}'))
+  assert.ok(movements.includes('aria-label="Ajuda sobre Movimentos"'))
+  assert.ok(movements.includes('onClick={onHelpClick}'))
   assert.ok(reports.includes('onHelpClick={onHelpClick}'))
   assert.ok(app.includes('<PageHelpModal page={helpPage} onClose={closePageHelp} />'))
 })
