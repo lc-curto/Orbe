@@ -902,3 +902,156 @@
 .movement-more-menu button.movement-more-danger:hover {
   background: color-mix(in srgb, var(--orbe-danger) 9%, var(--orbe-surface));
 }
+
+
+.movement-details-installment-current {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--orbe-surface) 94%, var(--orbe-bg));
+}
+.movement-details-installment-current > header,
+.movement-details-installment-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.movement-details-installment-current > header strong,
+.movement-details-installment-preview-header strong {
+  font-size: 13px;
+}
+.movement-details-installment-current > header span,
+.movement-details-installment-preview-header span {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-installment-current-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.movement-details-installment-current-grid > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.movement-details-installment-current-grid span,
+.movement-details-installment-current-grid small {
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-installment-current-grid strong {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.movement-details-installment-preview {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 10px;
+  background: var(--orbe-surface);
+}
+.movement-details-installment-preview-list {
+  display: grid;
+  gap: 8px;
+}
+.movement-details-installment-preview-row {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--orbe-border);
+  border-radius: 8px;
+  min-width: 0;
+}
+.movement-details-installment-preview-row-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.movement-details-installment-preview-row-title strong {
+  font-size: 12px;
+}
+.movement-details-installment-preview-row-title span {
+  padding: 2px 7px;
+  border: 1px solid var(--orbe-warning-border, var(--orbe-border));
+  border-radius: 999px;
+  color: var(--orbe-warning);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.movement-details-installment-preview-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.movement-details-installment-preview-comparison > div:not(.movement-details-installment-preview-arrow) {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.movement-details-installment-preview-comparison span,
+.movement-details-installment-preview-comparison small {
+  color: var(--orbe-muted);
+  font-size: 10px;
+}
+.movement-details-installment-preview-comparison strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.movement-details-installment-preview-arrow {
+  color: var(--orbe-muted);
+  font-size: 16px;
+}
+.movement-details-installment-preserved,
+.movement-details-installment-result {
+  display: grid;
+  gap: 7px;
+  padding-top: 10px;
+  border-top: 1px solid var(--orbe-border);
+}
+.movement-details-installment-preserved > strong {
+  font-size: 12px;
+}
+.movement-details-installment-preserved > div,
+.movement-details-installment-result > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.movement-details-installment-preserved span,
+.movement-details-installment-result span,
+.movement-details-installment-unchanged {
+  margin: 0;
+  color: var(--orbe-muted);
+  font-size: 11px;
+}
+.movement-details-installment-preserved div > strong,
+.movement-details-installment-result div > strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.movement-details-installment-result > div:last-child strong {
+  font-size: 14px;
+}
+.movement-details-installment-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 520px) {
+  .movement-details-installment-current,
+  .movement-details-installment-preview { padding: 10px; }
+  .movement-details-installment-current-grid { gap: 10px; }
+  .movement-details-installment-preview-row { padding: 9px; }
+}
+
