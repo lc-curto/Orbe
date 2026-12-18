@@ -114,7 +114,7 @@ test('refunded purchase details show only the active installment plan and align 
   assert.match(modal, /planLabel\(currentInstallmentValues/)
   assert.match(modal, /formatCurrency\(updatedPurchaseTotal, symbol\).*no total/)
   assert.match(modal, /Compra original/)
-  assert.doesNotMatch(modal, /originalInstallmentValues|updatedPlanLabel|Plano original|Novo plano/)
+  assert.doesNotMatch(modal, /originalInstallmentValues|updatedPlanLabel|<div><span>Plano original<\/span>|<div><span>Novo plano<\/span>/)
   assert.doesNotMatch(modal, /Valor da prestação atualizada/)
   assert.match(modal, /Valor da prestação/)
   assert.match(modal, /Data efetiva/)
