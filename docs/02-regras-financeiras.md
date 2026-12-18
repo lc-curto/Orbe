@@ -85,6 +85,9 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - Uma operação só pode ser registada como realizada quando o pagamento/recebimento já ocorreu: a data efetiva é hoje ou uma data passada, nunca futura.
 - A data efetiva do pagamento determina quando o efeito ocorreu. Se for anterior ou igual à data de referência do saldo atual, o efeito já está refletido no saldo atual e não pode ser novamente projetado; se for hoje, a Rota considera-o no dia efetivo, sem o deslocar para o vencimento.
 - Pendentes e projeções não alteram saldos efetivos.
+- Um movimento pendente só passa a realizado por ação explícita **Pagar** ou **Receber**, com conta ativa e data efetiva hoje ou anterior; a data prevista nunca liquida o movimento.
+- A edição de um movimento não pode alterar estado, conta efetiva nem data efetiva de pagamento/recebimento. A liquidação é sempre uma ação separada.
+- Reverter o pagamento/recebimento de uma despesa/receita simples repõe a obrigação como pendente, preservando a operação e o lançamento originais no histórico.
 - Cancelamento preserva histórico e retira a operação da projeção.
 - Apenas a Rota Financeira apresenta projeções.
 
@@ -217,7 +220,10 @@ A recorrência é uma condição de repetição associada à criação de uma re
 - Operações com efeitos confirmados não são apagadas.
 - Na edição de um movimento realizado, a operação original passa a `SUPERSEDED`; os lançamentos antigos passam a `CANCELLED` (estado permitido pelo CHECK da base) e uma operação substituta, ligada por `source_operation_id`, contém os efeitos corrigidos. A leitura normal omite a operação substituída e os lançamentos cancelados não integram saldo nem projeção.
 - Alterações financeiras relevantes exigem correção rastreável.
-- A ação chama-se **Reverter**: preserva original e cria efeito contrário associado.
+- **Editar movimento** altera apenas informação: descrição, categoria, valor e data original do gasto quando aplicável. Não altera `state`, conta efetiva, `effective_at` nem confirma/reverte liquidação.
+- **Reverter pagamento de despesa/receita simples:** só para movimento `REALIZED` simples, não parcelado nem recorrente, com um único lançamento efetivo. O lançamento original passa a `CANCELLED`, a operação original passa a `SUPERSEDED` e é criada uma operação substituta `PENDING` ligada por `source_operation_id`. A substituta recupera valor, descrição, categoria e data prevista; não cria lançamento efetivo nem efeito compensatório duplicado. A Rota volta a projetar esse compromisso pendente.
+- **Reverter prestação por conta:** usa o contrato próprio da prestação; invalida o pagamento e cria uma nova operação pendente associada à mesma prestação, sem criar segunda despesa.
+- **Reverter pagamento de fatura:** permanece compensatório, ligado ao pagamento e às alocações originais. Não reutilizar o endpoint de reversão de despesa/receita simples.
 - Cancelamento preserva motivo e data.
 - Logs técnicos não aparecem nas listas normais.
 - Conferência compara saldo calculado com saldo real informado, regista diferença/data e não cria movimentos nem altera o saldo calculado.
