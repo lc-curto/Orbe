@@ -438,7 +438,7 @@ function PreviewContent() {
       </Paper>
 
       <Box component="section" className={`ds-preview-stage ds-preview-stage--${viewport}`} aria-label={`Pré-visualização ${viewport}`}>
-        <Box className="ds-app-frame">
+        <Box className={`ds-app-frame${selectedMovement ? " ds-app-frame--dialog-open" : ""}`}>
           <Box component="aside" className="ds-sidebar" aria-label="Navegação principal">
             <Stack direction="row" className="ds-sidebar-brand" sx={{ alignItems: "center", gap: 1.5 }}><Box className="ds-brand-mark">O</Box><Typography sx={{ fontWeight: 800 }}>Orbe</Typography></Stack>
             <Typography className="ds-nav-caption">PRINCIPAL</Typography>
