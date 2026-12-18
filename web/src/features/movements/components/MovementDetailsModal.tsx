@@ -327,6 +327,20 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     }
   }
 
+  async function handleBasicPaymentReversal() {
+    if (!onReverseOperationPayment || reverseOperationSubmitting) return
+    setReverseOperationSubmitting(true)
+    setReverseOperationError('')
+    try {
+      await onReverseOperationPayment(operation.id)
+      setReverseOperationOpen(false)
+    } catch (error) {
+      setReverseOperationError(error instanceof Error ? error.message : 'Não foi possível reverter o movimento.')
+    } finally {
+      setReverseOperationSubmitting(false)
+    }
+  }
+
   async function handleInstallmentReversal() {
     if (!installment || !installment.plan || !onReverseInstallmentPayment || installmentSubmitting) return
     setInstallmentSubmitting(true)
@@ -420,6 +434,18 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <ListItemIcon><AppIcon name="calendar" size={18} /></ListItemIcon>
             <ListItemText primary="Alterar data prevista" />
           </MenuItem> : null}
+          {canReverseBasicPayment ? <MenuItem onClick={() => { setReverseOperationError(''); setReverseOperationOpen(true); closeMenu() }}>
+            <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+            <ListItemText primary={isIncome ? 'Reverter recebimento' : 'Reverter pagamento'} />
+          </MenuItem> : null}
+          {canReverseInstallment ? <MenuItem onClick={() => { setInstallmentError(''); setReverseInstallmentOpen(true); closeMenu() }}>
+            <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+            <ListItemText primary="Reverter pagamento" />
+          </MenuItem> : null}
+          {canViewPurchase ? <MenuItem onClick={() => { closeMenu(); onViewPurchase?.(selectedAllocation!.invoice!.card_id, selectedAllocation!.invoice_id, operation.id) }}>
+            <ListItemIcon><AppIcon name="creditCard" size={18} /></ListItemIcon>
+            <ListItemText primary="Ver compra" />
+          </MenuItem> : null}
           {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <>
             {onUpdateOccurrence ? <>
               <MenuItem onClick={() => { setRecurrenceEditMode('single'); closeMenu() }}>
@@ -443,15 +469,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
               </MenuItem>
             </> : null}
           </> : null}
-          {canRefundPurchase || canCancelPurchase ? <Divider /> : null}
-          {canRefundPurchase ? <MenuItem onClick={() => { setPurchaseRefundOpen(true); closeMenu() }}>
-            <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-success-text)" /></ListItemIcon>
-            <ListItemText primary="Registar devolução" />
-          </MenuItem> : null}
-          {canCancelPurchase ? <MenuItem onClick={() => { setPurchaseCancellationOpen(true); closeMenu() }}>
-            <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
-            <ListItemText primary="Anular compra" />
-          </MenuItem> : null}
+
         </Menu>
       </> : null}
     </div>}
@@ -519,26 +537,15 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
               <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center', fontSize: 12.5 }}>
                 {isIncome ? 'Este rendimento ainda não foi recebido.' : 'Esta despesa ainda não foi paga.'}
               </Typography>
-              <Stack direction="row" spacing={1.1}>
-                <Button
-                  fullWidth
-                  variant="outlined"
-                  startIcon={<AppIcon name="edit" size={17} />}
-                  onClick={editOperation}
-                  sx={{ minHeight: 48, borderRadius: 2.5, textTransform: 'none', fontWeight: 650, flex: 0.8 }}
-                >
-                  Editar
-                </Button>
-                <Button
-                  fullWidth
-                  variant="contained"
-                  onClick={() => setConfirmationOpen(true)}
-                  disabled={submitting}
-                  sx={{ minHeight: 48, borderRadius: 2.5, textTransform: 'none', fontWeight: 700, flex: 1.5 }}
-                >
-                  {primaryActionLabel}
-                </Button>
-              </Stack>
+              <Button
+                fullWidth
+                variant="contained"
+                onClick={() => setConfirmationOpen(true)}
+                disabled={submitting}
+                sx={{ minHeight: 50, borderRadius: 2.5, textTransform: 'none', fontWeight: 700 }}
+              >
+                {primaryActionLabel}
+              </Button>
             </Stack>
           ) : null}
 
@@ -555,11 +562,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             onDirtyChange={setConfirmationDirty}
           /> : null}
 
-          {!canConfirm && canEdit ? (
-            <Button fullWidth variant="outlined" startIcon={<AppIcon name="edit" size={17} />} onClick={editOperation} sx={{ minHeight: 46, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}>
-              Editar movimento
-            </Button>
-          ) : null}
         </Stack>
       ) : isPurchase ? (
         <Stack spacing={2}>
