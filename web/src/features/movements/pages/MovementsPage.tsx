@@ -169,7 +169,7 @@ function statusTone(operation: Operation) {
 }
 
 function operationIcon(operation: Operation): AppIconName {
-  if (operation.installment) return 'calendar'
+  if (operation.installment) return 'activity'
   if (operation.operation_type === 'INCOME'
     || operation.operation_type === 'PURCHASE_REFUND'
     || operation.operation_type === 'PURCHASE_REVERSAL') return 'income'
@@ -471,12 +471,11 @@ export function MovementsPage({
           slotProps={{
             htmlInput: { 'aria-label': 'Pesquisar movimentos' },
             input: {
-              startAdornment: <InputAdornment position="start"><AppIcon name="search" size={18} /></InputAdornment>,
               endAdornment: search ? (
                 <InputAdornment position="end">
-                  <IconButton size="small" aria-label="Limpar pesquisa" onClick={() => setSearch('')}>
-                    <AppIcon name="close" size={15} />
-                  </IconButton>
+                  <Button size="small" onClick={() => setSearch('')} aria-label="Limpar pesquisa">
+                    Limpar
+                  </Button>
                 </InputAdornment>
               ) : undefined,
             },
