@@ -2006,3 +2006,37 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - MUI — Dialog: https://mui.com/material-ui/react-dialog/
 - MUI — TextField API: https://mui.com/material-ui/api/text-field/
 - MUI — Stack API: https://mui.com/material-ui/api/stack/
+
+
+## Continuidade da experiência de Movimentos — escopo confirmado (2026-12-18)
+
+### Página principal — preservar decisão aprovada
+- A composição principal de Movimentos está aprovada pelo utilizador e não integra o redesign em curso.
+- Preservar cabeçalho, navegação mensal, indicadores, pesquisa, filtros, agrupamento cronológico, linhas/cartões, paginação, FAB e navegação global.
+- Não alterar hierarquia, dimensões, disposição ou comportamento desses elementos sem proposta explícita, justificativa de impacto e aprovação do utilizador.
+- Opiniões sobre a página principal podem ser apresentadas separadamente como recomendações opcionais; não são autorização de implementação.
+- Correções de defeitos comprovados que não alterem a decisão visual aprovada podem ser tratadas separadamente, com evidência e QA.
+
+### Escopo ativo — experiência contextual de Movimentos
+- Prioridade: detalhe do movimento, formulários associados, ações contextuais, confirmações, feedback, estados de carregamento/erro/sucesso e encaminhamentos para Cartões/Faturas.
+- A experiência deve ser desenhada por tipo, origem, estado e relações efetivamente presentes no read model. Não usar apenas o rótulo genérico receita/despesa para inferir permissões.
+- Reutilizar os formulários, callbacks, contratos e componentes funcionais existentes. O protótipo é visual/demonstrativo e não pode afirmar persistência.
+- Preservar o comportamento financeiro e as permissões da implementação funcional; qualquer divergência entre documentação, protótipo e aplicação deve ser identificada antes de alterar a matriz de ações.
+- Recipiente aprovado: desktop/tablet com modal centralizado; mobile com bottom sheet posicionado acima da navegação inferior e respeitando safe areas. Formulários extensos podem usar fluxo de ecrã completo quando a especificação aplicável assim determinar.
+- O detalhe deve priorizar identificação do movimento, valor/estado, metadados relevantes e próxima ação elegível. Evitar texto genérico, colunas estreitas, cartões decorativos redundantes e rodapé com ações sem hierarquia.
+- Ações principais, secundárias e destrutivas devem ser diferenciadas. Ações destrutivas exigem confirmação contextual e preservação do histórico.
+
+### Auditoria obrigatória antes de fechar a matriz de ações
+- O protótipo `MovementActionPrototypeDialog.tsx` possui uma matriz demonstrativa própria (`actionSet`) que não é a fonte de verdade funcional.
+- A implementação funcional `MovementDetailsModal.tsx` contém condições e fluxos específicos para receitas/despesas, transferências, compras, devoluções, prestações e ocorrências recorrentes.
+- Há divergência documental a reconciliar: a especificação de 2026-12-04 encaminha devolução/anulação de compra para Cartões/Faturas, enquanto a implementação funcional atual expõe fluxos de devolução/anulação a partir do detalhe. Não remover nem duplicar essas ações no protótipo até confirmar a regra funcional vigente e atualizar a documentação de origem.
+- A matriz final deve ser explícita, testável e derivada das condições/callbacks reais; documentar cada exceção e o respetivo encaminhamento.
+
+### Critérios de aceitação da experiência contextual
+- Não alterar a página principal aprovada.
+- Nenhuma ação aparece se não houver condição e callback que a suportem.
+- Campos e validações correspondem ao formulário funcional reutilizado.
+- O detalhe não duplica regras financeiras, cálculos, permissões nem submissões.
+- QA visual e funcional em 320, 360, 390, 768, 1024 e 1440 px, quatro paletas, modos claro/escuro e estados relevantes.
+- Verificar foco, teclado, leitor de ecrã, safe areas, scroll do conteúdo e preservação da bottom bar.
+- Executar testes, lint, TypeScript, build e pesquisa de `!important` no âmbito alterado.
