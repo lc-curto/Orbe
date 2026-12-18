@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import {
-  Alert, Avatar, Box, Breadcrumbs, Button, Card, CardContent, Chip, Dialog, DialogActions,
+  Alert, Avatar, Box, Button, Card, CardContent, Chip, Dialog, DialogActions,
   DialogContent, DialogTitle, Divider, Drawer, Fab, FormControlLabel, IconButton,
   InputAdornment, List, ListItemButton, ListItemText, Menu, MenuItem, Pagination,
   Paper, Radio, RadioGroup, Snackbar, Stack, Switch, TextField,
@@ -10,8 +10,8 @@ import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import {
-  actionLabel, getDemoActions, initialDemoInvoiceItems, initialDemoMovements, primaryAction, statusLabel,
-  type DemoAction, type DemoActionContext, type DemoMovement, type DemoMovementStatus, type DemoMovementType,
+  actionLabel, getDemoActions, initialDemoMovements, primaryAction, statusLabel,
+  type DemoAction, type DemoMovement, type DemoMovementStatus, type DemoMovementType,
 } from './model'
 
 type Viewport = 'desktop' | 'tablet' | 'mobile'
@@ -26,7 +26,7 @@ function initialViewport(): Viewport {
   if (window.matchMedia('(max-width: 1024px)').matches) return 'tablet'
   return 'desktop'
 }
-type FormMode = 'expense' | 'income' | 'transfer' | 'edit' | 'confirm' | 'payInstallment' | 'adjustPlan' | 'recurrence' | 'invoicePayment' | 'refund'
+type FormMode = 'expense' | 'income' | 'transfer' | 'edit' | 'confirm' | 'payInstallment' | 'adjustPlan' | 'recurrence'
 type FormValues = Record<string, string | number | boolean>
 
 const money = (value: number) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(value)
@@ -52,15 +52,15 @@ const addMonths = (value: string, delta: number) => {
 const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
-  cardOpeningBalance: 'wallet', openingBalanceReconstruction: 'wallet',
+  operationReversal: 'transfer',
 }
 const statusColor: Record<DemoMovementStatus, 'success' | 'warning' | 'default' | 'error'> = {
   pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'default', reversed: 'error',
 }
 const labels: Record<DemoMovementType, string> = {
   expense: 'Gasto', income: 'Rendimento', transfer: 'Transferência', cardPurchase: 'Compra no cartão',
-  accountInstallment: 'Prestação por conta', invoicePayment: 'Liquidação de fatura', refund: 'Devolução de compra', openingBalance: 'Saldo inicial',
-  cardOpeningBalance: 'Saldo inicial do cartão', openingBalanceReconstruction: 'Identificação de saldo inicial',
+  accountInstallment: 'Prestação por conta', invoicePayment: 'Liquidação de fatura', refund: 'Devolução de compra',
+  openingBalance: 'Saldo inicial', operationReversal: 'Movimento de reversão',
 }
 const statusOptions: Array<{ value: DemoMovementStatus | 'all'; label: string }> = [
   { value: 'all', label: 'Todos' },
@@ -82,8 +82,12 @@ function StateChip({ status }: { status: DemoMovementStatus }) {
 }
 
 function Amount({ item, strong = false }: { item: DemoMovement; strong?: boolean }) {
-  const prefix = item.type === 'income' || item.type === 'refund' ? '+' : item.type === 'expense' || item.type === 'accountInstallment' ? '−' : ''
-  const color = item.type === 'income' || item.type === 'refund' ? 'success.main' : 'text.primary'
+  const reversalCredit = item.type === 'operationReversal' && ['expense', 'accountInstallment'].includes(item.reversalOfType ?? '')
+  const reversalDebit = item.type === 'operationReversal' && item.reversalOfType === 'income'
+  const credit = item.type === 'income' || item.type === 'refund' || reversalCredit
+  const debit = item.type === 'expense' || item.type === 'accountInstallment' || reversalDebit
+  const prefix = credit ? '+' : debit ? '−' : ''
+  const color = credit ? 'success.main' : debit ? 'error.main' : 'text.primary'
   return <Typography className="movement-prototype-amount" sx={{ fontWeight: strong ? 800 : 700, color, whiteSpace: 'nowrap' }}>{prefix}{money(item.amount)}</Typography>
 }
 
@@ -129,8 +133,6 @@ function FormDialog({
   const [notes, setNotes] = useState('')
   const [remaining, setRemaining] = useState(String(movement?.installment?.remaining ?? ''))
   const [nextDue, setNextDue] = useState('2027-01-20')
-  const [refundDestination, setRefundDestination] = useState<'invoice' | 'account'>('invoice')
-  const [refundPlanAction, setRefundPlanAction] = useState<'KEEP' | 'REDUCED' | 'CANCELLED'>('KEEP')
 
   const isCommon = ['expense', 'income', 'edit', 'recurrence'].includes(mode)
   const isTransfer = mode === 'transfer'
@@ -140,14 +142,12 @@ function FormDialog({
     edit: 'Editar movimento',
     confirm: movement?.type === 'income' ? 'Confirmar recebimento' : 'Confirmar pagamento',
     payInstallment: 'Pagar prestação', adjustPlan: 'Alterar prestações futuras',
-    recurrence: 'Editar recorrência', invoicePayment: 'Registar pagamento de fatura', refund: 'Devolver compra',
+    recurrence: 'Editar recorrência',
   }
 
   const valid = () => {
     if (isConfirm) return Boolean(account && date && date <= '2026-12-18')
     if (mode === 'adjustPlan') return Boolean(Number(remaining) > 0 && nextDue)
-    if (mode === 'invoicePayment') return Boolean(Number(amount) > 0 && account && date && date <= '2026-12-18')
-    if (mode === 'refund') return Boolean(Number(amount) > 0 && date && date <= '2026-12-18' && (refundDestination === 'invoice' || account))
     if (isTransfer) return Boolean(Number(amount) > 0 && origin && destination && origin !== destination)
     return Boolean(title.trim() && Number(amount) > 0 && category && date)
       && (recurring || paymentMethod === 'card' || status !== 'realized' || Boolean(account))
@@ -162,8 +162,6 @@ function FormDialog({
       mode, type: kind, title: title.trim(), amount: Number(amount), category, status,
       date, account, origin, destination, paymentMethod, paymentMode, card,
       installments: Number(installments), firstPaid, firstPaidAccount, firstPaidDate,
-      recurring, frequency, endDate, scope: seriesScope, notes,
-      remaining: Number(remaining), nextDue, refundDestination, refundPlanAction,
     })
   }
 
@@ -171,7 +169,7 @@ function FormDialog({
     <Stack direction="row" spacing={1} sx={{ pt: 2, justifyContent: 'flex-end' }}>
       <Button color="inherit" onClick={onClose}>Cancelar</Button>
       <Button variant="contained" type="submit" form="movement-demo-form" disabled={!valid()}>
-        {isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Guardar novo plano' : mode === 'invoicePayment' ? 'Rever pagamento' : mode === 'refund' ? 'Rever devolução' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
+        {isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Guardar novo plano' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
       </Button>
     </Stack>
   )
@@ -307,40 +305,6 @@ function FormDialog({
           <Alert severity="warning" variant="outlined">Apenas prestações futuras pendentes são reorganizadas. Prestações pagas e a quantidade total não são alteradas.</Alert>
           <TextField label="Novo valor total em aberto" type="number" value={remaining} onChange={event => setRemaining(event.target.value)} fullWidth required slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> } }}/>
           <TextField type="date" label="Novo vencimento da próxima prestação" value={nextDue} onChange={event => setNextDue(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: '2026-12-18' } }}/>
-        </>
-      ) : null}
-
-      {mode === 'invoicePayment' ? (
-        <>
-          <Alert severity="info" variant="outlined">Pagamento parcial ou total da fatura. A liquidação não cria uma segunda despesa.</Alert>
-          <MetaLine label="Cartão" value="Visa Infinite"/><MetaLine label="Fatura" value="Dezembro 2026"/><MetaLine label="Em aberto (exemplo)" value={money(840)}/>
-          <TextField label="Valor a pagar" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required slotProps={{ htmlInput: { min: 0.01, max: 840, step: 0.01 } }}/>
-          <TextField select label="Conta de origem" value={account} onChange={event => setAccount(event.target.value)} fullWidth required>
-            {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-          </TextField>
-          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2026-12-18' } }}/>
-        </>
-      ) : null}
-
-      {mode === 'refund' ? (
-        <>
-          <Alert severity="info" variant="outlined">A devolução é gerida em Cartões/Faturas. A compra original e os pagamentos históricos permanecem preservados.</Alert>
-          <TextField label="Valor a devolver" type="number" value={amount} onChange={event => setAmount(event.target.value)} fullWidth required slotProps={{ htmlInput: { min: 0.01, max: 1248, step: 0.01 } }}/>
-          <RadioGroup value={refundDestination} onChange={event => setRefundDestination(event.target.value as 'invoice' | 'account')}>
-            <FormControlLabel value="invoice" control={<Radio/>} label="Crédito na fatura"/>
-            <FormControlLabel value="account" control={<Radio/>} label="Reembolso numa conta"/>
-          </RadioGroup>
-          {refundDestination === 'account' ? <TextField select label="Conta de recebimento" value={account} onChange={event => setAccount(event.target.value)} fullWidth>
-            {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-          </TextField> : <TextField select label="Fatura de destino" defaultValue="Visa Infinite · Dezembro 2026" fullWidth>
-            <MenuItem value="Visa Infinite · Dezembro 2026">Visa Infinite · Dezembro 2026</MenuItem>
-            <MenuItem value="Visa Infinite · Janeiro 2027">Visa Infinite · Janeiro 2027</MenuItem>
-          </TextField>}
-          <TextField type="date" label="Data efetiva" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: '2026-12-18' } }}/>
-          <TextField select label="Tratamento das prestações futuras" value={refundPlanAction} onChange={event => setRefundPlanAction(event.target.value as typeof refundPlanAction)} fullWidth>
-            <MenuItem value="KEEP">Manter o plano</MenuItem><MenuItem value="REDUCED">Reduzir prestações futuras</MenuItem><MenuItem value="CANCELLED">Cancelar prestações elegíveis</MenuItem>
-          </TextField>
-          <Alert severity="warning" variant="outlined">A alteração do plano depende da confirmação do comerciante/emissor e dos limites de devolução disponíveis.</Alert>
         </>
       ) : null}
 
