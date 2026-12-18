@@ -1408,3 +1408,16 @@ Critério de estado: especificado não significa implementado; implementado numa
 - Migração progressiva para MUI: direção aprovada; versão/dependências ainda por auditar.
 - Regras completas de competência: pendentes de decisão.
 - Implementação desta nova experiência: não iniciada por esta atualização documental.
+
+## Nova PR — integração MUI diretamente em Movimentos (2026-12-18)
+
+- A PR #39 foi encerrada sem merge. A branch antiga foi mantida como referência histórica; o seu diff de 49 ficheiros não foi transportado.
+- A nova branch `feat/movements-page-mui` parte diretamente da `main`.
+- O primeiro passo instala `@mui/material` 9.6.0 e Emotion e acrescenta `OrbeMuiThemeProvider`, que lê as preferências existentes pelo `useTheme`. Não cria persistência ou estado de tema paralelo.
+- A interface MUI é implementada diretamente em `web/src/features/movements/pages/MovementsPage.tsx`. Não foram criados `DesignSystemPreview`, `MovementsInteractivePrototype` ou uma segunda página de demonstração nesta branch.
+- A listagem mantém `fetchOperationsPage`, pesquisa, período, paginação, estados de loading/erro/vazio e abre o detalhe existente através de `onViewOperation`. A linha completa é clicável.
+- A listagem apresenta apenas «Todos», «Realizados» e «Pendentes», sem KPIs, agrupamento por dia, filtros por tipo/conta/categoria, menus por linha ou aba Programações. O mês é apresentado sem ano.
+- `MovementDetailsModal`, `MovementForm`, `EditMovementForm`, confirmação, pagamento, reversão, anulação e restantes serviços mantêm-se nos componentes e handlers já existentes. Esta etapa não altera regras financeiras, API nem backend.
+- A paginação das reconstruções de saldo inicial mantém a limitação conhecida: as reconstruções são apresentadas na primeira página, não numa paginação global única com as operações regulares.
+- A migração visual MUI do detalhe e dos formulários será feita diretamente nos componentes reais, em passos seguintes da mesma linha de trabalho, sem criar protótipos paralelos.
+- A CI da nova PR e o QA visual em 320/375/390/768/1024/1440 px, quatro paletas e modos claro/escuro/sistema têm de ser validados no head atual antes de considerar a etapa concluída.
