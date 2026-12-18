@@ -86,19 +86,18 @@ test('invoice detail mixes immediate and installment purchases in one newest-fir
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
 })
-test('monthly installments use purchase-day date and compact row actions', () => {
-  assert.match(movementsPage, /groupOperationsByDate\(visibleOperations, month\)/)
-  assert.match(movementsPage, /dateOverride=\{purchaseInstallmentDateForMonth\(operation, month\)\}/)
-  assert.match(movementsPage, /showDate=\{false\}/)
-  assert.match(dashboardSections, /groupOperationsByDate\(recentMovements\)/)
+test('monthly card installments keep invoice-cycle amounts and dates without grouping the operational list', () => {
+  assert.match(movementsPage, /purchaseInstallmentDateForMonth\\(operation, month\\)/)
+  assert.match(movementsPage, /purchaseAllocationForMonth\\(operation, month\\)/)
+  assert.match(movementsPage, /purchaseInstallmentLabelForMonth\\(operation, month\\)/)
+  assert.doesNotMatch(movementsPage, /groupOperationsByDate|movement-day-group/)
+  assert.match(dashboardSections, /groupOperationsByDate\\(recentMovements\\)/)
   assert.match(dashboardSections, /grouped by the real transaction date/)
-  assert.match(movementsUtils, /installment\?\.date/)
-  assert.match(movementRow, /movement-title-line/)
-  assert.match(movementRow, /movement-more-wrap/)
-  assert.doesNotMatch(movementRow, /Compra original:/)
-  assert.doesNotMatch(movementRow, /Fatura \$\{invoiceMonthLabel/)
+  assert.match(movementsUtils, /installment\\?\\.date/)
+  assert.match(movementsPage, /function MovementListItem/)
+  assert.match(movementsPage, /onClick=\\{onOpen\\}/)
+  assert.doesNotMatch(movementsPage, /movement-more-wrap|menuOpen/)
 })
-
 
 test('shared movement row places description and overflow menu on first line, status and amount on second', () => {
   const titleStart = movementRow.indexOf('className="movement-title-line"')
@@ -197,29 +196,22 @@ test('credit-card purchases show only the credit-card badge in Movimentos', () =
   assert.ok(movementRow.includes('showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null'))
   assert.doesNotMatch(movementRow, /isPurchase \? <>\s*<em className=/)
 })
-test('purchase badge, purchase value, and installment share one compact status row', () => {
-  const statusStart = movementRow.indexOf('className="movement-status-line"')
-  const statusEnd = movementRow.indexOf('          </div>}', statusStart)
-  const status = movementRow.slice(statusStart, statusEnd)
-  assert.ok(statusStart >= 0 && statusEnd > statusStart)
-  assert.match(status, /state-badge card-credit/)
-  assert.match(status, /movement-purchase-total/)
-  assert.match(status, /movement-installment/)
-  assert.match(status, /movement-amount/)
-  assert.doesNotMatch(movementRow, /Compra imediata/)
-  assert.match(movementsPage, /showInstallmentAdjustment=\{false\}/)
-  assert.match(movementRow, /showInstallmentAdjustment && installmentAdjustment/)
+test('purchase rows show the invoice-cycle amount and installment in the MUI list', () => {
+  assert.match(movementsPage, /operation\\.operation_type === 'PURCHASE'/)
+  assert.match(movementsPage, /purchaseAllocationForMonth\\(operation, month\\)/)
+  assert.match(movementsPage, /purchaseInstallmentLabelForMonth\\(operation, month\\)/)
+  assert.match(movementsPage, /Compra no cartão/)
+  assert.match(movementsPage, /<Chip/)
+  assert.doesNotMatch(movementsPage, /onConfirmOperation|onEditOperation|onCancelPurchase|movement-more-wrap|Mais ações/)
 })
 
-
-test('movements list and purchase details use the backend-adjusted installment amount', () => {
-  assert.match(movementsPage, /installmentAdjustment=\{purchaseAllocationAdjustmentForMonth\(operation, month\)\}/)
-  assert.match(movementsUtils, /allocation\.adjusted_amount \?\? allocation\.amount/)
+test('movements list displays the backend-adjusted purchase installment amount', () => {
+  assert.match(movementsPage, /purchaseAllocationForMonth\\(operation, month\\) \\?\\? operation\\.amount/)
+  assert.match(movementsUtils, /allocation\\.adjusted_amount \\?\\? allocation\\.amount/)
   assert.match(movementsUtils, /plan_adjustment_action/)
-  assert.match(readController, /appendPurchaseAllocationAdjustments\(\$operation\)/)
-  assert.match(readController, /setAttribute\('adjusted_amount'/)
-  assert.match(readController, /setAttribute\('plan_adjustment_action'/)
-  assert.match(movementRow, /operation\.plan_adjustment\?\.action === 'REDUCED' \|\| operation\.plan_adjustment\?\.action === 'CANCELLED'/)
+  assert.match(readController, /appendPurchaseAllocationAdjustments\\(\\$operation\\)/)
+  assert.match(readController, /setAttribute\\('adjusted_amount'/)
+  assert.match(readController, /setAttribute\\('plan_adjustment_action'/)
 })
 
 test('invoice activity distinguishes kept refunds from distributed installment adjustments', () => {
