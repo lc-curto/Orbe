@@ -188,14 +188,14 @@ function FormDialog({
             {['Alimentação', 'Habitação', 'Comunicações', 'Transporte', 'Equipamento', 'Serviços', 'Rendimento', 'Saúde', 'Outros'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
           </TextField>
           <TextField type="date" label="Data" value={date} onChange={event => setDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}}/>
-          {mode === 'recurrence' ? (
+          {mode === 'edit' ? null : mode === 'recurrence' ? (
             <RadioGroup value={seriesScope} onChange={event => setSeriesScope(event.target.value as 'single' | 'following')}>
               <FormControlLabel value="single" control={<Radio size="small"/>} label="Esta ocorrência"/>
               <FormControlLabel value="following" control={<Radio size="small"/>} label="Esta e as seguintes"/>
             </RadioGroup>
           ) : <FormControlLabel control={<Switch checked={recurring} onChange={event => { setRecurring(event.target.checked); if (event.target.checked) setStatus('pending') }}/>} label="Programar recorrência"/>}
 
-          {(recurring || mode === 'recurrence') ? (
+          {mode !== 'edit' && (recurring || mode === 'recurrence') ? (
             <>
               <TextField select label="Periodicidade" value={frequency} onChange={event => setFrequency(event.target.value as typeof frequency)} fullWidth>
                 {['Semanal', 'Mensal', 'Anual'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
@@ -204,7 +204,7 @@ function FormDialog({
             </>
           ) : null}
 
-          {!recurring && mode !== 'recurrence' ? <>
+          {mode !== 'edit' && !recurring && mode !== 'recurrence' ? <>
             <FormField label="Estado">
               <RadioGroup row value={status} onChange={event => setStatus(event.target.value as DemoMovementStatus)}>
                 <FormControlLabel value="pending" control={<Radio size="small"/>} label="Pendente"/>
@@ -270,6 +270,25 @@ function FormDialog({
               {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
             </TextField>
           ) : null}
+          </> : null}
+          {mode === 'edit' ? <>
+            <TextField
+              label="Estado atual"
+              value={status === 'realized' ? (kind === 'income' ? 'Recebido' : 'Pago') : (kind === 'income' ? 'Por receber' : 'Por pagar')}
+              disabled
+              fullWidth
+            />
+            {status === 'realized' ? <TextField
+              label={kind === 'income' ? 'Conta onde foi recebido' : 'Conta utilizada no pagamento'}
+              value={account || 'Conta não identificada'}
+              disabled
+              fullWidth
+            /> : null}
+            <Alert severity="info" variant="outlined">
+              {status === 'realized'
+                ? 'O estado e a conta efetiva não podem ser alterados pela edição. Para desfazer este movimento, usa ' + (kind === 'income' ? 'Anular recebimento' : 'Anular pagamento') + ' no detalhe.'
+                : 'O estado permanece pendente. Para registar ' + (kind === 'income' ? 'o recebimento' : 'o pagamento') + ', utiliza a confirmação própria no detalhe.'}
+            </Alert>
           </> : null}
         </>
       ) : null}
@@ -746,12 +765,9 @@ export default function MovementsInteractivePrototype() {
           amount: Number(values.amount ?? item.amount),
           category: String(values.category ?? item.category),
           date: String(values.date ?? item.date),
-          recurring: values.recurring === true ? {
-            frequency: String(values.frequency ?? 'Mensal') as 'Semanal' | 'Mensal' | 'Anual',
-            scope: 'Série mensal',
-            seriesId: item.recurring?.seriesId ?? item.id,
-          } : undefined,
-          status: String(values.status ?? item.status) as DemoMovementStatus,
+          recurring: item.recurring,
+          status: item.status,
+          account: item.account,
           history: addEvent(item, 'Movimento editado', 'Alteração aplicada apenas à demonstração.', 'warning'),
         } : item))
       }    } else if (mode === 'expense' && values.paymentMethod === 'account' && values.paymentMode === 'installments') {
