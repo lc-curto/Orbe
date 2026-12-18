@@ -303,6 +303,34 @@
   font-weight: 650;
   border: 1px solid transparent;
 }
+.movement-row-wrap .movement-description {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movement-row-wrap .movement-meta,
+.movement-row-wrap .movement-status-left .movement-meta {
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.movement-row-wrap .movement-status-line {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.movement-row-wrap .movement-status-left {
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.movement-row-wrap .movement-status-left > .state-badge {
+  flex: 0 0 auto;
+}
 .movement-meta {
   color: var(--orbe-muted);
   font-size: 12px;
