@@ -183,6 +183,7 @@ export function getDemoActions(movement: DemoMovement): DemoAction[] {
   }
 
   if (movement.status === 'pending') return ['view', 'edit', 'settle']
+  if (movement.status === 'partial') return ['view']
   if (movement.status === 'realized') return ['view', 'edit']
   return ['view']
 }
