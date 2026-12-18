@@ -153,20 +153,27 @@ export function MovementActionPrototypeDialog(props: Props) {
         width: '100%',
         height: '100%',
         '& .MuiDialog-container': {
-          alignItems: 'center',
-          justifyContent: 'center',
+          position: 'absolute',
+          inset: 0,
+          alignItems: 'stretch',
+          justifyContent: 'stretch',
           width: '100%',
           height: '100%',
           minHeight: 0,
           boxSizing: 'border-box',
-          p: isMobile ? 1 : isTablet ? 2 : 3,
+          p: 0,
         },
         '& .MuiDialog-paper': {
-          width: isMobile ? 'min(94%, 520px)' : isTablet ? 'min(640px, 100%)' : 'min(680px, 100%)',
+          position: 'absolute',
+          top: '6%',
+          bottom: '6%',
+          left: isMobile ? '3%' : 'auto',
+          right: isMobile ? '3%' : 'auto',
+          width: isMobile ? '94%' : isTablet ? 'min(640px, calc(100% - 48px))' : 'min(680px, calc(100% - 64px))',
           maxWidth: 'none',
-          height: '88% !important',
-          minHeight: '80% !important',
-          maxHeight: '92% !important',
+          height: 'auto',
+          minHeight: 0,
+          maxHeight: 'none',
           display: 'flex',
           flexDirection: 'column',
           m: 0,
@@ -184,7 +191,7 @@ export function MovementActionPrototypeDialog(props: Props) {
         dividers={false}
         sx={{
           px: { xs: 2, sm: 3 },
-          py: { xs: 2, sm: 2.5 },
+          py: { xs: 1.75, sm: 2 },
           flex: '1 1 auto',
           minHeight: 0,
           overflowY: 'auto',
@@ -192,7 +199,7 @@ export function MovementActionPrototypeDialog(props: Props) {
           scrollbarWidth: 'thin',
         }}
       >
-        <Stack spacing={{ xs: 1.5, sm: 2 }}>
+        <Stack spacing={{ xs: 1.25, sm: 1.75 }}>
           <MovementDetailsContent
             amount={amount}
             title={title}
