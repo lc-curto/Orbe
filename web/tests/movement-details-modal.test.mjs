@@ -186,6 +186,9 @@ test('movement action policy mirrors the existing main detail capabilities', () 
   assert.match(prototypeModel, /if \(movement\.status === 'partial'\) return \['view'\]/)
   assert.match(prototypeModel, /movement\.recurring && movement\.status === 'pending'/)
   assert.doesNotMatch(prototypeModel, /'cancel'|'duplicate'|Duplicar movimento/)
+  const primary = prototypeModel.match(/export function primaryAction\([\s\S]*?\n\}/)?.[0] ?? ''
+  assert.match(primary, /movement\.status === 'pending' && movement\.type === 'expense'/)
+  assert.doesNotMatch(primary, /movement\.status === 'partial'/)
 })
 
 test('mobile, tablet and desktop previews use explicit dimensions and contain dialogs', () => {
