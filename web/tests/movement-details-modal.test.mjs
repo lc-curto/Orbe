@@ -86,12 +86,12 @@ test('movement list only exposes purchase actions that are currently eligible', 
 
 test('Movements and Financial Route share the same operation detail callback', () => {
   assert.match(routeDay, /buildRouteDayDetailItems/)
-  assert.match(routeDayDetails, /\\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'\\]\\.includes\\(operation\\.operation_type\\)/)
+  assert.match(routeDayDetails, /\['PURCHASE', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL', 'CARD_OPENING_BALANCE'\]\.includes\(operation\.operation_type\)/)
   assert.match(app, /confirmDiscardOpenOverlay/)
-  assert.doesNotMatch(app, /document\\.querySelector\\('\\[role="dialog"\\]\\[aria-modal="true"\\]'\\)/)
-  assert.match(movements, /onOpen=\\{\\(\\) => onViewOperation\\(operation\\)\\}/)
-  assert.match(routeDay, /onViewDetails=\\{onViewOperation\\}/)
-  assert.match(routePage, /onViewOperation=\\{onViewOperation\\}/)
+  assert.doesNotMatch(app, /document\.querySelector\('\[role="dialog"\]\[aria-modal="true"\]'\)/)
+  assert.ok(movements.includes('onOpen={() => onViewOperation(operation)}'))
+  assert.ok(routeDay.includes('onViewDetails={onViewOperation}'))
+  assert.ok(routePage.includes('onViewOperation={onViewOperation}'))
 })
 
 test('Financial Route daily details use the projection read model for all filters', () => {
