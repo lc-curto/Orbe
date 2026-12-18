@@ -151,6 +151,18 @@ test('MUI movement rows expose eligible contextual actions without bypassing the
 const interactivePrototype = await readFile(new URL('../src/movements-prototype/MovementsInteractivePrototype.tsx', import.meta.url), 'utf8')
 const prototypeModel = await readFile(new URL('../src/movements-prototype/model.ts', import.meta.url), 'utf8')
 
+test('creation and editing forms configure recurrence before payment method', () => {
+  const start = interactivePrototype.indexOf('function FormDialog(')
+  const end = interactivePrototype.indexOf('\nfunction FormField(', start)
+  const form = interactivePrototype.slice(start, end)
+  const recurrenceIndex = form.indexOf('Programar recorrência')
+  const frequencyIndex = form.indexOf('Periodicidade')
+  const paymentIndex = form.indexOf('Como será pago?')
+  assert.ok(recurrenceIndex >= 0 && frequencyIndex > recurrenceIndex)
+  assert.ok(paymentIndex > frequencyIndex)
+  assert.match(form, /const isCommon = \['expense', 'income', 'edit', 'recurrence'\]\.includes\(mode\)/)
+})
+
 test('interactive Movements prototype exposes only the three approved status filters', () => {
   const block = interactivePrototype.match(/const statusOptions:[\s\S]*?\n\]/)?.[0] ?? ''
   const labels = [...block.matchAll(/label: '([^']+)'/g)].map((match) => match[1])
