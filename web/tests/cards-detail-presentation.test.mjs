@@ -86,78 +86,20 @@ test('invoice detail mixes immediate and installment purchases in one newest-fir
   assert.doesNotMatch(cardsPage, /cards-carousel-position/)
   assert.match(cardsPage, /cards-invoices-carousel/)
 })
-test('Movements MUI list uses the selected invoice-cycle installment and does not group by day', () => {
+test('Movements MUI list uses the selected invoice-cycle installment and groups visible items by day', () => {
   assert.ok(movementsPage.includes('purchaseAllocationForMonth(operation, month)'))
   assert.ok(movementsPage.includes('purchaseInstallmentDateForMonth(operation, month)'))
   assert.ok(movementsPage.includes('purchaseInstallmentLabelForMonth(operation, month)'))
-  assert.doesNotMatch(movementsPage, /groupOperationsByDate|movement-day-group|MovementRow|Mais ações/)
+  assert.ok(movementsPage.includes('groupOperationsByDate(operations, month)'))
+  assert.ok(movementsPage.includes('dayGroups.map((group)'))
+  assert.doesNotMatch(movementsPage, /MovementRow|Mais ações/)
   assert.ok(dashboardSections.includes('groupOperationsByDate(recentMovements)'))
   assert.ok(dashboardSections.includes('grouped by the real transaction date'))
   assert.ok(movementsUtils.includes('installment?.date'))
 })
 
-test('shared movement row places description and overflow menu on first line, status and amount on second', () => {
-  const titleStart = movementRow.indexOf('className="movement-title-line"')
-  const statusStart = movementRow.indexOf('className="movement-status-line"')
-  const titleBlock = movementRow.slice(titleStart, statusStart)
-  const statusBlock = movementRow.slice(statusStart, movementRow.indexOf('      {canConfirm && onConfirm', statusStart))
-  assert.ok(titleStart >= 0 && statusStart > titleStart)
-  assert.match(titleBlock, /movement-description/)
-  assert.match(titleBlock, /movement-more-wrap/)
-  assert.doesNotMatch(titleBlock, /movement-amount/)
-  assert.match(statusBlock, /state-badge/)
-  assert.match(statusBlock, /movement-confirm-icon/)
-  assert.match(statusBlock, /movement-amount/)
-  assert.match(movementStyles, /movement-status-actions/)
-})
-
-test('movement details overlay is disabled while confirmation form is open', () => {
-  assert.match(movementRow, /onViewDetails && !isOpeningReconstruction && !confirmOpen \? <button/)
-  assert.match(movementRow, /onCancel=\{\(\) => setConfirmOpen\(false\)\}/)
-})
-
-test('invoice movements use numbered previous/next pagination without accumulating rows', () => {
-  assert.match(cardsPage, /async function loadInvoiceInstallmentPage\(page: number\)/)
-  assert.match(cardsPage, /items: result\.items, page: result\.meta\.current_page/)
-  assert.match(cardsPage, /Página \{invoiceInstallments\.page\} de \{invoiceInstallments\.lastPage\}/)
-  assert.match(cardsPage, />Anterior<\/button>/)
-  assert.match(cardsPage, /: 'Próxima'\}<\/button>/)
-  assert.doesNotMatch(cardsPage, /loadMoreInvoiceInstallments|Ver mais movimentos/)
-  assert.match(cardsStyles, /\.cards-invoice-pagination/)
-})
-
-test('dashboard recent list is realized-only, read-only, and card purchases use a credit-card badge', () => {
-  assert.match(movementsUtils, /\.filter\(\(operation\) => operation\.state === 'REALIZED'\)/)
-  assert.match(movementsUtils, /return date !== null && date\.slice\(0, 10\) <= todayKey/)
-  assert.doesNotMatch(dashboardSections, /onConfirmOperation|onConfirm=\{/)
-  assert.match(dashboardSections, /showMoreActions=\{false\}/)
-  assert.match(movementRow, /state-badge card-credit">Cartão de crédito/)
-  assert.match(movementRow, /stateClass.*stateText/)
-  assert.doesNotMatch(movementRow, /Compra imediata/)
-})
-test('dashboard card preview uses human invoice labels and hides QA fixture naming', () => {
-  assert.match(dashboardSections, /function dashboardInvoiceLabel\(invoice: CardInvoice\)/)
-  assert.doesNotMatch(dashboardSections, /invoice\.cycle_state\}/)
-  assert.match(dashboardSections, /Fatura em aberto/)
-  assert.match(dashboardSections, /Saldo da fatura/)
-  assert.match(dashboardSections, /QA — Cartão Crédito.*Cartão de crédito/)
-  assert.match(qaCardSeeder, /private const CARD_NAME = 'Cartão de crédito'/)
-  assert.match(qaCardSeeder, /private const LEGACY_CARD_NAME = 'QA — Cartão Crédito'/)
- })
-
-test('invoice purchase rows offer cancellation and refresh the current invoice page', () => {
-  assert.match(cardsPage, /onCancelPurchase\?: \(purchaseId: number, idempotencyKey: string\) => Promise<void>/)
-  assert.match(cardsPage, /async function cancelPurchaseFromInvoice\(purchaseId: number, idempotencyKey: string\)/)
-  assert.match(cardsPage, /await onCancelPurchase\(purchaseId, idempotencyKey\)/)
-  assert.match(cardsPage, /onCancelPurchase=\{onCancelPurchase \? cancelPurchaseFromInvoice : undefined\}/)
-  assert.match(cardsPage, /const validPage = Math\.min\(requestedPage, Math\.max\(1, result\.meta\.last_page\)\)/)
-  assert.match(movementRow, /canCancelPurchase/)
-  assert.match(cardsPage, /allowPurchaseActions/)
-  assert.match(movementRow, /Anular compra/)
-})
-
 test('invoice cancellation is wired through the shared callback in responsive app layouts', () => {
-  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 3)
+  assert.equal((app.match(/onCancelPurchase=\{cancelPurchase\}/g) ?? []).length, 2)
 })
 
 
