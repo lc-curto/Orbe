@@ -53,9 +53,6 @@ const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
 }
-const statusColor: Record<DemoMovementStatus, 'success' | 'warning' | 'default' | 'error'> = {
-  pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'error',
-}
 const labels: Record<DemoMovementType, string> = {
   expense: 'Gasto', income: 'Rendimento', transfer: 'Transferência', cardPurchase: 'Compra no cartão',
   accountInstallment: 'Prestação por conta', invoicePayment: 'Liquidação de fatura', refund: 'Devolução de compra',
