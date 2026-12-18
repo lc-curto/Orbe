@@ -1655,3 +1655,13 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O FAB do preview MUI tem de abrir o `MovementForm` funcional existente. Não pode fechar um formulário demonstrativo e apresentar sucesso.
 - Toda a mensagem de estado identifica o resultado real. Diferenciar explicitamente dados de demonstração de dados persistidos pela API; nunca anunciar gravação antes da resposta de sucesso.
 - Movimentos não apresenta KPIs. A página mantém cabeçalho, mês, pesquisa, os três filtros de estado e a listagem.
+## Correção da interface — reorganização de prestações futuras (2026-12-18)
+
+- Os screenshots identificaram divergência no protótipo isolado: o campo usava «Novo valor total em aberto», embora o contrato permita alterar apenas o total das prestações PENDENTES com vencimento hoje ou posterior.
+- O formulário agora deriva o valor inicial da soma das prestações elegíveis e usa como data inicial o vencimento atual da primeira elegível. Não predefine o mês seguinte.
+- O detalhe distingue saldo em aberto (todas as pendentes) de total futuro reorganizável (apenas elegíveis), e mostra o montante/quantidade de prestações pendentes vencidas preservadas.
+- A pré-visualização demonstra o novo valor individual e vencimento de cada prestação elegível, o total preservado fora do âmbito e o novo total do plano.
+- A simulação local redistribui montantes em cêntimos com resto determinístico, preserva a âncora mensal e não altera prestações pagas ou pendentes vencidas. Mantém a quantidade de prestações elegíveis.
+- O formulário funcional MovementDetailsModal mantém o endpoint/serviço de atualização existente e apresenta a mesma definição, distinção de totais e pré-visualização.
+- O protótipo isolado continua a operar apenas sobre dados locais e está identificado como demonstração; esta alteração não o apresenta como persistência real nem altera o backend.
+- Testes de regressão acrescentados para a elegibilidade, data inicial, preservação das prestações fora do âmbito e textos funcionais. CI do novo head: consultar antes de declarar a correção validada.
