@@ -42,7 +42,9 @@ test('movement details follow the MUI references and expose context-specific act
   assert.match(modal, /Ver compra/)
   assert.match(modal, /<Button[\s\S]*?Confirmar recebimento|Confirmar pagamento/)
   assert.doesNotMatch(modal, /<footer className="movement-details-actions">/)
-  assert.match(modal, /@media \(max-width: 520px\)/)
+  assert.match(modal, /direction: 'row'/)
+  assert.match(modal, /minHeight: 48/)
+  assert.match(modal, /borderRadius: 2\.5/)
 })
 
 test('purchase details show the installment and route all management actions to the invoice', () => {
