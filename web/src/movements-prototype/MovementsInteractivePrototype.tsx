@@ -10,7 +10,7 @@ import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import {
-  actionLabel, getDemoActions, initialDemoMovements, primaryAction, statusLabel,
+  actionLabel, getDemoActions, initialDemoMovements, movementStatusLabel, primaryAction,
   type DemoAction, type DemoMovement, type DemoMovementStatus, type DemoMovementType,
 } from './model'
 
@@ -54,7 +54,7 @@ const typeIcon: Record<DemoMovementType, AppIconName> = {
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
 }
 const statusColor: Record<DemoMovementStatus, 'success' | 'warning' | 'default' | 'error'> = {
-  pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'default',
+  pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'error',
 }
 const labels: Record<DemoMovementType, string> = {
   expense: 'Gasto', income: 'Rendimento', transfer: 'Transferência', cardPurchase: 'Compra no cartão',
@@ -76,8 +76,8 @@ const references = [
   ['Mantis MUI', '971', 'Exemplo de implementação com React 19 e MUI 9.', 'https://github.com/codedthemes/mantis-free-react-admin-template'],
 ] as const
 
-function StateChip({ status }: { status: DemoMovementStatus }) {
-  return <Chip size="small" label={statusLabel(status)} color={statusColor[status]} variant={status === 'realized' ? 'filled' : 'outlined'} />
+function StateChip({ item }: { item: DemoMovement }) {
+  return <Chip size="small" label={movementStatusLabel(item)} color={statusColor[item.status]} variant={item.status === 'realized' ? 'filled' : 'outlined'} sx={{ flex: '0 0 auto', minWidth: 'max-content', '& .MuiChip-label': { whiteSpace: 'nowrap' } }} />
 }
 
 function Amount({ item, strong = false }: { item: DemoMovement; strong?: boolean }) {
@@ -337,7 +337,7 @@ function FormDialog({
         <Box><Typography variant="h6" sx={{ fontWeight: 800 }}>{titleMap[mode]}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Protótipo · dados demonstrativos</Typography></Box>
         <IconButton onClick={onClose} aria-label="Fechar"><AppIcon name="close"/></IconButton>
       </Stack>
-      <Box sx={{ px: 2.5, pb: 3, overflowY: 'auto', flex: 1, minHeight: 0 }}>{body}</Box>
+      <Box sx={{ px: 2.5, pt: 1.5, pb: 3, overflowY: 'auto', flex: 1, minHeight: 0 }}>{body}</Box>
     </Drawer>
   }
   return <Dialog open container={container ?? undefined} fullWidth maxWidth="sm" onClose={onClose} sx={{ position: 'absolute', inset: 0, '& .MuiDialog-container': { width: '100%', height: '100%', boxSizing: 'border-box', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', py: 1 }, '& .MuiDialog-paper': { my: 'auto', mx: 'auto', maxHeight: 'calc(100% - 16px)', minHeight: 0, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}>
@@ -443,7 +443,7 @@ function DetailSurface({
           <MetaLine label="Tipo" value={labels[item.type]}/>
           <MetaLine label="Categoria" value={item.category}/>
           <MetaLine label="Data" value={dateLabel(item.date)}/>
-          <MetaLine label="Estado" value={statusLabel(item.status)}/>
+          <MetaLine label="Estado" value={movementStatusLabel(item)}/>
           {item.account ? <MetaLine label="Conta" value={item.account}/> : null}
           {item.recurring ? <MetaLine label="Periodicidade" value={item.recurring.frequency}/> : null}
         </Paper>
@@ -624,14 +624,14 @@ function MovementRow({
     : item.type === 'cardPurchase' || item.type === 'invoicePayment' || item.type === 'refund'
       ? [item.card, item.invoice].filter(Boolean).join(' · ')
       : item.category + (item.recurring ? ' · Recorrente' : '')
-  return <ListItemButton className="movement-prototype-row" onClick={onOpen} sx={{ px: compact ? 1.5 : 2, py: 1.35, gap: 1.2, borderRadius: 1.5 }}>
+  return <ListItemButton className="movement-prototype-row" onClick={onOpen} sx={{ width: '100%', minWidth: 0, px: compact ? 1.5 : 2, py: 1.35, gap: 1.2, borderRadius: 1.5 }}>
     <Avatar variant="rounded" sx={{ width: 38, height: 38, bgcolor: 'action.hover', color: 'text.secondary' }}><AppIcon name={typeIcon[item.type]} size={18}/></Avatar>
-    <ListItemText sx={{ minWidth: 0, m: 0 }}
+    <ListItemText sx={{ minWidth: 0, width: 0, flex: '1 1 0', m: 0 }}
       primary={<Typography variant="body2" sx={{ fontWeight: 750 }} noWrap>{item.title}</Typography>}
       secondary={<Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap>{secondary}{item.installment && item.type === 'cardPurchase' ? ' · ' + item.installment.sequence + '/' + item.installment.count : ''}</Typography>}
     />
-    <Stack spacing={0.45} sx={{ ml: 'auto', minWidth: compact ? 90 : 120, alignItems: 'flex-end' }}>
-      <Amount item={item}/><StateChip status={item.status}/>
+    <Stack spacing={0.45} sx={{ ml: 'auto', minWidth: 'max-content', flex: '0 0 auto', alignItems: 'flex-end' }}>
+      <Amount item={item}/><StateChip item={item}/>
     </Stack>
   </ListItemButton>
 }
@@ -992,7 +992,7 @@ export default function MovementsInteractivePrototype() {
   )
 
   const listPage = (
-    <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
+    <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, pb: viewport === 'desktop' ? 3 : 'calc(112px + env(safe-area-inset-bottom))', minWidth: 0 }}>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Box sx={{ minWidth: 0 }}><Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em' }}>Movimentos</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Registo e gestão das operações financeiras</Typography></Box>
         <Stack direction="row" spacing={0.3} sx={{ alignItems: 'center' }}>
@@ -1042,12 +1042,12 @@ export default function MovementsInteractivePrototype() {
             <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
           </Box>
           <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>{listPage}</Box>
-          {mobile ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" sx={{ justifyContent: 'space-around', py: 1 }}>
+          {viewport !== 'desktop' ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" sx={{ justifyContent: 'space-around', py: 1 }}>
             {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} spacing={0.2} sx={{ alignItems: "center", color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" sx={{ fontWeight: text === 'Movimentos' ? 800 : 500 }}>{text}</Typography></Stack>)}
           </Stack></Box> : null}
         </Box>
       </Stack>
-      <Fab color="primary" aria-label="Novo movimento" onClick={event => setFabAnchor(event.currentTarget)} sx={{ position: 'absolute', right: { xs: 18, md: 28 }, bottom: { xs: 78, md: 26 }, zIndex: 5, color: '#fff' }}><Typography component="span" sx={{ color: 'inherit', fontSize: 30, lineHeight: 1, fontWeight: 500 }}>+</Typography></Fab>
+      <Fab color="primary" aria-label="Novo movimento" onClick={event => setFabAnchor(event.currentTarget)} sx={{ position: 'absolute', right: viewport === 'desktop' ? 28 : 18, bottom: viewport === 'desktop' ? 26 : 'calc(72px + env(safe-area-inset-bottom))', zIndex: 5, color: '#fff' }}><Typography component="span" sx={{ color: 'inherit', fontSize: 30, lineHeight: 1, fontWeight: 500 }}>+</Typography></Fab>
     </Box>
 
     <Menu anchorEl={fabAnchor} open={Boolean(fabAnchor)} onClose={() => setFabAnchor(null)}>
