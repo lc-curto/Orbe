@@ -846,13 +846,62 @@ export default function MovementsInteractivePrototype() {
       setSnackbar('Simulação concluída. Nenhuma operação real foi gravada.')
       return
     }
-    if (mode === 'adjustPlan' && editing) {
-      setRows(current => current.map(item => item.id === editing.id && item.installment ? {
-        ...item, installment: { ...item.installment, remaining: Number(values.remaining) },
-        history: addEvent(item, 'Plano ajustado', 'Apenas o saldo futuro foi alterado no protótipo.', 'warning'),
-      } : item))
+    if (mode === 'adjustPlan' && editing?.installment) {
+      const currentSchedule = editing.installment.schedule ?? []
+      const eligible = currentSchedule
+        .filter(item => item.state === 'pending' && item.dueDate >= DEMO_TODAY)
+        .sort((left, right) => left.sequence - right.sequence)
+      const requestedCents = parseAmountCents(String(values.remaining ?? ''))
+      const nextDueDate = String(values.nextDue ?? '')
+      if (!eligible.length || requestedCents === null || requestedCents < BigInt(eligible.length) || !nextDueDate || nextDueDate < DEMO_TODAY) {
+        setSnackbar('Não foi possível reorganizar: verifica o total futuro elegível e a data da próxima prestação.')
+        setFormMode(null)
+        return
+      }
+
+      const currentFirstDueDate = eligible[0].dueDate
+      const anchorDay = nextDueDate === currentFirstDueDate
+        ? editing.installment.dueDay ?? Number(currentFirstDueDate.slice(8, 10))
+        : Number(nextDueDate.slice(8, 10))
+      const newAmounts = splitInstallmentCents(requestedCents, eligible.length)
+      const newDates = monthlyInstallmentDates(nextDueDate, eligible.length, anchorDay)
+      const eligibleSequences = new Set(eligible.map(item => item.sequence))
+      const updatedSchedule = currentSchedule.map(item => {
+        if (!eligibleSequences.has(item.sequence)) return item
+        const index = eligible.findIndex(future => future.sequence === item.sequence)
+        return { ...item, amount: Number(newAmounts[index]) / 100, dueDate: newDates[index] }
+      })
+      const paidTotalCents = sumInstallmentCents(updatedSchedule.filter(item => item.state === 'realized'))
+      const openTotalCents = sumInstallmentCents(updatedSchedule.filter(item => item.state === 'pending'))
+      const planTotalCents = sumInstallmentCents(updatedSchedule)
+      const planId = String(values.planId || editing.installment.planId || editing.id)
+
+      setRows(current => current.map(item => {
+        const samePlan = item.installment?.planId
+          ? item.installment.planId === planId
+          : item.id === editing.id
+        if (!samePlan || !item.installment) return item
+        const scheduleItem = updatedSchedule.find(entry => entry.sequence === item.installment?.sequence)
+        const changed = Boolean(scheduleItem && eligibleSequences.has(scheduleItem.sequence))
+        return {
+          ...item,
+          amount: scheduleItem?.amount ?? item.amount,
+          date: changed && scheduleItem?.state === 'pending' ? scheduleItem.dueDate : item.date,
+          dueDate: scheduleItem?.dueDate ?? item.dueDate,
+          installment: {
+            ...item.installment,
+            total: Number(planTotalCents) / 100,
+            paid: Number(paidTotalCents) / 100,
+            remaining: Number(openTotalCents) / 100,
+            schedule: updatedSchedule,
+          },
+          history: changed
+            ? addEvent(item, 'Plano ajustado', 'As prestações futuras pendentes foram redistribuídas. Prestações pagas e pendentes vencidas foram preservadas.', 'warning')
+            : item.history,
+        }
+      }))
       setFormMode(null)
-      setSnackbar('Plano atualizado apenas na simulação.')
+      setSnackbar('Plano reorganizado apenas na demonstração. Prestações pagas e pendentes vencidas foram preservadas; nenhum dado real foi gravado.')
       return
     }
     if ((mode === 'edit' || mode === 'recurrence') && editing) {
@@ -910,10 +959,23 @@ export default function MovementsInteractivePrototype() {
       const firstPaid = values.firstPaid === true
       const paidAccount = String(values.firstPaidAccount ?? '')
       const paidDate = String(values.firstPaidDate ?? firstDue)
-      const planRows: DemoMovement[] = Array.from({ length: count }, (_, index) => {
+      const planId = 'plan-demo-' + String(Date.now())
+      const schedule = Array.from({ length: count }, (_, index) => {
         const cents = baseCents + (index < remainderCents ? 1 : 0)
-        const dueDate = addMonths(firstDue, index)
-        const installmentValue = cents / 100
+        return {
+          sequence: index + 1,
+          amount: cents / 100,
+          dueDate: addMonths(firstDue, index),
+          state: firstPaid && index === 0 ? 'realized' as const : 'pending' as const,
+        }
+      })
+      const paidTotalCents = sumInstallmentCents(schedule.filter(item => item.state === 'realized'))
+      const openTotalCents = sumInstallmentCents(schedule.filter(item => item.state === 'pending'))
+      const planTotalCents = sumInstallmentCents(schedule)
+      const planRows: DemoMovement[] = Array.from({ length: count }, (_, index) => {
+        const scheduleItem = schedule[index]
+        const dueDate = scheduleItem.dueDate
+        const installmentValue = scheduleItem.amount
         return {
           id: 'demo-' + String(Date.now()) + '-' + String(index + 1),
           type: 'accountInstallment',
@@ -927,9 +989,12 @@ export default function MovementsInteractivePrototype() {
           installment: {
             sequence: index + 1,
             count,
-            total: totalCents / 100,
-            paid: firstPaid ? baseCents / 100 + (remainderCents > 0 ? 0.01 : 0) : 0,
-            remaining: (totalCents - (firstPaid ? baseCents + (remainderCents > 0 ? 1 : 0) : 0)) / 100,
+            total: Number(planTotalCents) / 100,
+            paid: Number(paidTotalCents) / 100,
+            remaining: Number(openTotalCents) / 100,
+            planId,
+            dueDay: Number(firstDue.slice(8, 10)),
+            schedule,
           },
           history: [{
             id: 'h-demo-' + String(Date.now()) + '-' + String(index + 1),
