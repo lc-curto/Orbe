@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, useMediaQuery } from '@mui/material'
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery } from '@mui/material'
 import { createPortal } from 'react-dom'
 import { OrbeDisclosure, OrbeFormToggle } from '../../../design-system/components'
 import { OrbeIcon } from '../../../design-system/Icon'
@@ -943,21 +943,19 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
 
         <DialogActions sx={{ px: { xs: 2.25, sm: 3 }, py: 2, gap: 1, borderTop: 1, borderColor: 'divider' }}>
           <Button
-            fullWidth
             variant="outlined"
             color="inherit"
             onClick={onClose}
             disabled={submitting}
-            sx={{ minHeight: 46, borderColor: 'divider', textTransform: 'none', fontWeight: 650 }}
+            sx={{ flex: 1, minWidth: 0, minHeight: 46, borderColor: 'divider', textTransform: 'none', fontWeight: 650 }}
           >
             Cancelar
           </Button>
           <Button
-            fullWidth
             type="submit"
             variant="contained"
             disabled={submitting || !validMoney(amount) || (!isTransfer && (!description.trim() || !category))}
-            sx={{ minHeight: 46, textTransform: 'none', fontWeight: 700, boxShadow: 'none' }}
+            sx={{ flex: 1, minWidth: 0, minHeight: 46, textTransform: 'none', fontWeight: 700, boxShadow: 'none' }}
           >
             {submitting ? 'A guardar…' : 'Guardar alterações'}
           </Button>
