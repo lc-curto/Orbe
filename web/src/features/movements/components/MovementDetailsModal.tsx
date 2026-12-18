@@ -170,10 +170,16 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const installmentDueAt = installment?.due_at
   const installmentPlan = installment?.plan
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE').map((account) => ({ value: String(account.id), label: account.name }))
-  const futurePlanInstallments = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= currentDateKey())
+  const futurePlanInstallments = planInstallments
+    .filter((item) => item.state === 'PENDING' && item.due_at >= currentDateKey())
+    .sort((left, right) => left.sequence - right.sequence)
   const futurePlanInstallmentCount = futurePlanInstallments.length
   const currentFutureAmountCents = futurePlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-  const overduePendingPlanInstallments = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at < currentDateKey())
+  const overduePendingPlanInstallments = planInstallments
+    .filter((item) => item.state === 'PENDING' && item.due_at < currentDateKey())
+    .sort((left, right) => left.sequence - right.sequence)
+  const paidPlanInstallments = planInstallments.filter((item) => item.state === 'PAID')
+  const paidPlanAmountCents = paidPlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const overduePendingPlanAmountCents = overduePendingPlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const fixedPlanAmountCents = planInstallments
     .filter((item) => !futurePlanInstallments.some((futureItem) => futureItem.id === item.id))
@@ -428,29 +434,70 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
               <FormField label="Novo vencimento da próxima prestação" name="installment-next-due" required>
                 <DateInput id="installment-next-due" value={editNextDueAt} onChange={setEditNextDueAt} min={currentDateKey()} disabled={editPlanSubmitting} />
               </FormField>
+              <div className="movement-details-installment-current">
+                <header>
+                  <strong>Resumo do plano atual</strong>
+                  <span>{futurePlanInstallmentCount} prestações elegíveis</span>
+                </header>
+                <div className="movement-details-installment-current-grid">
+                  <div><span>Total já pago</span><strong>{formatCurrency(centsToAmount(paidPlanAmountCents), symbol)}</strong><small>{paidPlanInstallments.length} prestações</small></div>
+                  <div><span>Total futuro elegível</span><strong>{formatCurrency(centsToAmount(currentFutureAmountCents), symbol)}</strong><small>{futurePlanInstallmentCount} prestações</small></div>
+                  <div><span>Vencidas preservadas</span><strong>{formatCurrency(centsToAmount(overduePendingPlanAmountCents), symbol)}</strong><small>{overduePendingPlanInstallments.length} prestações</small></div>
+                  <div><span>Total fora da alteração</span><strong>{formatCurrency(centsToAmount(fixedPlanAmountCents), symbol)}</strong><small>Valores fixos do plano</small></div>
+                </div>
+              </div>
               {(() => {
-                const todayKey = currentDateKey()
-                const future = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= todayKey)
-                const fixed = planInstallments.filter((item) => !future.some((futureItem) => futureItem.id === item.id))
-                const fixedCents = fixed.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
                 const remainingCents = amountToCents(editRemainingAmount)
-                const preview = remainingCents !== null && future.length > 0 && remainingCents >= BigInt(future.length)
-                  ? Array.from({ length: future.length }, (_, index) => {
-                    const base = remainingCents / BigInt(future.length)
-                    const remainder = remainingCents % BigInt(future.length)
+                const preview = remainingCents !== null && futurePlanInstallmentCount > 0 && remainingCents >= BigInt(futurePlanInstallmentCount)
+                  ? Array.from({ length: futurePlanInstallmentCount }, (_, index) => {
+                    const base = remainingCents / BigInt(futurePlanInstallmentCount)
+                    const remainder = remainingCents % BigInt(futurePlanInstallmentCount)
                     return base + (BigInt(index) < remainder ? 1n : 0n)
                   })
                   : []
-                const previewAnchorDay = editNextDueAt === currentFirstFutureDueAt ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10)) : Number(editNextDueAt.slice(8, 10))
-                const dates = editNextDueAt ? monthlyDates(editNextDueAt, future.length, previewAnchorDay) : []
+                const previewAnchorDay = editNextDueAt === currentFirstFutureDueAt
+                  ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10))
+                  : Number(editNextDueAt.slice(8, 10))
+                const dates = editNextDueAt ? monthlyDates(editNextDueAt, futurePlanInstallmentCount, previewAnchorDay) : []
                 return <div className="movement-details-installment-preview">
-                  <div><span>Prestações futuras</span><strong>{future.length}</strong></div>
-                  <div><span>Total atual elegível</span><strong>{formatCurrency(centsToAmount(future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)), symbol)}</strong></div>
-                  <div><span>Total preservado (fora do âmbito)</span><strong>{formatCurrency(centsToAmount(fixedCents), symbol)}</strong></div>
-                  <div><span>Prestações vencidas preservadas</span><strong>{overduePendingPlanInstallments.length} · {formatCurrency(centsToAmount(overduePendingPlanAmountCents), symbol)}</strong></div>
-                  <div><span>Novo total das prestações futuras</span><strong>{formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)}</strong></div>
-                  <div><span>Novo total do plano</span><strong>{formatCurrency(centsToAmount(fixedCents + (remainingCents ?? 0n)), symbol)}</strong></div>
-                  {preview.length ? preview.map((value, index) => <p key={future[index].id}>Prestação {future[index].sequence}: {formatCurrency(future[index].amount, symbol)} → {formatCurrency(centsToAmount(value), symbol)} · {formatDate(future[index].due_at)} → {formatDate(dates[index])}</p>) : <p>O valor restante deve cobrir pelo menos 0,01 € por prestação futura.</p>}
+                  <header className="movement-details-installment-preview-header">
+                    <strong>Nova distribuição</strong>
+                    <span>{futurePlanInstallmentCount} prestações</span>
+                  </header>
+                  {preview.length ? <div className="movement-details-installment-preview-list">
+                    {futurePlanInstallments.map((item, index) => <div className="movement-details-installment-preview-row" key={item.id}>
+                      <div className="movement-details-installment-preview-row-title">
+                        <strong>Prestação {item.sequence}</strong>
+                        <span>Pendente</span>
+                      </div>
+                      <div className="movement-details-installment-preview-comparison">
+                        <div>
+                          <span>Atual</span>
+                          <strong>{formatCurrency(item.amount, symbol)}</strong>
+                          <small>{formatDate(item.due_at)}</small>
+                        </div>
+                        <div aria-hidden="true" className="movement-details-installment-preview-arrow">→</div>
+                        <div>
+                          <span>Proposta</span>
+                          <strong>{formatCurrency(centsToAmount(preview[index]), symbol)}</strong>
+                          <small>{formatDate(dates[index])}</small>
+                        </div>
+                      </div>
+                    </div>)}
+                  </div> : <p>O novo total deve permitir pelo menos 0,01 € por cada prestação elegível.</p>}
+                  <div className="movement-details-installment-preserved">
+                    <strong>Ficam inalteradas</strong>
+                    <div><span>Pagas</span><strong>{paidPlanInstallments.length} · {formatCurrency(centsToAmount(paidPlanAmountCents), symbol)}</strong></div>
+                    <div><span>Vencidas pendentes</span><strong>{overduePendingPlanInstallments.length} · {formatCurrency(centsToAmount(overduePendingPlanAmountCents), symbol)}</strong></div>
+                  </div>
+                  <div className="movement-details-installment-result">
+                    <div><span>Novo total futuro</span><strong>{formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)}</strong></div>
+                    <div><span>Novo total do plano</span><strong>{formatCurrency(centsToAmount(fixedPlanAmountCents + (remainingCents ?? 0n)), symbol)}</strong></div>
+                  </div>
+                  {remainingCents !== null && remainingCents >= BigInt(futurePlanInstallmentCount)
+                    && remainingCents === currentFutureAmountCents && editNextDueAt === currentFirstFutureDueAt
+                    ? <p className="movement-details-installment-unchanged">A proposta mantém os mesmos valores e vencimentos. Altera o total ou a próxima data para confirmar uma reorganização.</p>
+                    : null}
                 </div>
               })()}
             </>}
