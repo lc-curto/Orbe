@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import type { Account, Operation } from '../../../api/types'
 
 function todayValue() {
@@ -59,23 +60,42 @@ export function OperationConfirmationForm({ open = true, operation, occurrenceId
 
   if (!open) return null
 
-  return <form className="movement-confirm-panel" onSubmit={submit}>
-    <label>Conta efetiva
-      <select value={accountId} onChange={(event) => { setAccountId(event.target.value); markDirty() }} required disabled={submitting}>
-        <option value="">Selecionar conta</option>
-        {activeAccounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-      </select>
-    </label>
-    <label>Data efetiva
-      <input type="date" value={effectiveAt} max={todayValue()} onChange={(event) => { setEffectiveAt(event.target.value); markDirty() }} required disabled={submitting} />
-    </label>
-    {error ? <p className="movement-confirm-error" role="alert">{error}</p> : null}
-    <div className="movement-confirm-actions">
-      <button type="button" className="movement-confirm-cancel" onClick={() => { setDirty(false); onDirtyChange?.(false); onCancel() }} disabled={submitting}>Cancelar</button>
-      <button type="submit" className="movement-confirm-submit" disabled={submitting || activeAccounts.length === 0 || !accountId || !effectiveAt}>
+  return <Stack component="form" className="movement-confirm-panel" spacing={1.5} onSubmit={submit}>
+    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+      {isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}
+    </Typography>
+    <TextField
+      select
+      fullWidth
+      required
+      label="Conta efetiva"
+      value={accountId}
+      onChange={(event) => { setAccountId(event.target.value); markDirty() }}
+      disabled={submitting}
+    >
+      {activeAccounts.map((account) => (
+        <MenuItem key={account.id} value={String(account.id)}>{account.name}</MenuItem>
+      ))}
+    </TextField>
+    <TextField
+      fullWidth
+      required
+      type="date"
+      label="Data efetiva"
+      value={effectiveAt}
+      onChange={(event) => { setEffectiveAt(event.target.value); markDirty() }}
+      slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: todayValue() } }}
+      disabled={submitting}
+    />
+    {error ? <Alert severity="error">{error}</Alert> : null}
+    <Stack direction="row" spacing={1} justifyContent="flex-end">
+      <Button variant="outlined" onClick={() => { setDirty(false); onDirtyChange?.(false); onCancel() }} disabled={submitting}>
+        Cancelar
+      </Button>
+      <Button type="submit" variant="contained" disabled={submitting || activeAccounts.length === 0 || !accountId || !effectiveAt}>
         {submitting ? 'A confirmar…' : isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'}
-      </button>
-    </div>
-    {activeAccounts.length === 0 ? <p className="movement-confirm-error" role="status">Não existem contas ativas para confirmar este movimento.</p> : null}
-  </form>
+      </Button>
+    </Stack>
+    {activeAccounts.length === 0 ? <Alert severity="warning">Não existem contas ativas para confirmar este movimento.</Alert> : null}
+  </Stack>
 }
