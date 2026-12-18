@@ -57,10 +57,13 @@ test('the existing Orbe theme is the single source of truth for MUI', () => {
 
 
 test('movement rows follow the approved prototype layout', () => {
-  assert.match(page, /width: 0, flex: '1 1 0'/)
-  assert.match(page, /operationTitle\(operation\)[\s\S]*?noWrap/)
-  assert.match(page, /secondary=\{[\s\S]*?noWrap[\s\S]*?operationSecondary\(operation, month, accounts\)/)
-  assert.match(page, /minWidth: 'max-content', flex: '0 0 auto'/)
+  assert.match(page, /gridTemplateColumns: '38px minmax\(0, 1fr\) max-content'/)
+  assert.match(page, /<Box sx=\{\{ minWidth: 0, width: '100%', overflow: 'hidden' \}\}>/)
+  assert.match(page, /textOverflow: 'ellipsis'/)
+  assert.match(page, /whiteSpace: 'nowrap'/)
+  assert.match(page, /operationTitle\(operation\)/)
+  assert.match(page, /operationSecondary\(operation, month, accounts\)/)
+  assert.match(page, /minWidth: 'max-content', alignItems: 'flex-end'/)
   assert.match(page, /label=\{operationStatusLabel\(operation\)\}/)
   assert.doesNotMatch(page, /label="Cartão de crédito"/)
   assert.doesNotMatch(page, /whiteSpace: 'normal', overflowWrap: 'anywhere'/)
