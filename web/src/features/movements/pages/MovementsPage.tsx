@@ -1,178 +1,568 @@
-import { PageHeader } from '../../../shared/components/PageHeader'
-import { useEffect, useState } from 'react'
-import { fetchOperationsPage, fetchOperationsSummary, fetchRecurrenceOccurrences, type OperationsSummary } from '../../../api/finance'
-import { MonthSelector } from '../../../shared/components/MonthSelector'
-import type { Account, Category, Operation, OperationPage, RecurrenceOccurrence, RecurrenceSchedule } from '../../../api/types'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Divider,
+  IconButton,
+  InputAdornment,
+  List,
+  ListItemButton,
+  ListItemText,
+  Pagination,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material'
+import { fetchOperationsPage } from '../../../api/finance'
+import type { Account, Operation, OperationPage } from '../../../api/types'
+import type { CurrencySymbol } from '../../currency/types'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
-import type { CurrencySymbol } from '../../currency/types'
-import { MovementRow } from '../components/MovementRow'
-import { groupOperationsByDate, purchaseAllocationForMonth, purchaseAllocationAdjustmentForMonth, purchaseInstallmentLabelForMonth, purchaseInstallmentDateForMonth, stateLabel, typeLabel } from '../utils'
+import { AppIcon, type AppIconName } from '../../../shared/components/AppIcon'
+import {
+  movementDate,
+  movementName,
+  purchaseAllocationForMonth,
+  purchaseInstallmentDateForMonth,
+  purchaseInstallmentLabelForMonth,
+} from '../utils'
 
-type Tab = 'movements' | 'schedules'
-type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED' | 'CANCELLED'
+type MovementFilter = 'ALL' | 'PENDING' | 'REALIZED'
 
 type Props = {
-  tab: Tab
-  setTab: (tab: Tab) => void
   refreshVersion: number
-  recurrences: RecurrenceSchedule[]
   accounts: Account[]
-  categories: Category[]
   month: string
   onMonthChange: (month: string) => void
-  onNotify: (message: string) => void
-  onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
-  onEditOperation: (operation: Operation) => void
   onViewOperation: (operation: Operation) => void
   onHelpClick: () => void
 }
 
-const money = (value: string | number, sign = '', symbol: CurrencySymbol = '€') => `${sign}${formatCurrency(value, symbol)}`
-const dateText = (value?: string | null) => value ? new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(value)) : 'Sem data'
-const frequencyLabel = (frequency: RecurrenceSchedule['frequency']) => ({ DAILY: 'Diária', WEEKLY: 'Semanal', MONTHLY: 'Mensal' })[frequency]
-
-function MovementFinancialSummary({ income, expenses, symbol }: { income: number; expenses: number; symbol: CurrencySymbol }) {
-  const result = income - expenses
-  return <section className="orbe-financial-highlight-card movement-financial-summary" aria-label="Resumo financeiro dos movimentos">
-    <div className="movement-financial-result">
-      <span>Resultado</span>
-      <strong>{money(Math.abs(result), result >= 0 ? '+ ' : '− ', symbol)}</strong>
-    </div>
-    <div className="movement-financial-breakdown">
-      <div><span>Ganhos</span><strong>{money(income, '+ ', symbol)}</strong></div>
-      <div><span>Gastos</span><strong>{money(expenses, '− ', symbol)}</strong></div>
-    </div>
-  </section>
+function shiftMonth(value: string, offset: number) {
+  const [year, month] = value.split('-').map(Number)
+  const date = new Date(year, month - 1 + offset, 1)
+  return String(date.getFullYear()) + '-' + String(date.getMonth() + 1).padStart(2, '0')
 }
 
-function ScheduleRow({ schedule, accounts, categories, expanded, occurrence, loading, onToggle }: { schedule: RecurrenceSchedule; accounts: Account[]; categories: Category[]; expanded: boolean; occurrence?: RecurrenceOccurrence; loading: boolean; onToggle: () => void }) {
-  const { symbol } = useCurrency()
-  const account = schedule.account?.name ?? accounts.find((item) => item.id === schedule.account_id)?.name ?? 'Conta não identificada'
-  const category = schedule.category?.name ?? categories.find((item) => item.id === schedule.category_id)?.name ?? 'Categoria não identificada'
-  return <div className="schedule-card">
-    <div className="schedule-summary"><div className={`movement-icon ${schedule.nature === 'EXPENSE' ? 'expense' : 'income'}`}>{schedule.nature === 'EXPENSE' ? '↓' : '↑'}</div><div className="movement-main"><strong>{schedule.description || typeLabel(schedule.nature)}</strong><span>{typeLabel(schedule.nature)} · {category} · {account}</span><span>{money(schedule.amount, '', symbol)} · {frequencyLabel(schedule.frequency)} · Primeira ocorrência: {dateText(schedule.first_occurrence_at)}</span></div><em className={`state-badge ${schedule.status.toLowerCase()}`}>{stateLabel(schedule.status)}</em><button className="icon-action" type="button" aria-label={`Ver ocorrências de ${schedule.description || 'programação'}`} onClick={onToggle}>{expanded ? '−' : '+'}</button></div>
-    {expanded ? <div className="occurrence-panel">{loading ? <span className="muted">A carregar ocorrências…</span> : occurrence ? <div className="occurrence-line"><span>{dateText(occurrence.scheduled_at)}</span><strong>{money(occurrence.amount, '', symbol)}</strong><em className={`state-badge ${occurrence.state.toLowerCase()}`}>{stateLabel(occurrence.state)}</em></div> : <span className="muted">Não existem ocorrências disponíveis.</span>}<span className="muted occurrence-note">As ações de edição e materialização serão adicionadas no contexto dos formulários.</span></div> : null}
-  </div>
+function monthName(value: string) {
+  const [year, month] = value.split('-').map(Number)
+  const label = new Intl.DateTimeFormat('pt-PT', { month: 'long' }).format(new Date(year, month - 1, 1))
+  return label.charAt(0).toLocaleUpperCase('pt-PT') + label.slice(1)
 }
 
-export function MovementsPage({ tab, setTab, refreshVersion, recurrences, accounts, categories, month, onMonthChange, onNotify, onConfirmOperation, onEditOperation, onViewOperation, onHelpClick }: Props) {
+function formatMovementDate(value?: string | null) {
+  if (!value) return null
+  const key = value.slice(0, 10)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return null
+  const [year, month, day] = key.split('-').map(Number)
+  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short' })
+    .format(new Date(year, month - 1, day))
+    .replace(/ de /g, ' ')
+}
+
+function operationDate(operation: Operation, month: string) {
+  return purchaseInstallmentDateForMonth(operation, month)
+    ?? operation.installment?.due_at
+    ?? movementDate(operation)
+    ?? operation.purchased_at
+    ?? null
+}
+
+function operationTitle(operation: Operation) {
+  const description = movementName(operation)?.trim()
+  if (description) return description
+
+  const labels: Record<string, string> = {
+    EXPENSE: 'Despesa',
+    INCOME: 'Receita',
+    TRANSFER: 'Transferência entre contas',
+    PURCHASE: 'Compra no cartão',
+    PURCHASE_REFUND: 'Devolução de compra',
+    PURCHASE_REVERSAL: 'Compra anulada',
+    INVOICE_PAYMENT: 'Pagamento de fatura',
+    PAYMENT_REVERSAL: 'Reversão de pagamento de fatura',
+    CARD_OPENING_BALANCE: 'Saldo inicial do cartão',
+    ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta',
+    OPENING_BALANCE_RECONSTRUCTION: 'Prestação identificada no saldo inicial',
+  }
+  return labels[operation.operation_type] ?? 'Movimento financeiro'
+}
+
+function operationNatureLabel(operation: Operation) {
+  if (operation.installment) return 'Prestação'
+  const labels: Record<string, string> = {
+    EXPENSE: 'Despesa',
+    INCOME: 'Receita',
+    TRANSFER: 'Transferência',
+    PURCHASE: 'Compra no cartão',
+    PURCHASE_REFUND: 'Devolução de compra',
+    PURCHASE_REVERSAL: 'Anulação de compra',
+    INVOICE_PAYMENT: 'Pagamento de fatura',
+    PAYMENT_REVERSAL: 'Reversão de pagamento',
+    CARD_OPENING_BALANCE: 'Saldo inicial do cartão',
+    ACCOUNT_OPENING_BALANCE: 'Saldo inicial da conta',
+    OPENING_BALANCE_RECONSTRUCTION: 'Saldo inicial',
+  }
+  return labels[operation.operation_type] ?? 'Movimento'
+}
+
+function operationStatusLabel(operation: Operation) {
+  if (operation.operation_type === 'OPENING_BALANCE_RECONSTRUCTION'
+    || operation.operation_type === 'CARD_OPENING_BALANCE'
+    || operation.operation_type === 'ACCOUNT_OPENING_BALANCE') return 'Saldo inicial'
+  if (operation.state === 'CANCELLED') return 'Cancelado'
+  if (operation.operation_type === 'INCOME') {
+    if (operation.state === 'PENDING') return 'Por receber'
+    if (operation.state === 'REALIZED') return 'Recebido'
+    if (operation.state === 'PARTIAL') return 'Parcialmente recebido'
+  }
+  if (operation.operation_type === 'EXPENSE' || operation.installment) {
+    if (operation.state === 'PENDING') return 'Por pagar'
+    if (operation.state === 'REALIZED') return 'Pago'
+    if (operation.state === 'PARTIAL') return 'Parcialmente pago'
+  }
+  if (operation.operation_type === 'PURCHASE') return 'Compra realizada'
+  if (operation.operation_type === 'TRANSFER') {
+    if (operation.state === 'REALIZED') return 'Realizada'
+    if (operation.state === 'PENDING') return 'Pendente'
+  }
+  if (operation.operation_type === 'INVOICE_PAYMENT') return 'Fatura paga'
+  if (operation.operation_type === 'PURCHASE_REFUND') return 'Devolução registada'
+  if (operation.operation_type === 'PURCHASE_REVERSAL') return 'Compra anulada'
+  if (operation.operation_type === 'PAYMENT_REVERSAL') return 'Pagamento revertido'
+  return operation.state === 'PARTIAL' ? 'Parcial' : operation.state
+}
+
+function statusTone(operation: Operation) {
+  if (operation.state === 'CANCELLED'
+    || operation.operation_type === 'PURCHASE_REVERSAL') {
+    return {
+      backgroundColor: 'var(--orbe-danger-soft)',
+      color: 'var(--orbe-danger)',
+      borderColor: 'color-mix(in srgb, var(--orbe-danger) 16%, transparent)',
+    }
+  }
+  if (operation.state === 'PENDING') {
+    return {
+      backgroundColor: 'var(--orbe-warning-soft)',
+      color: 'var(--orbe-warning)',
+      borderColor: 'color-mix(in srgb, var(--orbe-warning) 16%, transparent)',
+    }
+  }
+  if (operation.state === 'REALIZED') {
+    return {
+      backgroundColor: 'var(--orbe-success-soft)',
+      color: 'var(--orbe-success-text)',
+      borderColor: 'var(--orbe-success-border)',
+    }
+  }
+  return {
+    backgroundColor: 'var(--orbe-primary-soft)',
+    color: 'var(--orbe-primary)',
+    borderColor: 'color-mix(in srgb, var(--orbe-primary) 16%, transparent)',
+  }
+}
+
+function operationIcon(operation: Operation): AppIconName {
+  if (operation.installment) return 'calendar'
+  if (operation.operation_type === 'INCOME'
+    || operation.operation_type === 'PURCHASE_REFUND'
+    || operation.operation_type === 'PURCHASE_REVERSAL') return 'income'
+  if (operation.operation_type === 'TRANSFER') return 'transfer'
+  if (operation.operation_type === 'PURCHASE'
+    || operation.operation_type === 'INVOICE_PAYMENT'
+    || operation.operation_type === 'PAYMENT_REVERSAL'
+    || operation.operation_type === 'CARD_OPENING_BALANCE') return 'creditCard'
+  if (operation.operation_type === 'ACCOUNT_OPENING_BALANCE'
+    || operation.operation_type === 'OPENING_BALANCE_RECONSTRUCTION') return 'wallet'
+  return 'expense'
+}
+
+function amountPresentation(operation: Operation, month: string, symbol: CurrencySymbol) {
+  const amount = operation.operation_type === 'PURCHASE'
+    ? purchaseAllocationForMonth(operation, month) ?? operation.amount
+    : operation.amount
+  const positive = ['INCOME', 'PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
+  const negative = ['EXPENSE', 'PURCHASE', 'INVOICE_PAYMENT', 'CARD_OPENING_BALANCE', 'OPENING_BALANCE_RECONSTRUCTION'].includes(operation.operation_type)
+  const prefix = positive ? '+ ' : negative ? '− ' : ''
+  const color = positive ? 'success.main' : negative ? 'error.main' : 'text.primary'
+  return { text: prefix + formatCurrency(amount, symbol), color }
+}
+
+function accountLabel(operation: Operation, accounts: Account[]) {
+  if (operation.operation_type === 'TRANSFER') {
+    const outgoing = operation.transfer_legs?.find((leg) => leg.direction === 'OUT')
+    const incoming = operation.transfer_legs?.find((leg) => leg.direction === 'IN')
+    const from = outgoing?.account?.name ?? accounts.find((item) => item.id === outgoing?.account_id)?.name
+    const to = incoming?.account?.name ?? accounts.find((item) => item.id === incoming?.account_id)?.name
+    return from && to ? from + ' → ' + to : 'Transferência entre contas'
+  }
+
+  return operation.account?.name
+    ?? operation.entries?.find((entry) => entry.account)?.account?.name
+    ?? operation.planned_account?.name
+    ?? accounts.find((item) => item.id === operation.account_id)?.name
+    ?? null
+}
+
+function operationSecondary(operation: Operation, month: string, accounts: Account[]) {
+  const parts = [operationNatureLabel(operation)]
+  if (operation.category?.name && operation.operation_type !== 'TRANSFER') parts.push(operation.category.name)
+
+  if (operation.operation_type === 'PURCHASE') {
+    if (operation.card_name) parts.push(operation.card_name)
+    const installment = purchaseInstallmentLabelForMonth(operation, month)
+    if (installment) parts.push('Prestação ' + installment)
+  } else if (operation.installment) {
+    const count = operation.installment.plan?.installments_count
+    parts.push('Prestação ' + operation.installment.sequence + (count ? '/' + count : ''))
+  }
+
+  const account = operation.operation_type === 'TRANSFER' ? accountLabel(operation, accounts) : null
+  if (account) parts.push(account)
+  if (operation.recurrence_occurrence) parts.push('Recorrente')
+
+  const date = formatMovementDate(operationDate(operation, month))
+  if (date) parts.push(date)
+  return parts.join(' · ')
+}
+
+function MovementListItem({
+  operation,
+  month,
+  accounts,
+  onOpen,
+}: {
+  operation: Operation
+  month: string
+  accounts: Account[]
+  onOpen: () => void
+}) {
   const { symbol } = useCurrency()
+  const amount = amountPresentation(operation, month, symbol)
+  const icon = operationIcon(operation)
+
+  return (
+    <ListItemButton
+      onClick={onOpen}
+      aria-label={'Ver detalhes: ' + operationTitle(operation) + ', ' + operationNatureLabel(operation)}
+      sx={{
+        px: { xs: 1.5, sm: 2 },
+        py: 1.35,
+        minWidth: 0,
+        gap: 1.25,
+        alignItems: 'center',
+      }}
+    >
+      <Avatar
+        variant="rounded"
+        sx={{
+          width: 38,
+          height: 38,
+          flex: '0 0 auto',
+          bgcolor: 'action.hover',
+          color: 'text.secondary',
+          borderRadius: 1.5,
+        }}
+      >
+        <AppIcon name={icon} size={18} />
+      </Avatar>
+      <ListItemText
+        sx={{ minWidth: 0, flex: '1 1 0', my: 0 }}
+        primary={
+          <Typography
+            component="span"
+            variant="body2"
+            sx={{ display: 'block', fontWeight: 750, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+          >
+            {operationTitle(operation)}
+          </Typography>
+        }
+        secondary={
+          <Typography
+            component="span"
+            variant="caption"
+            sx={{ display: 'block', color: 'text.secondary', mt: 0.35, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+          >
+            {operationSecondary(operation, month, accounts)}
+          </Typography>
+        }
+      />
+      <Stack spacing={0.55} sx={{ alignItems: 'flex-end', flex: '0 0 auto', minWidth: 'max-content', maxWidth: '42%' }}>
+        <Typography
+          variant="body2"
+          sx={{ fontWeight: 800, color: amount.color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
+        >
+          {amount.text}
+        </Typography>
+        <Chip
+          size="small"
+          label={operationStatusLabel(operation)}
+          variant="outlined"
+          sx={{
+            ...statusTone(operation),
+            height: 22,
+            maxWidth: '100%',
+            borderRadius: 999,
+            '& .MuiChip-label': { px: 0.8, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' },
+          }}
+        />
+      </Stack>
+    </ListItemButton>
+  )
+}
+
+export function MovementsPage({
+  refreshVersion,
+  accounts,
+  month,
+  onMonthChange,
+  onViewOperation,
+  onHelpClick,
+}: Props) {
   const [filter, setFilter] = useState<MovementFilter>('ALL')
   const [search, setSearch] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
-  const [typeFilter, setTypeFilter] = useState('ALL')
-  const [accountFilter, setAccountFilter] = useState('ALL')
-  const [categoryFilter, setCategoryFilter] = useState('ALL')
-  const [showScheduleFilters, setShowScheduleFilters] = useState(false)
-  const [scheduleStatus, setScheduleStatus] = useState('ALL')
-  const [scheduleFrequency, setScheduleFrequency] = useState('ALL')
-  const [expandedSchedule, setExpandedSchedule] = useState<number | null>(null)
-  const [occurrence, setOccurrence] = useState<RecurrenceOccurrence | undefined>()
-  const [occurrenceLoading, setOccurrenceLoading] = useState(false)
-  const [pageState, setPageState] = useState({ key: '', page: 1 })
-  const [pageResult, setPageResult] = useState<{ key: string; data?: OperationPage; error?: string }>({ key: '' })
-  const [summaryState, setSummaryState] = useState<{ month: string; data?: OperationsSummary; error?: string }>({ month: '' })
-  const [debouncedSearch, setDebouncedSearch] = useState(search)
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [pageSelection, setPageSelection] = useState<{ key: string; page: number }>({ key: '', page: 1 })
+  const [reloadVersion, setReloadVersion] = useState(0)
+  const [responseState, setResponseState] = useState<{ key: string; data?: OperationPage; error?: string } | null>(null)
+  const queryKey = JSON.stringify([month, filter, debouncedSearch])
+  const page = pageSelection.key === queryKey ? pageSelection.page : 1
+  const requestKey = JSON.stringify([month, page, filter, debouncedSearch, refreshVersion, reloadVersion])
+  const pageResult = responseState?.key === requestKey ? responseState.data ?? null : null
+  const error = responseState?.key === requestKey ? responseState.error ?? null : null
+  const loading = responseState?.key !== requestKey
+
   useEffect(() => {
-    const timeout = window.setTimeout(() => setDebouncedSearch(search), 300)
+    const timeout = window.setTimeout(() => setDebouncedSearch(search.trim()), 300)
     return () => window.clearTimeout(timeout)
   }, [search])
-  const filtersKey = JSON.stringify([month, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch])
-  // Reset the page when the active month/filter key changes. This guarded render update
-  // avoids an effect-driven extra render and never restores a stale page for old filters.
-  if (pageState.key !== filtersKey) setPageState({ key: filtersKey, page: 1 })
-  const page = pageState.key === filtersKey ? pageState.page : 1
-  const queryKey = JSON.stringify([filtersKey, page])
 
-  const operationsPage = pageResult.key === queryKey ? pageResult.data ?? null : null
-  const pageError = pageResult.key === queryKey ? pageResult.error ?? null : null
-  const pageLoading = tab === 'movements' && pageResult.key !== queryKey
   useEffect(() => {
-    if (tab !== 'movements') return
     const controller = new AbortController()
-    void fetchOperationsSummary(month, controller.signal)
-      .then((data) => setSummaryState({ month, data }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setSummaryState({ month, error: error instanceof Error ? error.message : 'Não foi possível carregar o resumo.' })
-      })
-    return () => controller.abort()
-  }, [tab, month, refreshVersion])
-  useEffect(() => {
-    if (tab !== 'movements') return
-    const controller = new AbortController()
+
     void fetchOperationsPage({
       month,
       page,
       perPage: 25,
       state: filter === 'ALL' ? undefined : filter,
-      type: typeFilter === 'ALL' ? undefined : typeFilter,
-      accountId: accountFilter === 'ALL' ? undefined : accountFilter,
-      categoryId: categoryFilter === 'ALL' ? undefined : categoryFilter,
-      search: debouncedSearch,
+      search: debouncedSearch || undefined,
     }, controller.signal)
-      .then((response) => setPageResult({ key: queryKey, data: response }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setPageResult({ key: queryKey, error: error instanceof Error ? error.message : 'Não foi possível carregar os movimentos.' })
+      .then((result) => {
+        if (!controller.signal.aborted) setResponseState({ key: requestKey, data: result })
       })
+      .catch((cause: unknown) => {
+        if (!controller.signal.aborted) {
+          setResponseState({
+            key: requestKey,
+            error: cause instanceof Error ? cause.message : 'Não foi possível carregar os movimentos.',
+          })
+        }
+      })
+
     return () => controller.abort()
-  }, [tab, queryKey, month, page, filter, typeFilter, accountFilter, categoryFilter, debouncedSearch, refreshVersion])
-  const kpis = { income: Number(summaryState.month === month ? summaryState.data?.income ?? '0.0000' : '0.0000'), expenses: Number(summaryState.month === month ? summaryState.data?.expenses ?? '0.0000' : '0.0000') }
-  const visibleOperations = [
-    ...(operationsPage?.items ?? []),
-    ...(operationsPage?.reconstructed_items ?? []).map((item) => ({
-      id: item.id,
-      operation_type: item.operation_type,
-      state: item.state,
-      amount: item.amount,
-      description: item.description,
-      transaction_at: item.transaction_at,
-      effective_at: item.effective_at,
-      is_opening_balance_reconstruction: true,
-      installment_number: item.installment_number,
-      installments_count: item.installments_count,
-      purchase_amount: item.purchase_amount,
-      card_name: item.card_name,
-      invoice_id: item.invoice_id,
-      invoice_period: item.invoice_period,
-    } as Operation)),
-  ]
-  const movementGroups = groupOperationsByDate(visibleOperations, month)
-  const visibleSchedules = recurrences.filter((schedule) => (scheduleStatus === 'ALL' || schedule.status === scheduleStatus) && (scheduleFrequency === 'ALL' || schedule.frequency === scheduleFrequency) && `${schedule.description ?? ''} ${schedule.frequency}`.toLowerCase().includes(search.toLowerCase()))
+  }, [month, page, filter, debouncedSearch, refreshVersion, reloadVersion, requestKey])
 
-  async function toggleSchedule(id: number) {
-    if (expandedSchedule === id) { setExpandedSchedule(null); return }
-    setExpandedSchedule(id); setOccurrence(undefined); setOccurrenceLoading(true)
-    try { const data = await fetchRecurrenceOccurrences(id); setOccurrence(data[0]) } catch { onNotify('Não foi possível carregar as ocorrências.') } finally { setOccurrenceLoading(false) }
-  }
+  const operations = useMemo(() => {
+    if (!pageResult) return []
+    const reconstructed = (page === 1 ? pageResult.reconstructed_items ?? [] : []).map((item) => ({
+      ...item,
+      operation_type: 'OPENING_BALANCE_RECONSTRUCTION',
+    } as unknown as Operation))
+    return [...pageResult.items, ...reconstructed].sort((left, right) => {
+      const leftDate = (operationDate(left, month) ?? '').slice(0, 10)
+      const rightDate = (operationDate(right, month) ?? '').slice(0, 10)
+      return rightDate.localeCompare(leftDate) || right.id - left.id
+    })
+  }, [pageResult, month, page])
 
-  return <section className="movements-page">
-    <PageHeader title="Movimentos" className="movements-header" onHelpClick={onHelpClick} helpLabel="Ajuda sobre Movimentos" period={<MonthSelector month={month} onMonthChange={onMonthChange} className="movement-month-selector" />} />
-    <div className="movement-tabs" role="tablist"><button type="button" role="tab" aria-selected={tab === 'movements'} className={tab === 'movements' ? 'active' : ''} onClick={() => setTab('movements')}>Movimentos</button><button type="button" role="tab" aria-selected={tab === 'schedules'} className={tab === 'schedules' ? 'active' : ''} onClick={() => setTab('schedules')}>Programações</button></div>
-    {tab === 'movements' ? <>
-      {summaryState.month !== month ? <div className="empty-state" role="status">A carregar resumo financeiro…</div> : summaryState.error ? <div className="empty-state" role="alert">{summaryState.error}</div> : <MovementFinancialSummary income={kpis.income} expenses={kpis.expenses} symbol={symbol} />}
-      <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar movimentos" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar movimentos por descrição ou conta…" /></label></div>
-      <div className="movement-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de movimentos" title="Filtros" aria-expanded={showFilters} onClick={() => setShowFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([['ALL', 'Todos'], ['PENDING', 'Pendentes'], ['REALIZED', 'Realizados'], ['CANCELLED', 'Cancelados']] as const).map(([value, label]) => <button key={value} type="button" className={filter === value ? 'selected' : ''} onClick={() => setFilter(value)}>{label}</button>)}</div></div>
-      {showFilters ? <div className="filter-panel"><label>Tipo<select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)}><option value="ALL">Todos</option><option value="EXPENSE">Despesa</option><option value="INCOME">Receita</option><option value="CARD">Cartão de crédito</option><option value="TRANSFER">Transferência</option><option value="INSTALLMENT">Parcelamento</option></select></label><label>Conta<select value={accountFilter} onChange={(event) => setAccountFilter(event.target.value)}><option value="ALL">Todas</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></label><label>Categoria<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}><option value="ALL">Todas</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label></div> : null}
-      <div className="movement-list movement-day-list">{pageLoading ? <div className="empty-state">A carregar movimentos…</div> : pageError ? <div className="empty-state" role="alert">{pageError}</div> : visibleOperations.length === 0 ? <div className="empty-state">Não existem movimentos para os critérios selecionados.</div> : movementGroups.map((group) => <section className="movement-day-group" key={group.key} aria-label={`Movimentos de ${group.label}`}>
-        <header className="movement-day-heading">
-          <time className="movement-day-title" dateTime={group.key === 'undated' ? undefined : group.key}>{group.label}</time>
-          <span className="movement-day-count">{group.operations.length} {group.operations.length === 1 ? 'movimento' : 'movimentos'}</span>
-        </header>
-        <div className="movement-day-items">{group.operations.map((operation) => <MovementRow operation={operation} amountOverride={purchaseAllocationForMonth(operation, month)} installmentAdjustment={purchaseAllocationAdjustmentForMonth(operation, month)} showInstallmentAdjustment={false} installmentLabel={purchaseInstallmentLabelForMonth(operation, month)} dateOverride={purchaseInstallmentDateForMonth(operation, month)} accounts={accounts} onConfirm={onConfirmOperation} onEditOperation={onEditOperation} onViewDetails={onViewOperation} showDate={false} key={operation.id} />)}</div>
-      </section>)}</div>
-      {operationsPage && operationsPage.meta.total > 0 ? <nav className="movement-pagination" aria-label="Paginação de movimentos">
-        <div className="movement-pagination-controls">
-          <button type="button" className="secondary-button" disabled={pageLoading || page <= 1} onClick={() => setPageState({ key: filtersKey, page: Math.max(1, page - 1) })}>Anterior</button>
-          <span>Página {operationsPage.meta.current_page} de {operationsPage.meta.last_page}</span>
-          <button type="button" className="secondary-button" disabled={pageLoading || page >= operationsPage.meta.last_page} onClick={() => setPageState({ key: filtersKey, page: Math.min(operationsPage.meta.last_page, page + 1) })}>Seguinte</button>
-        </div>
-      </nav> : null}
-    </> : <>
-      <div className="movement-toolbar movement-search-form" role="search"><label className="search-control"><span>Pesquisar</span><input type="search" aria-label="Pesquisar programações" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Pesquisar programações por descrição ou frequência…" /></label></div>
-      <div className="movement-filter-row schedule-filter-row"><button className="secondary-button toolbar-filter filter-icon-button" type="button" aria-label="Abrir filtros de programações" title="Filtros" aria-expanded={showScheduleFilters} onClick={() => setShowScheduleFilters((value) => !value)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4"/><circle cx="8" cy="6" r="1.5" fill="currentColor"/><circle cx="15" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="18" r="1.5" fill="currentColor"/></svg></button><div className="filter-chips">{([["ALL", "Todas"], ["ACTIVE", "Ativas"], ["PAUSED", "Pausadas"], ["ENDED", "Terminadas"]] as const).map(([value, label]) => <button key={value} type="button" className={scheduleStatus === value ? "selected" : ""} onClick={() => setScheduleStatus(value)}>{label}</button>)}</div>
-      </div>{showScheduleFilters ? <div className="filter-panel"><label>Frequência<select value={scheduleFrequency} onChange={(event) => setScheduleFrequency(event.target.value)}><option value="ALL">Todas</option><option value="DAILY">Diária</option><option value="WEEKLY">Semanal</option><option value="MONTHLY">Mensal</option></select></label></div> : null}<div className="schedule-list-header"><span>{visibleSchedules.length} programações</span></div><div className="schedule-list">{visibleSchedules.map((schedule) => <ScheduleRow key={schedule.id} schedule={schedule} accounts={accounts} categories={categories} expanded={expandedSchedule === schedule.id} occurrence={occurrence} loading={occurrenceLoading && expandedSchedule === schedule.id} onToggle={() => void toggleSchedule(schedule.id)} />)}{visibleSchedules.length === 0 ? <div className="empty-state">Ainda não existem programações para os critérios selecionados.</div> : null}</div>
-      
-    </>}
-  </section>
+  const totalPages = Math.max(1, pageResult?.meta.last_page ?? 1)
+  const totalItems = (pageResult?.meta.total ?? 0) + (pageResult?.reconstructed_items?.length ?? 0)
+
+  return (
+    <Box sx={{ width: '100%', minWidth: 0 }}>
+      <Stack
+        spacing={2.1}
+        sx={{
+          width: '100%',
+          maxWidth: 1480,
+          mx: 'auto',
+          px: { xs: 1.5, sm: 2.5, lg: 3 },
+          pt: { xs: 2, md: 3 },
+          pb: { xs: 'calc(112px + env(safe-area-inset-bottom))', md: 3 },
+          minWidth: 0,
+        }}
+      >
+        <Stack
+          direction={{ xs: 'column', md: 'row' }}
+          spacing={1.5}
+          sx={{ alignItems: { xs: 'stretch', md: 'center' }, justifyContent: 'space-between', minWidth: 0 }}
+        >
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em', lineHeight: 1.15 }}>
+                Movimentos
+              </Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.4 }}>
+                Registo e gestão das operações financeiras
+              </Typography>
+            </Box>
+            <IconButton size="small" aria-label="Ajuda sobre Movimentos" onClick={onHelpClick}>
+              <AppIcon name="info" size={17} />
+            </IconButton>
+          </Stack>
+
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', md: 'flex-end' }, flexWrap: 'wrap' }}
+          >
+            <Stack direction="row" spacing={0.2} sx={{ alignItems: 'center', flex: '0 0 auto' }}>
+              <IconButton
+                size="small"
+                aria-label="Mês anterior"
+                onClick={() => onMonthChange(shiftMonth(month, -1))}
+              >
+                <AppIcon name="chevronLeft" />
+              </IconButton>
+              <Typography
+                variant="body2"
+                sx={{ minWidth: 92, textAlign: 'center', fontWeight: 750, textTransform: 'capitalize' }}
+                aria-live="polite"
+              >
+                {monthName(month)}
+              </Typography>
+              <IconButton
+                size="small"
+                aria-label="Mês seguinte"
+                onClick={() => onMonthChange(shiftMonth(month, 1))}
+              >
+                <AppIcon name="chevronRight" />
+              </IconButton>
+            </Stack>
+          </Stack>
+        </Stack>
+
+        <TextField
+          size="small"
+          fullWidth
+          placeholder="Pesquisar movimentos"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          slotProps={{
+            htmlInput: { 'aria-label': 'Pesquisar movimentos' },
+            input: {
+              startAdornment: <InputAdornment position="start"><AppIcon name="search" size={18} /></InputAdornment>,
+              endAdornment: search ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="Limpar pesquisa" onClick={() => setSearch('')}>
+                    <AppIcon name="close" size={15} />
+                  </IconButton>
+                </InputAdornment>
+              ) : undefined,
+            },
+          }}
+        />
+
+        <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap' }} aria-label="Filtrar movimentos">
+          {([
+            ['ALL', 'Todos'],
+            ['REALIZED', 'Realizados'],
+            ['PENDING', 'Pendentes'],
+          ] as Array<[MovementFilter, string]>).map(([value, label]) => (
+            <Chip
+              key={value}
+              clickable
+              label={label}
+              color={filter === value ? 'primary' : 'default'}
+              variant={filter === value ? 'filled' : 'outlined'}
+              onClick={() => setFilter(value)}
+              aria-pressed={filter === value}
+            />
+          ))}
+        </Stack>
+
+        <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden', minWidth: 0 }}>
+          <Stack
+            direction="row"
+            sx={{
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 1,
+              px: { xs: 1.5, sm: 2 },
+              py: 1.35,
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos do período</Typography>
+            <Typography variant="caption" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>
+              {totalItems} {totalItems === 1 ? 'registo' : 'registos'}
+            </Typography>
+          </Stack>
+
+          {loading ? (
+            <Stack direction="row" spacing={1.2} sx={{ justifyContent: 'center', alignItems: 'center', py: 5 }}>
+              <CircularProgress size={20} />
+              <Typography variant="body2" color="text.secondary">A carregar movimentos…</Typography>
+            </Stack>
+          ) : error ? (
+            <Alert
+              severity="error"
+              action={<Button color="inherit" size="small" onClick={() => setReloadVersion((value) => value + 1)}>Tentar novamente</Button>}
+              sx={{ m: 2 }}
+            >
+              Não foi possível carregar os movimentos. {error}
+            </Alert>
+          ) : operations.length === 0 ? (
+            <Box sx={{ py: 6, px: 2, textAlign: 'center' }}>
+              <Typography sx={{ fontWeight: 750 }}>Nenhum movimento encontrado</Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                Não existem movimentos para este mês e estes critérios.
+              </Typography>
+            </Box>
+          ) : (
+            <List disablePadding aria-label="Lista de movimentos">
+              {operations.map((operation, index) => (
+                <Box key={(operation.is_opening_balance_reconstruction ? 'reconstruction-' : 'operation-') + operation.id}>
+                  <MovementListItem
+                    operation={operation}
+                    month={month}
+                    accounts={accounts}
+                    onOpen={() => onViewOperation(operation)}
+                  />
+                  {index < operations.length - 1 ? <Divider sx={{ ml: { xs: 1.5, sm: 2 } }} /> : null}
+                </Box>
+              ))}
+            </List>
+          )}
+
+          {!loading && !error && totalItems > 0 ? (
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, px: 2, py: 1.4, borderTop: 1, borderColor: 'divider' }}
+            >
+              <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                Página {pageResult?.meta.current_page ?? page} de {totalPages} · 25 movimentos por página
+              </Typography>
+              <Pagination
+                count={totalPages}
+                page={page}
+                onChange={(_, nextPage) => setPageSelection({ key: queryKey, page: nextPage })}
+                size="small"
+                color="primary"
+                disabled={loading}
+                siblingCount={0}
+              />
+            </Stack>
+          ) : null}
+        </Paper>
+      </Stack>
+    </Box>
+  )
 }
