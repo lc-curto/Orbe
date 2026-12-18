@@ -1631,3 +1631,12 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Não houve alteração de backend, contratos API, migrations, motor financeiro ou da composição da página Movimentos de produção.
 - **Validação automatizada:** Web CI aprovado no head `165f1504` (run `50200997642`): 179 testes, ESLint, TypeScript e build Vite passaram. PR Quality Gate aprovado no run `50200997747`. QA visual manual em browser, nos viewports e temas aprovados, continua obrigatório antes de promover qualquer componente para produção.
 - A implementação permanece na branch existente `feat/design-system-responsive-prototype`, na PR #39 em Draft. Não fazer merge sem aprovação explícita.
+
+### Ajustes de UX confirmados pelo QA visual — protótipo de Movimentos (2026-12-18)
+
+- A listagem mantém apenas «Todos», «Realizados» e «Pendentes» como filtros de estado; não oferecer «Parciais», «Cancelados» ou «Estornados».
+- Não existem menus de três pontos nem ações por linha. Selecionar a linha abre o detalhe.
+- O detalhe é uma superfície única, sem abas artificiais. As ações compatíveis com o tipo/estado aparecem diretamente no detalhe.
+- Quando a operação é consultiva e não existe ação suportada, não renderizar aviso nem contentor vazio de ações. O detalhe apresenta apenas os dados relevantes.
+- Esta revisão aplica-se ao protótipo da PR #39. A `main` e os seus fluxos funcionais não foram alterados.
+- A validação automatizada deve ser confirmada no último commit da branch. A inspeção visual real continua necessária nos diferentes viewports e temas.
