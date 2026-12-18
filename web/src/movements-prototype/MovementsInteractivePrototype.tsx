@@ -528,7 +528,7 @@ function MovementRow({
     <Avatar variant="rounded" sx={{ width: 38, height: 38, bgcolor: 'action.hover', color: 'text.secondary' }}><AppIcon name={typeIcon[item.type]} size={18}/></Avatar>
     <ListItemText sx={{ minWidth: 0, m: 0 }}
       primary={<Typography variant="body2" sx={{ fontWeight: 750 }} noWrap>{item.title}</Typography>}
-      secondary={<Typography variant="caption" color="text.secondary" noWrap>{secondary}{item.installment && item.type === 'cardPurchase' ? ' · ' + item.installment.sequence + '/' + item.installment.count : ''}</Typography>}
+      secondary={<Typography variant="caption" sx={{ color: 'text.secondary' }} noWrap>{secondary}{item.installment && item.type === 'cardPurchase' ? ' · ' + item.installment.sequence + '/' + item.installment.count : ''}</Typography>}
     />
     <Stack spacing={0.45} sx={{ ml: 'auto', minWidth: compact ? 90 : 120, alignItems: 'flex-end' }}>
       <Amount item={item}/><StateChip status={item.status}/>
@@ -786,24 +786,24 @@ export default function MovementsInteractivePrototype() {
       </Stack>
       <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.35, borderBottom: 1, borderColor: 'divider' }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos do período</Typography><Typography variant="caption" color="text.secondary">{filtered.length} registos · cronológico</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos do período</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>{filtered.length} registos · cronológico</Typography>
         </Stack>
         {groups.length === 0 ? <Box sx={{ py: 6, textAlign: 'center' }}><Typography sx={{ fontWeight: 750 }}>Nenhum movimento encontrado</Typography><Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>Altera os filtros ou a pesquisa.</Typography></Box> : groups.map(([date, items]) => <Box key={date}>
           <Box sx={{ px: 2, py: 0.8, bgcolor: 'action.hover', borderBottom: 1, borderColor: 'divider' }}><Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>{dateLabel(date)}</Typography></Box>
           <List disablePadding>{items.map(item => <Box key={item.id}><MovementRow item={item} compact={mobile} onOpen={() => setSelectedId(item.id)} onMenu={event => setRowMenu({ anchor: event.currentTarget, id: item.id })}/><Divider component="li" sx={{ ml: 2 }}/></Box>)}</List>
         </Box>)}
         <Stack direction={mobile ? 'column' : 'row'} sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, px: 2, py: 1.4 }}>
-          <Typography variant="caption" color="text.secondary">Página {currentPage} de {Math.max(1, Math.ceil(filtered.length / pageSize))} · 25 por página no produto</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>Página {currentPage} de {Math.max(1, Math.ceil(filtered.length / pageSize))} · 25 por página no produto</Typography>
           <Pagination count={Math.max(1, Math.ceil(filtered.length / pageSize))} page={currentPage} onChange={(_, value) => setCurrentPage(value)} size="small"/>
         </Stack>
       </Paper>
-      <Typography variant="caption" color="text.secondary">A listagem do produto mantém paginação server-side de 25 operações. A demonstração usa 8 linhas por página para facilitar a avaliação.</Typography>
+      <Typography variant="caption" sx={{ color: 'text.secondary' }}>A listagem do produto mantém paginação server-side de 25 operações. A demonstração usa 8 linhas por página para facilitar a avaliação.</Typography>
     </Stack>
   )
 
   const invoicePage = (
     <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
-      <Breadcrumbs><Button size="small" color="inherit" onClick={() => setArea('movements')}>Movimentos</Button><Typography variant="body2" color="text.primary">Cartões/Faturas</Typography></Breadcrumbs>
+      <Breadcrumbs><Button size="small" color="inherit" onClick={() => setArea('movements')}>Movimentos</Button><Typography variant="body2" sx={{ color: 'text.primary' }}>Cartões/Faturas</Typography></Breadcrumbs>
       <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
         <Box><Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em' }}>Cartões/Faturas</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Gestão especializada da fatura selecionada</Typography></Box>
         <Button color="inherit" startIcon={<AppIcon name="chevronLeft"/>} onClick={() => setArea('movements')}>Voltar</Button>
@@ -844,7 +844,7 @@ export default function MovementsInteractivePrototype() {
     <Box className="movement-prototype-frame" ref={setFrameElement} sx={{ width: '100%', maxWidth: frameWidth, minHeight: mobile ? '100vh' : 800, mx: 'auto' }}>
       <Stack direction="row" sx={{ minHeight: 'inherit', alignItems: 'stretch' }}>
         <Box sx={{ width: 220, flex: '0 0 220px', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider', p: 2, display: viewport === 'desktop' ? 'flex' : 'none', flexDirection: 'column' }}>
-          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1, mb: 3 }}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography sx={{ fontWeight: 850 }}>ORBE</Typography></Stack>
+          <Stack direction="row" spacing={1} sx={{ px: 1, mb: 3, alignItems: "center" }}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography sx={{ fontWeight: 850 }}>ORBE</Typography></Stack>
           <Typography variant="overline" sx={{ color: 'text.secondary', px: 1 }}>PRINCIPAL</Typography>
           <List dense disablePadding>
             <ListItemButton selected sx={{ borderRadius: 1.5 }} onClick={() => setArea('movements')}><AppIcon name="activity"/><ListItemText sx={{ ml: 1 }} primary="Movimentos"/></ListItemButton>
@@ -857,11 +857,11 @@ export default function MovementsInteractivePrototype() {
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Box component="header" sx={{ px: { xs: 1.5, md: 3 }, py: 1.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Box sx={{ width: 28, height: 28, display: viewport === 'desktop' ? 'none' : 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Área financeira</Typography></Stack>
-            <Stack direction="row" alignItems="center" spacing={1}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
           </Box>
           <Box sx={{ flex: 1, minHeight: 0 }}>{area === 'movements' ? listPage : invoicePage}</Box>
           {mobile ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" sx={{ justifyContent: 'space-around', py: 1 }}>
-            {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} alignItems="center" spacing={0.2} sx={{ color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" sx={{ fontWeight: text === 'Movimentos' ? 800 : 500 }}>{text}</Typography></Stack>)}
+            {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} spacing={0.2} sx={{ alignItems: "center", color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" sx={{ fontWeight: text === 'Movimentos' ? 800 : 500 }}>{text}</Typography></Stack>)}
           </Stack></Box> : null}
         </Box>
       </Stack>
