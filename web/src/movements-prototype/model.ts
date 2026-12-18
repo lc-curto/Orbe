@@ -8,7 +8,7 @@ export type DemoMovementType =
   | 'refund'
   | 'openingBalance'
 
-export type DemoMovementStatus = 'pending' | 'realized' | 'partial' | 'cancelled'
+export type DemoMovementStatus = 'pending' | 'realized' | 'partial' | 'cancelled' | 'reversed'
 
 export type DemoHistoryEvent = {
   id: string
@@ -158,12 +158,13 @@ export function statusLabel(status: DemoMovementStatus): string {
     realized: 'Realizado',
     partial: 'Parcial',
     cancelled: 'Cancelado',
+    reversed: 'Estornado',
   }
   return labels[status]
 }
 
 export function getDemoActions(movement: DemoMovement): DemoAction[] {
-  if (movement.type === 'openingBalance' || movement.status === 'cancelled') return ['view']
+  if (movement.type === 'openingBalance' || movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
 
   if (movement.type === 'cardPurchase') return ['viewInvoice']
   if (movement.type === 'refund' || movement.type === 'invoicePayment') return ['viewInvoice']
