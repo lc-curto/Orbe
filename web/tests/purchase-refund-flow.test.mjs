@@ -38,7 +38,7 @@ test('refund service preserves purchase history and enforces cumulative amount a
   assert.match(service, /DB::transaction/)
 })
 
-test('refund management is handled from the invoice, not movement details', () => {
+test('refund management is accessible from the purchase detail menu and preserves the invoice refund workflow', () => {
   assert.match(dialog, /Crédito na fatura do cartão/)
   assert.match(dialog, /Dinheiro numa conta/)
   assert.match(dialog, /Fatura que recebeu o crédito/)
@@ -68,6 +68,11 @@ test('refund management is handled from the invoice, not movement details', () =
   assert.match(dialog, /Voltar e corrigir/)
   assert.match(dialog, /refunded_at: refundedAt/)
   assert.doesNotMatch(dialog, /Ainda estou à espera|Registar devolução pendente|onCreatePending/)
+  assert.match(details, /<PurchaseRefundDialog open purchase=\{operation\}/)
+  assert.match(details, /ListItemText primary="Registar devolução"/)
+  assert.match(details, /canRefundPurchase/)
+  assert.match(details, /<PurchaseCancellationDialog open purchaseId=\{operation\.id\}/)
+  assert.match(details, /ListItemText primary="Anular compra"/)
   assert.match(row, /movement-purchase-context/)
 })
 
