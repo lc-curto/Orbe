@@ -451,7 +451,7 @@ test('functional installment editor explicitly preserves overdue pending install
   assert.match(modal, /overduePendingPlanInstallments = planInstallments\.filter\(\(item\) => item\.state === 'PENDING' && item\.due_at < currentDateKey\(\)\)/)
   assert.match(modal, /Total futuro reorganizável/)
   assert.match(modal, /Prestações vencidas preservadas/)
-  assert.match(modal, /As prestações pagas e as pendentes vencidas permanecem inalteradas/)
+  assert.match(modal, /Prestações pagas e vencidas não são alteradas/)
   assert.match(modal, /Novo total das prestações futuras/)
   assert.doesNotMatch(modal, /Novo total das prestações futuras \(€\)/)
   assert.match(modal, /fixedCents \+ \(remainingCents \?\? 0n\)/)
