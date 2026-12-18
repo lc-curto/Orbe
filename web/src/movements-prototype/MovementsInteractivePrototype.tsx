@@ -657,8 +657,16 @@ export default function MovementsInteractivePrototype() {
     pageItems.forEach(item => result.set(item.date, [...(result.get(item.date) ?? []), item]))
     return [...result.entries()]
   }, [pageItems])
-  const income = rows.filter(item => item.date.slice(0, 7) === month && item.status === 'realized' && item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
-  const expense = rows.filter(item => item.date.slice(0, 7) === month && item.status === 'realized' && ['expense', 'cardPurchase', 'accountInstallment'].includes(item.type)).reduce((sum, item) => sum + item.amount, 0)
+  const income = rows.filter(item => {
+    const posted = item.status === 'realized' || item.status === 'reversed'
+    const reversalCredit = item.type === 'operationReversal' && ['expense', 'accountInstallment'].includes(item.reversalOfType ?? '')
+    return item.date.slice(0, 7) === month && posted && (item.type === 'income' || reversalCredit)
+  }).reduce((sum, item) => sum + item.amount, 0)
+  const expense = rows.filter(item => {
+    const posted = item.status === 'realized' || item.status === 'reversed'
+    const reversalDebit = item.type === 'operationReversal' && item.reversalOfType === 'income'
+    return item.date.slice(0, 7) === month && posted && (['expense', 'cardPurchase', 'accountInstallment'].includes(item.type) || reversalDebit)
+  }).reduce((sum, item) => sum + item.amount, 0)
 
   function addEvent(item: DemoMovement, title: string, description: string, tone: DemoMovement['history'][number]['tone'] = 'neutral') {
     return [...item.history, { id: 'h-' + String(Date.now()), title, description, date: '18 dez 2026', tone }]
