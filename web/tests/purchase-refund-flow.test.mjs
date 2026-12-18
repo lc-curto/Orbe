@@ -68,11 +68,11 @@ test('refund management is accessible from the purchase detail menu and preserve
   assert.match(dialog, /Voltar e corrigir/)
   assert.match(dialog, /refunded_at: refundedAt/)
   assert.doesNotMatch(dialog, /Ainda estou à espera|Registar devolução pendente|onCreatePending/)
-  assert.match(details, /<PurchaseRefundDialog open purchase=\{operation\}/)
-  assert.match(details, /ListItemText primary="Registar devolução"/)
-  assert.match(details, /canRefundPurchase/)
-  assert.match(details, /<PurchaseCancellationDialog open purchaseId=\{operation\.id\}/)
-  assert.match(details, /ListItemText primary="Anular compra"/)
+  // Purchase refunds and cancellations are managed in Cards/Faturas, never in Movements details.
+  assert.doesNotMatch(details, /PurchaseRefundDialog|PurchaseCancellationDialog|Registar devolução|Anular compra/)
+  assert.match(app, /onRefundPurchase=\\{refundPurchase\\}/)
+  assert.match(app, /onCancelPurchase=\\{cancelPurchase\\}/)
+  assert.match(app, /onViewPurchase=\\{openPurchaseInCards\\}/)
   assert.match(row, /movement-purchase-context/)
 })
 
