@@ -531,7 +531,7 @@ function ActionConfirmation({
   const title = deleting
     ? 'Eliminar movimento pendente?'
     : action === 'reverse'
-      ? 'Anular pagamento da prestação?'
+      ? 'Reverter pagamento da prestação?'
       : action === 'reverseMovement'
         ? (isIncome ? 'Anular recebimento?' : 'Anular pagamento?')
         : action === 'cancelTransfer'
@@ -561,7 +561,7 @@ function ActionConfirmation({
     : action === 'reverseMovement'
       ? annulmentActionLabel
       : action === 'reverse'
-        ? 'Anular pagamento da prestação'
+        ? 'Reverter pagamento da prestação'
         : cancelling ? 'Confirmar cancelamento' : 'Confirmar'
   const body = <>
     <DialogContent>
