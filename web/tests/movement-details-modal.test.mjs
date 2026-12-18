@@ -44,7 +44,7 @@ test('movement details follow the MUI references and expose context-specific act
   assert.match(modal, /Ver compra/)
   assert.match(modal, /<Button[\s\S]*?Confirmar recebimento|Confirmar pagamento/)
   assert.doesNotMatch(modal, /<footer className="movement-details-actions">/)
-  assert.match(modal, /direction: 'row'/)
+  assert.match(modal, /<Stack direction="row"/)
   assert.match(modal, /minHeight: 48/)
   assert.match(modal, /borderRadius: 2\.5/)
 })
@@ -109,7 +109,7 @@ test('account selectors show the latest account balance beside the account name'
 })
 
 test('card purchase details do not repeat the operation type or description', () => {
-  assert.match(modal, /description=\{isPurchase \|\| isPurchaseRefund \? undefined : typeName\}/)
+  assert.match(modal, /description=\{undefined\}/)
   assert.match(modal, /!isPurchase && !isPurchaseRefund \? <span className="movement-details-type">/)
   assert.match(modal, /\{isPurchase \? null : isPurchaseRefund \?/)
   assert.match(modal, /movement-details-purchase-plan/)
