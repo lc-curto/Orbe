@@ -447,14 +447,20 @@ test('installment plan detail distinguishes open balance from the amount eligibl
 })
 
 test('functional installment editor explicitly preserves overdue pending installments', () => {
-  assert.match(modal, /futurePlanInstallments = planInstallments\.filter\(\(item\) => item\.state === 'PENDING' && item\.due_at >= currentDateKey\(\)\)/)
-  assert.match(modal, /overduePendingPlanInstallments = planInstallments\.filter\(\(item\) => item\.state === 'PENDING' && item\.due_at < currentDateKey\(\)\)/)
+  assert.match(modal, /futurePlanInstallments = planInstallments[\s\S]*?\.filter\(\(item\) => item\.state === 'PENDING' && item\.due_at >= currentDateKey\(\)\)/)
+  assert.match(modal, /overduePendingPlanInstallments = planInstallments[\s\S]*?\.filter\(\(item\) => item\.state === 'PENDING' && item\.due_at < currentDateKey\(\)\)/)
   assert.match(modal, /Total futuro reorganizável/)
   assert.match(modal, /Prestações vencidas preservadas/)
   assert.match(modal, /Prestações pagas e vencidas não são alteradas/)
   assert.match(modal, /Novo total das prestações futuras/)
   assert.doesNotMatch(modal, /Novo total das prestações futuras \(€\)/)
   assert.match(modal, /fixedCents \+ \(remainingCents \?\? 0n\)/)
+  assert.match(modal, /movement-details-installment-current-grid/)
+  assert.match(modal, /movement-details-installment-preview-row/)
+  assert.match(modal, /movement-details-installment-preview-comparison/)
+  assert.match(modal, /movement-details-installment-preserved/)
+  assert.match(modal, /hasValidPlanProposal/)
+  assert.match(modal, /editNextDueAt >= currentDateKey\(\)/)
 })
 
 test('demo installment schedule fallback restores eligible future rows when local state has no schedule', () => {
@@ -467,4 +473,18 @@ test('demo installment schedule fallback restores eligible future rows when loca
   assert.match(interactivePrototype, /const planSchedule = mode === 'adjustPlan' \? getDemoInstallmentSchedule\(movement\) : \[\]/)
   assert.match(interactivePrototype, /const installmentSchedule = getDemoInstallmentSchedule\(item\)/)
   assert.match(interactivePrototype, /const currentSchedule = getDemoInstallmentSchedule\(editing\)/)
+})
+
+test('installment schedule review shows the current and proposed values before confirmation', () => {
+  assert.match(interactivePrototype, /Resumo do plano atual/)
+  assert.match(interactivePrototype, /Nova distribuição/)
+  assert.match(interactivePrototype, /Total já pago/)
+  assert.match(interactivePrototype, /Vencidas preservadas/)
+  assert.match(interactivePrototype, /Futuro elegível/)
+  assert.match(interactivePrototype, /Atual/)
+  assert.match(interactivePrototype, /Proposta/)
+  assert.match(interactivePrototype, /const hasValidFutureProposal/)
+  assert.match(interactivePrototype, /const previewFutureAmounts = hasValidFutureProposal/)
+  assert.match(interactivePrototype, /A proposta mantém os mesmos valores e vencimentos/)
+  assert.match(interactivePrototype, /mode === 'adjustPlan' \? 'Confirmar alteração'/)
 })
