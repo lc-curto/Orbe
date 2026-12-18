@@ -25,7 +25,7 @@ test('Movements uses the approved MUI list, three state filters, daily groups an
 
 test('modal body scroll locking is reference-counted and restored after the last overlay closes', () => {
   assert.match(form, /let bodyScrollLockCount = 0/)
-  assert.match(form, /if \(bodyScrollLockCount === 0\) bodyOverflowBeforeLock = document\.body\.style\.overflow/)
+  assert.match(form, /if \(bodyScrollLockCount === 0\) \{\s*bodyOverflowBeforeLock = document\.body\.style\.overflow/)
   assert.match(form, /mainContentElement = document\.querySelector<HTMLElement>\('\.main-content'\)/)
   assert.match(form, /mainContentElement\.style\.overflowY = 'hidden'/)
   assert.match(form, /bodyScrollLockCount \+= 1/)
