@@ -1,0 +1,219 @@
+export type DemoMovementType =
+  | 'expense'
+  | 'income'
+  | 'transfer'
+  | 'cardPurchase'
+  | 'accountInstallment'
+  | 'invoicePayment'
+  | 'refund'
+  | 'openingBalance'
+
+export type DemoMovementStatus = 'pending' | 'realized' | 'partial' | 'cancelled'
+
+export type DemoHistoryEvent = {
+  id: string
+  title: string
+  description: string
+  date: string
+  tone?: 'success' | 'warning' | 'neutral' | 'danger'
+}
+
+export type DemoMovement = {
+  id: string
+  type: DemoMovementType
+  title: string
+  amount: number
+  status: DemoMovementStatus
+  date: string
+  category: string
+  account?: string
+  sourceAccount?: string
+  destinationAccount?: string
+  card?: string
+  invoice?: string
+  installment?: {
+    sequence: number
+    count: number
+    total: number
+    paid: number
+    remaining: number
+  }
+  recurring?: {
+    frequency: 'Semanal' | 'Mensal' | 'Anual'
+    scope: 'Série mensal' | 'Série semanal' | 'Série anual'
+  }
+  originDescription?: string
+  notes?: string
+  history: DemoHistoryEvent[]
+}
+
+const event = (id: string, title: string, description: string, date: string, tone: DemoHistoryEvent['tone'] = 'neutral'): DemoHistoryEvent => ({
+  id, title, description, date, tone,
+})
+
+export const initialDemoMovements: DemoMovement[] = [
+  {
+    id: 'm-01', type: 'expense', title: 'Supermercado', amount: 186.4, status: 'realized',
+    date: '2026-12-18', category: 'Alimentação', account: 'Conta principal',
+    history: [event('h-01', 'Gasto registado', 'Pagamento confirmado na Conta principal.', '18 dez 2026', 'success')],
+  },
+  {
+    id: 'm-02', type: 'income', title: 'Salário', amount: 2350, status: 'realized',
+    date: '2026-12-15', category: 'Rendimento', account: 'Conta principal',
+    history: [event('h-02', 'Recebimento confirmado', 'Valor recebido na Conta principal.', '15 dez 2026', 'success')],
+  },
+  {
+    id: 'm-03', type: 'expense', title: 'Renda', amount: 950, status: 'pending',
+    date: '2026-12-20', category: 'Habitação', recurring: { frequency: 'Mensal', scope: 'Série mensal' },
+    history: [event('h-03', 'Ocorrência criada', 'Esta ocorrência pertence a uma série mensal.', '01 dez 2026')],
+  },
+  {
+    id: 'm-04', type: 'accountInstallment', title: 'Computador · prestação 5/12', amount: 129.9,
+    status: 'pending', date: '2026-12-20', category: 'Equipamento', account: 'A selecionar',
+    installment: { sequence: 5, count: 12, total: 1558.8, paid: 519.6, remaining: 1039.2 },
+    history: [event('h-04', 'Prestação criada', 'A quinta prestação está pendente.', '20 ago 2026')],
+  },
+  {
+    id: 'm-05', type: 'cardPurchase', title: 'Portátil', amount: 1248, status: 'realized',
+    date: '2026-12-12', category: 'Equipamento', card: 'Visa Infinite', invoice: 'Janeiro 2027',
+    installment: { sequence: 4, count: 12, total: 1248, paid: 312, remaining: 936 },
+    history: [event('h-05', 'Compra registada', 'Compra original associada ao cartão.', '12 dez 2026', 'success')],
+  },
+  {
+    id: 'm-06', type: 'invoicePayment', title: 'Pagamento de fatura', amount: 600, status: 'realized',
+    date: '2026-12-10', category: 'Liquidação', account: 'Conta principal',
+    card: 'Visa Infinite', invoice: 'Dezembro 2026',
+    history: [event('h-06', 'Pagamento registado', 'Liquidação aplicada à fatura de dezembro.', '10 dez 2026', 'success')],
+  },
+  {
+    id: 'm-07', type: 'transfer', title: 'Transferência entre contas', amount: 350, status: 'realized',
+    date: '2026-12-09', category: 'Transferência',
+    sourceAccount: 'Conta principal', destinationAccount: 'Poupança',
+    history: [event('h-07', 'Transferência realizada', 'Saída e entrada associadas foram registadas.', '09 dez 2026', 'success')],
+  },
+  {
+    id: 'm-08', type: 'expense', title: 'Internet', amount: 39.99, status: 'pending',
+    date: '2026-12-19', category: 'Comunicações', recurring: { frequency: 'Mensal', scope: 'Série mensal' },
+    history: [event('h-08', 'Ocorrência criada', 'Próxima ocorrência da programação.', '19 nov 2026')],
+  },
+  {
+    id: 'm-09', type: 'refund', title: 'Devolução de compra', amount: 72.5, status: 'realized',
+    date: '2026-12-08', category: 'Crédito de compra', card: 'Visa Infinite', invoice: 'Dezembro 2026',
+    originDescription: 'Acessórios de informática',
+    history: [event('h-09', 'Devolução registada', 'Crédito aplicado à fatura de destino.', '08 dez 2026', 'success')],
+  },
+  {
+    id: 'm-10', type: 'income', title: 'Projeto freelance', amount: 450, status: 'pending',
+    date: '2026-12-22', category: 'Serviços',
+    history: [event('h-10', 'Rendimento criado', 'Recebimento ainda não confirmado.', '05 dez 2026', 'warning')],
+  },
+  {
+    id: 'm-11', type: 'openingBalance', title: 'Saldo inicial', amount: 520, status: 'realized',
+    date: '2026-12-01', category: 'Abertura de conta', account: 'Conta principal',
+    history: [event('h-11', 'Posição inicial reconhecida', 'Não representa receita nem despesa.', '01 dez 2026')],
+  },
+  {
+    id: 'm-12', type: 'expense', title: 'Condomínio', amount: 280, status: 'partial',
+    date: '2026-12-05', category: 'Habitação', account: 'Conta principal',
+    history: [
+      event('h-12a', 'Gasto registado', 'Valor original de 280,00 €.', '01 dez 2026'),
+      event('h-12b', 'Pagamento parcial', 'Exemplo de liquidação parcial de 100,00 €.', '05 dez 2026', 'success'),
+    ],
+  },
+]
+
+export type DemoAction =
+  | 'edit'
+  | 'duplicate'
+  | 'settle'
+  | 'cancel'
+  | 'reverse'
+  | 'cancelTransfer'
+  | 'viewInvoice'
+  | 'payInstallment'
+  | 'adjustPlan'
+  | 'editOccurrence'
+  | 'editFollowing'
+  | 'cancelOccurrence'
+  | 'cancelFollowing'
+  | 'view'
+
+export function typeLabel(type: DemoMovementType): string {
+  const labels: Record<DemoMovementType, string> = {
+    expense: 'Gasto',
+    income: 'Rendimento',
+    transfer: 'Transferência',
+    cardPurchase: 'Compra no cartão',
+    accountInstallment: 'Prestação por conta',
+    invoicePayment: 'Liquidação de fatura',
+    refund: 'Devolução de compra',
+    openingBalance: 'Saldo inicial',
+  }
+  return labels[type]
+}
+
+export function statusLabel(status: DemoMovementStatus): string {
+  const labels: Record<DemoMovementStatus, string> = {
+    pending: 'Pendente',
+    realized: 'Realizado',
+    partial: 'Parcial',
+    cancelled: 'Cancelado',
+  }
+  return labels[status]
+}
+
+export function getDemoActions(movement: DemoMovement): DemoAction[] {
+  if (movement.type === 'openingBalance' || movement.status === 'cancelled') return ['view']
+
+  if (movement.type === 'cardPurchase') return ['viewInvoice']
+  if (movement.type === 'refund' || movement.type === 'invoicePayment') return ['viewInvoice']
+
+  if (movement.type === 'transfer') {
+    return movement.status === 'realized' ? ['view', 'cancelTransfer'] : ['view']
+  }
+
+  if (movement.type === 'accountInstallment') {
+    return movement.status === 'pending'
+      ? ['view', 'payInstallment', 'adjustPlan']
+      : ['view', 'reverse', 'adjustPlan']
+  }
+
+  const actions: DemoAction[] = movement.status === 'pending'
+    ? ['view', 'edit', 'duplicate', 'settle', 'cancel']
+    : movement.status === 'partial'
+      ? ['view', 'settle', 'duplicate']
+      : ['view', 'edit', 'duplicate', 'reverse']
+
+  if (movement.recurring && movement.status === 'pending') {
+    actions.push('editOccurrence', 'editFollowing', 'cancelOccurrence', 'cancelFollowing')
+  }
+  return [...new Set(actions)]
+}
+
+export function primaryAction(movement: DemoMovement): DemoAction | null {
+  if (movement.status === 'pending' && movement.type === 'income') return 'settle'
+  if (movement.status === 'pending' && movement.type === 'expense') return 'settle'
+  if (movement.status === 'pending' && movement.type === 'accountInstallment') return 'payInstallment'
+  if (movement.type === 'cardPurchase' || movement.type === 'invoicePayment' || movement.type === 'refund') return 'viewInvoice'
+  return null
+}
+
+export function actionLabel(action: DemoAction): string {
+  const labels: Record<DemoAction, string> = {
+    edit: 'Editar movimento',
+    duplicate: 'Duplicar movimento',
+    settle: 'Registar pagamento/recebimento',
+    cancel: 'Cancelar movimento',
+    reverse: 'Estornar movimento',
+    cancelTransfer: 'Cancelar transferência',
+    viewInvoice: 'Ver fatura',
+    payInstallment: 'Pagar prestação',
+    adjustPlan: 'Alterar prestações futuras',
+    editOccurrence: 'Editar esta ocorrência',
+    editFollowing: 'Editar esta e as seguintes',
+    cancelOccurrence: 'Cancelar esta ocorrência',
+    cancelFollowing: 'Cancelar esta e as seguintes',
+    view: 'Ver detalhes',
+  }
+  return labels[action]
+}
