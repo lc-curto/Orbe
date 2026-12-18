@@ -1995,3 +1995,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Pagamento e recebimento nunca aparecem combinados em rótulos como «pagamento/recebimento». A natureza da operação tem de ser resolvida antes de mostrar a ação; se não for possível determiná-la, a ação não é apresentada e a interface comunica a limitação de forma explícita.
 - Nenhuma informação técnica de auditoria é mostrada no frontend. O backend mantém a ligação de origem, idempotência e registos necessários.
 - A redação de cada botão, diálogo, estado, mensagem de sucesso/erro e movimento gerado deve identificar claramente se trata de despesa/pagamento ou rendimento/recebimento, sem mensagens genéricas que possam ser interpretadas de duas formas.
+
+### Separação entre edição, confirmação e anulação — 2026-12-18
+
+- O formulário **Editar movimento** não altera o estado financeiro da operação. O estado atual é apresentado como informação não editável.
+- Uma despesa/rendimento pendente só passa a realizado através da ação própria **Confirmar pagamento** ou **Confirmar recebimento**, conforme a natureza.
+- Uma despesa/rendimento realizado não pode voltar a pendente através da edição.
+- A conta efetiva de uma despesa paga ou rendimento recebido é imutável no formulário de edição. A edição não pode transferir o efeito financeiro para outra conta.
+- O formulário pode editar os dados descritivos e os restantes campos permitidos pelo contrato, mantendo o estado e a conta efetiva originais.
+- Para desfazer o efeito de uma operação realizada, usa-se uma ação separada no detalhe: **Anular pagamento** para despesa ou **Anular recebimento** para rendimento. A operação original permanece realizada.
+- A anulação cria um movimento comum de natureza oposta, na mesma conta e pelo mesmo valor, com descrição explícita. Esse lançamento aparece na listagem como operação normal; não existe estado visual «revertido», tipo especial ou badge de reversão.
+- A ligação à operação original, a idempotência e o histórico técnico da anulação são exclusivamente responsabilidade do backend. Não apresentar histórico, referência ou ligação de reversão na listagem nem no detalhe.
+- O backend deve rejeitar tentativas de alteração do estado ou da conta efetiva, mesmo quando enviadas diretamente à API. A confirmação e a anulação usam os seus endpoints próprios.
