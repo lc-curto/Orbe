@@ -14,7 +14,6 @@ type Props = {
   date: string
   details: MovementDetailField[]
   statusColor?: 'default' | 'success' | 'warning' | 'error' | 'info'
-  compact?: boolean
   children?: ReactNode
 }
 
@@ -31,7 +30,6 @@ export function MovementDetailsContent({
   date,
   details,
   statusColor = 'default',
-  compact = false,
   children,
 }: Props) {
   const fields = details.filter((field) => field.value.trim().length > 0)
