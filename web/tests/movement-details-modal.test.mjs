@@ -13,6 +13,7 @@ const routeDayDetails = await readFile(new URL('../src/features/financial-route/
 const routePage = await readFile(new URL('../src/features/financial-route/pages/FinancialRoutePage.tsx', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
+const movementListStyles = await readFile(new URL('../src/features/movements/styles/movements.css', import.meta.url), 'utf8')
 const prototypeStyles = await readFile(new URL('../src/movements-prototype/prototype.css', import.meta.url), 'utf8')
 
 test('movement detail modal reuses the existing edit and confirmation flows', () => {
@@ -331,6 +332,13 @@ test('recurrence-linked movements never fall back to ordinary edit or confirmati
   assert.match(modal, /: !operation\.recurrence_occurrence && \(isExpense \|\| isIncome\)/)
 })
 
+
+test('all movement status badges share one fixed size in the list and prototype', () => {
+  assert.match(movementListStyles, /\.movement-row-wrap \.movement-status-left > \.state-badge\s*\{[\s\S]*width: 112px;[\s\S]*min-width: 112px;[\s\S]*max-width: 112px;[\s\S]*height: 30px;[\s\S]*flex: 0 0 112px;/)
+  assert.match(interactivePrototype, /width: 112,[\s\S]*minWidth: 112,[\s\S]*maxWidth: 112,[\s\S]*height: 30,[\s\S]*flex: '0 0 112px'/)
+  assert.match(interactivePrototype, /<StateChip item=\{item\} \/>/)
+  assert.doesNotMatch(interactivePrototype, /<StateChip status=/)
+})
 
 test('movement details distinguish payments from receipts in state, value and account labels', () => {
   assert.match(modal, /operation\.operation_type === 'INCOME'\) return 'Recebido'/)
