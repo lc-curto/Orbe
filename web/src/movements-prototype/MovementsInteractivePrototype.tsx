@@ -162,6 +162,7 @@ function FormDialog({
       mode, type: kind, title: title.trim(), amount: Number(amount), category, status,
       date, account, origin, destination, paymentMethod, paymentMode, card,
       installments: Number(installments), firstPaid, firstPaidAccount, firstPaidDate,
+      recurring, frequency, endDate, scope: seriesScope,
     })
   }
 
@@ -563,7 +564,7 @@ function ActionConfirmation({
               : 'O movimento será atualizado nesta demonstração.'
   const body = <>
     <DialogContent>
-      <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>
+      <Alert severity="error" variant="outlined" sx={{ mb: 2 }}>
         A API ainda não executa esta operação. Esta confirmação demonstra o fluxo de interface; nenhum dado real será alterado.
       </Alert>
       <Typography variant="body2">{explanation}</Typography>
@@ -709,13 +710,55 @@ export default function MovementsInteractivePrototype() {
       return
     }
     if ((mode === 'edit' || mode === 'recurrence') && editing) {
-      setRows(current => current.map(item => item.id === editing.id ? {
-        ...item, title: String(values.title ?? item.title), amount: Number(values.amount ?? item.amount),
-        category: String(values.category ?? item.category), date: String(values.date ?? item.date),
-        status: mode === 'recurrence' ? item.status : String(values.status ?? item.status) as DemoMovementStatus,
-        history: addEvent(item, mode === 'recurrence' ? 'Recorrência alterada' : 'Movimento editado', mode === 'recurrence' && values.scope === 'following' ? 'Esta ocorrência e as seguintes foram atualizadas no protótipo.' : 'Alteração aplicada apenas à demonstração.', 'warning'),
-      } : item))
-    } else if (mode === 'expense' && values.paymentMethod === 'account' && values.paymentMode === 'installments') {
+      if (mode === 'recurrence') {
+        const seriesId = editing.recurring?.seriesId
+        const updatedDate = String(values.date ?? editing.date)
+        const dayDelta = Math.round((Date.parse(updatedDate + 'T00:00:00Z') - Date.parse(editing.date + 'T00:00:00Z')) / 86400000)
+        setRows(current => current.map(item => {
+          const isCurrent = item.id === editing.id
+          const isFollowing = values.scope === 'following'
+            && Boolean(seriesId)
+            && item.recurring?.seriesId === seriesId
+            && item.date >= editing.date
+            && item.status === 'pending'
+          if (!isCurrent && !isFollowing) return item
+          const occurrenceDate = isCurrent
+            ? updatedDate
+            : new Date(Date.parse(item.date + 'T00:00:00Z') + dayDelta * 86400000).toISOString().slice(0, 10)
+          return {
+            ...item,
+            title: String(values.title ?? item.title),
+            amount: Number(values.amount ?? item.amount),
+            category: String(values.category ?? item.category),
+            date: occurrenceDate,
+            dueDate: item.dueDate && dayDelta
+              ? new Date(Date.parse(item.dueDate + 'T00:00:00Z') + dayDelta * 86400000).toISOString().slice(0, 10)
+              : item.dueDate,
+            recurring: item.recurring ? {
+              ...item.recurring,
+              frequency: String(values.frequency ?? item.recurring.frequency) as 'Semanal' | 'Mensal' | 'Anual',
+            } : item.recurring,
+            history: addEvent(item, 'Recorrência alterada', values.scope === 'following'
+              ? 'Esta ocorrência e as seguintes pendentes foram atualizadas no protótipo.'
+              : 'Apenas esta ocorrência foi atualizada no protótipo.', 'warning'),
+          }
+        }))
+      } else {
+        setRows(current => current.map(item => item.id === editing.id ? {
+          ...item,
+          title: String(values.title ?? item.title),
+          amount: Number(values.amount ?? item.amount),
+          category: String(values.category ?? item.category),
+          date: String(values.date ?? item.date),
+          recurring: values.recurring === true ? {
+            frequency: String(values.frequency ?? 'Mensal') as 'Semanal' | 'Mensal' | 'Anual',
+            scope: 'Série mensal',
+            seriesId: item.recurring?.seriesId ?? item.id,
+          } : undefined,
+          status: String(values.status ?? item.status) as DemoMovementStatus,
+          history: addEvent(item, 'Movimento editado', 'Alteração aplicada apenas à demonstração.', 'warning'),
+        } : item))
+      }    } else if (mode === 'expense' && values.paymentMethod === 'account' && values.paymentMode === 'installments') {
       const totalCents = Math.round(Number(values.amount) * 100)
       const count = Math.max(2, Math.min(120, Number(values.installments)))
       const baseCents = Math.floor(totalCents / count)
@@ -780,7 +823,7 @@ export default function MovementsInteractivePrototype() {
           paid: 0,
           remaining: totalAmount,
         } : undefined,
-        recurring: values.recurring ? { frequency: String(values.frequency ?? 'Mensal') as 'Semanal' | 'Mensal' | 'Anual', scope: 'Série mensal' } : undefined,
+        recurring: values.recurring ? { frequency: String(values.frequency ?? 'Mensal') as 'Semanal' | 'Mensal' | 'Anual', scope: 'Série mensal', seriesId: id } : undefined,
         history: [{ id: 'h-' + id, title: 'Movimento criado no protótipo', description: 'Registo mantido apenas nesta sessão de demonstração.', date: '18 dez 2026' }],
       }
       setRows(current => [newItem, ...current])
@@ -793,14 +836,100 @@ export default function MovementsInteractivePrototype() {
 
   function confirmAction() {
     if (!confirmation || !confirming) return
-    const reverse = confirmation.action === 'reverse'
+    const action = confirmation.action
+
+    if (action === 'deleteMovement') {
+      setRows(current => current.filter(item => item.id !== confirming.id))
+      setConfirmation(null)
+      setCurrentPage(1)
+      setSnackbar('Movimento excluído apenas da demonstração. O endpoint de exclusão ainda precisa ser definido.')
+      return
+    }
+
+    if (action === 'cancelOccurrence' || action === 'cancelFollowing') {
+      const seriesId = confirming.recurring?.seriesId
+      setRows(current => current.map(item => {
+        const isCurrent = item.id === confirming.id
+        const isFollowing = action === 'cancelFollowing'
+          && Boolean(seriesId)
+          && item.recurring?.seriesId === seriesId
+          && item.date >= confirming.date
+          && item.status === 'pending'
+        if (!isCurrent && !isFollowing) return item
+        return {
+          ...item,
+          status: 'cancelled',
+          history: addEvent(item, 'Ocorrência cancelada', action === 'cancelFollowing'
+            ? 'Esta ocorrência e as seguintes pendentes da mesma série foram canceladas.'
+            : 'Apenas esta ocorrência foi cancelada.', 'danger'),
+        }
+      }))
+      setConfirmation(null)
+      setSnackbar('Cancelamento demonstrativo concluído. A API ainda precisa suportar o âmbito da série.')
+      return
+    }
+
+    const isInstallmentReversal = action === 'reverse'
+    const isMovementReversal = action === 'reverseMovement'
+    const isTransferCancellation = action === 'cancelTransfer'
+    if (isInstallmentReversal || isMovementReversal || isTransferCancellation) {
+      const reversalDate = '2026-12-18'
+      const reversalOfType: DemoMovement['reversalOfType'] = isTransferCancellation
+        ? 'transfer'
+        : isInstallmentReversal
+          ? 'accountInstallment'
+          : confirming.type === 'income' ? 'income' : 'expense'
+      const reversalId = 'reversal-' + confirming.id + '-' + String(Date.now())
+      const reversal: DemoMovement = {
+        id: reversalId,
+        type: 'operationReversal',
+        title: (isTransferCancellation ? 'Cancelamento' : 'Reversão') + ' · ' + confirming.title,
+        amount: confirming.amount,
+        status: 'realized',
+        date: reversalDate,
+        category: confirming.category,
+        account: isTransferCancellation ? undefined : confirming.account,
+        sourceAccount: isTransferCancellation ? confirming.destinationAccount : undefined,
+        destinationAccount: isTransferCancellation ? confirming.sourceAccount : undefined,
+        sourceMovementId: confirming.id,
+        reversalOfType,
+        originDescription: confirming.title,
+        history: [{
+          id: 'h-' + reversalId,
+          title: isTransferCancellation ? 'Transferência compensada' : 'Pagamento/recebimento revertido',
+          description: 'Movimento compensatório associado ao movimento original ' + confirming.id + '.',
+          date: dateLabel(reversalDate),
+          tone: 'success',
+        }],
+      }
+      setRows(current => [
+        reversal,
+        ...current.map(item => item.id === confirming.id ? {
+          ...item,
+          status: isTransferCancellation ? 'cancelled' as const : 'reversed' as const,
+          installment: isInstallmentReversal && item.installment ? {
+            ...item.installment,
+            paid: Math.max(0, item.installment.paid - item.amount),
+            remaining: item.installment.remaining + item.amount,
+          } : item.installment,
+          history: addEvent(item, isTransferCancellation ? 'Transferência cancelada' : 'Pagamento/recebimento revertido',
+            'Movimento compensatório criado: ' + reversalId + '. O original permanece rastreável.', 'warning'),
+        } : item),
+      ])
+      setMonth(reversalDate.slice(0, 7))
+      setCurrentPage(1)
+      setConfirmation(null)
+      setSnackbar('Movimento compensatório criado e associado ao original. A API ainda precisa fornecer a operação correspondente.')
+      return
+    }
+
     setRows(current => current.map(item => item.id === confirming.id ? {
       ...item,
-      status: reverse ? 'reversed' : 'cancelled',
-      history: addEvent(item, reverse ? 'Estorno simulado' : 'Cancelamento simulado', reverse ? 'Operação original preservada; evento compensatório ilustrativo.' : 'Cancelamento demonstrativo sem efeitos financeiros reais.', reverse ? 'warning' : 'danger'),
+      status: 'cancelled',
+      history: addEvent(item, 'Movimento cancelado', 'Cancelamento demonstrativo sem efeitos financeiros reais.', 'danger'),
     } : item))
     setConfirmation(null)
-    setSnackbar(reverse ? 'Estorno simulado. Nenhum efeito real foi criado.' : 'Cancelamento simulado. Nenhum efeito real foi criado.')
+    setSnackbar('Cancelamento simulado. Nenhum efeito real foi criado.')
   }
 
   const renderToolbar = (
