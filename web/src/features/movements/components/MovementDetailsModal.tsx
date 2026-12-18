@@ -27,7 +27,7 @@ import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
 import { OperationConfirmationForm } from './OperationConfirmationForm'
 import { RecurrenceOccurrenceEditForm } from '../../financial-route/components/RecurrenceOccurrenceEditForm'
-import { ConfirmDialog, DateInput, FormField, MoneyInput, ResponsiveFormContainer, SelectInput } from './MovementForm'
+import { ConfirmDialog, ResponsiveFormContainer } from './MovementForm'
 import '../styles/movement-details.css'
 
 function currentDateKey() {
