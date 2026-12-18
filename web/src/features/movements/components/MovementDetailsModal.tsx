@@ -70,7 +70,7 @@ function accountName(operation: Operation) {
     ?? null
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence, onDeletePendingOperation, onAnnulOperation }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -88,10 +88,17 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   categories?: Category[]
   onUpdateOccurrence?: (occurrenceId: number, input: { amount: string; category_id: number; description: string; scheduled_at?: string }, andFollowing: boolean) => Promise<void>
   onCancelOccurrence?: (occurrenceId: number, andFollowing: boolean) => Promise<void>
+  onDeletePendingOperation?: (operationId: number) => Promise<void>
+  onAnnulOperation?: (operationId: number) => Promise<void>
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
   const [recurrenceMenuOpen, setRecurrenceMenuOpen] = useState(false)
+  const [movementMenuOpen, setMovementMenuOpen] = useState(false)
+  const [deletePendingOpen, setDeletePendingOpen] = useState(false)
+  const [annulmentOpen, setAnnulmentOpen] = useState(false)
+  const [operationActionSubmitting, setOperationActionSubmitting] = useState(false)
+  const [operationActionError, setOperationActionError] = useState('')
   const [recurrenceEditMode, setRecurrenceEditMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceCancelMode, setRecurrenceCancelMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceActionError, setRecurrenceActionError] = useState('')
@@ -121,6 +128,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isIncome = operation.operation_type === 'INCOME'
   const hasRecurrenceOrigin = Boolean(recurrenceOccurrence || operation.recurrence_occurrence)
   const canEdit = !hasRecurrenceOrigin && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
+  const canDeletePending = !hasRecurrenceOrigin && (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment && Boolean(onDeletePendingOperation)
+  const canAnnul = !hasRecurrenceOrigin && (isExpense || isIncome) && operation.state === 'REALIZED' && !operation.installment && Boolean(onAnnulOperation)
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : !operation.recurrence_occurrence && (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
@@ -133,6 +142,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
+  const movementDescription = movementName(operation) || (isIncome ? 'rendimento' : 'despesa')
+  const annulmentMovementDescription = (isIncome ? 'Anulação de rendimento — ' : 'Anulação de despesa — ') + movementDescription
+  const annulmentConfirmationDescription = isIncome
+    ? 'Será criada uma despesa de ' + formatCurrency(operation.amount, symbol) + ' na mesma conta, com a descrição «' + annulmentMovementDescription + '». Essa despesa neutraliza este recebimento. O rendimento original permanece realizado.'
+    : 'Será criado um rendimento de ' + formatCurrency(operation.amount, symbol) + ' na mesma conta, com a descrição «' + annulmentMovementDescription + '». Esse rendimento neutraliza este pagamento. A despesa original permanece realizada.'
   const selectedAllocation = (operation.purchase_allocations ?? []).find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? operation.purchase_allocations?.[0]
   const refundedAmount = Number(operation.refunded_amount ?? 0)
   const selectedInvoice = selectedAllocation?.invoice ?? invoices.find((invoice) => invoice.id === selectedAllocation?.invoice_id)
@@ -215,6 +229,36 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       setInstallmentError(error instanceof Error ? error.message : 'Não foi possível reverter o pagamento.')
     } finally {
       setInstallmentSubmitting(false)
+    }
+  }
+
+  async function handlePendingDeletion() {
+    if (!onDeletePendingOperation || operationActionSubmitting) return
+    setOperationActionSubmitting(true)
+    setOperationActionError('')
+    try {
+      await onDeletePendingOperation(operation.id)
+      setDeletePendingOpen(false)
+      onClose()
+    } catch (error) {
+      setOperationActionError(error instanceof Error ? error.message : 'Não foi possível eliminar o movimento pendente.')
+    } finally {
+      setOperationActionSubmitting(false)
+    }
+  }
+
+  async function handleOperationAnnulment() {
+    if (!onAnnulOperation || operationActionSubmitting) return
+    setOperationActionSubmitting(true)
+    setOperationActionError('')
+    try {
+      await onAnnulOperation(operation.id)
+      setAnnulmentOpen(false)
+      onClose()
+    } catch (error) {
+      setOperationActionError(error instanceof Error ? error.message : isIncome ? 'Não foi possível anular o recebimento.' : 'Não foi possível anular o pagamento.')
+    } finally {
+      setOperationActionSubmitting(false)
     }
   }
 
@@ -380,7 +424,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             </div>
           </form> : null}
         </section> : null}
-        {reverseInstallmentOpen ? <ConfirmDialog open title="Reverter pagamento?" description="O pagamento será invalidado, a prestação voltará a ficar pendente e o movimento original será preservado no histórico de auditoria." confirmLabel={installmentSubmitting ? 'A reverter…' : 'Reverter pagamento'} danger onCancel={() => setReverseInstallmentOpen(false)} onConfirm={() => void handleInstallmentReversal()} /> : null}
+        {reverseInstallmentOpen ? <ConfirmDialog open title="Reverter pagamento?" description="O pagamento desta prestação será revertido e ela voltará a ficar pendente. As restantes prestações do plano não serão alteradas." confirmLabel={installmentSubmitting ? 'A reverter…' : 'Reverter pagamento'} danger onCancel={() => setReverseInstallmentOpen(false)} onConfirm={() => void handleInstallmentReversal()} /> : null}
 
         {isPurchaseCredit ? creditEntries.length ? <section className="movement-details-refund-destination" aria-label="Destino do crédito">
           <h3>Destino do crédito</h3>
