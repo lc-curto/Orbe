@@ -258,8 +258,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
   const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
-  const canViewPurchase = isPurchase && Boolean(selectedAllocation?.invoice) && Boolean(onViewPurchase)
-  const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate || canReverseBasicPayment || canReverseInstallment || canViewPurchase
+  const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate || canReverseBasicPayment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -441,10 +440,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {canReverseInstallment ? <MenuItem onClick={() => { setInstallmentError(''); setReverseInstallmentOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
             <ListItemText primary="Reverter pagamento" />
-          </MenuItem> : null}
-          {canViewPurchase ? <MenuItem onClick={() => { closeMenu(); onViewPurchase?.(selectedAllocation!.invoice!.card_id, selectedAllocation!.invoice_id, operation.id) }}>
-            <ListItemIcon><AppIcon name="creditCard" size={18} /></ListItemIcon>
-            <ListItemText primary="Ver compra" />
           </MenuItem> : null}
           {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <>
             {onUpdateOccurrence ? <>
