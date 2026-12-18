@@ -478,15 +478,18 @@
   background: var(--orbe-danger);
   border-color: var(--orbe-danger);
 }
+body:has(.orbe-form-backdrop .movement-details-content) .mobile-bottom-bar {
+  display: none !important;
+}
+
 @media (max-width: 767px) {
   .orbe-form-backdrop:has(.movement-details-content) {
     align-items: flex-end;
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    bottom: 0;
   }
   .orbe-form-backdrop:has(.movement-details-content) .orbe-form-sheet {
-    height: min(78dvh, 720px);
-    max-height: calc(100dvh - 68px - env(safe-area-inset-bottom, 0px));
-    height: min(78dvh, 720px);
+    height: min(88dvh, 720px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     margin: 0;
   }
 }
@@ -658,8 +661,8 @@
 .movement-details-refund-summary > p {
   margin: 0;
   color: var(--orbe-muted);
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 1.45;
 }
 .movement-details-purchase-plan {
   gap: 9px;
@@ -672,7 +675,9 @@
   background: color-mix(in srgb, var(--orbe-surface) 94%, var(--orbe-bg));
 }
 .movement-details-purchase-plan-values > div {
-  min-height: 28px;
+  min-height: 30px;
+  align-items: flex-start;
+  gap: 10px;
 }
 .movement-details-purchase-plan-values > div + div {
   margin-top: 7px;
@@ -680,10 +685,14 @@
   border-top: 1px solid var(--orbe-border);
 }
 .movement-details-purchase-plan-values > div > span {
-  font-size: 11px;
+  flex: 0 0 auto;
+  font-size: 12px;
 }
 .movement-details-purchase-plan-values > div > strong {
-  font-size: 12px;
+  flex: 1 1 auto;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .movement-details-purchase-meta {
   display: flex;
@@ -691,43 +700,31 @@
   gap: 12px;
   min-width: 0;
 }
-.movement-details-purchase-totals,
 .movement-details-purchase-context {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.movement-details-purchase-totals > div,
 .movement-details-purchase-context > div {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   min-width: 0;
 }
-.movement-details-purchase-totals span,
 .movement-details-purchase-context span {
   color: var(--orbe-muted);
-  font-size: 11px;
-}
-.movement-details-purchase-totals strong {
-  color: var(--orbe-text);
-  font-size: 14px;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
+  font-size: 12px;
 }
 .movement-details-purchase-context strong {
   color: var(--orbe-text);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 @media (max-width: 380px) {
-  .movement-details-purchase-totals,
   .movement-details-purchase-context {
     gap: 8px;
-  }
-  .movement-details-purchase-totals strong {
-    font-size: 13px;
   }
 }
 
@@ -757,17 +754,13 @@
   gap: 15px;
   padding-top: 1px;
 }
-.movement-details-panel-refunded-purchase .movement-details-purchase-totals,
 .movement-details-panel-refunded-purchase .movement-details-purchase-context {
   column-gap: 18px;
   row-gap: 10px;
 }
-.movement-details-panel-refunded-purchase .movement-details-purchase-totals > div,
-.movement-details-panel-refunded-purchase .movement-details-purchase-context > div {
-  gap: 5px;
-}
 .movement-details-panel-refunded-purchase .movement-details-primary-action-compact {
-  margin-top: 2px;
+  margin-top: 4px;
+  margin-bottom: 8px;
 }
 @media (max-width: 520px) {
   .movement-details-panel-refunded-purchase .movement-details-purchase-plan-values {
