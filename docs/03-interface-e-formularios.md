@@ -1512,8 +1512,8 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 
 ## Movimentos e Rota — conteúdo compacto sem quebra (2026-11-29)
-- O cartão compartilhado de movimento mantém descrição + valor em uma única linha; status + conta/metadado também não quebram linha.
-- Em espaços estreitos, reduzir discretamente tipografia, ícone e espaçamento; usar truncamento com reticências para descrição/metadados longos. Nunca truncar o valor monetário nem o status.
+- O cartão de movimento mantém o valor monetário sempre numa linha própria e totalmente visível. Em ecrãs estreitos, descrição e metadados podem ocupar linhas adicionais; nunca devem ser cortados ou sobrepostos.
+- Em espaços estreitos, reduzir discretamente tipografia, ícone e espaçamento; permitir quebra de linha para descrição e metadados longos. Não usar overflow hidden, reticências ou largura fixa que esconda informação essencial.
 - O check de confirmação mantém tamanho fixo e não empurra o texto para uma segunda linha.
 - O comportamento deve ser consistente em Movimentos e no detalhe da Rota Financeira, pois ambos reutilizam `MovementRow` e o mesmo CSS.
 - QA responsivo: testar modal da Rota e lista de Movimentos a 320, 360, 390 e 420 px; confirmar sem quebra horizontal, valor/status legíveis, menu e confirmação acessíveis, desktop e temas claro/escuro.
@@ -2007,3 +2007,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A anulação cria um movimento comum de natureza oposta, na mesma conta e pelo mesmo valor, com descrição explícita. Esse lançamento aparece na listagem como operação normal; não existe estado visual «revertido», tipo especial ou badge de reversão.
 - A ligação à operação original, a idempotência e o histórico técnico da anulação são exclusivamente responsabilidade do backend. Não apresentar histórico, referência ou ligação de reversão na listagem nem no detalhe.
 - O backend deve rejeitar tentativas de alteração do estado ou da conta efetiva, mesmo quando enviadas diretamente à API. A confirmação e a anulação usam os seus endpoints próprios.
+### Movimentos — dimensões e hierarquia visual dos badges (2026-12-18)
+- Todos os badges de estado partilham a mesma altura compacta (22 px), tamanho de letra, peso, padding e raio; não devem variar verticalmente em função do texto.
+- A largura é ajustada ao texto (fit-content), sem reservar uma coluna fixa larga. Não aplicar larguras fixas como 112 px nem deixar o badge comprimir a descrição, a conta ou outros metadados.
+- Usar fundos suaves, texto legível e contorno subtil, recorrendo aos tokens da paleta ativa. O badge deve ter menos peso visual do que o valor e a descrição.
+- Se o espaço horizontal for insuficiente, a listagem reorganiza o conteúdo em linhas adicionais. Não cortar, esconder nem sobrepor descrição, conta, categoria, estado ou valor monetário.
+- A altura e o alinhamento dos badges devem ser consistentes na listagem MUI, no protótipo interativo e no detalhe do movimento. O texto do estado continua explícito quanto à natureza: «Pago», «Recebido», «Por pagar», «Por receber», «Pagamento parcial» ou «Recebimento parcial».
