@@ -1664,3 +1664,11 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A página principal de Movimentos continua preservada. Não houve alteração de regras financeiras ou contratos API.
 - O CI das versões anteriores da composição C falhou na etapa TypeScript/build por incompatibilidade de props do MUI Stack. A incompatibilidade foi corrigida no commit `8919b319`; commits seguintes implementam a revisão Minimal Premium. Aguardando CI dos commits atuais para confirmação.
 - Ainda falta validar visualmente a proposta no browser, em todos os temas e modos. A matriz de ações do protótipo continua demonstrativa e não deve ser ligada a operações reais.
+
+
+### Ajustes de implementação da direção Minimal Premium — 2026-12-18
+
+- A referência visual enviada pelo utilizador substitui a proposta C como linguagem principal. O detalhe foi reorganizado para: chip do tipo no topo; valor; descrição; estado e data na mesma linha; secção “Informações” com metadados em linhas; secção “Próxima ação” com CTA discreto; edição secundária; menu de outras ações no cabeçalho.
+- O resumo deixou de usar cartão interno destacado e acento lateral. A hierarquia passa a depender de tipografia, alinhamento, espaço e divisores leves.
+- Commits de implementação desta revisão: `0c061bca`, `0e4d8fbb`, `0d8ce27a`, `8d0fb9fb`, `a2101c65`, `218f1eca`, `1c054845`. Alguns commits intermediários tiveram falhas de lint/TypeScript já identificadas; consultar apenas o CI do HEAD mais recente para o estado atual.
+- A validação visual no browser permanece pendente. Não avançar para a aplicação funcional até validar a composição e resolver todos os gates de CI.
