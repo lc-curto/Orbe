@@ -125,7 +125,7 @@ function relativeDateLabel(value: string | null | undefined) {
 
 function DetailFieldRow({ label, value }: { label: string; value: string }) {
   return (
-    <Stack direction="row" spacing={2} alignItems="flex-start" justifyContent="space-between" sx={{ py: 1.35, minWidth: 0 }}>
+    <Stack direction="row" spacing={2} sx={{ py: 1.35, minWidth: 0, alignItems: 'flex-start', justifyContent: 'space-between' }}>
       <Typography variant="body2" sx={{ flex: '0 0 94px', color: 'text.secondary', fontSize: 13 }}>
         {label}
       </Typography>
@@ -449,7 +449,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       {isBasicMovement ? (
         <Stack spacing={2.25}>
           <Stack spacing={1.35}>
-            <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap">
+            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
               <Chip
                 size="small"
                 label={operationStateName(operation)}
@@ -549,7 +549,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </Stack>
       ) : isPurchase ? (
         <Stack spacing={2}>
-          <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap">
+          <Stack direction="row" spacing={0.8} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip
               size="small"
               icon={<AppIcon name="creditCard" size={15} />}
@@ -576,7 +576,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
           {refundedAmount > 0 ? (
             <Stack spacing={0.55}>
-              <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
                 <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13 }}>Devolução parcial</Typography>
                 <Typography variant="body2" sx={{ color: '#16805b', fontWeight: 700, fontSize: 13, textAlign: 'right' }}>
                   {formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos
@@ -595,14 +595,14 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           ) : null}
 
           <Paper variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden', boxShadow: 'none' }}>
-            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ px: 1.5, py: 1.25, bgcolor: 'action.hover' }}>
+            <Stack direction="row" spacing={1} sx={{ px: 1.5, py: 1.25, bgcolor: 'action.hover', alignItems: 'center', justifyContent: 'space-between' }}>
               <Typography variant="body2" sx={{ fontWeight: 700 }}>Plano de pagamento</Typography>
               <Typography variant="caption" sx={{ color: refundedAmount > 0 ? '#16805b' : 'text.secondary', fontWeight: 650, textAlign: 'right' }}>
                 {refundedAmount > 0 ? `${formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos` : (selectedAllocation?.invoice?.card?.name ?? 'Cartão')}
               </Typography>
             </Stack>
             <Divider />
-            <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} sx={{ px: 1.5, py: 1.5 }}>
+            <Stack direction="row" spacing={1.5} sx={{ px: 1.5, py: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
               <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5 }}>Plano vigente</Typography>
               <Box sx={{ minWidth: 0, textAlign: 'right' }}>
                 <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{currentPlanLabel}</Typography>
