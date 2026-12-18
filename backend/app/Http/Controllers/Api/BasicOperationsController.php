@@ -242,4 +242,37 @@ final class BasicOperationsController extends Controller
             throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
         }
     }
+
+    public function destroy(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
+    {
+        abort_unless($operation->user_id === $request->user()->id, 404);
+
+        try {
+            $service->deletePending((int) $request->user()->id, $operation);
+
+            return response()->json(['data' => ['id' => $operation->id, 'deleted' => true]]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
+    public function annul(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
+    {
+        abort_unless($operation->user_id === $request->user()->id, 404);
+        $data = $request->validate([
+            'idempotency_key' => ['required', 'string', 'min:8', 'max:191'],
+        ]);
+
+        try {
+            $compensation = $service->reverseRealized(
+                (int) $request->user()->id,
+                $operation,
+                $data['idempotency_key'],
+            );
+
+            return response()->json(['data' => $compensation], 201);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
 }
