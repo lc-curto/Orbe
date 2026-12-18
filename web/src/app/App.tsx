@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, updateInstallmentPlan, updateOperation, type PurchaseRefundInput } from '../api/finance'
+import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, reverseOperationPayment, updateInstallmentPlan, updateOperation, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -357,6 +357,18 @@ export default function App() {
     notify('Movimento confirmado como realizado.')
   }
 
+  async function reverseBasicOperationPayment(operationId: number) {
+    const key = getInstallmentRequestKey('operation-reverse-payment', operationId)
+    await reverseOperationPayment(operationId, key)
+    clearInstallmentRequestKey('operation-reverse-payment', operationId)
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Pagamento revertido. O movimento voltou a ficar pendente.')
+  }
+
   async function changePlannedOperationDate(operation: Operation, plannedAt: string) {
     if (!operation.category?.id) throw new Error('Não é possível alterar a data: a categoria do movimento não está disponível.')
     await updateOperation(operation.id, {
@@ -660,7 +672,7 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm key={duplicatingOperation ? 'duplicate-' + duplicatingOperation.id : activeForm} kind={activeForm} initialOperation={duplicatingOperation ?? undefined} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => { setActiveForm(null); setDuplicatingOperation(null) }} onSuccess={(message) => { setActiveForm(null); setDuplicatingOperation(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onDuplicateOperation={openDuplicateOperation} onChangePlannedDate={changePlannedOperationDate} onConfirmOperation={confirmPendingOperation} onCancelTransfer={cancelTransferOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
+        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onDuplicateOperation={openDuplicateOperation} onChangePlannedDate={changePlannedOperationDate} onConfirmOperation={confirmPendingOperation} onReverseOperationPayment={reverseBasicOperationPayment} onCancelTransfer={cancelTransferOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
