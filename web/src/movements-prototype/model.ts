@@ -128,9 +128,9 @@ export const initialDemoMovements: DemoMovement[] = [
     history: [event('h-13a', 'Gasto registado', 'Pagamento confirmado.', '12 dez 2026', 'success')],
   },
   {
-    id: 'm-14', type: 'income', title: 'Anulação · Reparação de bicicleta', amount: 48, status: 'realized',
+    id: 'm-14', type: 'income', title: 'Anulação de despesa — Reparação de bicicleta', amount: 48, status: 'realized',
     date: '2026-12-16', category: 'Outros rendimentos', account: 'Conta principal',
-    history: [event('h-14', 'Rendimento registado', 'Movimento de sinal oposto que neutraliza o gasto original.', '16 dez 2026', 'success')],
+    history: [event('h-14', 'Rendimento registado', 'Este rendimento anula o pagamento da despesa «Reparação de bicicleta».', '16 dez 2026', 'success')],
   },
 ]
 
@@ -210,11 +210,12 @@ export function primaryAction(movement: DemoMovement): DemoAction | null {
   return null
 }
 
-export function actionLabel(action: DemoAction): string {
-  const labels: Record<DemoAction, string> = {
+export function actionLabel(action: DemoAction, movement?: DemoMovement): string {
+  if (action === 'settle') return movement?.type === 'income' ? 'Confirmar recebimento' : 'Confirmar pagamento'
+  if (action === 'reverseMovement') return movement?.type === 'income' ? 'Anular recebimento' : 'Anular pagamento'
+  const labels: Record<Exclude<DemoAction, 'settle' | 'reverseMovement'>, string> = {
     edit: 'Editar movimento',
-    settle: 'Registar pagamento/recebimento',
-    reverse: 'Estornar movimento',
+    reverse: 'Reverter pagamento da prestação',
     cancelTransfer: 'Cancelar transferência',
     viewInvoice: 'Ver fatura',
     payInstallment: 'Pagar prestação',
@@ -223,8 +224,7 @@ export function actionLabel(action: DemoAction): string {
     editFollowing: 'Editar esta e as seguintes',
     cancelOccurrence: 'Cancelar esta ocorrência',
     cancelFollowing: 'Cancelar esta e as seguintes',
-    reverseMovement: 'Reverter pagamento/recebimento',
-    deleteMovement: 'Excluir movimento',
+    deleteMovement: 'Eliminar movimento pendente',
     view: 'Ver detalhes',
   }
   return labels[action]
