@@ -168,11 +168,17 @@ test('interactive Movements prototype exposes only the three approved status fil
   const labels = [...block.matchAll(/label: '([^']+)'/g)].map((match) => match[1])
   assert.deepEqual(labels, ['Todos', 'Realizados', 'Pendentes'])
   const listStart = interactivePrototype.indexOf('  const listPage = (')
-  const listEnd = interactivePrototype.indexOf('\n  const invoicePage = (', listStart)
+  const listEnd = interactivePrototype.indexOf('\n  return <Box className="movement-prototype-root">', listStart)
   const list = interactivePrototype.slice(listStart, listEnd)
   assert.ok(listStart >= 0 && listEnd > listStart)
   assert.doesNotMatch(list, /label="Tipo"|Todos os tipos|typeFilter|typeOptions/)
   assert.doesNotMatch(list, /Parciais|Cancelados|Estornados/)
+})
+
+test('Movements prototype is confined to the Movements page and reports unavailable card actions', () => {
+  assert.doesNotMatch(interactivePrototype, /invoicePage|setArea\(|Cartões\/Faturas<\/ListItemText>/)
+  assert.match(interactivePrototype, /As ações de fatura, devolução e anulação de compras no cartão dependem da página Cartões\/Faturas, fora do escopo desta entrega\./)
+  assert.match(interactivePrototype, /Ações de devolução e anulação dependem da página Cartões\/Faturas, que não faz parte desta entrega/)
 })
 
 test('movement list rows open details and do not expose row-level action menus', () => {
