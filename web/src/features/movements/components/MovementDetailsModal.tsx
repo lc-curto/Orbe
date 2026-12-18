@@ -20,10 +20,8 @@ import {
   Typography,
 } from '@mui/material'
 import type { Account, CardInvoice, Category, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
-import { fetchInstallments, type PurchaseRefundInput } from '../../../api/finance'
+import { fetchInstallments } from '../../../api/finance'
 import { AppIcon } from '../../../shared/components/AppIcon'
-import { PurchaseCancellationDialog } from './PurchaseCancellationDialog'
-import { PurchaseRefundDialog } from './PurchaseRefundDialog'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { movementName, stateLabel, typeLabel } from '../utils'
@@ -127,7 +125,7 @@ function DetailFieldRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onDuplicateOperation, onChangePlannedDate, onConfirmOperation, onCancelTransfer, onCancelPurchase, onRefundPurchase, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onDuplicateOperation, onChangePlannedDate, onConfirmOperation, onReverseOperationPayment, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -137,8 +135,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onDuplicateOperation?: (operation: Operation) => void
   onChangePlannedDate?: (operation: Operation, plannedAt: string) => Promise<void>
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
-  onCancelPurchase?: (purchaseId: number, idempotencyKey: string) => Promise<void>
-  onRefundPurchase?: (purchaseId: number, input: PurchaseRefundInput) => Promise<void>
+  onReverseOperationPayment?: (operationId: number) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
@@ -152,13 +149,15 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 }) {
   const { symbol } = useCurrency()
   const [confirmationOpen, setConfirmationOpen] = useState(false)
+  const [reverseOperationOpen, setReverseOperationOpen] = useState(false)
+  const [reverseOperationSubmitting, setReverseOperationSubmitting] = useState(false)
+  const [reverseOperationError, setReverseOperationError] = useState('')
+  const [installmentPaymentOpen, setInstallmentPaymentOpen] = useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null)
   const [plannedDateOpen, setPlannedDateOpen] = useState(false)
   const [plannedDateValue, setPlannedDateValue] = useState(operation.planned_at?.slice(0, 10) ?? '')
   const [plannedDateError, setPlannedDateError] = useState('')
   const [plannedDateSaving, setPlannedDateSaving] = useState(false)
-  const [purchaseRefundOpen, setPurchaseRefundOpen] = useState(false)
-  const [purchaseCancellationOpen, setPurchaseCancellationOpen] = useState(false)
   const [recurrenceEditMode, setRecurrenceEditMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceCancelMode, setRecurrenceCancelMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceActionError, setRecurrenceActionError] = useState('')
@@ -186,7 +185,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isPurchaseCredit = ['PURCHASE_REFUND', 'PURCHASE_REVERSAL'].includes(operation.operation_type)
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
-  const isBasicMovement = (isExpense || isIncome) && !operation.installment
+  const installment = operation.installment
+  const isAccountInstallment = Boolean(installment?.plan)
+  const isBasicMovement = (isExpense || isIncome) && !installment
   const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canDuplicate = Boolean(onDuplicateOperation) && (isBasicMovement || isPurchase) && !recurrenceOccurrence
   const canChangePlannedDate = Boolean(onChangePlannedDate) && isBasicMovement && operation.state === 'PENDING' && !recurrenceOccurrence
@@ -202,7 +203,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const creditEntries = (operation.entries ?? [])
     .filter((entry) => entry.invoice_id && entry.invoice)
     .sort((left, right) => (left.invoice?.due_date ?? '').localeCompare(right.invoice?.due_date ?? ''))
-  const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
+  const primaryActionLabel = isIncome ? 'Receber' : 'Pagar'
   const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
   const refundedAmount = Number(operation.refunded_amount ?? 0)
   const currentInstallmentValues = allocations
@@ -253,22 +254,13 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     return cancelledCount > 0 ? `${label} + ${cancelledCount} canceladas` : label
   }
   const currentPlanLabel = planLabel(currentInstallmentValues, allocations.length - currentInstallmentValues.length)
-  const planAdjustmentAction = selectedAllocation?.plan_adjustment_action ?? operation.plan_adjustment?.action ?? null
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
-  const purchaseCanBeReversed = isPurchase && operation.state === 'REALIZED' && !operation.has_purchase_reversal
-  const cancellationWindowOpen = allocations.length > 0 && allocations.every((allocation) => {
-    const invoice = allocation.invoice
-    return invoice !== null && invoice !== undefined
-      && ['OPEN', 'PLANNED'].includes(invoice.cycle_state.toUpperCase())
-      && invoice.period_end.slice(0, 10) >= currentDateKey()
-  })
-  const canCancelPurchase = purchaseCanBeReversed && refundedAmount === 0 && cancellationWindowOpen && Boolean(onCancelPurchase)
-  const canRefundPurchase = purchaseCanBeReversed && Number(operation.amount) - refundedAmount > 0 && Boolean(onRefundPurchase)
-  const purchaseCardId = selectedAllocation?.invoice?.card_id ?? allocations.find((allocation) => allocation.invoice)?.invoice?.card_id ?? null
-  const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate
+  const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence
+  const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
+  const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
+  const canViewPurchase = isPurchase && Boolean(selectedAllocation?.invoice) && Boolean(onViewPurchase)
+  const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate || canReverseBasicPayment || canReverseInstallment || canViewPurchase
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
-    || canCancelPurchase || canRefundPurchase
-  const installment = operation.installment
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
   const installmentPlan = installment?.plan
