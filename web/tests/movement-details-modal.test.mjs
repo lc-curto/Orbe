@@ -332,6 +332,15 @@ test('recurrence-linked movements never fall back to ordinary edit or confirmati
 })
 
 
+test('movement details distinguish payments from receipts in state, value and account labels', () => {
+  assert.match(modal, /operation\.operation_type === 'INCOME'\) return 'Recebido'/)
+  assert.match(modal, /operation\.operation_type === 'EXPENSE'\) return 'Pago'/)
+  assert.match(modal, /operation\.state === 'PENDING' \? 'Valor a receber'/)
+  assert.match(modal, /operation\.state === 'PENDING' \? 'Valor a pagar'/)
+  assert.match(modal, /Conta de recebimento/)
+  assert.match(modal, /Conta do pagamento/)
+})
+
 test('editing a movement keeps settlement state and effective account read-only', () => {
   const editStart = formContainer.indexOf('export function EditMovementForm(')
   assert.ok(editStart >= 0)
