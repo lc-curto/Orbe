@@ -5,6 +5,7 @@ export type DemoMovementType =
   | 'cardPurchase'
   | 'accountInstallment'
   | 'invoicePayment'
+  | 'paymentReversal'
   | 'refund'
   | 'openingBalance'
   | 'cardOpeningBalance'
@@ -160,6 +161,7 @@ export function typeLabel(type: DemoMovementType): string {
     cardPurchase: 'Compra no cartão',
     accountInstallment: 'Prestação por conta',
     invoicePayment: 'Liquidação de fatura',
+    paymentReversal: 'Reversão de pagamento',
     refund: 'Devolução de compra',
     openingBalance: 'Saldo inicial',
     cardOpeningBalance: 'Saldo inicial do cartão',
@@ -194,6 +196,7 @@ export function getDemoActions(movement: DemoMovement, context: DemoActionContex
     }
     if (movement.type === 'refund') return movement.status === 'realized' && movement.reversible ? ['view', 'cancelRefund'] : ['view']
     if (movement.type === 'invoicePayment') return movement.status === 'realized' && movement.reversible ? ['view', 'reverseInvoicePayment'] : ['view']
+    if (movement.type === 'paymentReversal') return ['view']
     if (movement.type === 'cardOpeningBalance' && movement.openingBalanceKind === 'residual') return ['view', 'identifyOpeningBalance']
     if (movement.type === 'openingBalanceReconstruction') return movement.status === 'realized' && movement.reversible ? ['view', 'cancelOpeningReconstruction'] : ['view']
     return ['view']
@@ -202,7 +205,7 @@ export function getDemoActions(movement: DemoMovement, context: DemoActionContex
   if (movement.type === 'openingBalance' || movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
 
   if (movement.type === 'cardPurchase') return ['viewInvoice']
-  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'cardOpeningBalance' || movement.type === 'openingBalanceReconstruction') return ['view']
+  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'paymentReversal' || movement.type === 'cardOpeningBalance' || movement.type === 'openingBalanceReconstruction') return ['view']
 
   if (movement.type === 'transfer') {
     return movement.status === 'realized' ? ['view', 'cancelTransfer'] : ['view']
