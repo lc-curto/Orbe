@@ -1626,3 +1626,13 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Finding bloqueador para a matriz de ações: `MovementActionPrototypeDialog.tsx` usa uma matriz demonstrativa independente que diverge da implementação funcional em `MovementDetailsModal.tsx`. Além disso, a documentação de 2026-12-04 encaminha gestão de devolução/anulação de compras para Cartões/Faturas, enquanto a implementação funcional atual contém callbacks e diálogos dessas operações no detalhe. **Não remover, duplicar nem redefinir ações** até reconciliar a regra funcional vigente.
 - Próxima sequência: (1) auditar e reconciliar a matriz de ações; (2) reconstruir visualmente o detalhe contextual sem alterar a página principal; (3) mapear formulários e confirmações existentes; (4) QA visual/funcional; (5) atualizar esta documentação e docs/03.
 - Validação de browser e QA visual do detalhe ainda não comprovados. Não declarar a experiência concluída com base apenas em CI.
+
+
+### Primeira correção do detalhe contextual — 2026-12-18
+
+- A matriz demonstrativa foi ajustada para não oferecer cancelamento genérico de receita/despesa pendente nem ações de reversão genéricas em transferências/receitas realizadas. A elegibilidade ainda requer auditoria completa por tipo, estado, origem e callback; a correção não declara a matriz final concluída.
+- O preview mobile/tablet usava breakpoints MUI relativos ao viewport do browser, e não ao viewport simulado dentro do protótipo. Isso fazia o detalhe adotar três colunas mesmo quando a prévia estava em largura mobile. O componente partilhado recebeu a propriedade explícita `compact`, derivada do viewport do preview, para manter duas colunas em mobile/tablet.
+- Commits: `6e4ebd47` (matriz demonstrativa), `6ae29ab7` (layout compacto por viewport) e `ad90f05f` (aplicação do modo compacto no diálogo).
+- Web CI dos três commits: em execução no momento deste registo; consultar os runs associados antes de declarar aprovação.
+- Finding de CSS legado: `web/src/design-system-preview/preview.css` contém 25 ocorrências preexistentes de `!important`. Não foram introduzidas pelas alterações acima. Antes de concluir a revisão visual do protótipo, classificar as ocorrências, remover as que tenham alternativa estrutural segura e registar qualquer exceção que permaneça.
+- QA visual real ainda pendente; a correção do breakpoint foi inferida da composição do código e precisa ser confirmada no browser nos viewports definidos.
