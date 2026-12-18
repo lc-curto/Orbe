@@ -197,7 +197,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isIncome = operation.operation_type === 'INCOME'
   const isBasicMovement = (isExpense || isIncome) && !operation.installment
   const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
-  const canDuplicate = Boolean(onDuplicateOperation) && isBasicMovement && !recurrenceOccurrence
+  const canDuplicate = Boolean(onDuplicateOperation) && (isBasicMovement || isPurchase) && !recurrenceOccurrence
   const canChangePlannedDate = Boolean(onChangePlannedDate) && isBasicMovement && operation.state === 'PENDING' && !recurrenceOccurrence
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
