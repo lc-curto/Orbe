@@ -196,7 +196,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
             compact
             details={[
-              { label: 'Categoria', value: category ?? operationType.replaceAll('_', ' ') },
+              { label: 'Categoria', value: category ?? movementKindLabel(operationType) },
               { label: 'Conta', value: account ?? 'Não identificada' },
               ...(card ? [{ label: 'Cartão', value: card }] : []),
               ...(invoice ? [{ label: 'Fatura', value: invoice }] : []),
