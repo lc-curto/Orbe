@@ -1023,28 +1023,3 @@
     overflow: auto;
   }
 }
-
-
-/* Movement details must remain visible and scrollable in the desktop modal layout. */
-@media (min-width: 1025px) {
-  .orbe-form-modal {
-    display: flex;
-    flex-direction: column;
-    width: min(600px, calc(100vw - 64px));
-    max-height: min(88vh, 780px);
-    min-height: 0;
-  }
-  .orbe-form-modal > .orbe-form-scroll {
-    display: block;
-    flex: 1 1 auto;
-    min-height: 0;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  .orbe-form-modal .movement-details-content {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-  }
-}
