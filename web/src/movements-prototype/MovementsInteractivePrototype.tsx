@@ -490,6 +490,19 @@ function DetailSurface({
   onClose: () => void
   onAction: (action: DemoAction) => void
 }) {
+  const installmentSchedule = item.installment?.schedule ?? []
+  const futureInstallments = installmentSchedule.filter(entry => entry.state === 'pending' && entry.dueDate >= DEMO_TODAY)
+  const overduePendingInstallments = installmentSchedule.filter(entry => entry.state === 'pending' && entry.dueDate < DEMO_TODAY)
+  const paidInstallmentTotal = installmentSchedule.length
+    ? Number(sumInstallmentCents(installmentSchedule.filter(entry => entry.state === 'realized'))) / 100
+    : item.installment?.paid
+  const openInstallmentTotal = installmentSchedule.length
+    ? Number(sumInstallmentCents(installmentSchedule.filter(entry => entry.state === 'pending'))) / 100
+    : item.installment?.remaining
+  const futureInstallmentTotal = installmentSchedule.length
+    ? Number(sumInstallmentCents(futureInstallments)) / 100
+    : 0
+  const overdueInstallmentTotal = Number(sumInstallmentCents(overduePendingInstallments)) / 100
   const allActions = getDemoActions(item).filter(action => action !== 'view')
   const primary = primaryAction(item) ?? allActions[0] ?? null
   const secondaryActions = allActions.filter(action => action !== primary)
@@ -600,8 +613,10 @@ function DetailSurface({
           <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Plano de prestações</Typography>
           <MetaLine label="Prestação" value={item.installment.sequence + ' de ' + item.installment.count}/>
           <MetaLine label="Valor total" value={money(item.installment.total)}/>
-          <MetaLine label="Total pago" value={money(item.installment.paid)}/>
-          <MetaLine label="Saldo em aberto" value={money(item.installment.remaining)}/>
+          <MetaLine label="Total pago" value={money(paidInstallmentTotal ?? 0)}/>
+          <MetaLine label="Saldo em aberto" value={money(openInstallmentTotal ?? 0)}/>
+          <MetaLine label="Total futuro reorganizável" value={money(futureInstallmentTotal)}/>
+          <MetaLine label="Prestações vencidas pendentes" value={overduePendingInstallments.length + ' · ' + money(overdueInstallmentTotal)}/>
           <MetaLine label="Esta prestação" value={money(item.amount)}/>
           <MetaLine label="Vencimento" value={dateLabel(item.dueDate ?? item.date)}/>
           {item.status === 'realized' ? <MetaLine label="Data do pagamento" value={dateLabel(item.date)}/> : null}
