@@ -1707,3 +1707,12 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O conteúdo normal deixa de mostrar scrollbar; formulários de ação continuam com scroll interno como fallback quando necessário.
 - Commits: `25b73a8a` (densidade compacta) e `f568a6a5` (ocupação de 80% e remoção de secção sem ação).
 - A decisão não altera a página principal, os contratos API nem o motor financeiro. Validar visualmente em mobile/tablet/desktop, especialmente em viewports baixos, para garantir que nenhum conteúdo fica cortado.
+
+
+### Correção da ocupação real do viewport — 2026-12-18
+
+- A captura posterior à regra anterior mostrou que o modal continuava pequeno e cortava um Alert; a causa foi uma combinação inadequada de altura percentual/min-height e `overflowY: hidden`.
+- Requisito reafirmado: utilizar a maior parte do espaço disponível (aproximadamente 80–88% da altura e até 94% da largura mobile), em vez de encolher o diálogo ou ocultar conteúdo.
+- Ajuste: ampliar o Paper do Dialog (mobile até 94% de largura e 88% de altura, com limite máximo), remover a regra que escondia o scroll e manter `overflowY: auto` como fallback para conteúdo longo. O modal deve mostrar o máximo possível sem cortar informações.
+- Commits: `c15cb171`, `218e202e`.
+- Não altera a página principal, contratos API nem motor financeiro. Validar em browser com conteúdo curto e longo e em viewports baixos; confirmar que o Alert final não fica cortado e que a janela usa efetivamente a área disponível.
