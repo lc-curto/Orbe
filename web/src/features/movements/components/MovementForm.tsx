@@ -690,11 +690,12 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
   const [description, setDescription] = useState(operation.description ?? '')
   const [amount, setAmount] = useState(normalizeMoney(String(operation.amount)))
   const [category, setCategory] = useState(String(operation.category?.id ?? ''))
-  const [state, setState] = useState<'REALIZED' | 'PENDING'>(operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
-  const [account, setAccount] = useState(String(operation.account_id ?? operation.account?.id ?? ''))
-  const [date, setDate] = useState(editDate(operation.effective_at ?? operation.planned_at))
+  // Editing changes movement information only. Settlement state, account and effective/planned payment date are immutable here.
+  const state: 'REALIZED' | 'PENDING' = operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
+  const account = String(operation.account_id ?? operation.account?.id ?? '')
+  const date = editDate(operation.effective_at ?? operation.planned_at)
   const [transactionDate, setTransactionDate] = useState(editDate(operation.transaction_at))
-  const [plannedAccount, setPlannedAccount] = useState(String(operation.planned_account_id ?? ''))
+  const plannedAccount = String(operation.planned_account_id ?? '')
   const [outAccount, setOutAccount] = useState(String(outgoing?.account_id ?? ''))
   const [inAccount, setInAccount] = useState(String(incoming?.account_id ?? ''))
   const [outState, setOutState] = useState<'REALIZED' | 'PENDING'>(outgoing?.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
@@ -797,24 +798,7 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
             <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
           </FormField> : null}
         </div>
-        <div className="orbe-edit-section">
-          <h3>Estado, conta e data</h3>
-          <FormField label="Estado" name="edit-state" required>
-            <div className="orbe-edit-state-switch" role="group" aria-label="Estado do movimento">
-              <button type="button" className={state === 'PENDING' ? 'is-selected' : ''} aria-pressed={state === 'PENDING'} onClick={() => setState('PENDING')} disabled={submitting}>Pendente</button>
-              <button type="button" className={state === 'REALIZED' ? 'is-selected' : ''} aria-pressed={state === 'REALIZED'} onClick={() => setState('REALIZED')} disabled={submitting}>Realizado</button>
-            </div>
-          </FormField>
-          {state === 'REALIZED' ? <FormField label="Conta" name="edit-account" required>
-            <SelectInput id="edit-account" value={account} onChange={setAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta" disabled={submitting} />
-          </FormField> : nature === 'EXPENSE' ? <FormField label="Conta prevista (opcional)" name="edit-planned-account">
-            <SelectInput id="edit-planned-account" value={plannedAccount} onChange={setPlannedAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta prevista" disabled={submitting} />
-          </FormField> : null}
-          <FormField label={state === 'REALIZED' ? 'Data do movimento' : 'Previsto para'} name="edit-date" required error={state === 'REALIZED' && date > today() ? 'Data futura. Marca o movimento como Pendente para o agendar.' : undefined}>
-            <DateInput id="edit-date" value={date} onChange={setDate} max={state === 'REALIZED' ? today() : undefined} disabled={submitting} />
-            {state === 'REALIZED' ? <p className="orbe-form-helper">Movimentos realizados só podem ter data até hoje. Para agendar uma data futura, seleciona Pendente.</p> : null}
-          </FormField>
-        </div>
+
       </>}
       <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
     </form>
