@@ -181,34 +181,34 @@ export function MovementActionPrototypeDialog(props: Props) {
               ...(installment ? [{ label: 'Prestação', value: installment }] : []),
             ]}
           >
-            {additionalActions.length > 0 && <>
-              <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
-              <IconButton
-                aria-label="Mais ações do movimento"
-                aria-haspopup="menu"
-                aria-expanded={Boolean(moreActionsAnchor)}
-                onClick={(event) => setMoreActionsAnchor(event.currentTarget)}
-                size="small"
-                sx={{ width: 36, height: 36, color: 'text.secondary' }}
-              >
-                <Typography component="span" sx={{ fontSize: 24, lineHeight: 1 }}>⋯</Typography>
-              </IconButton>
-              <Menu
-                anchorEl={moreActionsAnchor}
-                open={Boolean(moreActionsAnchor)}
-                onClose={() => setMoreActionsAnchor(null)}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-                transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-                slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2 } } }}
-              >
-                {additionalActions.map((action) => {
-                  const danger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)
-                  return <MenuItem key={action} onClick={() => { setMoreActionsAnchor(null); setActiveAction(action) }} sx={{ minHeight: 44, color: danger ? 'error.main' : 'text.primary', fontWeight: 600 }}>{actionTitles[action]}</MenuItem>
-                })}
-              </Menu>
+            <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center' }}>
+              {additionalActions.length > 0 && <>
+                <IconButton
+                  aria-label="Mais ações do movimento"
+                  aria-haspopup="menu"
+                  aria-expanded={Boolean(moreActionsAnchor)}
+                  onClick={(event) => setMoreActionsAnchor(event.currentTarget)}
+                  size="small"
+                  sx={{ width: 36, height: 36, color: 'text.secondary' }}
+                >
+                  <Typography component="span" sx={{ fontSize: 24, lineHeight: 1 }}>⋯</Typography>
+                </IconButton>
+                <Menu
+                  anchorEl={moreActionsAnchor}
+                  open={Boolean(moreActionsAnchor)}
+                  onClose={() => setMoreActionsAnchor(null)}
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2 } } }}
+                >
+                  {additionalActions.map((action) => {
+                    const danger = ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)
+                    return <MenuItem key={action} onClick={() => { setMoreActionsAnchor(null); setActiveAction(action) }} sx={{ minHeight: 44, color: danger ? 'error.main' : 'text.primary', fontWeight: 600 }}>{actionTitles[action]}</MenuItem>
+                  })}
+                </Menu>
+              </>}
               <IconButton aria-label="Fechar detalhes" onClick={onClose} size="small" sx={{ width: 36, height: 36, color: 'text.secondary', fontSize: 20 }}>×</IconButton>
-              </Stack>
-            </>}
+            </Stack>
           </MovementDetailsContent>
           {hasRecurrence && (
             <Alert severity="info" variant="outlined">
