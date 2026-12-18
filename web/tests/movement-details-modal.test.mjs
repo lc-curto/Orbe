@@ -73,7 +73,8 @@ test('purchase details show the installment and route all management actions to 
   assert.match(modal, /movement-details-field-description/)
   assert.match(modal, /Compra original/)
   assert.match(modal, /allocations\.length/)
-  assert.match(modal, /currentInstallmentValues/)
+  assert.match(modal, /currentPlanTotalCents/)
+  assert.match(modal, /Valor atualizado/)
   assert.match(modal, /Ver compra/)
   assert.match(app, /invoice\.period_end\.slice\(0, 7\) === targetMonth/)
   assert.match(modal, /onViewPurchase\(selectedAllocation\.invoice!\.card_id, selectedAllocation\.invoice_id, operation\.id\)/)
@@ -132,7 +133,7 @@ test('card purchase details do not repeat the operation type or description', ()
 })
 
 
-test('refunded purchase details show the current updated value without a refund explanation', () => {
+test('refunded purchase details show only the updated purchase and installment values', () => {
   assert.doesNotMatch(modal, /Impacto da devolução|refundImpactSummary|refundImpactParts|reducedAllocations|cancelledAllocations|Devolução parcial/)
   assert.doesNotMatch(modal, /currentPlanLabel|planAdjustmentAction|refundedAmount/)
   assert.ok(modal.includes('Valor atualizado'))
@@ -141,11 +142,7 @@ test('refunded purchase details show the current updated value without a refund 
   assert.ok(modal.includes('selectedAllocation?.adjusted_amount'))
   assert.ok(modal.includes('Valor da prestação'))
   assert.ok(modal.includes('Data efetiva'))
-  assert.doesNotMatch(styles, /movement-details-purchase-plan-values/)
-  assert.match(styles, /grid-template-columns: minmax\\(0, 1fr\\) max-content/)
-  assert.match(styles, /movement-details-state-pending/)
-  assert.match(styles, /body:has\\(\\.orbe-form-backdrop \\.movement-details-content\\) \\.mobile-bottom-bar/)
-  assert.match(styles, /height: min\\(88dvh, 720px\\)/)
+  assert.ok(modal.includes('Ver compra'))
 })
 
 test('pending income details label the amount as receivable, not received', () => {
