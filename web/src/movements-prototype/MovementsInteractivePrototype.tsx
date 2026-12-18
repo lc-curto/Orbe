@@ -10,8 +10,8 @@ import { useTheme } from '../features/theme/useTheme'
 import type { ColorPalette } from '../features/theme/types'
 import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import {
-  actionLabel, getDemoActions, initialDemoMovements, primaryAction, statusLabel,
-  type DemoAction, type DemoMovement, type DemoMovementStatus, type DemoMovementType,
+  actionLabel, getDemoActions, initialDemoInvoiceItems, initialDemoMovements, primaryAction, statusLabel,
+  type DemoAction, type DemoActionContext, type DemoMovement, type DemoMovementStatus, type DemoMovementType,
 } from './model'
 
 type Viewport = 'desktop' | 'tablet' | 'mobile'
@@ -52,6 +52,7 @@ const addMonths = (value: string, delta: number) => {
 const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
+  cardOpeningBalance: 'wallet', openingBalanceReconstruction: 'wallet',
 }
 const statusColor: Record<DemoMovementStatus, 'success' | 'warning' | 'default' | 'error'> = {
   pending: 'warning', realized: 'success', partial: 'warning', cancelled: 'default', reversed: 'error',
@@ -59,6 +60,7 @@ const statusColor: Record<DemoMovementStatus, 'success' | 'warning' | 'default' 
 const labels: Record<DemoMovementType, string> = {
   expense: 'Gasto', income: 'Rendimento', transfer: 'Transferência', cardPurchase: 'Compra no cartão',
   accountInstallment: 'Prestação por conta', invoicePayment: 'Liquidação de fatura', refund: 'Devolução de compra', openingBalance: 'Saldo inicial',
+  cardOpeningBalance: 'Saldo inicial do cartão', openingBalanceReconstruction: 'Identificação de saldo inicial',
 }
 const statusOptions: Array<{ value: DemoMovementStatus | 'all'; label: string }> = [
   { value: 'all', label: 'Todos' },
