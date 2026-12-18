@@ -190,7 +190,7 @@ test('movement details expose at most two primary actions and hide the rest behi
   assert.match(detail, /const visibleSecondaryAction = secondaryActions\\[0\\] \\?\\? null/)
   assert.match(detail, /const hiddenActions = secondaryActions\\.slice\\(1\\)/)
   assert.match(detail, /aria-haspopup="menu"/)
-  assert.match(detail, />Mais ações<\\/Button>/)
+  assert.ok(detail.includes('>Mais ações</Button>'))
   assert.match(detail, /hiddenActions\\.map\\(action => <MenuItem/)
 })
 
