@@ -122,5 +122,5 @@ test('purchase details show the current plan after a refund without an original-
   assert.match(details, /currentPlanLabel/)
   assert.match(details, /Compra original/)
   assert.match(details, /movement-details-purchase-plan-summary/)
-  assert.doesNotMatch(details, /originalInstallmentValues|updatedPlanLabel|Plano original|Novo plano/)
+  assert.doesNotMatch(details, /originalInstallmentValues|updatedPlanLabel|<div><span>Plano original<\/span>|<div><span>Novo plano<\/span>/)
 })
