@@ -1686,3 +1686,13 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Commits: `e987c327`, `daa75a1e`, `42a93f3c`, `f9829079`, `a491cf94`.
 - O CI do commit `e987c327` passou. Os commits seguintes estavam a executar Web CI no momento do registo; verificar o run associado ao HEAD antes de declarar aprovação.
 - A captura do browser após a correção ainda não foi fornecida. A validação visual final continua pendente; não assumir correspondência exata com a referência apenas pela inspeção do código.
+
+
+### Refinamento cromático da composição Minimal Premium — 2026-12-18
+
+- A estrutura e as proporções aprovadas foram preservadas; esta etapa altera apenas cores e superfícies do diálogo de detalhes.
+- Etiqueta do tipo de movimento e estado passam a consumir tokens semânticos CSS do Orbe (`--orbe-success-soft`, `--orbe-success-text`, `--orbe-warning-soft`, `--orbe-warning`, `--orbe-danger-soft`, `--orbe-primary-soft`, `--orbe-neutral-soft`), evitando cores MUI genéricas e saturadas.
+- CTA principal usa a identidade ativa (`--orbe-primary`, `--orbe-primary-soft`, `--orbe-selected-border`); a superfície e o contorno do diálogo usam `--orbe-surface` e `--orbe-border`.
+- A intenção é preservar semântica financeira (receita/sucesso, pendência/aviso, erro/destrutivo) sem permitir que as cores de estado dominem a interface.
+- A implementação é compatível com as quatro identidades e os modos claro/escuro por consumir os tokens já definidos; ainda é necessário verificar visualmente as oito combinações no browser, incluindo contraste.
+- Commits desta etapa: `4024d9b2`, `fd61bc25`, `ef76f9a6`. A página principal de Movimentos e o motor financeiro não foram alterados.
