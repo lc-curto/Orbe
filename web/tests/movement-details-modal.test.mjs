@@ -71,7 +71,7 @@ test('the MUI Movements page stays visible in the desktop layout', () => {
   // The current MUI page is rendered inside DesktopPageFrame and must not be hidden by that filter.
   assert.doesNotMatch(movementStyles, /\.main-content\.movements-mode > \.desktop-page-content > \*:not\(\.movements-page\)\s*\{\s*display:\s*none;/)
   assert.match(movementStyles, /\.main-content\.movements-mode > \*:not\(\.desktop-page-content\)/)
-  assert.match(movements, /<DesktopPageFrame>/)
+  assert.match(app, /<DesktopPageFrame>/)
 })
 
 test('purchase details show the installment and route all management actions to the invoice', () => {
