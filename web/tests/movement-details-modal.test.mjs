@@ -41,6 +41,14 @@ test('movement details use a compact contextual action hierarchy', () => {
   assert.match(styles, /@media \(max-width: 520px\)/)
 })
 
+test('movement detail recurrence overflow uses a textual action label and red cancel choices', () => {
+  assert.match(modal, /aria-label="Mais ações da ocorrência"/)
+  assert.match(modal, />\s*Mais ações\s*<\/Button>/)
+  assert.match(modal, /className="movement-more-danger" role="menuitem"/)
+  assert.match(styles, /movement-more-trigger/)
+  assert.match(styles, /movement-more-danger[\s\S]*color: var\(--orbe-danger\)/)
+})
+
 test('card purchase details show only essential context and route to the invoice', () => {
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /movement-details-card-purchase-fields/)
