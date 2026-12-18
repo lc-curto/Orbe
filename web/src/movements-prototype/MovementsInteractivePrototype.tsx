@@ -523,7 +523,6 @@ function ActionConfirmation({
   onClose: () => void
   onConfirm: () => void
 }) {
-  const reverse = action === 'reverse' || action === 'reverseMovement'
   const deleting = action === 'deleteMovement'
   const cancelling = ['cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action)
   const isIncome = item.type === 'income'
