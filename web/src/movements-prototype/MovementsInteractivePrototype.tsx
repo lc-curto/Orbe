@@ -994,11 +994,10 @@ export default function MovementsInteractivePrototype() {
           <List disablePadding>{items.map(item => <Box key={item.id}><MovementRow item={item} compact={mobile} onOpen={() => setSelectedId(item.id)}/><Divider component="li" sx={{ ml: 2 }}/></Box>)}</List>
         </Box>)}
         <Stack direction={mobile ? 'column' : 'row'} sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, px: 2, py: 1.4 }}>
-          <Typography variant="caption" sx={{ color: 'text.secondary' }}>Página {currentPage} de {Math.max(1, Math.ceil(filtered.length / pageSize))} · 25 por página no produto</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>Página {currentPage} de {Math.max(1, Math.ceil(filtered.length / pageSize))} · {pageSize} movimentos por página nesta demonstração</Typography>
           <Pagination count={Math.max(1, Math.ceil(filtered.length / pageSize))} page={currentPage} onChange={(_, value) => setCurrentPage(value)} size="small"/>
         </Stack>
       </Paper>
-      <Typography variant="caption" sx={{ color: 'text.secondary' }}>A listagem do produto mantém paginação server-side de 25 operações. A demonstração usa 8 linhas por página para facilitar a avaliação.</Typography>
     </Stack>
   )
 
