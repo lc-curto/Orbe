@@ -1614,3 +1614,15 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A implementação anterior do protótipo de ações está em revisão. Foram corrigidos usos incompatíveis com MUI v9, removida a duplicação de ThemeProvider no preview, centralizados CSS variables/defaults no provider global e melhorado o comportamento mobile do diálogo.
 - **Estado de validação:** ainda não há execução CI confirmada para os commits de revisão. Não declarar a Fase 1 concluída até TypeScript, lint, testes, build e QA visual em mobile/tablet/desktop passarem.
 - **Branch de trabalho remota:** `review/local-state-20261217`. Não alterar a `main` nem solicitar atualização local antes de CI verde e revisão final.
+
+
+## Continuidade da experiência de Movimentos — estado (2026-12-18)
+
+- Página principal de Movimentos: **preservada como decisão aprovada**. Não redesenhar KPIs, cabeçalho, navegação mensal, pesquisa, filtros, agrupamento, linhas, paginação, FAB ou navegação global. Recomendações sobre essa composição devem ser apresentadas separadamente e não implementadas sem aprovação.
+- Escopo ativo: detalhe contextual, formulários, ações por tipo/estado/origem, confirmações, feedback e encaminhamentos para Cartões/Faturas.
+- Branch de trabalho: `review/local-state-20261217`; não alterar `main`, não abrir PR nem fazer merge sem pedido explícito.
+- Commit de estabilização do protótipo: `39922b219bf6091e98b00ea3f88f7bdcf53dc4a7`.
+- Web CI do commit `39922b2`: **success** (run `50190459103`); job “Lint and production build” concluiu com sucesso nas etapas de testes de projeção financeira, ESLint e TypeScript/build. Isto valida o commit de estabilização, não o redesign seguinte nem QA visual.
+- Finding bloqueador para a matriz de ações: `MovementActionPrototypeDialog.tsx` usa uma matriz demonstrativa independente que diverge da implementação funcional em `MovementDetailsModal.tsx`. Além disso, a documentação de 2026-12-04 encaminha gestão de devolução/anulação de compras para Cartões/Faturas, enquanto a implementação funcional atual contém callbacks e diálogos dessas operações no detalhe. **Não remover, duplicar nem redefinir ações** até reconciliar a regra funcional vigente.
+- Próxima sequência: (1) auditar e reconciliar a matriz de ações; (2) reconstruir visualmente o detalhe contextual sem alterar a página principal; (3) mapear formulários e confirmações existentes; (4) QA visual/funcional; (5) atualizar esta documentação e docs/03.
+- Validação de browser e QA visual do detalhe ainda não comprovados. Não declarar a experiência concluída com base apenas em CI.
