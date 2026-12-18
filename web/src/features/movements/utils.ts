@@ -71,8 +71,8 @@ export function groupOperationsByDate(operations: Operation[], installmentMonth?
   const groups = new Map<string, MovementDayGroup>()
   for (const operation of operations) {
     const installment = installmentMonth ? purchaseAllocationForMonthInstallment(operation, installmentMonth) : null
-    const value = movementDate(operation)
-    const key = installment?.date ?? (value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated')
+    const value = installment?.date ?? operation.installment?.due_at ?? movementDate(operation)
+    const key = value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : 'undated'
     const label = movementDayLabel(key)
     const group = groups.get(key) ?? { key, label, operations: [] }
     group.operations.push(operation)
