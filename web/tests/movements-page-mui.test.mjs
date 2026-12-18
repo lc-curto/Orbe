@@ -8,7 +8,7 @@ const main = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8')
 const muiTheme = await readFile(new URL('../src/features/theme/OrbeMuiThemeProvider.tsx', import.meta.url), 'utf8')
 
 test('production Movements page uses MUI components directly', () => {
-  for (const component of ['Alert', 'Avatar', 'Box', 'Button', 'CircularProgress', 'Divider', 'IconButton', 'InputAdornment', 'List', 'ListItemButton', 'Pagination', 'Paper', 'Stack', 'TextField', 'ToggleButton', 'ToggleButtonGroup', 'Typography']) {
+  for (const component of ['Alert', 'Avatar', 'Box', 'Button', 'CircularProgress', 'Collapse', 'Divider', 'IconButton', 'InputAdornment', 'List', 'ListItemButton', 'Pagination', 'Paper', 'Stack', 'TextField', 'ToggleButton', 'ToggleButtonGroup', 'Typography']) {
     assert.ok(page.includes(component), 'Missing MUI component: ' + component)
   }
   assert.ok(page.includes("from '@mui/material'"))
@@ -48,11 +48,13 @@ test('Movements month navigation is dynamic and displays month plus year inside 
   assert.ok(page.includes('gridTemplateColumns: \'44px minmax(0, 1fr) 44px\''))
 })
 
-test('Movements header follows the MUI mobile reference layout', () => {
+test('Movements header follows the MUI mobile reference layout with expandable magnifier search', () => {
   assert.ok(page.includes('Receitas e despesas do mês'))
   assert.ok(page.includes('aria-label="Ajuda sobre Movimentos"'))
-  assert.ok(page.includes('<InputAdornment position="start">'))
-  assert.ok(page.includes('<AppIcon name="search"'))
+  assert.ok(page.includes("aria-label={searchOpen ? 'Fechar pesquisa' : 'Pesquisar movimentos'}"))
+  assert.ok(page.includes('<Collapse in={searchOpen}'))
+  assert.ok(page.includes('function toggleSearch()'))
+  assert.ok(page.includes('setDebouncedSearch(\'\')'))
   assert.ok(page.includes('minHeight: 52'))
   assert.ok(page.includes('setFilterCounts'))
   assert.ok(page.includes('perPage: 1'))
