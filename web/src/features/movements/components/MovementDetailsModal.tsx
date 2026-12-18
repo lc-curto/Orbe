@@ -45,7 +45,19 @@ function operationTypeName(operation: Operation) {
 }
 
 function operationStateName(operation: Operation) {
-  if (operation.state === 'PARTIAL') return 'Parcial'
+  if (operation.state === 'PARTIAL') {
+    if (operation.operation_type === 'INCOME') return 'Parcialmente recebido'
+    if (operation.operation_type === 'EXPENSE') return 'Parcialmente pago'
+    return 'Parcial'
+  }
+  if (operation.state === 'REALIZED') {
+    if (operation.operation_type === 'INCOME') return 'Recebido'
+    if (operation.operation_type === 'EXPENSE') return 'Pago'
+  }
+  if (operation.state === 'PENDING') {
+    if (operation.operation_type === 'INCOME') return 'Por receber'
+    if (operation.operation_type === 'EXPENSE') return 'Por pagar'
+  }
   return stateLabel(operation.state)
 }
 
@@ -134,7 +146,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : !operation.recurrence_occurrence && (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
-  const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
+  const dateLabel = operation.state === 'REALIZED'
+    ? isIncome ? 'Data do recebimento' : isExpense ? 'Data do pagamento' : 'Data efetiva'
+    : isIncome ? 'Data prevista de recebimento' : isExpense ? 'Data prevista de pagamento' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
   const outgoing = transferLegs.find((leg) => leg.direction === 'OUT')
   const incoming = transferLegs.find((leg) => leg.direction === 'IN')
@@ -330,7 +344,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       <section className={`movement-details-panel${isPurchase && refundedAmount > 0 ? ' movement-details-panel-refunded-purchase' : ''}`}>
         <div className="movement-details-overview">
           <div className="movement-details-amount">
-            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito'  : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : operation.installment ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? 'Valor recebido' : 'Valor da despesa'}</span>
+            <span>{isPurchaseRefund ? 'Valor devolvido' : isPurchaseCredit ? 'Valor do crédito' : isPurchase ? (refundedAmount > 0 ? 'Valor da prestação atualizada' : 'Valor da prestação') : operation.installment ? 'Valor da prestação' : isTransfer ? 'Valor transferido' : isIncome ? (operation.state === 'REALIZED' ? 'Valor recebido' : operation.state === 'PENDING' ? 'Valor a receber' : 'Valor do rendimento') : isExpense ? (operation.state === 'REALIZED' ? 'Valor pago' : operation.state === 'PENDING' ? 'Valor a pagar' : 'Valor da despesa') : 'Valor do movimento'}</span>
             <strong>{formatCurrency(isPurchase ? (selectedAllocation?.adjusted_amount ?? selectedAllocation?.amount ?? operation.amount) : operation.amount, symbol)}</strong>
           </div>
           {!isPurchase ? <div className="movement-details-overview-meta">
@@ -359,8 +373,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <div><dt>Categoria</dt><dd>{operation.category?.name ?? 'Sem categoria disponível'}</dd></div>
             <div><dt>{dateLabel}</dt><dd>{formatDate(operationDate(operation))}</dd></div>
             {operation.transaction_at && operation.transaction_at !== operationDate(operation) ? <div><dt>Data da operação</dt><dd>{formatDate(operation.transaction_at)}</dd></div> : null}
-            {accountName(operation) ? <div><dt>Conta efetiva</dt><dd>{accountName(operation)}</dd></div> : null}
-            {operation.planned_account?.name ? <div><dt>Conta prevista</dt><dd>{operation.planned_account.name}</dd></div> : null}
+            {accountName(operation) ? <div><dt>{isIncome ? 'Conta de recebimento' : isExpense ? 'Conta do pagamento' : 'Conta efetiva'}</dt><dd>{accountName(operation)}</dd></div> : null}
+            {operation.planned_account?.name ? <div><dt>{isIncome ? 'Conta prevista para recebimento' : 'Conta prevista para pagamento'}</dt><dd>{operation.planned_account.name}</dd></div> : null}
           </>}
         </dl>}
 
