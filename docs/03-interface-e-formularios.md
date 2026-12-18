@@ -1360,11 +1360,12 @@ Regras obrigatórias para todas as páginas:
 - Itens, ícones, identidade da conta, ação de tema e logout devem ter cores explícitas para o tema; hover/focus usam uma superfície de destaque derivada de tokens.
 - Popover da conta desktop deve aplicar os mesmos tokens independentemente do portal estar montado em `document.body`.
 
-### Resumo financeiro de Movimentos
+### Movimentos — sem KPIs
 
-- A página Movimentos usa o card partilhado `orbe-financial-highlight-card` para destacar o Resultado no topo.
-- Ganhos e Gastos ficam numa linha de decomposição abaixo, separados por divisor; valores e labels mantêm contraste branco no fundo verde em light e dark mode.
-- A ordem do conteúdo é: tabs da página, resumo financeiro, pesquisa, filtros e lista. Não reordenar pesquisa/filtros acima dos KPIs.
+- Movimentos é uma página operacional. Não apresenta KPIs, cartões de receitas/despesas, resultado do período nem resumo financeiro no topo.
+- A ordem é: cabeçalho e seletor de mês, pesquisa, filtros de estado e lista de movimentos.
+- O número de resultados pode aparecer como metadado discreto da lista; não deve ser promovido a indicador financeiro.
+- Indicadores e análise agregada pertencem ao Dashboard e aos Relatórios. A Rota Financeira mantém a sua função de projeção.
 
 ### Auditoria sistémica de dark mode — 27/11/2026
 
@@ -1979,7 +1980,23 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A listagem usa apenas «Todos», «Realizados» e «Pendentes», com pesquisa e navegação mensal; não introduzir filtro por tipo.
 - Cada linha é a área de seleção, sem ações inline. O detalhe não tem abas e apresenta até duas ações prioritárias, agrupando as restantes em «Mais ações».
 - Excluir, cancelar e reverter têm tratamento visual vermelho e confirmação contextual.
-- A reversão genérica cria um movimento compensatório relacionado ao original; o original não deve ser apagado. O resumo do período considera ambos os movimentos para neutralizar o efeito financeiro.
-- Criação/edição colocam a configuração de recorrência antes do modo de pagamento.
-- Os fluxos desta rota são demonstrações locais. Antes de ligar APIs, especificar contratos genéricos de exclusão e reversão, permissões, idempotência e os estados de erro; não reaproveitar contratos de Cartões/Faturas para operações de Movimentos sem correspondência de domínio.
+- A anulação de um gasto/receita cria outro movimento comum, com natureza e efeito financeiro opostos, na mesma conta e pelo mesmo valor. O movimento original mantém-se realizado; não recebe estado especial nem é apagado.
+- A designação do novo lançamento identifica a origem sem ambiguidade: «Anulação de despesa — [descrição original]» ou «Anulação de rendimento — [descrição original]». Não usar «movimento compensatório» como descrição apresentada ao utilizador.
+- A ação e a confirmação variam obrigatoriamente com a natureza do movimento: despesa usa exclusivamente «Anular pagamento»; rendimento usa exclusivamente «Anular recebimento». É proibido combinar os termos com «/» ou apresentar ambos no mesmo rótulo, diálogo ou mensagem.
+- A descrição do diálogo explica o efeito concreto: anular uma despesa cria um rendimento na mesma conta; anular um rendimento cria uma despesa na mesma conta. Os dois lançamentos neutralizam-se.
+- Não apresentar bloco, referência, ligação técnica ou histórico de auditoria no detalhe. A rastreabilidade técnica pertence ao backend.
+- Exclusão aplica-se apenas a movimentos pendentes elegíveis, sem efeitos financeiros, prestação ou ocorrência recorrente. Anulação aplica-se apenas a despesas/receitas realizadas elegíveis.
+- Recorrência surge imediatamente após a data. Quando ativa, o formulário mantém descrição, valor, categoria, data inicial e periodicidade/data final; oculta estado, forma de pagamento, conta/cartão e campos de liquidação.
+- O FAB disponibiliza «Novo gasto», «Novo rendimento» e «Nova transferência» e abre os formulários funcionais ligados à API. Não pode confirmar uma gravação se apenas fechou o formulário ou alterou estado local.
+- Toda a informação apresentada deve ser inequívoca: dizer o que aconteceu, em que entidade, com que efeito e se foi efetivamente persistido. «Demonstração», «simulado», «não enviado à API» e «gravado» não podem ser confundidos.
 - Esta especificação aplica-se à PR #39; a página funcional na `main` não foi alterada.
+
+
+### Clarificação de anulações e linguagem inequívoca — 2026-12-18
+
+- Anular uma despesa significa criar um rendimento comum, de igual valor, na mesma conta: «Anulação de despesa — [descrição]». A ação chama-se «Anular pagamento».
+- Anular um rendimento significa criar uma despesa comum, de igual valor, na mesma conta: «Anulação de rendimento — [descrição]». A ação chama-se «Anular recebimento».
+- O movimento de origem permanece realizado e visível. O novo movimento é uma operação financeira normal de natureza oposta; o efeito líquido dos dois é zero. Não usar tipo visual especial «reversão»/«compensatório» nem badge «estornado» para estes casos.
+- Pagamento e recebimento nunca aparecem combinados em rótulos como «pagamento/recebimento». A natureza da operação tem de ser resolvida antes de mostrar a ação; se não for possível determiná-la, a ação não é apresentada e a interface comunica a limitação de forma explícita.
+- Nenhuma informação técnica de auditoria é mostrada no frontend. O backend mantém a ligação de origem, idempotência e registos necessários.
+- A redação de cada botão, diálogo, estado, mensagem de sucesso/erro e movimento gerado deve identificar claramente se trata de despesa/pagamento ou rendimento/recebimento, sem mensagens genéricas que possam ser interpretadas de duas formas.
