@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import {
   Alert, Avatar, BottomNavigation, BottomNavigationAction, Box, Button,
-  Chip, CssBaseline, Dialog, DialogActions, DialogContent, DialogTitle,
-  Fab, IconButton, InputAdornment, List, ListItemButton, ListItemIcon,
+  Chip, CssBaseline, Fab, IconButton, List, ListItemButton, ListItemIcon,
   ListItemText, Menu, MenuItem, Paper, Select, Stack, TextField, ThemeProvider as MuiThemeProvider,
   ToggleButton, ToggleButtonGroup, Tooltip, Typography, createTheme,
 } from '@mui/material'
@@ -17,7 +16,7 @@ import { useFinanceData } from '../api/useFinanceData'
 import { fetchOperationsPage, confirmOperation, materializeRecurrenceOccurrence, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
 import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
-import { EditMovementForm } from '../features/movements/components/MovementForm'
+import { EditMovementForm, MovementForm } from '../features/movements/components/MovementForm'
 import { movementName, movementAccount, stateLabel, purchaseAllocationForMonth, purchaseInstallmentLabelForMonth } from '../features/movements/utils'
 import { formatCurrency } from '../features/currency/formatCurrency'
 import { useCurrency } from '../features/currency/useCurrency'
@@ -113,36 +112,9 @@ function PreviewContent() {
   const [feedback, setFeedback] = useState('')
   const [feedbackSeverity, setFeedbackSeverity] = useState<'success' | 'info' | 'warning' | 'error'>('info')
   const [fabAnchor, setFabAnchor] = useState<HTMLElement | null>(null)
-  const [creationType, setCreationType] = useState<'Despesa' | 'Receita' | 'Transferência' | null>(null)
-  const [expenseDescription, setExpenseDescription] = useState('')
-  const [expenseAmount, setExpenseAmount] = useState('')
-  const [expenseCategory, setExpenseCategory] = useState('habitação')
-  const [expenseDate, setExpenseDate] = useState('2026-12-17')
-  const [expensePayment, setExpensePayment] = useState<'account' | 'card' | ''>('')
-  const [expenseAccountMode, setExpenseAccountMode] = useState<'immediate' | 'future' | 'installments' | ''>('')
-  const [expenseAccount, setExpenseAccount] = useState('')
-  const [expensePlannedAccount, setExpensePlannedAccount] = useState('')
-  const [expenseCard, setExpenseCard] = useState('')
-  const [expensePurchaseType, setExpensePurchaseType] = useState<'single' | 'installments' | ''>('')
-  const [expenseInstallments, setExpenseInstallments] = useState('3')
-  const [expenseFirstPaid, setExpenseFirstPaid] = useState(false)
-  const [expenseFirstPaidAccount, setExpenseFirstPaidAccount] = useState('')
-  const [expenseFirstPaidDate, setExpenseFirstPaidDate] = useState('2026-12-17')
-  const [expenseDueDate, setExpenseDueDate] = useState('2026-12-20')
-  const [expenseRecurring, setExpenseRecurring] = useState(false)
-  const [expenseFrequency, setExpenseFrequency] = useState('MONTHLY')
-  const [expenseEndDate, setExpenseEndDate] = useState('')
-  const [incomeRecurring, setIncomeRecurring] = useState(false)
-  const [incomeFrequency, setIncomeFrequency] = useState('MONTHLY')
-  const [incomeEndDate, setIncomeEndDate] = useState('')
-  const [expenseNotes, setExpenseNotes] = useState('')
-  const [transferAmount, setTransferAmount] = useState('')
-  const [transferSource, setTransferSource] = useState('')
-  const [transferDestination, setTransferDestination] = useState('')
-  const [transferNotes, setTransferNotes] = useState('')
+  const [creationType, setCreationType] = useState<'expense' | 'income' | 'transfer' | null>(null)
   const fabOpen = Boolean(fabAnchor)
   const notify = (message: string, severity: 'success' | 'info' | 'warning' | 'error' = 'info') => { setFeedback(message); setFeedbackSeverity(severity) }
-  const notifyPrototype = () => notify('O formulário de criação ainda é demonstrativo: nenhum dado foi gravado.', 'info')
   const refreshFinancialData = () => { setReloadVersion((version) => version + 1); finance.refresh() }
   const getRequestKey = (action: string, id: number, fingerprint = '') => {
     const key = action + ':' + id + ':' + fingerprint
@@ -255,7 +227,7 @@ function PreviewContent() {
   const openPurchaseInvoice = (cardId: number, invoiceId: number, purchaseId: number) => {
     window.location.assign('/?orbePage=Cartões&cardId=' + cardId + '&invoiceId=' + invoiceId + '&purchaseId=' + purchaseId)
   }
-  const openCreation = (type: 'Despesa' | 'Receita' | 'Transferência') => { setCreationType(type); setFabAnchor(null) }
+  const openCreation = (type: 'expense' | 'income' | 'transfer') => { setCreationType(type); setFabAnchor(null) }
   const closeCreation = () => setCreationType(null)
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
   return (
@@ -356,122 +328,23 @@ function PreviewContent() {
           <Box className="ds-fab-wrap">
             <Fab color="primary" aria-label={fabOpen ? 'Fechar criação de movimento' : 'Criar movimento'} aria-haspopup="menu" aria-expanded={fabOpen} onClick={(event) => setFabAnchor(event.currentTarget)}><AppIcon name="plus" size={24}/></Fab>
             <Menu anchorEl={fabAnchor} open={fabOpen} onClose={() => setFabAnchor(null)} anchorOrigin={{ vertical: 'top', horizontal: 'right' }} transformOrigin={{ vertical: 'bottom', horizontal: 'right' }} slotProps={{ paper: { 'aria-label': 'Criar movimento' } }}>
-              <MenuItem onClick={() => openCreation('Despesa')}><ListItemIcon><AppIcon name="expense" size={18}/></ListItemIcon>Nova despesa</MenuItem>
-              <MenuItem onClick={() => openCreation('Receita')}><ListItemIcon><AppIcon name="income" size={18}/></ListItemIcon>Nova receita</MenuItem>
-              <MenuItem onClick={() => openCreation('Transferência')}><ListItemIcon><AppIcon name="transfer" size={18}/></ListItemIcon>Nova transferência</MenuItem>
+              <MenuItem onClick={() => openCreation('expense')}><ListItemIcon><AppIcon name="expense" size={18}/></ListItemIcon>Novo gasto</MenuItem>
+              <MenuItem onClick={() => openCreation('income')}><ListItemIcon><AppIcon name="income" size={18}/></ListItemIcon>Novo rendimento</MenuItem>
+              <MenuItem onClick={() => openCreation('transfer')}><ListItemIcon><AppIcon name="transfer" size={18}/></ListItemIcon>Nova transferência</MenuItem>
             </Menu>
           </Box>
 
-          <Dialog open={Boolean(creationType)} onClose={closeCreation} disablePortal fullWidth maxWidth="sm" sx={{ position: 'absolute', inset: 0, display: 'grid', gridTemplateRows: 'minmax(0, 1fr)', '& .MuiDialog-container': { width: '100%', minHeight: '100%', boxSizing: 'border-box', alignItems: 'center', justifyContent: 'center', overflowY: 'auto', py: 1 }, '& .MuiDialog-paper': { my: 'auto', mx: 'auto', maxHeight: 'calc(100% - 16px)', minHeight: 0, flexShrink: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}>
-            <DialogTitle sx={{ pr: 7 }}>
-              Nova {creationType?.toLocaleLowerCase('pt-PT')}
-              <Typography variant="body2" color="text.secondary" sx={{ display: 'block', mt: .5 }}>{creationType === 'Despesa' ? 'Regista a despesa e define como será paga.' : creationType === 'Receita' ? 'Regista a entrada de dinheiro.' : 'Regista a transferência entre contas.'}</Typography>
-              <IconButton aria-label="Fechar" onClick={closeCreation} sx={{ position: 'absolute', right: 12, top: 12 }}><AppIcon name="close" size={18}/></IconButton>
-            </DialogTitle>
-            <Box component="form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); closeCreation(); notifyPrototype() }} sx={{ display: 'flex', flexDirection: 'column', minHeight: 0, flex: 1 }}>
-              <DialogContent dividers sx={{ overflowY: 'auto', flex: '1 1 auto', minHeight: 0, overscrollBehavior: 'contain' }}>
-                {creationType === 'Transferência' ? <Stack spacing={1.75}>
-                  <TextField fullWidth required label="Valor" placeholder="0,00" value={transferAmount} onChange={(e) => setTransferAmount(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }} />
-                  <TextField select fullWidth required label="Conta de origem" value={transferSource} onChange={(e) => { setTransferSource(e.target.value); if (e.target.value === transferDestination) setTransferDestination('') }}>
-                    <MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem><MenuItem value="dinheiro">Dinheiro</MenuItem>
-                  </TextField>
-                  <TextField select fullWidth required label="Conta de destino" value={transferDestination} onChange={(e) => setTransferDestination(e.target.value)}>
-                    <MenuItem value="principal" disabled={transferSource === 'principal'}>Conta principal</MenuItem><MenuItem value="poupanca" disabled={transferSource === 'poupanca'}>Poupança</MenuItem><MenuItem value="dinheiro" disabled={transferSource === 'dinheiro'}>Dinheiro</MenuItem>
-                  </TextField>
-                  {transferSource && transferDestination && transferSource === transferDestination && <Alert severity="error">A conta de origem e a conta de destino têm de ser diferentes.</Alert>}
-                  <TextField fullWidth multiline minRows={2} label="Observações (opcional)" value={transferNotes} onChange={(e) => setTransferNotes(e.target.value)} />
-                  <Typography variant="caption" color="text.secondary" sx={{ px: 0.5, lineHeight: 1.45 }}>Protótipo demonstrativo. A transferência não será criada nem altera os saldos.</Typography>
-                </Stack> : creationType === 'Despesa' || creationType === 'Receita' ? <Stack spacing={1.75}>
-                  <TextField fullWidth required label="Descrição" placeholder={creationType === 'Despesa' ? 'Ex.: Supermercado' : 'Ex.: Salário'} value={expenseDescription} onChange={(e) => setExpenseDescription(e.target.value)} />
-                  <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                    <TextField fullWidth required label="Valor" placeholder="0,00" value={expenseAmount} onChange={(e) => setExpenseAmount(e.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> }, htmlInput: { inputMode: 'decimal' } }} />
-                    <TextField fullWidth required select label="Categoria" value={expenseCategory} onChange={(e) => setExpenseCategory(e.target.value)}>
-                      <MenuItem value="habitação">Habitação</MenuItem><MenuItem value="alimentação">Alimentação</MenuItem><MenuItem value="transportes">Transportes</MenuItem><MenuItem value="saúde">Saúde</MenuItem><MenuItem value="lazer">Lazer</MenuItem><MenuItem value="outros">Outros</MenuItem>
-                    </TextField>
-                  </Stack>
-                  <TextField fullWidth required type="date" label={creationType === 'Despesa' ? 'Data do gasto' : incomeRecurring ? 'Primeira ocorrência' : 'Data da receita'} value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                  {creationType === 'Despesa' && <Paper variant="outlined" sx={{ px: 1.5, py: 1.25, borderRadius: 2 }}>
-                    <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 650, lineHeight: 1.3 }}>Recorrência</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.25, mt: 0.25 }}>Repetir este gasto</Typography>
-                      </Box>
-                      <ToggleButtonGroup exclusive size="small" value={expenseRecurring ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseRecurring(v === 'yes')} sx={{ flexShrink: 0, '& .MuiToggleButton-root': { minWidth: 42, px: 1.25, py: 0.75, fontSize: 13, lineHeight: 1.2 } }}>
-                        <ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton>
-                      </ToggleButtonGroup>
-                    </Stack>
-                    {expenseRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}><TextField select fullWidth label="Periodicidade" value={expenseFrequency} onChange={(e) => setExpenseFrequency(e.target.value)}><MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem></TextField><TextField fullWidth type="date" label="Data de fim (opcional)" value={expenseEndDate} onChange={(e) => setExpenseEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/></Stack>}
-                  </Paper>}
-                  {creationType === 'Receita' && <Paper variant="outlined" sx={{ px: 1.5, py: 1.25, borderRadius: 2 }}>
-                    <Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 650, lineHeight: 1.3 }}>Recorrência</Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.25, mt: 0.25 }}>Repetir este rendimento</Typography>
-                      </Box>
-                      <ToggleButtonGroup exclusive size="small" value={incomeRecurring ? 'yes' : 'no'} onChange={(_, v) => v && setIncomeRecurring(v === 'yes')} sx={{ flexShrink: 0, '& .MuiToggleButton-root': { minWidth: 42, px: 1.25, py: 0.75, fontSize: 13, lineHeight: 1.2 } }}>
-                        <ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton>
-                      </ToggleButtonGroup>
-                    </Stack>
-                    {incomeRecurring && <Stack spacing={1.5} sx={{ mt: 1.75 }}>
-                      <TextField select fullWidth label="Periodicidade" value={incomeFrequency} onChange={(e) => setIncomeFrequency(e.target.value)}>
-                        <MenuItem value="DAILY">Diária</MenuItem><MenuItem value="WEEKLY">Semanal</MenuItem><MenuItem value="MONTHLY">Mensal</MenuItem>
-                      </TextField>
-                      <TextField fullWidth type="date" label="Data de fim (opcional)" value={incomeEndDate} onChange={(e) => setIncomeEndDate(e.target.value)} slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: expenseDate } }} />
-                    </Stack>}
-                  </Paper>}
-                  {!expenseRecurring && creationType === 'Despesa' && <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2.5, display: 'flex', flexDirection: 'column', gap: 1.5, minWidth: 0 }}>
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Como será pago?</Typography>
-                    <ToggleButtonGroup exclusive fullWidth value={expensePayment} onChange={(_, v) => { if (v) { setExpensePayment(v); setExpenseAccountMode(''); setExpenseAccount(''); setExpensePlannedAccount(''); setExpenseCard(''); setExpensePurchaseType(''); setExpenseFirstPaid(false) } }} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 1, py: 1.1, whiteSpace: 'normal', fontSize: 14, fontWeight: 650 } }}>
-                      <ToggleButton value="account">Conta</ToggleButton><ToggleButton value="card">Cartão</ToggleButton>
-                    </ToggleButtonGroup>
-                    {expensePayment === 'account' && <Stack spacing={1.5} sx={{ mt: 1.75 }}>
-                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 700 }}>Modalidade</Typography>
-                      <ToggleButtonGroup exclusive fullWidth value={expenseAccountMode} onChange={(_, v) => v && setExpenseAccountMode(v)} sx={{ width: '100%', '& .MuiToggleButton-root': { flex: 1, minWidth: 0, px: 0.75, py: 1.1, whiteSpace: 'normal', fontSize: { xs: 12, sm: 13 }, lineHeight: 1.25, fontWeight: 650 } }}>
-                        <ToggleButton value="immediate">Imediato</ToggleButton><ToggleButton value="future">Data futura</ToggleButton><ToggleButton value="installments">Prestações</ToggleButton>
-                      </ToggleButtonGroup>
-                      {expenseAccountMode === 'immediate' && <Stack spacing={1.5}>
-                        <TextField select fullWidth label="Conta usada para pagar" value={expenseAccount} onChange={(e) => setExpenseAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
-                        {expenseAccount && <TextField fullWidth type="date" label="Data do pagamento" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
-                      </Stack>}
-                      {expenseAccountMode === 'future' && <Stack spacing={1.5}>
-                        <TextField select fullWidth label="Conta prevista para pagar" value={expensePlannedAccount} onChange={(e) => setExpensePlannedAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>
-                        {expensePlannedAccount && <TextField fullWidth type="date" label="Data prevista de pagamento" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />}
-                      </Stack>}
-                      {expenseAccountMode === 'installments' && <Stack spacing={1.5}>
-                        <TextField fullWidth type="number" label="Quantidade de prestações" slotProps={{ htmlInput: { min: 2, max: 120 } }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />
-                        {Number(expenseInstallments) >= 2 && Number(expenseInstallments) <= 120 && <Stack spacing={1.5}>
-                          <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor e a quantidade de prestações.'}</Alert>
-                          <TextField fullWidth type="date" label="Vencimento da primeira prestação" value={expenseDueDate} onChange={(e) => setExpenseDueDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                          {expenseDueDate && <Box><Stack direction="row" sx={{ alignItems: "center", justifyContent: "space-between" }}><Typography variant="body2" sx={{ fontWeight: 600 }}>Já paguei a primeira prestação</Typography><ToggleButtonGroup exclusive size="small" value={expenseFirstPaid ? 'yes' : 'no'} onChange={(_, v) => v && setExpenseFirstPaid(v === 'yes')}><ToggleButton value="no">Não</ToggleButton><ToggleButton value="yes">Sim</ToggleButton></ToggleButtonGroup></Stack>
-                            {expenseFirstPaid && <Stack spacing={1.5} sx={{ mt: 1.5 }}><TextField select fullWidth label="Conta usada no pagamento" value={expenseFirstPaidAccount} onChange={(e) => setExpenseFirstPaidAccount(e.target.value)}><MenuItem value="principal">Conta principal</MenuItem><MenuItem value="poupanca">Poupança</MenuItem></TextField>{expenseFirstPaidAccount && <TextField fullWidth type="date" label="Data efetiva do pagamento" value={expenseFirstPaidDate} onChange={(e) => setExpenseFirstPaidDate(e.target.value)} slotProps={{ inputLabel: { shrink: true } }}/>}</Stack>}
-                          </Box>}
-                        </Stack>}
-                      </Stack>}
-                    </Stack>}
-                    {expensePayment === 'card' && <Stack spacing={1.5} sx={{ mt: 1.75 }}>
-                      <TextField select fullWidth label="Cartão de crédito" value={expenseCard} onChange={(e) => { setExpenseCard(e.target.value); setExpensePurchaseType('') }}><MenuItem value="visa">Visa Gold</MenuItem><MenuItem value="mastercard">Mastercard</MenuItem></TextField>
-                      {expenseCard && <Stack spacing={1.5}>
-                        <ToggleButtonGroup exclusive fullWidth value={expensePurchaseType} onChange={(_, v) => v && setExpensePurchaseType(v)}><ToggleButton value="single">Compra única</ToggleButton><ToggleButton value="installments">Compra parcelada</ToggleButton></ToggleButtonGroup>
-                        {expensePurchaseType === 'installments' && <Stack spacing={1.5}>
-                          <TextField fullWidth type="number" label="Quantidade de prestações" slotProps={{ htmlInput: { min: 2 } }} value={expenseInstallments} onChange={(e) => setExpenseInstallments(e.target.value)} />
-                          {Number(expenseInstallments) >= 2 && <Alert severity="info" icon={false}>Valor por prestação: {Number(expenseAmount.replace(',', '.')) > 0 ? (Number(expenseAmount.replace(',', '.')) / Number(expenseInstallments)).toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' }) : 'Introduz o valor da compra.'}</Alert>}
-                        </Stack>}
-                        {expensePurchaseType && <Typography variant="caption" color="text.secondary">O Orbe distribui a compra pelas faturas conforme o ciclo do cartão. Não é necessário escolher a fatura.</Typography>}
-                      </Stack>}
-                    </Stack>}
-                  </Paper>}
+          {creationType ? <MovementForm
+            key={creationType}
+            kind={creationType}
+            accounts={finance.data.accounts}
+            cards={finance.data.cards}
+            categories={finance.data.categories}
+            onClose={closeCreation}
+            onSuccess={(message) => { closeCreation(); refreshFinancialData(); notify(message, 'success') }}
+          /> : null}
 
-                  <TextField fullWidth multiline minRows={2} label="Notas (opcional)" value={expenseNotes} onChange={(e) => setExpenseNotes(e.target.value)} />
-                  <Alert severity="info" variant="outlined" icon={false}>Protótipo demonstrativo. Os dados não são enviados nem guardados.</Alert>
-                </Stack> : <Stack spacing={2}>
-                  <Alert severity="info" icon={false}>Seleciona as contas para continuar.</Alert>
-                </Stack>}
-              </DialogContent>
-              <DialogActions sx={{ p: 2, flexShrink: 0, bgcolor: 'background.paper' }}><Button onClick={closeCreation} color="inherit">Cancelar</Button><Button type="submit" variant="contained">{creationType === 'Despesa' ? 'Guardar despesa' : creationType === 'Receita' ? 'Guardar receita' : 'Guardar transferência'}</Button></DialogActions>
-            </Box>
-          </Dialog>
-
-                    {selectedMovement && <MovementDetailsModal
+          {selectedMovement && <MovementDetailsModal
             key={selectedMovement.id}
             operation={selectedMovement}
             selectedInvoiceId={selectedInvoiceId}
@@ -502,7 +375,7 @@ function PreviewContent() {
       </Box>
 
       {feedback && <Alert severity={feedbackSeverity} onClose={() => setFeedback('')} className="ds-feedback">{feedback}</Alert>}
-      <Typography component="footer" className="ds-preview-footer">Protótipo MUI · movimentos ligados à API · criação ainda demonstrativa</Typography>
+      <Typography component="footer" className="ds-preview-footer">Protótipo MUI · leitura e formulários de movimentos ligados à API</Typography>
     </Box>
   )
 }
