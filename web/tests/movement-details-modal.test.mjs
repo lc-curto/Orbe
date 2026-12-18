@@ -406,3 +406,17 @@ test('movement detail omits an empty action area for read-only movements', () =>
   assert.match(detail, /const actionPanel = allActions\.length \?/)
   assert.doesNotMatch(detail, /Não existem ações disponíveis para este movimento/)
 })
+
+test('application Movements detail connects recurrence occurrences to the existing API actions', () => {
+  assert.match(app, /fetchRecurrenceOccurrences/)
+  assert.match(app, /selectedMovement\?\.recurrence_occurrence\?\.id/)
+  assert.match(app, /finance\.data\.recurrences\.map\(\(schedule\) => fetchRecurrenceOccurrences\(schedule\.id\)\)/)
+  assert.match(app, /materializeRecurrenceOccurrence\(occurrenceId, \{ account_id: accountId, effective_at: effectiveAt \}\)/)
+  assert.match(app, /updateRecurrenceOccurrence\(occurrenceId, input, andFollowing\)/)
+  assert.match(app, /cancelRecurrenceOccurrence\(occurrenceId, andFollowing\)/)
+  assert.match(app, /onConfirmOccurrence=\{confirmRecurrenceOccurrence\}/)
+  assert.match(app, /onUpdateOccurrence=\{updateRecurrenceOccurrenceAction\}/)
+  assert.match(app, /onCancelOccurrence=\{cancelRecurrenceOccurrenceAction\}/)
+  assert.match(app, /categories=\{finance\.data\.categories\}/)
+  assert.match(app, /selectedRecurrenceOccurrence/)
+})
