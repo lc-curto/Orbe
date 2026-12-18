@@ -624,13 +624,20 @@ export function MovementForm({
         {kind === 'income' || (isRecurring && kind !== 'expense') ? <FormField label={isRecurring ? 'Primeira ocorrência' : operationState === 'REALIZED' ? 'Data efetiva' : 'Data prevista'} name="date" required error={errors.date}>
           <DateInput id="date" value={date} onChange={setDate} max={kind === 'income' && !isRecurring && operationState === 'REALIZED' ? today() : undefined} disabled={submitting} />
         </FormField> : null}
-        {kind === 'expense' ? <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Repetir este gasto com uma frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} /> : null}
-        {kind === 'expense' && isRecurring ? <>
+        <OrbeFormToggle
+          id="entryModeRecurrence"
+          label="Programar recorrência"
+          description={kind === 'income' ? 'Repetir este rendimento com uma frequência definida.' : 'Repetir este gasto com uma frequência definida.'}
+          checked={isRecurring}
+          onChange={toggleRecurrence}
+          disabled={submitting}
+        />
+        {isRecurring ? <>
           <FormField label="Periodicidade" name="frequency" required>
             <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
           </FormField>
           <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
-            <DateInput id="endAt" value={endAt} onChange={setEndAt} min={expenseDate} disabled={submitting} />
+            <DateInput id="endAt" value={endAt} onChange={setEndAt} min={kind === 'expense' ? expenseDate : date} disabled={submitting} />
           </FormField>
         </> : null}
         {!isRecurring && kind === 'expense' ? <section className="orbe-expense-payment" aria-label="Forma de pagamento">
@@ -672,18 +679,7 @@ export function MovementForm({
           <OrbeFormToggle id="operationStateRealized" label="Já foi recebido?" description="Confirma que este rendimento já entrou na conta." checked={operationState === 'REALIZED'} onChange={toggleRealized} disabled={submitting} />
           {operationState === 'REALIZED' ? <FormField label="Conta onde foi recebido" name="account" required error={errors.account}><SelectInput id="account" value={account} onChange={setAccount} options={accounts} placeholder={accounts.length ? 'Selecionar conta' : 'Não existem contas ativas.'} disabled={submitting} /></FormField> : null}
         </> : null}
-        <OrbeDisclosure title="Mais opções" description={kind === 'income' ? 'Recorrência e notas opcionais' : 'Notas opcionais'} open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
-          {kind === 'income' ? <>
-            <OrbeFormToggle id="entryModeRecurrence" label="Programar recorrência" description="Criar este rendimento com frequência definida." checked={isRecurring} onChange={toggleRecurrence} disabled={submitting} />
-            {isRecurring ? <>
-              <FormField label="Periodicidade" name="frequency" required>
-                <SelectInput id="frequency" value={frequency} onChange={(value) => setFrequency(value as 'DAILY' | 'WEEKLY' | 'MONTHLY')} options={[{ value: 'DAILY', label: 'Diária' }, { value: 'WEEKLY', label: 'Semanal' }, { value: 'MONTHLY', label: 'Mensal' }]} placeholder="Selecionar periodicidade" disabled={submitting} />
-              </FormField>
-              <FormField label="Data de fim (opcional)" name="endAt" error={errors.endAt}>
-                <DateInput id="endAt" value={endAt} onChange={setEndAt} disabled={submitting} />
-              </FormField>
-            </> : null}
-          </> : null}
+        <OrbeDisclosure title="Mais opções" description="Notas opcionais" open={moreOptionsOpen} onOpenChange={setMoreOptionsOpen}>
           <FormField label="Notas (opcional)" name="notes">
             <Textarea id="notes" value={notes} onChange={setNotes} maxLength={2000} disabled={submitting} />
           </FormField>
