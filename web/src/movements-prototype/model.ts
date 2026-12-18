@@ -5,12 +5,9 @@ export type DemoMovementType =
   | 'cardPurchase'
   | 'accountInstallment'
   | 'invoicePayment'
-  | 'paymentReversal'
-  | 'operationReversal'
   | 'refund'
+  | 'operationReversal'
   | 'openingBalance'
-  | 'cardOpeningBalance'
-  | 'openingBalanceReconstruction'
 
 export type DemoMovementStatus = 'pending' | 'realized' | 'partial' | 'cancelled' | 'reversed'
 
@@ -50,14 +47,8 @@ export type DemoMovement = {
   originDescription?: string
   notes?: string
   history: DemoHistoryEvent[]
-  refundedAmount?: number
-  hasPurchaseReversal?: boolean
-  purchaseCancellationEligible?: boolean
   sourceMovementId?: string
-  reversible?: boolean
-  refundDestination?: 'invoice' | 'account'
-  openingBalanceKind?: 'residual' | 'reconstruction'
-  reversalOfType?: 'expense' | 'income' | 'accountInstallment' | 'invoicePayment'
+  reversalOfType?: 'expense' | 'income' | 'accountInstallment' | 'transfer'
 }
 
 const event = (id: string, title: string, description: string, date: string, tone: DemoHistoryEvent['tone'] = 'neutral'): DemoHistoryEvent => ({
@@ -133,6 +124,20 @@ export const initialDemoMovements: DemoMovement[] = [
       event('h-12b', 'Pagamento parcial', 'Exemplo de liquidação parcial de 100,00 €.', '05 dez 2026', 'success'),
     ],
   },
+  {
+    id: 'm-13', type: 'expense', title: 'Reparação de bicicleta', amount: 48, status: 'reversed',
+    date: '2026-12-14', category: 'Transporte', account: 'Conta principal',
+    history: [
+      event('h-13a', 'Gasto registado', 'Pagamento original confirmado.', '12 dez 2026', 'success'),
+      event('h-13b', 'Pagamento revertido', 'A reversão permanece registada num movimento compensatório associado.', '16 dez 2026', 'warning'),
+    ],
+  },
+  {
+    id: 'm-14', type: 'operationReversal', title: 'Reversão · Reparação de bicicleta', amount: 48, status: 'realized',
+    date: '2026-12-16', category: 'Transporte', account: 'Conta principal',
+    sourceMovementId: 'm-13', reversalOfType: 'expense', originDescription: 'Reparação de bicicleta',
+    history: [event('h-14', 'Movimento compensatório registado', 'Reversão do pagamento original. Referência: Reparação de bicicleta.', '16 dez 2026', 'success')],
+  },
 ]
 
 export type DemoAction =
@@ -147,10 +152,6 @@ export type DemoAction =
   | 'editFollowing'
   | 'cancelOccurrence'
   | 'cancelFollowing'
-  | 'refundPurchase'
-  | 'cancelPurchase'
-  | 'cancelRefund'
-  | 'reverseInvoicePayment'
   | 'reverseMovement'
   | 'deleteMovement'
   | 'identifyOpeningBalance'
@@ -165,12 +166,9 @@ export function typeLabel(type: DemoMovementType): string {
     cardPurchase: 'Compra no cartão',
     accountInstallment: 'Prestação por conta',
     invoicePayment: 'Liquidação de fatura',
-    paymentReversal: 'Reversão de pagamento',
-    operationReversal: 'Movimento compensatório',
+    operationReversal: 'Movimento de reversão',
     refund: 'Devolução de compra',
     openingBalance: 'Saldo inicial',
-    cardOpeningBalance: 'Saldo inicial do cartão',
-    openingBalanceReconstruction: 'Identificação de saldo inicial',
   }
   return labels[type]
 }
@@ -186,40 +184,21 @@ export function statusLabel(status: DemoMovementStatus): string {
   return labels[status]
 }
 
-export type DemoActionContext = 'movements' | 'invoice'
-
-export function getDemoActions(movement: DemoMovement, context: DemoActionContext = 'movements'): DemoAction[] {
-  if (context === 'invoice') {
-    if (movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
-    if (movement.type === 'cardPurchase') {
-      if (movement.status !== 'realized' || movement.hasPurchaseReversal) return ['view']
-      const actions: DemoAction[] = ['view']
-      const total = movement.installment?.total ?? movement.amount
-      if (total - (movement.refundedAmount ?? 0) > 0) actions.push('refundPurchase')
-      if (movement.purchaseCancellationEligible && !(movement.refundedAmount ?? 0)) actions.push('cancelPurchase')
-      return actions
-    }
-    if (movement.type === 'refund') return movement.status === 'realized' && movement.reversible ? ['view', 'cancelRefund'] : ['view']
-    if (movement.type === 'invoicePayment') return movement.status === 'realized' && movement.reversible ? ['view', 'reverseInvoicePayment'] : ['view']
-    if (movement.type === 'paymentReversal' || movement.type === 'operationReversal') return ['view']
-    if (movement.type === 'cardOpeningBalance' && movement.openingBalanceKind === 'residual') return ['view', 'identifyOpeningBalance']
-    if (movement.type === 'openingBalanceReconstruction') return movement.status === 'realized' && movement.reversible ? ['view', 'cancelOpeningReconstruction'] : ['view']
-    return ['view']
-  }
-
+export function getDemoActions(movement: DemoMovement): DemoAction[] {
   if (movement.type === 'openingBalance' || movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
 
+  // Cart purchases remain visible in Movements, but their specialist actions belong to Cards/Invoices.
   if (movement.type === 'cardPurchase') return ['viewInvoice']
-  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'paymentReversal' || movement.type === 'operationReversal' || movement.type === 'cardOpeningBalance' || movement.type === 'openingBalanceReconstruction') return ['view']
+  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'operationReversal') return ['view']
 
   if (movement.type === 'transfer') {
     return movement.status === 'realized' ? ['view', 'cancelTransfer'] : ['view']
   }
 
   if (movement.type === 'accountInstallment') {
-    return movement.status === 'pending'
-      ? ['view', 'payInstallment', 'adjustPlan']
-      : ['view', 'reverse', 'adjustPlan']
+    if (movement.status === 'pending') return ['view', 'payInstallment', 'adjustPlan']
+    if (movement.status === 'realized') return ['view', 'reverse', 'adjustPlan']
+    return ['view']
   }
 
   if (movement.recurring) {
@@ -254,10 +233,6 @@ export function actionLabel(action: DemoAction): string {
     editFollowing: 'Editar esta e as seguintes',
     cancelOccurrence: 'Cancelar esta ocorrência',
     cancelFollowing: 'Cancelar esta e as seguintes',
-    refundPurchase: 'Devolver compra',
-    cancelPurchase: 'Anular compra',
-    cancelRefund: 'Anular devolução',
-    reverseInvoicePayment: 'Reverter pagamento',
     reverseMovement: 'Reverter pagamento/recebimento',
     deleteMovement: 'Excluir movimento',
     identifyOpeningBalance: 'Identificar valor',
@@ -267,80 +242,3 @@ export function actionLabel(action: DemoAction): string {
   return labels[action]
 }
 
-
-export const initialDemoInvoiceItems: DemoMovement[] = [
-  {
-    id: 'invoice-purchase-01',
-    type: 'cardPurchase',
-    title: 'Portátil',
-    amount: 104,
-    status: 'realized',
-    date: '2026-12-12',
-    category: 'Equipamento',
-    card: 'Visa Infinite',
-    invoice: 'Dezembro 2026',
-    installment: { sequence: 4, count: 12, total: 1248, paid: 312, remaining: 936 },
-    refundedAmount: 0,
-    hasPurchaseReversal: false,
-    purchaseCancellationEligible: true,
-    history: [event('invoice-h-01', 'Compra incluída na fatura', 'Prestação 4 de 12.', '12 dez 2026', 'success')],
-  },
-  {
-    id: 'invoice-refund-01',
-    type: 'refund',
-    title: 'Devolução · Acessórios',
-    amount: 72.5,
-    status: 'realized',
-    date: '2026-12-08',
-    category: 'Crédito de compra',
-    card: 'Visa Infinite',
-    invoice: 'Dezembro 2026',
-    sourceMovementId: 'invoice-purchase-01',
-    refundDestination: 'account',
-    reversible: true,
-    account: 'Conta principal',
-    history: [event('invoice-h-02', 'Devolução recebida', 'Valor recebido numa conta.', '08 dez 2026', 'success')],
-  },
-  {
-    id: 'invoice-payment-01',
-    type: 'invoicePayment',
-    title: 'Pagamento de fatura',
-    amount: 600,
-    status: 'realized',
-    date: '2026-12-10',
-    category: 'Liquidação',
-    account: 'Conta principal',
-    card: 'Visa Infinite',
-    invoice: 'Dezembro 2026',
-    reversible: true,
-    history: [event('invoice-h-03', 'Pagamento registado', 'Liquidação parcial da fatura.', '10 dez 2026', 'success')],
-  },
-  {
-    id: 'invoice-opening-residual',
-    type: 'cardOpeningBalance',
-    title: 'Saldo inicial por identificar',
-    amount: 50,
-    status: 'realized',
-    date: '2026-12-01',
-    category: 'Saldo inicial',
-    card: 'Visa Infinite',
-    invoice: 'Dezembro 2026',
-    openingBalanceKind: 'residual',
-    history: [event('invoice-h-04', 'Saldo inicial importado', 'Valor ainda não identificado.', '01 dez 2026')],
-  },
-  {
-    id: 'invoice-opening-reconstruction-01',
-    type: 'openingBalanceReconstruction',
-    title: 'Telemóvel · compra identificada',
-    amount: 75,
-    status: 'realized',
-    date: '2026-12-01',
-    category: 'Saldo inicial',
-    card: 'Visa Infinite',
-    invoice: 'Dezembro 2026',
-    openingBalanceKind: 'reconstruction',
-    reversible: true,
-    installment: { sequence: 3, count: 10, total: 750, paid: 150, remaining: 600 },
-    history: [event('invoice-h-05', 'Compra identificada', 'Identificação associada ao saldo inicial.', '01 dez 2026')],
-  },
-]
