@@ -347,7 +347,7 @@ function DetailSurface({
   const visibleSecondaryAction = secondaryActions[0] ?? null
   const hiddenActions = secondaryActions.slice(1)
   const [moreActionsAnchor, setMoreActionsAnchor] = useState<HTMLElement | null>(null)
-  const isDangerousAction = (action: DemoAction) => ['reverse', 'cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action)
+  const isDangerousAction = (action: DemoAction) => ['reverse', 'reverseMovement', 'deleteMovement', 'cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action)
   const primaryLabel = primary === 'settle'
     ? (item.type === 'income' ? 'Confirmar recebimento' : 'Confirmar pagamento')
     : primary === 'payInstallment'
@@ -444,7 +444,7 @@ function DetailSurface({
           <MetaLine label="Fatura" value={item.invoice}/>
           <MetaLine label="Valor original" value={money(item.installment?.total ?? item.amount)}/>
           <MetaLine label="Plano" value={item.installment ? item.installment.count + ' prestações' : 'Compra única'}/>
-          <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Devolução e anulação continuam em Cartões/Faturas.</Alert>
+          <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Ações de devolução e anulação dependem da página Cartões/Faturas, que não faz parte desta entrega. A compra continua consultável aqui.</Alert>
         </Paper> : null}
 
         {item.type === 'accountInstallment' && item.installment ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
@@ -463,7 +463,15 @@ function DetailSurface({
           <MetaLine label="Cartão" value={item.card}/>
           <MetaLine label="Fatura" value={item.invoice}/>
           <MetaLine label="Conta" value={item.account}/>
-          <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>A gestão especializada permanece em Cartões/Faturas.</Alert>
+          <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Esta operação depende dos fluxos da página Cartões/Faturas, fora do escopo atual. Nesta entrega, o movimento fica disponível apenas para consulta.</Alert>
+        </Paper> : null}
+
+        {item.type === 'operationReversal' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Movimento compensatório</Typography>
+          <MetaLine label="Movimento original" value={item.originDescription}/>
+          <MetaLine label="Origem" value={item.sourceMovementId}/>
+          <MetaLine label="Natureza revertida" value={item.reversalOfType === 'income' ? 'Recebimento' : item.reversalOfType === 'transfer' ? 'Transferência' : 'Pagamento'}/>
+          <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Este registo preserva a reversão como um movimento separado, associado à operação original.</Alert>
         </Paper> : null}
 
         {item.recurring ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
@@ -524,30 +532,57 @@ function ActionConfirmation({
   onClose: () => void
   onConfirm: () => void
 }) {
-  const reverse = action === 'reverse'
-  const title = reverse ? 'Estornar movimento?' : action === 'cancelTransfer' ? 'Cancelar transferência?' : action === 'cancelFollowing' ? 'Cancelar esta e as seguintes?' : action === 'cancelOccurrence' ? 'Cancelar esta ocorrência?' : 'Cancelar movimento?'
-  const explanation = reverse
-    ? 'Será criado um evento compensatório associado à operação original. O histórico não será apagado.'
-    : action === 'cancelFollowing'
-      ? 'Esta ocorrência e as futuras pendentes serão canceladas. As anteriores e realizadas serão preservadas.'
-      : action === 'cancelOccurrence'
-        ? 'Apenas esta ocorrência será cancelada. As restantes continuam programadas.'
+  const reverse = action === 'reverse' || action === 'reverseMovement'
+  const deleting = action === 'deleteMovement'
+  const cancelling = ['cancelTransfer', 'cancelOccurrence', 'cancelFollowing'].includes(action)
+  const title = deleting
+    ? 'Excluir movimento?'
+    : action === 'reverse'
+      ? 'Reverter pagamento da prestação?'
+      : action === 'reverseMovement'
+        ? 'Reverter pagamento/recebimento?'
         : action === 'cancelTransfer'
-          ? 'Os efeitos das duas pernas serão revertidos de forma associada, respeitando os saldos das contas.'
-          : 'O registo será marcado como cancelado nesta demonstração.'
+          ? 'Cancelar transferência?'
+          : action === 'cancelFollowing'
+            ? 'Cancelar esta e as seguintes?'
+            : action === 'cancelOccurrence'
+              ? 'Cancelar esta ocorrência?'
+              : 'Confirmar ação?'
+  const explanation = deleting
+    ? 'O movimento pendente será removido desta demonstração. A exclusão não pode ser desfeita.'
+    : action === 'reverseMovement'
+      ? 'Será criado um novo movimento compensatório, ligado a este pagamento ou recebimento. O registo original permanece no histórico.'
+      : action === 'reverse'
+        ? 'Será criado um movimento compensatório para repor o valor desta prestação na conta. O pagamento original continuará rastreável.'
+        : action === 'cancelFollowing'
+          ? 'Esta ocorrência e as seguintes pendentes da mesma série serão canceladas. As anteriores e realizadas serão preservadas.'
+          : action === 'cancelOccurrence'
+            ? 'Apenas esta ocorrência será cancelada. As restantes continuam programadas.'
+            : action === 'cancelTransfer'
+              ? 'Será criado um movimento compensatório com as contas de origem e destino invertidas. A transferência original permanece rastreável.'
+              : 'O movimento será atualizado nesta demonstração.'
   const body = <>
     <DialogContent>
-      <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>Ação demonstrativa. Nenhuma operação financeira real será alterada.</Alert>
+      <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>
+        A API ainda não executa esta operação. Esta confirmação demonstra o fluxo de interface; nenhum dado real será alterado.
+      </Alert>
       <Typography variant="body2">{explanation}</Typography>
       <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{item.title}</Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>{labels[item.type]} · {dateLabel(item.date)}</Typography>
         <Typography variant="h6" sx={{ fontWeight: 800, mt: 1 }}>{money(item.amount)}</Typography>
+        {item.account ? <MetaLine label="Conta" value={item.account}/> : null}
+        {item.type === 'transfer' ? <>
+          <MetaLine label="Origem" value={item.sourceAccount}/>
+          <MetaLine label="Destino" value={item.destinationAccount}/>
+        </> : null}
       </Paper>
     </DialogContent>
     <DialogActions sx={{ px: 3, pb: 2 }}>
       <Button color="inherit" onClick={onClose}>Voltar</Button>
-      <Button variant="contained" color="error" onClick={onConfirm}>Confirmar no protótipo</Button>
+      <Button variant="contained" color="error" onClick={onConfirm}>
+        {deleting ? 'Excluir movimento' : reverse ? 'Confirmar reversão' : cancelling ? 'Confirmar cancelamento' : 'Confirmar'}
+      </Button>
     </DialogActions>
   </>
   if (mobile) return <Drawer anchor="bottom" open onClose={onClose} ModalProps={{ container: container ?? undefined }} sx={{ position: 'absolute', inset: 0, '& .MuiDrawer-paper': { position: 'absolute', left: 0, right: 0, bottom: 0, width: '100%', maxHeight: '85%', overflowY: 'auto', borderRadius: '18px 18px 0 0' } }}>
@@ -567,7 +602,9 @@ function MovementRow({
     ? (item.sourceAccount ?? 'Origem') + ' → ' + (item.destinationAccount ?? 'Destino')
     : item.type === 'cardPurchase' || item.type === 'invoicePayment' || item.type === 'refund'
       ? [item.card, item.invoice].filter(Boolean).join(' · ')
-      : item.category + (item.recurring ? ' · Recorrente' : '')
+      : item.type === 'operationReversal'
+        ? 'Reversão de ' + (item.originDescription ?? 'movimento original')
+        : item.category + (item.recurring ? ' · Recorrente' : '')
   return <ListItemButton className="movement-prototype-row" onClick={onOpen} sx={{ px: compact ? 1.5 : 2, py: 1.35, gap: 1.2, borderRadius: 1.5 }}>
     <Avatar variant="rounded" sx={{ width: 38, height: 38, bgcolor: 'action.hover', color: 'text.secondary' }}><AppIcon name={typeIcon[item.type]} size={18}/></Avatar>
     <ListItemText sx={{ minWidth: 0, m: 0 }}
