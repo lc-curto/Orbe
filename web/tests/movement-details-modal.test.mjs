@@ -454,7 +454,7 @@ test('functional installment editor explicitly preserves overdue pending install
   assert.match(modal, /Prestações pagas e vencidas não são alteradas/)
   assert.match(modal, /Novo total das prestações futuras/)
   assert.doesNotMatch(modal, /Novo total das prestações futuras \(€\)/)
-  assert.match(modal, /fixedCents \+ \(remainingCents \?\? 0n\)/)
+  assert.match(modal, /fixedPlanAmountCents \+ \(remainingCents \?\? 0n\)/)
   assert.match(modal, /movement-details-installment-current-grid/)
   assert.match(modal, /movement-details-installment-preview-row/)
   assert.match(modal, /movement-details-installment-preview-comparison/)
