@@ -456,3 +456,15 @@ test('functional installment editor explicitly preserves overdue pending install
   assert.doesNotMatch(modal, /Novo total das prestações futuras \(€\)/)
   assert.match(modal, /fixedCents \+ \(remainingCents \?\? 0n\)/)
 })
+
+test('demo installment schedule fallback restores eligible future rows when local state has no schedule', () => {
+  assert.match(interactivePrototype, /function getDemoInstallmentSchedule\(movement\?: DemoMovement\)/)
+  assert.ok(interactivePrototype.includes(String.raw`!/^` + String.raw`\d{4}-\d{2}-\d{2}$/.test(currentDueDate)`))
+  assert.doesNotMatch(interactivePrototype, /!\/\^\\\\d\{4\}-\\\\d\{2\}-\\\\d\{2\}\$\//)
+  assert.match(interactivePrototype, /if \(installment\.schedule\?\.length\) return installment\.schedule/)
+  assert.match(interactivePrototype, /const amounts = splitInstallmentCents\(totalCents, count\)/)
+  assert.match(interactivePrototype, /const dates = monthlyInstallmentDates\(firstDueDate, count, dueDay\)/)
+  assert.match(interactivePrototype, /const planSchedule = mode === 'adjustPlan' \? getDemoInstallmentSchedule\(movement\) : \[\]/)
+  assert.match(interactivePrototype, /const installmentSchedule = getDemoInstallmentSchedule\(item\)/)
+  assert.match(interactivePrototype, /const currentSchedule = getDemoInstallmentSchedule\(editing\)/)
+})
