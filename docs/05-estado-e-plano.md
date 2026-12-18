@@ -1636,3 +1636,18 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Web CI dos três commits: em execução no momento deste registo; consultar os runs associados antes de declarar aprovação.
 - Finding de CSS legado: `web/src/design-system-preview/preview.css` contém 25 ocorrências preexistentes de `!important`. Não foram introduzidas pelas alterações acima. Antes de concluir a revisão visual do protótipo, classificar as ocorrências, remover as que tenham alternativa estrutural segura e registar qualquer exceção que permaneça.
 - QA visual real ainda pendente; a correção do breakpoint foi inferida da composição do código e precisa ser confirmada no browser nos viewports definidos.
+
+
+### Direção visual aprovada e primeira implementação — 2026-12-18
+
+- Direção escolhida pelo utilizador: **C — Modern Banking**, com acabamento **A — Executive Finance + elementos de B — Minimal Premium**.
+- A página principal de Movimentos continua fora do escopo de redesign.
+- A proposta visual aprovada para o detalhe combina: identificação discreta, resumo financeiro com hierarquia tipográfica forte, estado contextual, metadados organizados e ação principal destacada; edição como ação secundária; ações adicionais agrupadas em menu contextual.
+- Implementação exclusivamente no protótipo MUI:
+  - `MovementActionPrototypeDialog.tsx`: cabeçalho com hierarquia editorial, bloco de próxima ação, CTA principal, edição secundária e menu contextual para ações adicionais.
+  - `MovementDetailsContent.tsx`: resumo financeiro com acento semântico do tema, estado e valor em destaque; metadados com rótulos compactos e agrupamento responsivo.
+- Foram reutilizados componentes MUI já instalados. Não foi adicionada dependência e não houve alteração no motor financeiro, API ou página principal.
+- Commits: `f620c942` (composição do detalhe e ações) e `70afcc3c` (resumo e metadados).
+- CI: o commit `f620c942` iniciou execução do Web CI; o commit `70afcc3c` precisa de run associado. Não declarar esta etapa validada até ambos concluírem com sucesso.
+- O resultado é uma primeira implementação visual no protótipo, não a migração do detalhe funcional. A matriz de elegibilidade demonstrativa continua sujeita a reconciliação com a implementação funcional e não deve ser ligada a operações reais.
+- QA visual no browser permanece obrigatório para validar proporções, scroll, menu, safe areas e os quatro temas nos modos claro/escuro.
