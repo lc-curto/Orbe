@@ -11,4 +11,13 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      input: {
+        app: 'index.html',
+        designSystemPreview: 'design-system-preview.html',
+        movementsInteractivePrototype: 'movements-interactive-prototype.html',
+      },
+    },
+  },
 })
