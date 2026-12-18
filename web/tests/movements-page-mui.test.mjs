@@ -28,6 +28,8 @@ test('Movements keeps only the three approved state filters and opens the existi
   assert.ok(page.includes('dayGroups.map((group)'))
   assert.ok(page.includes('group.label'))
   assert.ok(page.includes('group.operations.length'))
+  assert.ok(page.includes('aria-label={group.label}'))
+  assert.ok(page.includes('aria-label={`Movimentos de ${group.label}`}'))
   assert.doesNotMatch(page, /MovementRow|movement-day-group|MovementFinancialSummary|movement-tabs|Programações|typeFilter|accountFilter|categoryFilter/)
   assert.doesNotMatch(page, /onConfirmOperation|onEditOperation|onCancelPurchase|onDeletePendingOperation/)
 })
