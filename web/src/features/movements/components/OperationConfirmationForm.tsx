@@ -88,7 +88,7 @@ export function OperationConfirmationForm({ open = true, operation, occurrenceId
       disabled={submitting}
     />
     {error ? <Alert severity="error">{error}</Alert> : null}
-    <Stack direction="row" spacing={1} justifyContent="flex-end">
+    <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end' }}>
       <Button variant="outlined" onClick={() => { setDirty(false); onDirtyChange?.(false); onCancel() }} disabled={submitting}>
         Cancelar
       </Button>
