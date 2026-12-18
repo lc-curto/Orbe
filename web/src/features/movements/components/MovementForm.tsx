@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
-import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery } from '@mui/material'
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, DialogActions as MuiDialogActions, Divider, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, Typography, useMediaQuery } from '@mui/material'
 import { createPortal } from 'react-dom'
 import { OrbeDisclosure, OrbeFormToggle } from '../../../design-system/components'
 import { OrbeIcon } from '../../../design-system/Icon'
@@ -880,7 +880,7 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               disabled={submitting}
-              inputProps={{ maxLength: 500 }}
+              slotProps={{ htmlInput: { maxLength: 500 } }}
               helperText={isTransfer ? 'Descrição opcional.' : 'Identifica este movimento na listagem.'}
             />
 
@@ -940,7 +940,7 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
           </Stack>
         </DialogContent>
 
-        <DialogActions sx={{ px: { xs: 2.25, sm: 3 }, py: 2, gap: 1, borderTop: 1, borderColor: 'divider' }}>
+        <MuiDialogActions sx={{ px: { xs: 2.25, sm: 3 }, py: 2, gap: 1, borderTop: 1, borderColor: 'divider' }}>
           <Button
             variant="outlined"
             color="inherit"
@@ -958,7 +958,7 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
           >
             {submitting ? 'A guardar…' : 'Guardar alterações'}
           </Button>
-        </DialogActions>
+        </MuiDialogActions>
       </Box>
     </Dialog>
   )
