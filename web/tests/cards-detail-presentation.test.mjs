@@ -193,10 +193,11 @@ test('credit-card purchases show only the credit-card badge in Movimentos', () =
   assert.ok(movementRow.includes('showPurchaseCardBadge ? <em className="state-badge card-credit">Cartão de crédito</em> : null'))
   assert.doesNotMatch(movementRow, /isPurchase \? <>\s*<em className=/)
 })
-test('MUI movement purchases distinguish the card type badge from the purchase state', () => {
-  assert.ok(movementsPage.includes("operation.operation_type === 'PURCHASE' ? ("))
-  assert.ok(movementsPage.includes('label="Cartão de crédito"'))
+test('MUI movement purchases show card context without a redundant card badge', () => {
+  assert.ok(movementsPage.includes("operation.operation_type === 'PURCHASE'"))
+  assert.ok(movementsPage.includes('if (operation.card_name) parts.push(operation.card_name)'))
   assert.ok(movementsPage.includes('label={operationStatusLabel(operation)}'))
+  assert.doesNotMatch(movementsPage, /label="Cartão de crédito"/)
   assert.ok(movementsPage.includes('purchaseAllocationForMonth(operation, month)'))
   assert.ok(movementsPage.includes('purchaseInstallmentLabelForMonth(operation, month)'))
   assert.ok(movementsPage.includes('<Chip'))
