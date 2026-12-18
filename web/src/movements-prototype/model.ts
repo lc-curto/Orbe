@@ -6,6 +6,7 @@ export type DemoMovementType =
   | 'accountInstallment'
   | 'invoicePayment'
   | 'paymentReversal'
+  | 'operationReversal'
   | 'refund'
   | 'openingBalance'
   | 'cardOpeningBalance'
@@ -56,6 +57,7 @@ export type DemoMovement = {
   reversible?: boolean
   refundDestination?: 'invoice' | 'account'
   openingBalanceKind?: 'residual' | 'reconstruction'
+  reversalOfType?: 'expense' | 'income' | 'accountInstallment' | 'invoicePayment'
 }
 
 const event = (id: string, title: string, description: string, date: string, tone: DemoHistoryEvent['tone'] = 'neutral'): DemoHistoryEvent => ({
@@ -149,6 +151,8 @@ export type DemoAction =
   | 'cancelPurchase'
   | 'cancelRefund'
   | 'reverseInvoicePayment'
+  | 'reverseMovement'
+  | 'deleteMovement'
   | 'identifyOpeningBalance'
   | 'cancelOpeningReconstruction'
   | 'view'
@@ -162,6 +166,7 @@ export function typeLabel(type: DemoMovementType): string {
     accountInstallment: 'Prestação por conta',
     invoicePayment: 'Liquidação de fatura',
     paymentReversal: 'Reversão de pagamento',
+    operationReversal: 'Movimento compensatório',
     refund: 'Devolução de compra',
     openingBalance: 'Saldo inicial',
     cardOpeningBalance: 'Saldo inicial do cartão',
@@ -196,7 +201,7 @@ export function getDemoActions(movement: DemoMovement, context: DemoActionContex
     }
     if (movement.type === 'refund') return movement.status === 'realized' && movement.reversible ? ['view', 'cancelRefund'] : ['view']
     if (movement.type === 'invoicePayment') return movement.status === 'realized' && movement.reversible ? ['view', 'reverseInvoicePayment'] : ['view']
-    if (movement.type === 'paymentReversal') return ['view']
+    if (movement.type === 'paymentReversal' || movement.type === 'operationReversal') return ['view']
     if (movement.type === 'cardOpeningBalance' && movement.openingBalanceKind === 'residual') return ['view', 'identifyOpeningBalance']
     if (movement.type === 'openingBalanceReconstruction') return movement.status === 'realized' && movement.reversible ? ['view', 'cancelOpeningReconstruction'] : ['view']
     return ['view']
@@ -205,7 +210,7 @@ export function getDemoActions(movement: DemoMovement, context: DemoActionContex
   if (movement.type === 'openingBalance' || movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
 
   if (movement.type === 'cardPurchase') return ['viewInvoice']
-  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'paymentReversal' || movement.type === 'cardOpeningBalance' || movement.type === 'openingBalanceReconstruction') return ['view']
+  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'paymentReversal' || movement.type === 'operationReversal' || movement.type === 'cardOpeningBalance' || movement.type === 'openingBalanceReconstruction') return ['view']
 
   if (movement.type === 'transfer') {
     return movement.status === 'realized' ? ['view', 'cancelTransfer'] : ['view']
@@ -217,13 +222,15 @@ export function getDemoActions(movement: DemoMovement, context: DemoActionContex
       : ['view', 'reverse', 'adjustPlan']
   }
 
-  if (movement.recurring && movement.status === 'pending') {
-    return ['view', 'settle', 'editOccurrence', 'editFollowing', 'cancelOccurrence', 'cancelFollowing']
+  if (movement.recurring) {
+    return movement.status === 'pending'
+      ? ['view', 'settle', 'editOccurrence', 'editFollowing', 'cancelOccurrence', 'cancelFollowing']
+      : ['view']
   }
 
-  if (movement.status === 'pending') return ['view', 'edit', 'settle']
+  if (movement.status === 'pending') return ['view', 'edit', 'settle', 'deleteMovement']
   if (movement.status === 'partial') return ['view']
-  if (movement.status === 'realized') return ['view', 'edit']
+  if (movement.status === 'realized') return ['view', 'edit', 'reverseMovement']
   return ['view']
 }
 
@@ -251,6 +258,8 @@ export function actionLabel(action: DemoAction): string {
     cancelPurchase: 'Anular compra',
     cancelRefund: 'Anular devolução',
     reverseInvoicePayment: 'Reverter pagamento',
+    reverseMovement: 'Reverter pagamento/recebimento',
+    deleteMovement: 'Excluir movimento',
     identifyOpeningBalance: 'Identificar valor',
     cancelOpeningReconstruction: 'Eliminar identificação',
     view: 'Ver detalhes',
