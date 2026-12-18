@@ -174,10 +174,24 @@ test('movement detail has no invented tabs and displays eligible actions immedia
   const detail = interactivePrototype.slice(start, end)
   assert.doesNotMatch(detail, /<Tabs|<Tab /)
   assert.doesNotMatch(detail, /Histórico|Observações/)
-  assert.match(detail, /secondaryActions\.map/)
-  assert.match(detail, /dangerousActions\.map/)
+  assert.match(detail, /visibleSecondaryAction = secondaryActions\[0\] \?\? null/)
+  assert.match(detail, /hiddenActions = secondaryActions\.slice\(1\)/)
+  assert.match(detail, /Mais ações/)
+  assert.match(detail, /hiddenActions\.map/)
   assert.match(detail, /onAction\(primary\)/)
   assert.doesNotMatch(prototypeModel, /duplicate|Duplicar movimento/)
+})
+
+test('movement details expose at most two primary actions and hide the rest behind Mais ações', () => {
+  const start = interactivePrototype.indexOf('function DetailSurface(')
+  const end = interactivePrototype.indexOf('\nfunction ActionConfirmation(', start)
+  const detail = interactivePrototype.slice(start, end)
+  assert.match(detail, /const primary = primaryAction\\(item\\) \\?\\? allActions\\[0\\] \\?\\? null/)
+  assert.match(detail, /const visibleSecondaryAction = secondaryActions\\[0\\] \\?\\? null/)
+  assert.match(detail, /const hiddenActions = secondaryActions\\.slice\\(1\\)/)
+  assert.match(detail, /aria-haspopup="menu"/)
+  assert.match(detail, />Mais ações<\\/Button>/)
+  assert.match(detail, /hiddenActions\\.map\\(action => <MenuItem/)
 })
 
 test('movement action policy mirrors the existing main detail capabilities', () => {
