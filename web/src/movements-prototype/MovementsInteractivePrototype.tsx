@@ -49,6 +49,41 @@ const addMonths = (value: string, delta: number) => {
   const lastDay = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate()
   return String(monthStart.getFullYear()) + '-' + String(monthStart.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(parts[2], lastDay)).padStart(2, '0')
 }
+
+const DEMO_TODAY = '2026-12-18'
+
+function parseAmountCents(value: string | number): bigint | null {
+  let normalized = String(value).trim().replace(/[€\\s]/g, '')
+  if (normalized.includes(',')) normalized = normalized.replace(/\\./g, '').replace(',', '.')
+  const match = /^(\\d+)(?:\\.(\\d{1,2}))?$/.exec(normalized)
+  if (!match) return null
+  return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))
+}
+
+function centsToInput(value: bigint): string {
+  return String(value / 100n) + ',' + String(value % 100n).padStart(2, '0')
+}
+
+function sumInstallmentCents(items: Array<{ amount: number }>): bigint {
+  return items.reduce((total, item) => total + (parseAmountCents(item.amount) ?? 0n), 0n)
+}
+
+function splitInstallmentCents(total: bigint, count: number): bigint[] {
+  if (count <= 0) return []
+  const base = total / BigInt(count)
+  const remainder = total % BigInt(count)
+  return Array.from({ length: count }, (_, index) => base + (BigInt(index) < remainder ? 1n : 0n))
+}
+
+function monthlyInstallmentDates(firstDate: string, count: number, anchorDay: number): string[] {
+  return Array.from({ length: count }, (_, index) => {
+    const monthStart = new Date(firstDate.slice(0, 10) + 'T00:00:00')
+    const target = new Date(monthStart.getFullYear(), monthStart.getMonth() + index, 1)
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
+    const day = Math.min(anchorDay, lastDay)
+    return target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0')
+  })
+}
 const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
