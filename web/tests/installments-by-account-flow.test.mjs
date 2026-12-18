@@ -10,13 +10,17 @@ const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8
 const api = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
 const filters = await readFile(new URL('../src/features/movements/styles/movement-filters.css', import.meta.url), 'utf8')
 
-test('movement list uses only the approved three status filters and no type, account or category filters', () => {
-  assert.doesNotMatch(movements, /movement-type-filter-row/)
-  assert.match(movements, /className="movement-filter-row"/)
-  assert.match(movements, /\['ALL', 'Todos'\], \['PENDING', 'Pendentes'\], \['REALIZED', 'Realizados'\]/)
-  assert.doesNotMatch(movements, /typeFilter|accountFilter|categoryFilter|<label>Tipo<select|<label>Conta<select|<label>Categoria<select/)
-  assert.match(movements, /group\.operations\.map\(\(operation\) => <MovementRow/)
-  assert.match(filters, /movement-filter-row[\s\S]*overflow-x: auto/)
+test('movement list uses only the approved three status filters, no grouping and full-row detail navigation', () => {
+  assert.match(movements, /type MovementFilter = 'ALL' \\| 'PENDING' \\| 'REALIZED'/)
+  assert.match(movements, /\\['ALL', 'Todos'\\]/)
+  assert.match(movements, /\\['REALIZED', 'Realizados'\\]/)
+  assert.match(movements, /\\['PENDING', 'Pendentes'\\]/)
+  assert.doesNotMatch(movements, /typeFilter|accountFilter|categoryFilter|movement-type-filter-row|groupOperationsByDate|movement-day-group/)
+  assert.match(movements, /fetchOperationsPage\\(\\{/)
+  assert.match(movements, /perPage: 25/)
+  assert.match(movements, /<ListItemButton/)
+  assert.match(movements, /onClick=\\{onOpen\\}/)
+  assert.doesNotMatch(movements, /movement-more-wrap|Mais ações/)
 })
 
 test('modal body scroll locking is reference-counted and restored after the last overlay closes', () => {
