@@ -68,7 +68,7 @@ test('account installment payments and reversals are managed through the MUI mov
   assert.ok(details.includes('Data efetiva do pagamento'))
   assert.ok(details.includes('Alterar prestações futuras'))
   assert.ok(details.includes('A quantidade mantém-se.'))
-  assert.ok(details.includes('Prestações pagas e prestações pendentes vencidas permanecem intactas.'))
+  assert.ok(details.includes('Prestações pagas e vencidas não são alteradas.'))
   assert.ok(details.includes('monthlyDates(editNextDueAt, future.length, anchorDay)'))
   assert.ok(details.includes('onUpdateInstallmentPlan(installment.installment_plan_id'))
   assert.ok(app.includes('onPayInstallment={payAccountInstallment}'))
