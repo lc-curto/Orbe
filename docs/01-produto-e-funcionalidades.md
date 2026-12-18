@@ -100,12 +100,14 @@ Estados específicos de faturas, obrigações, cartões e ocorrências serão de
 
 ## Ações
 - **Criar:** estado inicial decorre dos dados; não permitir estado incoerente.
-- **Editar:** campos disponíveis dependem de estado e natureza; efeitos confirmados exigem correção rastreável.
+- **Editar:** altera apenas dados informativos do movimento (descrição, categoria, valor e data original quando aplicável); nunca muda o estado nem gere pagamento/recebimento.
+- **Pagar/Receber:** ação explícita para um movimento pendente; exige conta ativa e data efetiva hoje ou anterior e cria o efeito uma única vez.
+- **Reverter pagamento/recebimento:** ação explícita para um movimento simples realizado; invalida o lançamento efetivo, preserva o original e cria um movimento substituto pendente ligado à origem.
 - **Confirmar:** ação explícita; cria efeitos válidos uma única vez.
 - **Pagamento parcial:** cada pagamento é individual, ligado à obrigação e à conta de origem.
 - **Eliminar:** apenas sem efeitos confirmados e sem dependências que exijam preservação.
 - **Cancelar:** preserva operação, motivo e data; não altera saldo efetivo e retira da projeção.
-- **Reverter:** preserva original e cria efeito contrário associado; não é eliminação destrutiva.
+- **Reverter:** preserva o original e a rastreabilidade; o resultado depende do domínio. Em despesa/receita simples e prestação por conta, invalida o lançamento efetivo e cria uma substituição pendente ligada à origem. Em pagamentos de fatura, usa o fluxo compensatório próprio. Nunca é eliminação destrutiva.
 - **Transferir:** duas partes associadas, valor coerente e datas/estados independentes.
 - **Recorrência:** “Apenas esta ocorrência” altera só a selecionada; “Esta e todas as seguintes” altera selecionada e futuras e atualiza programação a partir dela. Passado e realizadas permanecem preservados.
 
