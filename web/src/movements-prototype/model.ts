@@ -166,7 +166,7 @@ export function getDemoActions(movement: DemoMovement): DemoAction[] {
   if (movement.type === 'openingBalance' || movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
 
   if (movement.type === 'cardPurchase') return ['viewInvoice']
-  if (movement.type === 'refund' || movement.type === 'invoicePayment') return ['viewInvoice']
+  if (movement.type === 'refund' || movement.type === 'invoicePayment') return ['view']
 
   if (movement.type === 'transfer') {
     return movement.status === 'realized' ? ['view', 'cancelTransfer'] : ['view']
