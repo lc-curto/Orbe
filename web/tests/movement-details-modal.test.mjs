@@ -339,7 +339,7 @@ test('movement status badges share a compact height without forcing a wide fixed
   assert.match(interactivePrototype, /background: 'var\(--orbe-success-soft\)'/)
   assert.match(interactivePrototype, /background: 'var\(--orbe-warning-soft\)'/)
   assert.doesNotMatch(interactivePrototype, /width: 112|0 0 112px/)
-  assert.match(interactivePrototype, /<StateChip item=\{item\}\/ >|<StateChip item=\{item\} \/>|<StateChip item=\{item\}\/>/)
+  assert.match(interactivePrototype, /<StateChip item=\{item\}\/>/)
   assert.doesNotMatch(interactivePrototype, /<StateChip status=/)
 })
 
