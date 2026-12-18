@@ -1971,3 +1971,15 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Os formulários de criação do preview continuam demonstrativos e não persistem dados. Não devem ser confundidos com `MovementForm.tsx`, que já contém os fluxos funcionais da aplicação. A integração dos formulários reais de criação é uma etapa ainda pendente.
 - Esta alteração mantém o frame MUI e as quatro paletas/temas. Não altera regras do motor financeiro nem contratos de API.
 - CI Web no commit `5464925a`: 177 testes passaram, lint passou e TypeScript/build passou. QA visual manual/responsivo continua pendente nos viewports aprovados e nas quatro paletas/modos de tema.
+
+### Escopo atual do protótipo de Movimentos na PR #39 — 2026-12-18
+
+- O protótipo interativo contém apenas a página Movimentos. Não adicionar uma subpágina Cartões/Faturas nem imitar navegação para uma área que não está nesta entrega.
+- Compras no cartão, liquidações de fatura e devoluções continuam visíveis apenas como movimentos consultivos; as ações que dependem do módulo Cartões/Faturas devem comunicar a limitação explicitamente.
+- A listagem usa apenas «Todos», «Realizados» e «Pendentes», com pesquisa e navegação mensal; não introduzir filtro por tipo.
+- Cada linha é a área de seleção, sem ações inline. O detalhe não tem abas e apresenta até duas ações prioritárias, agrupando as restantes em «Mais ações».
+- Excluir, cancelar e reverter têm tratamento visual vermelho e confirmação contextual.
+- A reversão genérica cria um movimento compensatório relacionado ao original; o original não deve ser apagado. O resumo do período considera ambos os movimentos para neutralizar o efeito financeiro.
+- Criação/edição colocam a configuração de recorrência antes do modo de pagamento.
+- Os fluxos desta rota são demonstrações locais. Antes de ligar APIs, especificar contratos genéricos de exclusão e reversão, permissões, idempotência e os estados de erro; não reaproveitar contratos de Cartões/Faturas para operações de Movimentos sem correspondência de domínio.
+- Esta especificação aplica-se à PR #39; a página funcional na `main` não foi alterada.
