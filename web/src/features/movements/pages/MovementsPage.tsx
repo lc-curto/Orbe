@@ -113,58 +113,40 @@ function operationNatureLabel(operation: Operation) {
 function operationStatusLabel(operation: Operation) {
   if (operation.operation_type === 'OPENING_BALANCE_RECONSTRUCTION'
     || operation.operation_type === 'CARD_OPENING_BALANCE'
-    || operation.operation_type === 'ACCOUNT_OPENING_BALANCE') return 'Saldo inicial'
+    || operation.operation_type === 'ACCOUNT_OPENING_BALANCE') return 'Inicial'
   if (operation.state === 'CANCELLED') return 'Cancelado'
   if (operation.operation_type === 'INCOME') {
-    if (operation.state === 'PENDING') return 'Por receber'
+    if (operation.state === 'PENDING') return 'Receber'
     if (operation.state === 'REALIZED') return 'Recebido'
-    if (operation.state === 'PARTIAL') return 'Parcialmente recebido'
+    if (operation.state === 'PARTIAL') return 'Parcial'
   }
   if (operation.operation_type === 'EXPENSE' || operation.installment) {
-    if (operation.state === 'PENDING') return 'Por pagar'
+    if (operation.state === 'PENDING') return 'Pagar'
     if (operation.state === 'REALIZED') return 'Pago'
-    if (operation.state === 'PARTIAL') return 'Parcialmente pago'
+    if (operation.state === 'PARTIAL') return 'Parcial'
   }
-  if (operation.operation_type === 'PURCHASE') return 'Compra realizada'
+  if (operation.operation_type === 'PURCHASE') return 'Realizada'
   if (operation.operation_type === 'TRANSFER') {
-    if (operation.state === 'REALIZED') return 'Realizada'
+    if (operation.state === 'REALIZED') return 'Feita'
     if (operation.state === 'PENDING') return 'Pendente'
   }
-  if (operation.operation_type === 'INVOICE_PAYMENT') return 'Fatura paga'
-  if (operation.operation_type === 'PURCHASE_REFUND') return 'Devolução registada'
-  if (operation.operation_type === 'PURCHASE_REVERSAL') return 'Compra anulada'
-  if (operation.operation_type === 'PAYMENT_REVERSAL') return 'Pagamento revertido'
-  return operation.state === 'PARTIAL' ? 'Parcial' : operation.state
+  if (operation.operation_type === 'INVOICE_PAYMENT') return 'Paga'
+  if (operation.operation_type === 'PURCHASE_REFUND') return 'Registada'
+  if (operation.operation_type === 'PURCHASE_REVERSAL') return 'Anulada'
+  if (operation.operation_type === 'PAYMENT_REVERSAL') return 'Revertido'
+  if (operation.state === 'PARTIAL') return 'Parcial'
+  if (operation.state === 'PENDING') return 'Pendente'
+  if (operation.state === 'REALIZED') return 'Registado'
+  return '—'
 }
 
-function statusTone(operation: Operation) {
+function operationStatusColor(operation: Operation) {
   if (operation.state === 'CANCELLED'
-    || operation.operation_type === 'PURCHASE_REVERSAL') {
-    return {
-      backgroundColor: 'var(--orbe-danger-soft)',
-      color: 'var(--orbe-danger)',
-      borderColor: 'color-mix(in srgb, var(--orbe-danger) 16%, transparent)',
-    }
-  }
-  if (operation.state === 'PENDING') {
-    return {
-      backgroundColor: 'var(--orbe-warning-soft)',
-      color: 'var(--orbe-warning)',
-      borderColor: 'color-mix(in srgb, var(--orbe-warning) 16%, transparent)',
-    }
-  }
-  if (operation.state === 'REALIZED') {
-    return {
-      backgroundColor: 'var(--orbe-success-soft)',
-      color: 'var(--orbe-success-text)',
-      borderColor: 'var(--orbe-success-border)',
-    }
-  }
-  return {
-    backgroundColor: 'var(--orbe-primary-soft)',
-    color: 'var(--orbe-primary)',
-    borderColor: 'color-mix(in srgb, var(--orbe-primary) 16%, transparent)',
-  }
+    || operation.operation_type === 'PURCHASE_REVERSAL') return 'var(--orbe-danger)'
+  if (operation.state === 'PENDING') return 'var(--orbe-warning)'
+  if (operation.state === 'REALIZED') return 'var(--orbe-success-text)'
+  if (operation.state === 'PARTIAL') return 'var(--orbe-primary)'
+  return 'var(--orbe-muted)'
 }
 
 function operationIcon(operation: Operation): AppIconName {
@@ -323,20 +305,43 @@ function MovementListItem({
         >
           {amount.text}
         </Typography>
-        <Chip
-          size="small"
-          label={operationStatusLabel(operation)}
-          variant="outlined"
+        <Box
+          component="span"
+          className="movement-status-indicator"
           sx={{
-            ...statusTone(operation),
-            height: 22,
+            display: 'inline-flex',
             minWidth: 0,
             maxWidth: '100%',
-            flex: '0 1 auto',
-            borderRadius: 999,
-            '& .MuiChip-label': { px: 0.8, py: 0, fontSize: 10, fontWeight: 650, lineHeight: 1, whiteSpace: 'nowrap' },
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            gap: 0.65,
           }}
-        />
+        >
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{
+              width: 6,
+              height: 6,
+              flex: '0 0 6px',
+              borderRadius: '50%',
+              bgcolor: operationStatusColor(operation),
+            }}
+          />
+          <Typography
+            component="span"
+            variant="caption"
+            sx={{
+              color: operationStatusColor(operation),
+              fontSize: 11,
+              fontWeight: 600,
+              lineHeight: 1.2,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {operationStatusLabel(operation)}
+          </Typography>
+        </Box>
       </Stack>
     </ListItemButton>
   )
