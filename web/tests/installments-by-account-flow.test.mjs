@@ -10,13 +10,11 @@ const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8
 const api = await readFile(new URL('../src/api/finance.ts', import.meta.url), 'utf8')
 const filters = await readFile(new URL('../src/features/movements/styles/movement-filters.css', import.meta.url), 'utf8')
 
-test('movement list keeps only the compact status row and exposes other filters in the filter panel', () => {
+test('movement list uses only the approved three status filters and no type, account or category filters', () => {
   assert.doesNotMatch(movements, /movement-type-filter-row/)
   assert.match(movements, /className="movement-filter-row"/)
-  assert.match(movements, /\['ALL', 'Todos'\], \['PENDING', 'Pendentes'\]/)
-  assert.match(movements, /<label>Tipo<select value=\{typeFilter\}/)
-  assert.match(movements, /<label>Conta<select/)
-  assert.match(movements, /<label>Categoria<select/)
+  assert.match(movements, /\['ALL', 'Todos'\], \['PENDING', 'Pendentes'\], \['REALIZED', 'Realizados'\]/)
+  assert.doesNotMatch(movements, /typeFilter|accountFilter|categoryFilter|<label>Tipo<select|<label>Conta<select|<label>Categoria<select/)
   assert.match(movements, /group\.operations\.map\(\(operation\) => <MovementRow/)
   assert.match(filters, /movement-filter-row[\s\S]*overflow-x: auto/)
 })
