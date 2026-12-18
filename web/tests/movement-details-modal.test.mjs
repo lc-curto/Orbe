@@ -167,7 +167,7 @@ test('interactive Movements prototype exposes only the three approved status fil
   const block = interactivePrototype.match(/const statusOptions:[\s\S]*?\n\]/)?.[0] ?? ''
   const labels = [...block.matchAll(/label: '([^']+)'/g)].map((match) => match[1])
   assert.deepEqual(labels, ['Todos', 'Realizados', 'Pendentes'])
-  assert.match(interactivePrototype, /<TextField select size="small" label="Tipo"/)
+  assert.doesNotMatch(interactivePrototype, /label="Tipo"|Todos os tipos|typeFilter|typeOptions/)
   assert.doesNotMatch(interactivePrototype, /Parciais|Cancelados|Estornados/)
 })
 
