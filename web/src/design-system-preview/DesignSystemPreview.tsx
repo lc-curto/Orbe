@@ -13,7 +13,7 @@ import { AppIcon, type AppIconName } from '../shared/components/AppIcon'
 import { AuthProvider } from '../api/AuthProvider'
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
-import { fetchOperationsPage, confirmOperation, materializeRecurrenceOccurrence, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence } from '../api/finance'
+import { fetchOperationsPage, confirmOperation, materializeRecurrenceOccurrence, cancelTransfer, payInstallment, reverseInstallmentPayment, updateInstallmentPlan, fetchRecurrenceOccurrences, updateRecurrenceOccurrence, cancelRecurrenceOccurrence, deletePendingOperation, annulOperation } from '../api/finance'
 import type { Operation, OperationPage, RecurrenceOccurrence } from '../api/types'
 import { MovementDetailsModal } from '../features/movements/components/MovementDetailsModal'
 import { EditMovementForm, MovementForm } from '../features/movements/components/MovementForm'
@@ -177,6 +177,20 @@ function PreviewContent() {
   const confirmPendingOperation = async (operationId: number, accountId: number, effectiveAt: string) => {
     await confirmOperation(operationId, { account_id: accountId, effective_at: effectiveAt })
     setSelectedMovement(null); refreshFinancialData(); notify('Movimento confirmado como realizado.', 'success')
+  }
+  const deletePendingMovement = async (operationId: number) => {
+    await deletePendingOperation(operationId)
+    setSelectedMovement(null); refreshFinancialData(); notify('Movimento pendente eliminado.', 'success')
+  }
+  const annulMovement = async (operationId: number, operationType: 'EXPENSE' | 'INCOME') => {
+    const key = getRequestKey('operation-annulment', operationId)
+    await annulOperation(operationId, key)
+    clearRequestKey('operation-annulment', operationId)
+    setSelectedMovement(null)
+    refreshFinancialData()
+    notify(operationType === 'INCOME'
+      ? 'Recebimento anulado: foi criada uma despesa de igual valor na mesma conta.'
+      : 'Pagamento anulado: foi criado um rendimento de igual valor na mesma conta.', 'success')
   }
   const cancelTransferOperation = async (transferId: number) => {
     await cancelTransfer(transferId)
@@ -363,6 +377,8 @@ function PreviewContent() {
             onConfirmOccurrence={confirmOccurrence}
             onUpdateOccurrence={updateOccurrence}
             onCancelOccurrence={cancelOccurrence}
+            onDeletePendingOperation={deletePendingMovement}
+            onAnnulOperation={annulMovement}
           />}
           {editingOperation && <EditMovementForm
             operation={editingOperation}
