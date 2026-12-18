@@ -86,15 +86,6 @@ function formatDate(value: string | null | undefined) {
     .replace(/ de /g, ' ')
 }
 
-function subtractCurrencyAmounts(amount: string | number, refunded: string | number) {
-  const toCents = (value: string | number) => {
-    const [whole = '0', fraction = ''] = String(value).split('.')
-    return BigInt(whole || '0') * 100n + BigInt((fraction + '00').slice(0, 2))
-  }
-  const remaining = toCents(amount) - toCents(refunded)
-  return `${remaining / 100n}.${String(remaining % 100n).padStart(2, '0')}`
-}
-
 function accountName(operation: Operation) {
   return operation.account?.name
     ?? operation.entries?.find((entry) => entry.account)?.account?.name
@@ -214,12 +205,43 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const primaryActionLabel = isIncome ? 'Confirmar recebimento' : 'Confirmar pagamento'
   const selectedAllocation = allocations.find((allocation) => allocation.invoice_id === selectedInvoiceId) ?? allocations[0]
   const refundedAmount = Number(operation.refunded_amount ?? 0)
-  const updatedPurchaseTotal = isPurchase && refundedAmount > 0
-    ? subtractCurrencyAmounts(operation.amount, operation.refunded_amount ?? '0')
-    : operation.amount
   const currentInstallmentValues = allocations
     .map((allocation) => Number(allocation.adjusted_amount ?? allocation.amount))
     .filter((amount) => Number.isFinite(amount) && amount > 0)
+  const currentPlanTotalCents = allocations.reduce((total, allocation) =>
+    total + (amountToCents(allocation.adjusted_amount ?? allocation.amount) ?? 0n), 0n)
+  const reducedAllocations = allocations.filter((allocation) =>
+    allocation.plan_adjustment_action === 'REDUCED'
+      && (amountToCents(allocation.plan_adjustment_discount ?? '0') ?? 0n) > 0n)
+  const cancelledAllocations = allocations.filter((allocation) => allocation.plan_adjustment_action === 'CANCELLED')
+  const reductionAmountsCents = reducedAllocations.map((allocation) => amountToCents(allocation.plan_adjustment_discount ?? '0') ?? 0n)
+  const totalReductionCents = reductionAmountsCents.reduce((total, amount) => total + amount, 0n)
+  const reductionsAreEqual = reductionAmountsCents.length > 0
+    && reductionAmountsCents.every((amount) => amount === reductionAmountsCents[0])
+  const planAdjustmentAction = allocations.some((allocation) => allocation.plan_adjustment_action === 'CANCELLED')
+    ? 'CANCELLED'
+    : allocations.some((allocation) => allocation.plan_adjustment_action === 'REDUCED')
+      ? 'REDUCED'
+      : selectedAllocation?.plan_adjustment_action ?? operation.plan_adjustment?.action ?? null
+  const refundImpactParts = [
+    ...(reducedAllocations.length > 0 ? [
+      reductionsAreEqual
+        ? `${reducedAllocations.length} prestações futuras reduzidas em ${formatCurrency(centsToAmount(reductionAmountsCents[0]), symbol)} cada.`
+        : `${reducedAllocations.length} prestações futuras reduzidas, com impacto total de ${formatCurrency(centsToAmount(totalReductionCents), symbol)}.`,
+    ] : []),
+    ...(cancelledAllocations.length > 0 ? [
+      `${cancelledAllocations.length} ${cancelledAllocations.length === 1 ? 'prestação futura cancelada' : 'prestações futuras canceladas'}.`,
+    ] : []),
+  ]
+  const refundImpactSummary = refundImpactParts.length > 0
+    ? refundImpactParts.join(' ')
+    : planAdjustmentAction === 'KEEP'
+      ? 'A devolução não alterou as prestações; o plano foi mantido.'
+      : planAdjustmentAction === 'REDUCED'
+        ? 'As prestações futuras foram reduzidas.'
+        : planAdjustmentAction === 'CANCELLED'
+          ? 'As prestações futuras foram canceladas.'
+          : 'A devolução foi registada.'
   const planLabel = (values: number[], cancelledCount = 0) => {
     if (!values.length) return `${cancelledCount} prestações canceladas`
     const minimum = Math.min(...values)
@@ -556,14 +578,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
               label="Cartão"
               sx={{ height: 25, borderRadius: 1.5, bgcolor: 'action.hover', color: 'text.primary', fontWeight: 650, '& .MuiChip-label': { px: 1 }, '& .MuiChip-icon': { ml: 0.8 } }}
             />
-            {refundedAmount > 0 ? (
-              <Chip
-                size="small"
-                icon={<AppIcon name="undo" size={14} color="#16805b" />}
-                label="Devolução parcial"
-                sx={{ height: 25, borderRadius: 1.5, bgcolor: 'rgba(22,128,91,.12)', color: '#16805b', fontWeight: 650, '& .MuiChip-label': { px: 1 }, '& .MuiChip-icon': { ml: 0.8 } }}
-              />
-            ) : null}
+
           </Stack>
           <Box>
             <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
@@ -575,38 +590,44 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </Box>
 
           {refundedAmount > 0 ? (
-            <Stack spacing={0.55}>
-              <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13 }}>Devolução parcial</Typography>
-                <Typography variant="body2" sx={{ color: '#16805b', fontWeight: 700, fontSize: 13, textAlign: 'right' }}>
-                  {formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 1.6,
+                borderRadius: 2.5,
+                borderColor: 'success.light',
+                bgcolor: 'rgba(22,128,91,.045)',
+                boxShadow: 'none',
+              }}
+            >
+              <Stack spacing={1.1}>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography variant="body2" sx={{ fontWeight: 750 }}>Impacto da devolução</Typography>
+                  <Typography variant="body2" sx={{ color: '#16805b', fontWeight: 750, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>
+                    {formatCurrency(refundedAmount.toFixed(2), symbol)} devolvidos
+                  </Typography>
+                </Stack>
+                <Divider sx={{ borderColor: 'success.light' }} />
+                <Typography variant="body2" sx={{ color: 'text.primary', fontSize: 13, lineHeight: 1.5 }}>
+                  {refundImpactSummary}
                 </Typography>
               </Stack>
-              <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: 12 }}>
-                {planAdjustmentAction === 'REDUCED'
-                  ? 'As prestações futuras foram reduzidas.'
-                  : planAdjustmentAction === 'CANCELLED'
-                    ? 'As prestações futuras foram canceladas.'
-                    : planAdjustmentAction === 'KEEP'
-                      ? 'O plano de pagamento foi mantido.'
-                      : 'Devolução registada.'}
-              </Typography>
-            </Stack>
+            </Paper>
           ) : null}
 
           <Paper variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden', boxShadow: 'none' }}>
             <Stack direction="row" spacing={1} sx={{ px: 1.5, py: 1.25, bgcolor: 'action.hover', alignItems: 'center', justifyContent: 'space-between' }}>
               <Typography variant="body2" sx={{ fontWeight: 700 }}>Plano de pagamento</Typography>
-              <Typography variant="caption" sx={{ color: refundedAmount > 0 ? '#16805b' : 'text.secondary', fontWeight: 650, textAlign: 'right' }}>
-                {refundedAmount > 0 ? `${formatCurrency(operation.refunded_amount ?? '0', symbol)} devolvidos` : (selectedAllocation?.invoice?.card?.name ?? 'Cartão')}
+              <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 650, textAlign: 'right' }}>
+                {selectedAllocation?.invoice?.card?.name ?? 'Cartão'}
               </Typography>
             </Stack>
             <Divider />
             <Stack direction="row" spacing={1.5} sx={{ px: 1.5, py: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
-              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5 }}>Plano vigente</Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: 12.5 }}>Plano atual</Typography>
               <Box sx={{ minWidth: 0, textAlign: 'right' }}>
                 <Typography variant="body2" sx={{ fontWeight: 700, fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>{currentPlanLabel}</Typography>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(updatedPurchaseTotal, symbol)} no total</Typography>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(centsToAmount(currentPlanTotalCents), symbol)} no total</Typography>
               </Box>
             </Stack>
           </Paper>
