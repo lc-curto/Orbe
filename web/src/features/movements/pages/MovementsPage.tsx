@@ -26,6 +26,7 @@ import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
 import { AppIcon, type AppIconName } from '../../../shared/components/AppIcon'
 import {
+  groupOperationsByDate,
   movementDate,
   movementName,
   purchaseAllocationForMonth,
@@ -249,8 +250,6 @@ function operationSecondary(operation: Operation, month: string, accounts: Accou
     if (operation.recurrence_occurrence) parts.push('Recorrente')
   }
 
-  const date = formatMovementDate(operationDate(operation, month))
-  if (date) parts.push(date)
   return parts.join(' · ') || operationNatureLabel(operation)
 }
 
@@ -468,6 +467,8 @@ export function MovementsPage({
       return rightDate.localeCompare(leftDate) || right.id - left.id
     })
   }, [pageResult, month, page])
+
+  const dayGroups = useMemo(() => groupOperationsByDate(operations, month), [operations, month])
 
   function toggleSearch() {
     if (searchOpen) {
@@ -738,19 +739,44 @@ export function MovementsPage({
               </Typography>
             </Box>
           ) : (
-            <List disablePadding aria-label="Lista de movimentos">
-              {operations.map((operation, index) => (
-                <Box key={(operation.is_opening_balance_reconstruction ? 'reconstruction-' : 'operation-') + operation.id}>
-                  <MovementListItem
-                    operation={operation}
-                    month={month}
-                    accounts={accounts}
-                    onOpen={() => onViewOperation(operation)}
-                  />
-                  {index < operations.length - 1 ? <Divider sx={{ ml: { xs: 1.5, sm: 2 } }} /> : null}
+            <Box role="list" aria-label="Lista de movimentos">
+              {dayGroups.map((group) => (
+                <Box component="section" key={group.key} aria-label={group.label}>
+                  <Stack
+                    direction="row"
+                    sx={{
+                      px: { xs: 2, sm: 2.5 },
+                      py: 0.9,
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      bgcolor: 'action.hover',
+                      borderBottom: 1,
+                      borderColor: 'divider',
+                    }}
+                  >
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 750 }}>
+                      {group.label}
+                    </Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>
+                      {group.operations.length}
+                    </Typography>
+                  </Stack>
+                  <List disablePadding aria-label={`Movimentos de ${group.label}`}>
+                    {group.operations.map((operation, index) => (
+                      <Box key={(operation.is_opening_balance_reconstruction ? 'reconstruction-' : 'operation-') + operation.id}>
+                        <MovementListItem
+                          operation={operation}
+                          month={month}
+                          accounts={accounts}
+                          onOpen={() => onViewOperation(operation)}
+                        />
+                        {index < group.operations.length - 1 ? <Divider sx={{ ml: { xs: 1.5, sm: 2 } }} /> : null}
+                      </Box>
+                    ))}
+                  </List>
                 </Box>
               ))}
-            </List>
+            </Box>
           )}
 
           {!loading && !error && totalItems > 0 ? (
