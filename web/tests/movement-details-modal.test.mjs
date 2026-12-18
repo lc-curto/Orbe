@@ -212,3 +212,11 @@ test('recurrence-linked movements never fall back to ordinary edit or confirmati
   assert.match(modal, /canEdit = !hasRecurrenceOrigin/)
   assert.match(modal, /: !operation\.recurrence_occurrence && \(isExpense \|\| isIncome\)/)
 })
+
+test('movement detail omits an empty action area for read-only movements', () => {
+  const start = interactivePrototype.indexOf('function DetailSurface(')
+  const end = interactivePrototype.indexOf('\nfunction ActionConfirmation(', start)
+  const detail = interactivePrototype.slice(start, end)
+  assert.match(detail, /const actionPanel = allActions\.length \?/)
+  assert.doesNotMatch(detail, /Não existem ações disponíveis para este movimento/)
+})
