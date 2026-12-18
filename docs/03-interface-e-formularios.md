@@ -80,8 +80,8 @@ Movimentos é o centro de registo, consulta e gestão das operações financeira
 ### Estrutura da página
 - Uma única listagem cronológica de movimentos, agrupada por dia quando aplicável.
 - Cabeçalho com título, navegação mensal e ajuda contextual.
-- Três indicadores do período: Receitas, Despesas e Resultado. A definição financeira final destes indicadores depende das regras de competência ainda em decisão em docs/02-regras-financeiras.md; não alterar os cálculos implementados sem essa aprovação.
-- Pesquisa comum e filtros de estado (Todos, Pendentes, Realizados) e tipo. Filtros adicionais por conta e categoria podem ser usados quando aplicáveis.
+- **Sem KPIs na página Movimentos.** Não apresentar cartões de receitas, despesas ou resultado do período. Os indicadores e a análise agregada pertencem ao Dashboard/Relatórios; Movimentos é uma página operacional.
+- Pesquisa comum e apenas três filtros de estado: «Todos», «Pendentes» e «Realizados». Não apresentar filtros por tipo, conta ou categoria nesta página.
 - Não existe aba, página ou navegação de Programações/Recorrências.
 - Não criar separadores/páginas independentes para despesas fixas, despesas variáveis, parcelamentos ou recorrências. São características/filtros e contextos de uma operação, não módulos de navegação separados.
 - O utilizador é a fonte de verdade: não há integração bancária nem integração automática com emissores de cartões.
@@ -100,13 +100,13 @@ Movimentos é o centro de registo, consulta e gestão das operações financeira
 - Compras reconstruídas de saldo inicial de cartão são proveniência histórica, não compras operacionais; não lhes disponibilizar ações de compra normal nem criar efeitos financeiros.
 
 ### Clique na linha e detalhe contextual
-- Clicar em qualquer área da linha abre o detalhe do movimento. O menu contextual e ações independentes da linha não devem disparar acidentalmente a abertura do detalhe.
+- A linha inteira abre o detalhe. Não existe menu de três pontos nem ações independentes na linha; todas as ações de gestão ficam no detalhe do movimento.
 - Reutilizar o componente de detalhe partilhado e os formulários/fluxos existentes; não duplicar lógica de edição, confirmação, pagamento ou reversão dentro do modal.
 - Desktop: diálogo/modal centralizado. Mobile: bottom sheet responsivo, respeitando safe areas e a navegação inferior.
 - O detalhe apresenta descrição, valor, estado, tipo, datas e categoria, além das relações específicas disponíveis no read model.
-- Manter as áreas/abas já previstas (Resumo, Histórico e Observações), sem inventar eventos ou notas que não sejam suportados pelo contrato.
-- Receitas: apresentar dados da receita, recebimentos parciais/totais e histórico; ação principal para registar recebimento quando elegível.
-- Despesas: apresentar dados da despesa, pagamentos parciais/totais e histórico; ação principal para registar pagamento quando elegível.
+- O detalhe é uma superfície única, sem abas «Resumo», «Histórico» ou «Observações». Mostrar apenas dados disponíveis no read model e as ações elegíveis.
+- Rendimentos: apresentar descrição, valor, categoria, data, estado e conta quando realizada. Uma operação pendente usa «Confirmar recebimento»; uma realizada elegível pode usar «Anular recebimento».
+- Despesas: apresentar descrição, valor, categoria, data, estado e conta quando realizada. Uma operação pendente usa «Confirmar pagamento»; uma realizada elegível pode usar «Anular pagamento».
 - Compra de cartão: apresentar compra original, total, cartão, plano e alocações/prestações por fatura; ações de devolução/anulação continuam exclusivamente em Cartões/Faturas.
 - Prestação por conta: apresentar contexto do plano e prestações; permitir pagar a prestação, reverter pagamento e reorganizar apenas prestações futuras conforme contratos existentes.
 - Recorrência: apresentar programação e contexto da ocorrência; ações de edição respeitam «Esta ocorrência» e «Esta e seguintes», preservando passado e ocorrências realizadas.
