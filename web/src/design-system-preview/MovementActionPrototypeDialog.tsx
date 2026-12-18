@@ -171,7 +171,6 @@ export function MovementActionPrototypeDialog(props: Props) {
             status={status}
             date={displayDate}
             statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
-            compact={isMobile || isTablet}
             details={[
               { label: 'Categoria', value: category ?? operationType.replaceAll('_', ' ') },
               { label: 'Conta', value: account ?? 'Não identificada' },
