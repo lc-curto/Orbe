@@ -84,6 +84,49 @@ function monthlyInstallmentDates(firstDate: string, count: number, anchorDay: nu
     return target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0')
   })
 }
+
+/**
+ * The standalone prototype may retain rows in React state during Vite Fast Refresh.
+ * Older rows predate the optional full schedule field. Reconstruct only this local
+ * demonstration schedule from the plan summary; persisted plans always use the API.
+ */
+function getDemoInstallmentSchedule(movement?: DemoMovement): NonNullable<NonNullable<DemoMovement['installment']>['schedule']> {
+  const installment = movement?.installment
+  if (!movement || movement.type !== 'accountInstallment' || !installment) return []
+  if (installment.schedule?.length) return installment.schedule
+
+  const count = installment.count
+  const sequence = installment.sequence
+  const currentDueDate = movement.dueDate ?? movement.date
+  const totalCents = parseAmountCents(installment.total)
+  const paidCents = parseAmountCents(installment.paid)
+  if (!Number.isInteger(count) || count < 2 || count > 120
+    || !Number.isInteger(sequence) || sequence < 1 || sequence > count
+    || !/^\\d{4}-\\d{2}-\\d{2}$/.test(currentDueDate)
+    || totalCents === null || paidCents === null) return []
+
+  const dueDay = installment.dueDay ?? Number(currentDueDate.slice(8, 10))
+  const currentMonth = new Date(currentDueDate + 'T00:00:00')
+  const firstMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - sequence + 1, 1)
+  const lastDay = new Date(firstMonth.getFullYear(), firstMonth.getMonth() + 1, 0).getDate()
+  const firstDueDate = firstMonth.getFullYear() + '-' + String(firstMonth.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(dueDay, lastDay)).padStart(2, '0')
+  const dates = monthlyInstallmentDates(firstDueDate, count, dueDay)
+  const amounts = splitInstallmentCents(totalCents, count)
+  let unpaidPaidCents = paidCents
+
+  return amounts.map((amount, index) => {
+    const paidByAmount = unpaidPaidCents >= amount
+    const paidCurrent = index === sequence - 1 && movement.status === 'realized'
+    const state = paidByAmount || paidCurrent ? 'realized' as const : 'pending' as const
+    if (paidByAmount) unpaidPaidCents -= amount
+    return {
+      sequence: index + 1,
+      amount: Number(amount) / 100,
+      dueDate: dates[index],
+      state,
+    }
+  })
+}
 const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
@@ -169,7 +212,7 @@ function FormDialog({
   onClose: () => void
   onSubmit: (values: FormValues) => void
 }) {
-  const planSchedule = mode === 'adjustPlan' ? movement?.installment?.schedule ?? [] : []
+  const planSchedule = mode === 'adjustPlan' ? getDemoInstallmentSchedule(movement) : []
   const eligibleFutureInstallments = planSchedule
     .filter(item => item.state === 'pending' && item.dueDate >= DEMO_TODAY)
     .sort((left, right) => left.sequence - right.sequence)
@@ -490,7 +533,7 @@ function DetailSurface({
   onClose: () => void
   onAction: (action: DemoAction) => void
 }) {
-  const installmentSchedule = item.installment?.schedule ?? []
+  const installmentSchedule = getDemoInstallmentSchedule(item)
   const futureInstallments = installmentSchedule.filter(entry => entry.state === 'pending' && entry.dueDate >= DEMO_TODAY)
   const overduePendingInstallments = installmentSchedule.filter(entry => entry.state === 'pending' && entry.dueDate < DEMO_TODAY)
   const paidInstallmentTotal = installmentSchedule.length
@@ -862,7 +905,7 @@ export default function MovementsInteractivePrototype() {
       return
     }
     if (mode === 'adjustPlan' && editing?.installment) {
-      const currentSchedule = editing.installment.schedule ?? []
+      const currentSchedule = getDemoInstallmentSchedule(editing)
       const eligible = currentSchedule
         .filter(item => item.state === 'pending' && item.dueDate >= DEMO_TODAY)
         .sort((left, right) => left.sequence - right.sequence)
