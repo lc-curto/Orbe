@@ -1740,6 +1740,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Cada prestação é uma linha com o seu valor individual e estado. A indicação «Prestação X/Y» é metadado secundário; o valor total do plano não substitui o valor da linha.
 - Compras no cartão apresentam simultaneamente o badge do estado (Pago/Pendente/etc.) e o badge de tipo «Cartão de crédito»; não substituir um pelo outro.
 - O detalhe da prestação apresenta total do plano, valor desta prestação, total já pago, total por pagar, quantidade pendente, vencimento e data original da despesa. Permite pagar escolhendo conta/data, reverter pagamento e reorganizar o valor/calendário das prestações futuras. Não existe página, menu ou separador específico de prestações.
+- A reorganização altera apenas prestações PENDENTES com vencimento hoje ou posterior. Prestações pagas e pendentes vencidas permanecem intactas; a quantidade de prestações elegíveis não muda. O formulário deve usar como valor inicial o total destas prestações elegíveis, e não o saldo em aberto agregado, que pode incluir vencidos.
+- Distinguir no detalhe «Saldo em aberto» (todas as pendentes) de «Total futuro reorganizável» (apenas pendentes com vencimento hoje ou posterior). Mostrar quantidade/total de vencidas que ficam preservadas.
+- Antes de guardar, apresentar a distribuição por prestação: montante antigo/novo e vencimento antigo/novo, total preservado fora do âmbito e novo total do plano. A primeira data proposta deve ser o vencimento atual da primeira prestação elegível, não uma data posterior predefinida. A divisão de cêntimos é determinística e o dia de referência mensal é preservado.
 - A Rota Financeira mantém o seu conceito de projeção: não oferece ações de pagamento nem depende da paginação da listagem de Movimentos.
 
 ## Movimentos — itens reconstruídos do saldo inicial de cartão (PR #31)
