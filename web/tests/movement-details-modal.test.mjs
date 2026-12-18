@@ -185,6 +185,8 @@ test('movement action policy mirrors the existing main detail capabilities', () 
   assert.match(prototypeModel, /movement\.status === 'realized'\) return \['view', 'edit'\]/)
   assert.match(prototypeModel, /if \(movement\.status === 'partial'\) return \['view'\]/)
   assert.match(prototypeModel, /movement\.recurring && movement\.status === 'pending'/)
+  assert.match(prototypeModel, /movement\.type === 'cardPurchase'\) return \['viewInvoice'\]/)
+  assert.match(prototypeModel, /movement\.type === 'refund' \|\| movement\.type === 'invoicePayment'\) return \['view'\]/)
   assert.doesNotMatch(prototypeModel, /'cancel'|'duplicate'|Duplicar movimento/)
   const primary = prototypeModel.match(/export function primaryAction\([\s\S]*?\n\}/)?.[0] ?? ''
   assert.match(primary, /movement\.status === 'pending' && movement\.type === 'expense'/)
