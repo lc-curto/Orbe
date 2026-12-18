@@ -558,7 +558,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           /> : null}
 
         </Stack>
-      ) : isAccountInstallment && installment ? (
+      ) : installment?.plan ? (
         <Stack spacing={2.25}>
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip
