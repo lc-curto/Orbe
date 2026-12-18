@@ -813,33 +813,7 @@
 }
 
 
-.movement-details-installment-preview {
-  display: grid;
-  gap: 7px;
-  padding: 11px;
-  border: 1px solid var(--orbe-border);
-  border-radius: 10px;
-  background: var(--orbe-surface);
-}
-.movement-details-installment-preview > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-.movement-details-installment-preview span,
-.movement-details-installment-preview p {
-  margin: 0;
-  color: var(--orbe-muted);
-  font-size: 12px;
-}
-.movement-details-installment-preview strong { font-size: 13px; }
-.movement-details-installment-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+
 
 /* Recurrence actions are revealed only after opening the movement detail. */
 .movement-more-wrap {
