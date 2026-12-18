@@ -1589,13 +1589,13 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 
 | Etapa | Trabalho | Estado |
 |---|---|---|
-| 1 | Ponte de tema MUI e integração global | Implementada; CI/QA final pendentes |
-| 2 | Formulários reais de criação e edição | Parcial: edição real ligada ao detalhe; criação do preview ainda demonstrativa |
-| 3 | Listagem real, pesquisa, filtros, resumo e paginação | Implementada no preview MUI; CI/QA final pendentes |
-| 4 | Detalhes e ações contextuais | Implementada no preview MUI; CI/QA final pendentes |
-| 5 | Avisos, erros e confirmações funcionais | Parcial: ações reais reutilizam os fluxos existentes; feedback global do preview ainda precisa de consolidação |
-| 6 | Recorrências no contexto do movimento | Implementada: edição, cancelamento e confirmação/materialização ligados aos serviços existentes; QA pendente |
-| 7 | Limpeza do legado e QA de regressão | Por iniciar |
+| 1 | Ponte de tema MUI e integração global | Integrada na raiz da aplicação; QA visual final pendente |
+| 2 | Formulários reais de criação e edição | Fluxos reais ligados ao FAB e à edição, com persistência pela API; migração visual dos formulários para MUI pendente |
+| 3 | Listagem real, pesquisa, filtros e paginação | Listagem MUI integrada na aplicação; filtros limitados a Todos, Pendentes e Realizados; sem KPIs, agrupamento ou menus por linha |
+| 4 | Detalhes e ações contextuais | Detalhe e ações reais ligados aos serviços existentes; apresentação do modal ainda não migrada integralmente para MUI |
+| 5 | Avisos, erros e confirmações funcionais | Fluxos reais e feedback existentes; consolidar a apresentação MUI dos estados e diálogos durante a migração visual |
+| 6 | Recorrências no contexto do movimento | Serviços ligados no preview e, desde 2026-12-18, também no detalhe da aplicação principal; QA funcional pendente |
+| 7 | Limpeza do legado e QA de regressão | Por iniciar; inclui QA visual e funcional manual |
 
 ### Etapa 1 — ponte de tema global
 
@@ -1615,6 +1615,9 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A compra de cartão mantém o escopo consultivo: «Ver fatura» encaminha para Cartões/Faturas com o contexto da compra; a gestão da compra continua fora de Movimentos.
 - Ações de edição, cancelamento e confirmação/materialização de ocorrência recorrente foram ligadas no detalhe quando a ocorrência é recuperada, reutilizando os serviços existentes.
 - O preview MUI reutiliza `MovementForm` para criar gasto, rendimento, transferência e recorrência através da API. O detalhe reutiliza `MovementDetailsModal`, com confirmação, cancelamento de transferência, prestações, recorrências, eliminação de pendentes e anulação de despesas/rendimentos. O protótipo isolado `MovementsInteractivePrototype` permanece demonstrativo/local e identifica claramente essa limitação.
+- Em 2026-12-18, a aplicação principal (App.tsx) também passou a recuperar a ocorrência selecionada através do identificador devolvido no movimento e das programações já carregadas. O detalhe recebe agora os callbacks reais para confirmar/materializar, editar esta ocorrência ou esta e as seguintes, e cancelar com o mesmo escopo. Não foi criado contrato ou serviço financeiro paralelo.
+- A integração funcional não equivale à migração visual completa: MovementForm, EditMovementForm e MovementDetailsModal ainda conservam a estrutura e os estilos de apresentação legados. A migração desses formulários, do detalhe e das confirmações para MUI continua pendente; preservar integralmente as validações, estados, serviços e contratos existentes.
+- A paginação das reconstruções de saldo inicial continua limitada pelo read model: essas linhas são acrescentadas apenas à primeira página e não participam numa paginação global ordenada com as operações regulares. Não considerar essa limitação resolvida nesta etapa.
 - Os commits intermédios tiveram falhas temporárias de lint, TypeScript e testes durante a implementação; as correções foram publicadas na mesma branch. No commit de código `5464925a`, a CI Web passou: 177 testes, lint e TypeScript/build aprovados. O QA visual manual permanece pendente.
 - QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
 
