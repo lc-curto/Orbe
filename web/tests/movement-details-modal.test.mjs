@@ -343,6 +343,12 @@ test('movement status badges share a compact height without forcing a wide fixed
   assert.doesNotMatch(interactivePrototype, /<StateChip status=/)
 })
 
+test('movement rows preserve descriptions and metadata instead of clipping them', () => {
+  assert.match(movementListStyles, /\.movement-row-wrap \.movement-description\s*\{[\s\S]*overflow: visible;[\s\S]*white-space: normal;[\s\S]*overflow-wrap: anywhere;/)
+  assert.match(movementListStyles, /\.movement-row-wrap \.movement-status-left \.movement-meta\s*\{[\s\S]*overflow: visible;[\s\S]*text-overflow: clip;[\s\S]*white-space: normal;/)
+  assert.match(movementListStyles, /\.movement-row-wrap \.movement-status-line\s*\{\s*flex-wrap: wrap;/)
+})
+
 test('movement details distinguish payments from receipts in state, value and account labels', () => {
   assert.match(modal, /operation\.operation_type === 'INCOME'\) return 'Recebido'/)
   assert.match(modal, /operation\.operation_type === 'EXPENSE'\) return 'Pago'/)
