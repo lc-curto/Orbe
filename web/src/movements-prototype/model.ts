@@ -195,7 +195,6 @@ export function primaryAction(movement: DemoMovement): DemoAction | null {
   if (movement.status === 'pending' && movement.type === 'income') return 'settle'
   if (movement.status === 'pending' && movement.type === 'expense') return 'settle'
   if (movement.status === 'pending' && movement.type === 'accountInstallment') return 'payInstallment'
-  if (movement.type === 'cardPurchase' || movement.type === 'invoicePayment' || movement.type === 'refund') return 'viewInvoice'
   return null
 }
 
