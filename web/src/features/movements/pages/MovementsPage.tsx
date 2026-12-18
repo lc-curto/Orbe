@@ -211,25 +211,35 @@ function accountLabel(operation: Operation, accounts: Account[]) {
 }
 
 function operationSecondary(operation: Operation, month: string, accounts: Account[]) {
-  const parts = [operationNatureLabel(operation)]
-  if (operation.category?.name && operation.operation_type !== 'TRANSFER') parts.push(operation.category.name)
+  const parts: string[] = []
 
-  if (operation.operation_type === 'PURCHASE') {
+  if (operation.operation_type === 'TRANSFER') {
+    parts.push(accountLabel(operation, accounts) ?? 'Transferência entre contas')
+  } else if (operation.operation_type === 'PURCHASE') {
     if (operation.card_name) parts.push(operation.card_name)
-    const installment = purchaseInstallmentLabelForMonth(operation, month)
-    if (installment) parts.push('Prestação ' + installment)
-  } else if (operation.installment) {
-    const count = operation.installment.plan?.installments_count
-    parts.push('Prestação ' + operation.installment.sequence + (count ? '/' + count : ''))
-  }
+    else if (operation.category?.name) parts.push(operation.category.name)
 
-  const account = operation.operation_type === 'TRANSFER' ? accountLabel(operation, accounts) : null
-  if (account) parts.push(account)
-  if (operation.recurrence_occurrence) parts.push('Recorrente')
+    const installment = purchaseInstallmentLabelForMonth(operation, month)
+    if (installment) parts.push(installment)
+  } else if (operation.operation_type === 'INVOICE_PAYMENT') {
+    if (operation.card_name) parts.push(operation.card_name)
+    else if (operation.category?.name) parts.push(operation.category.name)
+  } else if (operation.operation_type === 'PURCHASE_REFUND' || operation.operation_type === 'PURCHASE_REVERSAL') {
+    if (operation.card_name) parts.push(operation.card_name)
+    else if (operation.source?.description) parts.push(operation.source.description)
+    else if (operation.category?.name) parts.push(operation.category.name)
+  } else {
+    if (operation.category?.name) parts.push(operation.category.name)
+    if (operation.installment) {
+      const count = operation.installment.plan?.installments_count
+      parts.push('Prestação ' + operation.installment.sequence + (count ? '/' + count : ''))
+    }
+    if (operation.recurrence_occurrence) parts.push('Recorrente')
+  }
 
   const date = formatMovementDate(operationDate(operation, month))
   if (date) parts.push(date)
-  return parts.join(' · ')
+  return parts.join(' · ') || operationNatureLabel(operation)
 }
 
 function MovementListItem({
@@ -252,11 +262,13 @@ function MovementListItem({
       onClick={onOpen}
       aria-label={'Ver detalhes: ' + operationTitle(operation) + ', ' + operationNatureLabel(operation)}
       sx={{
+        width: '100%',
         px: { xs: 1.5, sm: 2 },
         py: 1.35,
         minWidth: 0,
-        gap: 1.25,
+        gap: 1.2,
         alignItems: 'center',
+        borderRadius: 1.5,
       }}
     >
       <Avatar
@@ -273,12 +285,13 @@ function MovementListItem({
         <AppIcon name={icon} size={18} />
       </Avatar>
       <ListItemText
-        sx={{ minWidth: 0, flex: '1 1 0', my: 0 }}
+        sx={{ minWidth: 0, width: 0, flex: '1 1 0', my: 0 }}
         primary={
           <Typography
             component="span"
             variant="body2"
-            sx={{ display: 'block', fontWeight: 750, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+            sx={{ fontWeight: 750 }}
+            noWrap
           >
             {operationTitle(operation)}
           </Typography>
@@ -287,45 +300,34 @@ function MovementListItem({
           <Typography
             component="span"
             variant="caption"
-            sx={{ display: 'block', color: 'text.secondary', mt: 0.35, whiteSpace: 'normal', overflowWrap: 'anywhere' }}
+            sx={{ color: 'text.secondary' }}
+            noWrap
           >
             {operationSecondary(operation, month, accounts)}
           </Typography>
         }
       />
-      <Stack spacing={0.55} sx={{ alignItems: 'flex-end', flex: '0 0 auto', minWidth: 0, maxWidth: '46%' }}>
+      <Stack spacing={0.45} sx={{ ml: 'auto', minWidth: 'max-content', flex: '0 0 auto', alignItems: 'flex-end' }}>
         <Typography
           variant="body2"
-          sx={{ fontWeight: 800, color: amount.color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}
+          sx={{ fontWeight: 700, color: amount.color, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', letterSpacing: '-.035em' }}
         >
           {amount.text}
         </Typography>
-        <Stack direction="row" spacing={0.5} useFlexGap sx={{ alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-          {operation.operation_type === 'PURCHASE' ? (
-            <Chip
-              size="small"
-              label="Cartão de crédito"
-              variant="outlined"
-              sx={{
-                height: 22,
-                borderRadius: 999,
-                '& .MuiChip-label': { px: 0.8, fontSize: 10, fontWeight: 650, whiteSpace: 'nowrap' },
-              }}
-            />
-          ) : null}
-          <Chip
-            size="small"
-            label={operationStatusLabel(operation)}
-            variant="outlined"
-            sx={{
-              ...statusTone(operation),
-              height: 22,
-              maxWidth: '100%',
-              borderRadius: 999,
-              '& .MuiChip-label': { px: 0.8, fontSize: 10, fontWeight: 700, whiteSpace: 'nowrap' },
-            }}
-          />
-        </Stack>
+        <Chip
+          size="small"
+          label={operationStatusLabel(operation)}
+          variant="outlined"
+          sx={{
+            ...statusTone(operation),
+            height: 22,
+            minWidth: 0,
+            maxWidth: '100%',
+            flex: '0 1 auto',
+            borderRadius: 999,
+            '& .MuiChip-label': { px: 0.8, py: 0, fontSize: 10, fontWeight: 650, lineHeight: 1, whiteSpace: 'nowrap' },
+          }}
+        />
       </Stack>
     </ListItemButton>
   )
