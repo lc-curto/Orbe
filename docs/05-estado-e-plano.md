@@ -1617,3 +1617,17 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - Criação de despesa, receita e transferência no preview continua demonstrativa e não persiste dados. O próximo passo é integrar os formulários funcionais existentes, sem duplicar regras ou serviços.
 - Os commits intermédios tiveram falhas temporárias de lint, TypeScript e testes durante a implementação; as correções foram publicadas na mesma branch. No commit de código `5464925a`, a CI Web passou: 177 testes, lint e TypeScript/build aprovados. O QA visual manual permanece pendente.
 - QA visual manual continua pendente para 320/375/390 px, 768 px, 1024 px e 1440 px, nas quatro paletas e nos modos claro/escuro.
+
+
+## Protótipo interativo isolado — Movimentos, ações e formulários (2026-12-18)
+
+- Criada a entrada independente `web/movements-interactive-prototype.html`, servida em desenvolvimento por `/movements-interactive-prototype.html`. O preview existente `/design-system-preview.html` e a página funcional do produto não são substituídos.
+- A implementação utiliza MUI 9 e a ponte de tema/ThemeProvider existente do Orbe, permitindo alternar desktop/tablet/mobile, quatro paletas e modos claro/escuro.
+- A demonstração cobre listagem e filtros, seleção de movimentos, detalhe com Resumo/Histórico/Observações, menu de ações, confirmações, formulários de criação/edição, pagamento/recebimento, prestações, recorrências e ligação contextual a Cartões/Faturas.
+- Os movimentos e opções de formulário em `web/src/movements-prototype/model.ts` são dados demonstrativos. Todas as interações são locais à página; não chamam a API, não gravam operações e não validam o motor financeiro. As opções de contas, cartões, categorias e valores não representam dados reais.
+- Os formulários de liquidação de fatura e devolução são apenas uma representação visual dos fluxos especializados de Cartões/Faturas; não substituem os formulários funcionais já existentes.
+- A aba Observações permanece desativada para escrita porque a persistência ainda não está disponível. O protótipo não simula gravação de notas.
+- O preview usa 8 registos por página para facilitar a avaliação da interação; a especificação de produção mantém paginação server-side de 25 operações.
+- Não houve alteração de backend, contratos API, migrations, motor financeiro ou da composição da página Movimentos de produção.
+- **Validação:** execução de lint, 179 testes e build TypeScript/Vite no CI deve ser confirmada no head final deste registo. QA visual manual em browser, nos viewports e temas aprovados, continua obrigatório antes de promover qualquer componente para produção.
+- A implementação permanece na branch existente `feat/design-system-responsive-prototype`, na PR #39 em Draft. Não fazer merge sem aprovação explícita.
