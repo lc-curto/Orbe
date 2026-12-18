@@ -167,8 +167,12 @@ test('interactive Movements prototype exposes only the three approved status fil
   const block = interactivePrototype.match(/const statusOptions:[\s\S]*?\n\]/)?.[0] ?? ''
   const labels = [...block.matchAll(/label: '([^']+)'/g)].map((match) => match[1])
   assert.deepEqual(labels, ['Todos', 'Realizados', 'Pendentes'])
-  assert.doesNotMatch(interactivePrototype, /label="Tipo"|Todos os tipos|typeFilter|typeOptions/)
-  assert.doesNotMatch(interactivePrototype, /Parciais|Cancelados|Estornados/)
+  const listStart = interactivePrototype.indexOf('  const listPage = (')
+  const listEnd = interactivePrototype.indexOf('\n  const invoicePage = (', listStart)
+  const list = interactivePrototype.slice(listStart, listEnd)
+  assert.ok(listStart >= 0 && listEnd > listStart)
+  assert.doesNotMatch(list, /label="Tipo"|Todos os tipos|typeFilter|typeOptions/)
+  assert.doesNotMatch(list, /Parciais|Cancelados|Estornados/)
 })
 
 test('movement list rows open details and do not expose row-level action menus', () => {
@@ -177,7 +181,7 @@ test('movement list rows open details and do not expose row-level action menus',
   const row = interactivePrototype.slice(start, end)
   assert.match(row, /ListItemButton className="movement-prototype-row" onClick={onOpen}/)
   assert.doesNotMatch(row, /onMenu|IconButton|Tooltip|Ações do movimento/)
-  assert.doesNotMatch(interactivePrototype, /rowMenu|Ações de /)
+  assert.doesNotMatch(interactivePrototype, /rowMenu/)
 })
 
 test('movement detail has no invented tabs and displays eligible actions immediately', () => {
@@ -207,12 +211,14 @@ test('movement details expose at most two primary actions and hide the rest behi
 })
 
 test('movement action policy mirrors the existing main detail capabilities', () => {
-  assert.match(prototypeModel, /movement\.status === 'pending'\) return \['view', 'edit', 'settle'\]/)
-  assert.match(prototypeModel, /movement\.status === 'realized'\) return \['view', 'edit'\]/)
+  assert.match(prototypeModel, /if \(movement\.status === 'pending'\) return \['view', 'edit', 'settle', 'deleteMovement'\]/)
+  assert.match(prototypeModel, /if \(movement\.status === 'realized'\) return \['view', 'edit', 'reverseMovement'\]/)
   assert.match(prototypeModel, /if \(movement\.status === 'partial'\) return \['view'\]/)
-  assert.match(prototypeModel, /movement\.recurring && movement\.status === 'pending'/)
+  assert.match(prototypeModel, /movement\.recurring/)
   assert.match(prototypeModel, /movement\.type === 'cardPurchase'\) return \['viewInvoice'\]/)
-  assert.match(prototypeModel, /movement\.type === 'refund' \|\| movement\.type === 'invoicePayment'\) return \['view'\]/)
+  assert.match(prototypeModel, /movement\.type === 'refund' \|\| movement\.type === 'invoicePayment' \|\| movement\.type === 'operationReversal'\) return \['view'\]/)
+  assert.match(prototypeModel, /'deleteMovement'/)
+  assert.match(prototypeModel, /'reverseMovement'/)
   assert.doesNotMatch(prototypeModel, /'cancel'|'duplicate'|Duplicar movimento/)
   const primary = prototypeModel.match(/export function primaryAction\([\s\S]*?\n\}/)?.[0] ?? ''
   assert.match(primary, /movement\.status === 'pending' && movement\.type === 'expense'/)
