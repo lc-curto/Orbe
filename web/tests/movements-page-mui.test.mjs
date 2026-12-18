@@ -86,7 +86,7 @@ test('movement rows follow the approved prototype layout and leave the date to t
   assert.doesNotMatch(page.slice(page.indexOf('function operationSecondary'), page.indexOf('function MovementListItem')), /formatMovementDate\(operationDate/)
   assert.match(page, /groupOperationsByDate\(operations, month\)/)
   assert.match(page, /<Box component="section" key=\{group\.key\}/)
-  assert.match(page, /Movimentos de \\?${group\.label}/)
+  assert.ok(page.includes('aria-label={`Movimentos de ${group.label}`}'))
   assert.match(page, /gridTemplateColumns: '38px minmax\(0, 1fr\) max-content'/)
   assert.match(page, /<Box sx=\{\{ minWidth: 0, width: '100%', overflow: 'hidden' \}\}>/)
   assert.match(page, /textOverflow: 'ellipsis'/)
