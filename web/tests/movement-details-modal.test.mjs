@@ -358,7 +358,7 @@ test('editing a movement keeps settlement state and effective account read-only'
   assert.doesNotMatch(editForm, /name="edit-state"/)
   assert.doesNotMatch(editForm, /SelectInput id="edit-account"/)
   assert.match(editForm, /label="Estado atual"/)
-  assert.match(editForm, /Conta efetiva permanece fixa/)
+  assert.match(editForm, /conta efetiva permanece fixa/i)
   assert.match(editForm, /Anular recebimento/)
   assert.match(editForm, /Anular pagamento/)
 })
