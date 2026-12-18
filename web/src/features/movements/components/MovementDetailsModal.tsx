@@ -305,9 +305,20 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setRecurrenceCancelMode('following'); setRecurrenceMenuOpen(false) }}>Cancelar esta e as seguintes</Button>
           </> : null}
         </div> : null}
-      </div> : canEdit ? <Button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
-      </Button> : null}
+      </div> : <>
+        {canEdit ? <Button type="button" className="movement-details-icon-action" onClick={editOperation} aria-label="Editar movimento" title="Editar movimento" disabled={submitting}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" /></svg>
+        </Button> : null}
+        {canDeletePending || canAnnul ? <div className="movement-more-wrap">
+          <Button type="button" className="movement-more-trigger" onClick={() => setMovementMenuOpen((open) => !open)} aria-label="Mais ações do movimento" aria-expanded={movementMenuOpen} aria-haspopup="menu">
+            Mais ações
+          </Button>
+          {movementMenuOpen ? <div className="movement-more-menu" role="menu">
+            {canAnnul ? <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setAnnulmentOpen(true); setMovementMenuOpen(false) }}>{isIncome ? 'Anular recebimento' : 'Anular pagamento'}</Button> : null}
+            {canDeletePending ? <Button type="button" className="movement-more-danger" role="menuitem" onClick={() => { setDeletePendingOpen(true); setMovementMenuOpen(false) }}>Eliminar movimento pendente</Button> : null}
+          </div> : null}
+        </div> : null}
+      </>}
     </div>}
     onClose={onClose}
     dirty={confirmationDirty}
