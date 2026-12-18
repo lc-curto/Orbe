@@ -1488,7 +1488,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Cada movimento é apresentado num cartão independente, mantendo a linguagem visual já usada na aplicação.
 - Estrutura fixa: primeira linha com data e menu de três pontos; segunda linha com descrição e valor; terceira linha com estado e ação contextual discreta.
 - A categoria não aparece no cartão principal. Continua disponível nos filtros e na pesquisa.
-- O estado é sempre visível: realizado como «Pago» para receita/despesa; «Pendente»; «Parcialmente pago» para despesa parcial; cancelado quando aplicável. Para transferências, usar «Realizada», «Pendente» ou «Parcial», sem as classificar como pagamento/recebimento.
+- O estado é sempre visível: «Realizado», «Pendente», «Parcial» ou «Cancelado», conforme o tipo e o contrato. Quando a ação é descrita, despesa usa «Pagamento» e rendimento usa «Recebimento»; transferências usam apenas «Transferência».
 - O check verde, sem rótulo nem botão destacado, aparece apenas em receita/despesa pendente e abre o fluxo existente de seleção de conta efetiva e data.
 - Transferência é um tipo próprio entre contas do utilizador. O cartão mostra origem → destino quando as duas pernas e contas estão presentes no read model; não mostra «Transferência» como modalidade de pagamento.
 - Mostrar apenas metadados que existam no read model. `PURCHASE` identifica uma compra de cartão e pode ser apresentada como «Cartão»; não inferir modalidade a partir de categoria/descrição. A operação não expõe plano/número de prestações, portanto não mostrar «Parcelado» sem esse dado no contrato.
@@ -1521,7 +1521,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 
 ## Ação de confirmação sob o valor — Movimentos e Rota (2026-11-29)
-- O check verde de confirmar pagamento/recebimento fica alinhado abaixo do valor monetário, no mesmo eixo direito.
+- A confirmação pendente usa texto específico por natureza: «Confirmar pagamento» para despesa e «Confirmar recebimento» para rendimento. Não combinar os termos nem apresentar um controlo genérico de pagamento/recebimento.
 - A ação não aparece na linha de status/conta; status e metadados permanecem à esquerda, sem deslocamento.
 - Implementado dentro do componente compartilhado `MovementRow`, portanto a posição é idêntica na página Movimentos e no detalhe diário da Rota Financeira.
 - O botão mantém área de interação, nome acessível, tooltip, estado expandido e comportamento existente; não altera regra de elegibilidade nem fluxo de confirmação.
