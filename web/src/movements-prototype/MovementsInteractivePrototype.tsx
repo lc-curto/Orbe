@@ -278,7 +278,6 @@ function FormDialog({
               {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
             </TextField>
           ) : null}
-          <Alert severity="info" variant="outlined">Observações não são persistidas pela API nesta versão; o protótipo não apresenta este campo como gravável.</Alert>
         </>
       ) : null}
 
