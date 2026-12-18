@@ -169,6 +169,15 @@ function FormDialog({
   onClose: () => void
   onSubmit: (values: FormValues) => void
 }) {
+  const planSchedule = mode === 'adjustPlan' ? movement?.installment?.schedule ?? [] : []
+  const eligibleFutureInstallments = planSchedule
+    .filter(item => item.state === 'pending' && item.dueDate >= DEMO_TODAY)
+    .sort((left, right) => left.sequence - right.sequence)
+  const fixedPlanInstallments = planSchedule.filter(item => !eligibleFutureInstallments.some(future => future.sequence === item.sequence))
+  const overduePendingInstallments = planSchedule.filter(item => item.state === 'pending' && item.dueDate < DEMO_TODAY)
+  const currentFutureTotalCents = sumInstallmentCents(eligibleFutureInstallments)
+  const fixedPlanTotalCents = sumInstallmentCents(fixedPlanInstallments)
+  const currentFirstFutureDate = eligibleFutureInstallments[0]?.dueDate ?? ''
   const [kind, setKind] = useState<'expense' | 'income'>(movement?.type === 'income' || mode === 'income' ? 'income' : 'expense')
   const [title, setTitle] = useState(movement?.title ?? '')
   const [amount, setAmount] = useState(String(movement?.amount ?? ''))
@@ -190,8 +199,27 @@ function FormDialog({
   const [endDate, setEndDate] = useState('')
   const [seriesScope, setSeriesScope] = useState<'single' | 'following'>(scope)
   const [notes, setNotes] = useState('')
-  const [remaining, setRemaining] = useState(String(movement?.installment?.remaining ?? ''))
-  const [nextDue, setNextDue] = useState('2027-01-20')
+  const [remaining, setRemaining] = useState(eligibleFutureInstallments.length ? centsToInput(currentFutureTotalCents) : '')
+  const [nextDue, setNextDue] = useState(currentFirstFutureDate)
+
+  const requestedFutureCents = parseAmountCents(remaining)
+  const minimumFutureCents = BigInt(eligibleFutureInstallments.length)
+  const canUpdatePlan = eligibleFutureInstallments.length > 0
+    && requestedFutureCents !== null
+    && requestedFutureCents >= minimumFutureCents
+    && Boolean(nextDue)
+    && nextDue >= DEMO_TODAY
+    && (requestedFutureCents !== currentFutureTotalCents || nextDue !== currentFirstFutureDate)
+  const previewFutureAmounts = canUpdatePlan
+    ? splitInstallmentCents(requestedFutureCents, eligibleFutureInstallments.length)
+    : []
+  const previewAnchorDay = nextDue === currentFirstFutureDate
+    ? movement?.installment?.dueDay ?? Number(currentFirstFutureDate.slice(8, 10))
+    : Number(nextDue.slice(8, 10))
+  const previewFutureDates = canUpdatePlan
+    ? monthlyInstallmentDates(nextDue, eligibleFutureInstallments.length, previewAnchorDay)
+    : []
+  const overduePendingTotalCents = sumInstallmentCents(overduePendingInstallments)
 
   const isCommon = ['expense', 'income', 'edit', 'recurrence'].includes(mode)
   const isTransfer = mode === 'transfer'
@@ -206,7 +234,7 @@ function FormDialog({
 
   const valid = () => {
     if (isConfirm) return Boolean(account && date && date <= '2026-12-18')
-    if (mode === 'adjustPlan') return Boolean(Number(remaining) > 0 && nextDue)
+    if (mode === 'adjustPlan') return canUpdatePlan
     if (isTransfer) return Boolean(Number(amount) > 0 && origin && destination && origin !== destination)
     return Boolean(title.trim() && Number(amount) > 0 && category && date)
       && (recurring || paymentMethod === 'card' || status !== 'realized' || Boolean(account))
@@ -222,6 +250,7 @@ function FormDialog({
       date, account, origin, destination, paymentMethod, paymentMode, card,
       installments: Number(installments), firstPaid, firstPaidAccount, firstPaidDate,
       recurring, frequency, endDate, scope: seriesScope,
+      remaining, nextDue, planId: movement?.installment?.planId ?? movement?.id ?? '',
     })
   }
 
@@ -229,7 +258,7 @@ function FormDialog({
     <Stack direction="row" spacing={1} sx={{ pt: 2, justifyContent: 'flex-end' }}>
       <Button color="inherit" onClick={onClose}>Cancelar</Button>
       <Button variant="contained" type="submit" form="movement-demo-form" disabled={!valid()}>
-        {isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Guardar novo plano' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
+        {isConfirm ? 'Confirmar no protótipo' : mode === 'adjustPlan' ? 'Guardar nova distribuição' : isTransfer ? 'Guardar transferência' : mode === 'recurrence' ? 'Guardar recorrência' : mode === 'edit' ? 'Guardar alterações' : kind === 'income' ? 'Guardar rendimento' : 'Guardar gasto'}
       </Button>
     </Stack>
   )
@@ -382,9 +411,49 @@ function FormDialog({
 
       {mode === 'adjustPlan' ? (
         <>
-          <Alert severity="warning" variant="outlined">Apenas prestações futuras pendentes são reorganizadas. Prestações pagas e a quantidade total não são alteradas.</Alert>
-          <TextField label="Novo valor total em aberto" type="number" value={remaining} onChange={event => setRemaining(event.target.value)} fullWidth required slotProps={{ input: { startAdornment: <InputAdornment position="start">€</InputAdornment> } }}/>
-          <TextField type="date" label="Novo vencimento da próxima prestação" value={nextDue} onChange={event => setNextDue(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: '2026-12-18' } }}/>
+          <Alert severity="warning" variant="outlined">
+            Apenas prestações PENDENTES com vencimento hoje ou posterior serão reorganizadas. Prestações pagas e prestações pendentes vencidas permanecem inalteradas. A quantidade de prestações elegíveis mantém-se.
+          </Alert>
+          {eligibleFutureInstallments.length ? <>
+            <TextField
+              label="Novo total das prestações futuras"
+              type="text"
+              value={remaining}
+              onChange={event => setRemaining(event.target.value)}
+              fullWidth
+              required
+              helperText={`Distribuído por ${eligibleFutureInstallments.length} prestações. Mínimo: ${money(eligibleFutureInstallments.length / 100)}.`}
+              slotProps={{ htmlInput: { inputMode: 'decimal' }, input: { startAdornment: <InputAdornment position="start">€</InputAdornment> } }}
+            />
+            <TextField
+              type="date"
+              label="Novo vencimento da próxima prestação"
+              value={nextDue}
+              onChange={event => setNextDue(event.target.value)}
+              fullWidth
+              required
+              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: DEMO_TODAY } }}
+            />
+            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+              <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Pré-visualização da alteração</Typography>
+              <MetaLine label="Prestações a reorganizar" value={String(eligibleFutureInstallments.length)}/>
+              <MetaLine label="Total atual elegível" value={money(Number(currentFutureTotalCents) / 100)}/>
+              <MetaLine label="Total preservado (pagas e vencidas)" value={money(Number(fixedPlanTotalCents) / 100)}/>
+              <MetaLine label="Prestações vencidas preservadas" value={overduePendingInstallments.length + ' · ' + money(Number(overduePendingTotalCents) / 100)}/>
+              <MetaLine label="Novo total das prestações futuras" value={requestedFutureCents === null ? '—' : money(Number(requestedFutureCents) / 100)}/>
+              <MetaLine label="Novo total do plano" value={requestedFutureCents === null ? '—' : money(Number(fixedPlanTotalCents + requestedFutureCents) / 100)}/>
+              <Divider sx={{ my: 1 }}/>
+              {previewFutureAmounts.length ? <Stack spacing={0.75}>
+                {eligibleFutureInstallments.map((installment, index) => (
+                  <Typography key={installment.sequence} variant="caption" sx={{ color: 'text.secondary' }}>
+                    Prestação {installment.sequence}: {money(installment.amount)} → {money(Number(previewFutureAmounts[index]) / 100)} · {dateLabel(installment.dueDate)} → {dateLabel(previewFutureDates[index])}
+                  </Typography>
+                ))}
+              </Stack> : <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>
+                O novo total tem de permitir pelo menos 0,01 € por cada prestação futura e representar uma alteração efetiva.
+              </Alert>}
+            </Paper>
+          </> : <Alert severity="error" variant="outlined">Não existem prestações pendentes com vencimento hoje ou posterior para reorganizar. Nenhuma prestação será alterada.</Alert>}
         </>
       ) : null}
 
