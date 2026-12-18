@@ -53,9 +53,9 @@ const addMonths = (value: string, delta: number) => {
 const DEMO_TODAY = '2026-12-18'
 
 function parseAmountCents(value: string | number): bigint | null {
-  let normalized = String(value).trim().replace(/[€\\s]/g, '')
-  if (normalized.includes(',')) normalized = normalized.replace(/\\./g, '').replace(',', '.')
-  const match = /^(\\d+)(?:\\.(\\d{1,2}))?$/.exec(normalized)
+  let normalized = String(value).trim().replace(/[€\s]/g, '')
+  if (normalized.includes(',')) normalized = normalized.replace(/\./g, '').replace(',', '.')
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(normalized)
   if (!match) return null
   return BigInt(match[1]) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))
 }
@@ -438,7 +438,7 @@ function FormDialog({
               <Typography variant="subtitle2" sx={{ fontWeight: 800, mb: 1 }}>Pré-visualização da alteração</Typography>
               <MetaLine label="Prestações a reorganizar" value={String(eligibleFutureInstallments.length)}/>
               <MetaLine label="Total atual elegível" value={money(Number(currentFutureTotalCents) / 100)}/>
-              <MetaLine label="Total preservado (pagas e vencidas)" value={money(Number(fixedPlanTotalCents) / 100)}/>
+              <MetaLine label="Total preservado (fora do âmbito da alteração)" value={money(Number(fixedPlanTotalCents) / 100)}/>
               <MetaLine label="Prestações vencidas preservadas" value={overduePendingInstallments.length + ' · ' + money(Number(overduePendingTotalCents) / 100)}/>
               <MetaLine label="Novo total das prestações futuras" value={requestedFutureCents === null ? '—' : money(Number(requestedFutureCents) / 100)}/>
               <MetaLine label="Novo total do plano" value={requestedFutureCents === null ? '—' : money(Number(fixedPlanTotalCents + requestedFutureCents) / 100)}/>
