@@ -6,10 +6,9 @@ export type DemoMovementType =
   | 'accountInstallment'
   | 'invoicePayment'
   | 'refund'
-  | 'operationReversal'
   | 'openingBalance'
 
-export type DemoMovementStatus = 'pending' | 'realized' | 'partial' | 'cancelled' | 'reversed'
+export type DemoMovementStatus = 'pending' | 'realized' | 'partial' | 'cancelled'
 
 export type DemoHistoryEvent = {
   id: string
@@ -48,8 +47,6 @@ export type DemoMovement = {
   originDescription?: string
   notes?: string
   history: DemoHistoryEvent[]
-  sourceMovementId?: string
-  reversalOfType?: 'expense' | 'income' | 'accountInstallment' | 'transfer'
 }
 
 const event = (id: string, title: string, description: string, date: string, tone: DemoHistoryEvent['tone'] = 'neutral'): DemoHistoryEvent => ({
@@ -126,18 +123,14 @@ export const initialDemoMovements: DemoMovement[] = [
     ],
   },
   {
-    id: 'm-13', type: 'expense', title: 'Reparação de bicicleta', amount: 48, status: 'reversed',
+    id: 'm-13', type: 'expense', title: 'Reparação de bicicleta', amount: 48, status: 'realized',
     date: '2026-12-14', category: 'Transporte', account: 'Conta principal',
-    history: [
-      event('h-13a', 'Gasto registado', 'Pagamento original confirmado.', '12 dez 2026', 'success'),
-      event('h-13b', 'Pagamento revertido', 'A reversão permanece registada num movimento compensatório associado.', '16 dez 2026', 'warning'),
-    ],
+    history: [event('h-13a', 'Gasto registado', 'Pagamento confirmado.', '12 dez 2026', 'success')],
   },
   {
-    id: 'm-14', type: 'operationReversal', title: 'Reversão · Reparação de bicicleta', amount: 48, status: 'realized',
-    date: '2026-12-16', category: 'Transporte', account: 'Conta principal',
-    sourceMovementId: 'm-13', reversalOfType: 'expense', originDescription: 'Reparação de bicicleta',
-    history: [event('h-14', 'Movimento compensatório registado', 'Reversão do pagamento original. Referência: Reparação de bicicleta.', '16 dez 2026', 'success')],
+    id: 'm-14', type: 'income', title: 'Anulação · Reparação de bicicleta', amount: 48, status: 'realized',
+    date: '2026-12-16', category: 'Outros rendimentos', account: 'Conta principal',
+    history: [event('h-14', 'Rendimento registado', 'Movimento de sinal oposto que neutraliza o gasto original.', '16 dez 2026', 'success')],
   },
 ]
 
@@ -165,7 +158,6 @@ export function typeLabel(type: DemoMovementType): string {
     cardPurchase: 'Compra no cartão',
     accountInstallment: 'Prestação por conta',
     invoicePayment: 'Liquidação de fatura',
-    operationReversal: 'Movimento de reversão',
     refund: 'Devolução de compra',
     openingBalance: 'Saldo inicial',
   }
@@ -178,17 +170,16 @@ export function statusLabel(status: DemoMovementStatus): string {
     realized: 'Realizado',
     partial: 'Parcial',
     cancelled: 'Cancelado',
-    reversed: 'Estornado',
   }
   return labels[status]
 }
 
 export function getDemoActions(movement: DemoMovement): DemoAction[] {
-  if (movement.type === 'openingBalance' || movement.status === 'cancelled' || movement.status === 'reversed') return ['view']
+  if (movement.type === 'openingBalance' || movement.status === 'cancelled') return ['view']
 
   // Cart purchases remain visible in Movements, but their specialist actions belong to Cards/Invoices.
   if (movement.type === 'cardPurchase') return ['viewInvoice']
-  if (movement.type === 'refund' || movement.type === 'invoicePayment' || movement.type === 'operationReversal') return ['view']
+  if (movement.type === 'refund' || movement.type === 'invoicePayment') return ['view']
 
   if (movement.type === 'transfer') {
     return movement.status === 'realized' ? ['view', 'cancelTransfer'] : ['view']
