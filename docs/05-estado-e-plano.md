@@ -1651,3 +1651,16 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - CI: o commit `f620c942` iniciou execução do Web CI; o commit `70afcc3c` precisa de run associado. Não declarar esta etapa validada até ambos concluírem com sucesso.
 - O resultado é uma primeira implementação visual no protótipo, não a migração do detalhe funcional. A matriz de elegibilidade demonstrativa continua sujeita a reconciliação com a implementação funcional e não deve ser ligada a operações reais.
 - QA visual no browser permanece obrigatório para validar proporções, scroll, menu, safe areas e os quatro temas nos modos claro/escuro.
+
+
+### Revisão da direção visual — Minimal Premium (2026-12-18)
+
+- O utilizador reviu as propostas e confirmou maior alinhamento com **B — Minimal Premium** (referência visual enviada em 2026-12-18), substituindo C — Modern Banking como direção principal.
+- C permanece apenas como influência funcional para clareza dos estados e organização contextual das ações; não deve dominar a linguagem visual.
+- Princípios visuais aprovados: superfície clara e discreta; bordas finas; poucos cartões internos; valor e descrição com hierarquia tipográfica natural; estado compacto junto da data; informações em linhas com rótulos à esquerda e valores alinhados à direita; ação principal integrada ao conteúdo; edição e demais ações secundárias em segundo plano.
+- Primeira adaptação no protótipo:
+  - `MovementDetailsContent.tsx`: removido o cartão financeiro destacado; tipo, valor, descrição, estado e data passam a integrar uma composição minimalista; metadados organizados como linhas.
+  - `MovementActionPrototypeDialog.tsx`: menu contextual posicionado junto à identificação do movimento; CTA de próxima ação discreto e edição como ação secundária.
+- A página principal de Movimentos continua preservada. Não houve alteração de regras financeiras ou contratos API.
+- O CI das versões anteriores da composição C falhou na etapa TypeScript/build por incompatibilidade de props do MUI Stack. A incompatibilidade foi corrigida no commit `8919b319`; commits seguintes implementam a revisão Minimal Premium. Aguardando CI dos commits atuais para confirmação.
+- Ainda falta validar visualmente a proposta no browser, em todos os temas e modos. A matriz de ações do protótipo continua demonstrativa e não deve ser ligada a operações reais.
