@@ -147,7 +147,7 @@ export function MovementActionPrototypeDialog(props: Props) {
         }}
       >
         <Stack spacing={0.75}>
-          <Stack direction="row" spacing={1} alignItems="center">
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
             <Chip
               size="small"
               label={operationType.replaceAll('_', ' ')}
@@ -190,11 +190,8 @@ export function MovementActionPrototypeDialog(props: Props) {
           >
             <Stack
               direction="row"
-              alignItems="center"
-              justifyContent="space-between"
-              flexWrap="wrap"
               useFlexGap
-              gap={1.5}
+              sx={{ alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5 }}
             >
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, lineHeight: 1.4 }}>
