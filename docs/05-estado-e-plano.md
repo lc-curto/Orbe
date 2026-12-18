@@ -1746,3 +1746,19 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - O conteúdo recebe foco inicial no próprio contêiner (`tabIndex=-1`, `autoFocus`) para evitar que o foco automático salte para uma ação inferior e desloque a leitura para o meio do conteúdo.
 - Commit: `3890883d`.
 - Verificar em browser: título e valor devem iniciar visíveis, Paper deve ocupar pelo menos 80% do frame nos tamanhos usuais e nenhuma ação pode ficar cortada. O uso de foco no contêiner deve manter navegação por teclado funcional.
+
+
+### Diagnóstico e correção da rolagem/corte do diálogo — 2026-12-18
+
+- As capturas após `3890883d` mostraram o título/valor parcialmente ocultos e o conteúdo iniciando deslocado.
+- Causa 1 confirmada pelo TypeScript: o objeto `sx` do Paper declarava `minHeight` duas vezes; a segunda declaração (`0`) anulava a regra anterior. O CI falhou com TS1117.
+- Causa 2: `autoFocus` no `DialogContent` fazia o navegador deslocar o conteúdo no momento da abertura, explicando capturas com o topo cortado.
+- Causa 3: regras de container query em `preview.css` não definiam altura explícita para o Dialog root/container e impunham dimensões conflitantes ao Paper.
+- Correção:
+  - removida a duplicação de `minHeight`;
+  - removido `autoFocus` do conteúdo;
+  - root e container mobile passam a declarar `width/height:100%` em relação ao frame;
+  - Paper mobile passa a ocupar 88% da altura, com mínimo de 80% e máximo de 92%;
+  - o scroll permanece apenas no conteúdo quando exceder a área disponível, sem deslocamento automático inicial.
+- Commits: `dabeaeac` e `41ccdc82`.
+- A validação visual e o CI do novo HEAD ainda são obrigatórios. Não considerar o diálogo concluído nem recomendar pull antes de confirmar ambos.
