@@ -12,8 +12,8 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { annulOperation, deletePendingOperation, cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, updateInstallmentPlan, type PurchaseRefundInput } from '../api/finance'
-import type { Operation } from '../api/types'
+import { annulOperation, cancelRecurrenceOccurrence, deletePendingOperation, cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, fetchRecurrenceOccurrences, materializeRecurrenceOccurrence, payInstallment, refundCardPurchase, reverseInstallmentPayment, updateInstallmentPlan, updateRecurrenceOccurrence, type PurchaseRefundInput } from '../api/finance'
+import type { Operation, RecurrenceOccurrence } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
 import { CardsPage } from '../features/cards/pages/CardsPage'
@@ -133,6 +133,7 @@ export default function App() {
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [discardAction, setDiscardAction] = useState<(() => void) | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
+  const [selectedRecurrenceOccurrence, setSelectedRecurrenceOccurrence] = useState<RecurrenceOccurrence | undefined>()
   const installmentRequestKeys = useRef(new Map<string, string>())
   const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
@@ -148,6 +149,36 @@ export default function App() {
       ? { cardId, invoiceId, purchaseId }
       : null
   })
+
+  useEffect(() => {
+    const occurrenceId = selectedMovement?.recurrence_occurrence?.id
+    let active = true
+
+    void Promise.resolve()
+      .then(() => {
+        if (!occurrenceId || finance.data.recurrences.length === 0) {
+          if (active) setSelectedRecurrenceOccurrence(undefined)
+          return undefined
+        }
+
+        return Promise.all(
+          finance.data.recurrences.map((schedule) => fetchRecurrenceOccurrences(schedule.id)),
+        ).then((collections) => {
+          if (active) {
+            setSelectedRecurrenceOccurrence(
+              collections.flat().find((occurrence) => occurrence.id === occurrenceId),
+            )
+          }
+        })
+      })
+      .catch(() => {
+        if (active) setSelectedRecurrenceOccurrence(undefined)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [selectedMovement?.id, selectedMovement?.recurrence_occurrence?.id, finance.data.recurrences])
 
   function confirmDiscardOpenOverlay(onDiscard: () => void): boolean {
     const hasOpenForm = Boolean(activeForm || editingOperation)
@@ -429,6 +460,43 @@ export default function App() {
     notify('Prestações futuras atualizadas. Os pagamentos anteriores foram preservados.')
   }
 
+  async function confirmRecurrenceOccurrence(occurrenceId: number, accountId: number, effectiveAt: string) {
+    await materializeRecurrenceOccurrence(occurrenceId, { account_id: accountId, effective_at: effectiveAt })
+    setSelectedMovement(null)
+    setSelectedRecurrenceOccurrence(undefined)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Ocorrência recorrente confirmada como realizada.')
+  }
+
+  async function updateRecurrenceOccurrenceAction(
+    occurrenceId: number,
+    input: { amount: string; category_id: number; description: string; scheduled_at?: string },
+    andFollowing: boolean,
+  ) {
+    await updateRecurrenceOccurrence(occurrenceId, input, andFollowing)
+    setSelectedMovement(null)
+    setSelectedRecurrenceOccurrence(undefined)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify(andFollowing ? 'Esta ocorrência e as seguintes foram atualizadas.' : 'Ocorrência atualizada.')
+  }
+
+  async function cancelRecurrenceOccurrenceAction(occurrenceId: number, andFollowing: boolean) {
+    await cancelRecurrenceOccurrence(occurrenceId, andFollowing)
+    setSelectedMovement(null)
+    setSelectedRecurrenceOccurrence(undefined)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify(andFollowing ? 'Esta ocorrência e as seguintes foram canceladas.' : 'Ocorrência cancelada.')
+  }
+
   async function cancelPurchase(purchaseId: number, idempotencyKey: string) {
     await cancelCardPurchase(purchaseId, idempotencyKey)
     setSelectedMovement(null)
@@ -667,7 +735,28 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} onDeletePendingOperation={deletePendingMovement} onAnnulOperation={annulMovement} /> : null}
+        {selectedMovement ? <MovementDetailsModal
+          key={selectedMovement.id}
+          operation={selectedMovement}
+          selectedInvoiceId={selectedMovementInvoiceId}
+          accounts={finance.data.accounts}
+          invoices={finance.data.invoices}
+          categories={finance.data.categories}
+          recurrenceOccurrence={selectedRecurrenceOccurrence}
+          onClose={() => setSelectedMovement(null)}
+          onEditOperation={openEditOperation}
+          onConfirmOperation={confirmPendingOperation}
+          onConfirmOccurrence={confirmRecurrenceOccurrence}
+          onUpdateOccurrence={updateRecurrenceOccurrenceAction}
+          onCancelOccurrence={cancelRecurrenceOccurrenceAction}
+          onCancelTransfer={cancelTransferOperation}
+          onPayInstallment={payAccountInstallment}
+          onReverseInstallmentPayment={reverseAccountInstallmentPayment}
+          onUpdateInstallmentPlan={updateAccountInstallmentPlan}
+          onViewPurchase={openPurchaseInCards}
+          onDeletePendingOperation={deletePendingMovement}
+          onAnnulOperation={annulMovement}
+        /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
