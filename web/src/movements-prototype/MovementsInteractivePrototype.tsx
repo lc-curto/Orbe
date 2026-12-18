@@ -388,7 +388,7 @@ function DetailSurface({
             {allActions.map(action => <MenuItem key={action} onClick={() => { setAnchor(null); onAction(action) }}>{actionLabel(action)}</MenuItem>)}
           </Menu>
         </Stack>
-        <Typography variant="h3" fontWeight={850} className="movement-prototype-amount" sx={{ mt: 2 }}><Amount item={item} strong/></Typography>
+        <Typography variant="h3" className="movement-prototype-amount" sx={{ mt: 2, fontWeight: 850 }}><Amount item={item} strong/></Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>{dateLabel(item.date)} · {item.category}</Typography>
       </Box>
       <Tabs value={tab} onChange={(_, value: number) => setTab(value)} variant="fullWidth" sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}>
@@ -438,7 +438,7 @@ function DetailSurface({
           {item.type === 'openingBalance' ? <Alert severity="info" variant="outlined">Saldo inicial é uma posição de abertura; não é receita nem gasto e não permite edição direta.</Alert> : null}
         </Stack> : null}
         {tab === 1 ? <Stack spacing={1.8}>
-          <Typography variant="subtitle2" fontWeight={800}>Eventos associados</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Eventos associados</Typography>
           {item.history.map((event, index) => <Stack key={event.id} direction="row" spacing={1.4}>
             <Box sx={{ width: 9, height: 9, borderRadius: '50%', bgcolor: event.tone === 'success' ? 'success.main' : event.tone === 'warning' ? 'warning.main' : event.tone === 'danger' ? 'error.main' : 'text.disabled', mt: 0.8, flex: '0 0 auto' }}/>
             <Box sx={{ flex: 1, pb: index === item.history.length - 1 ? 0 : 1.2, borderBottom: index === item.history.length - 1 ? 0 : 1, borderColor: 'divider' }}>
@@ -495,7 +495,7 @@ function ActionConfirmation({
       <Alert severity="warning" variant="outlined" sx={{ mb: 2 }}>Ação demonstrativa. Nenhuma operação financeira real será alterada.</Alert>
       <Typography variant="body2">{explanation}</Typography>
       <Paper variant="outlined" sx={{ p: 2, mt: 2 }}>
-        <Typography variant="subtitle2" fontWeight={800}>{item.title}</Typography>
+        <Typography variant="subtitle2" sx={{ fontWeight: 800 }}>{item.title}</Typography>
         <Typography variant="body2" sx={{ color: 'text.secondary' }}>{labels[item.type]} · {dateLabel(item.date)}</Typography>
         <Typography variant="h6" sx={{ fontWeight: 800, mt: 1 }}>{money(item.amount)}</Typography>
       </Paper>
@@ -740,13 +740,13 @@ export default function MovementsInteractivePrototype() {
   }
 
   const renderToolbar = (
-    <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', md: 'center' }} spacing={1.5} sx={{ maxWidth: 1480, mx: 'auto', mb: 2 }}>
-      <Stack direction="row" alignItems="center" spacing={1.2}>
+    <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5} sx={{ maxWidth: 1480, mx: 'auto', mb: 2, justifyContent: 'space-between', alignItems: { xs: 'stretch', md: 'center' } }}>
+      <Stack direction="row" spacing={1.2} sx={{ alignItems: 'center' }}>
         <Box sx={{ width: 36, height: 36, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2, fontWeight: 900 }}>O</Box>
-        <Box><Typography fontWeight={850} lineHeight={1.1}>Orbe · Protótipo interativo</Typography><Typography variant="caption" color="text.secondary">Movimentos, ações e formulários · dados demonstrativos</Typography></Box>
+        <Box><Typography sx={{ fontWeight: 850, lineHeight: 1.1 }}>Orbe · Protótipo interativo</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Movimentos, ações e formulários · dados demonstrativos</Typography></Box>
         <Chip size="small" label="MUI 9" color="primary" variant="outlined"/>
       </Stack>
-      <Stack direction="row" alignItems="center" justifyContent="flex-end" flexWrap="wrap" spacing={1}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
         <ToggleButtonGroup size="small" exclusive value={viewport} onChange={(_, value: Viewport | null) => { if (value) setViewport(value) }}>
           <ToggleButton value="desktop">Desktop</ToggleButton><ToggleButton value="tablet">Tablet</ToggleButton><ToggleButton value="mobile">Mobile</ToggleButton>
         </ToggleButtonGroup>
@@ -763,17 +763,17 @@ export default function MovementsInteractivePrototype() {
     <Stack spacing={2.2} sx={{ p: mobile ? 1.5 : 3, minWidth: 0 }}>
       <Stack direction="row" spacing={1} sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
         <Box sx={{ minWidth: 0 }}><Typography variant="h4" sx={{ fontWeight: 850, letterSpacing: '-.04em' }}>Movimentos</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Registo e gestão das operações financeiras</Typography></Box>
-        <Stack direction="row" spacing={0.3} alignItems="center">
+        <Stack direction="row" spacing={0.3} sx={{ alignItems: 'center' }}>
           <IconButton size="small" onClick={() => { setMonth(shiftMonth(month, -1)); setCurrentPage(1) }} aria-label="Mês anterior"><AppIcon name="chevronLeft"/></IconButton>
           <Button size="small" color="inherit" onClick={() => { setMonth('2026-12'); setCurrentPage(1) }}>{monthLabel(month)}</Button>
           <IconButton size="small" onClick={() => { setMonth(shiftMonth(month, 1)); setCurrentPage(1) }} aria-label="Mês seguinte"><AppIcon name="chevronRight"/></IconButton>
         </Stack>
       </Stack>
-      <Alert severity="info" icon={false} sx={{ py: 0.1 }}><Typography component="span" variant="caption" fontWeight={800}>DEMONSTRAÇÃO — </Typography><Typography component="span" variant="caption">dados fictícios e ações simuladas. Nenhuma informação é enviada à API.</Typography></Alert>
-      <Box display="grid" gridTemplateColumns={mobile ? '1fr 1fr' : 'repeat(3, 1fr)'} gap={1.2}>
-        <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Receitas realizadas</Typography><Typography variant="h6" color="success.main" fontWeight={850}>{money(income)}</Typography></CardContent></Card>
-        <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Gastos realizados</Typography><Typography variant="h6" fontWeight={850}>{money(expense)}</Typography></CardContent></Card>
-        <Card variant="outlined" sx={{ gridColumn: mobile ? '1 / -1' : 'auto' }}><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" color="text.secondary">Resultado do período</Typography><Typography variant="h6" fontWeight={850} color={income - expense >= 0 ? 'success.main' : 'error.main'}>{money(income - expense)}</Typography></CardContent></Card>
+      <Alert severity="info" icon={false} sx={{ py: 0.1 }}><Typography component="span" variant="caption" sx={{ fontWeight: 800 }}>DEMONSTRAÇÃO — </Typography><Typography component="span" variant="caption">dados fictícios e ações simuladas. Nenhuma informação é enviada à API.</Typography></Alert>
+      <Box sx={{ display: 'grid', gridTemplateColumns: mobile ? '1fr 1fr' : 'repeat(3, 1fr)', gap: 1.2 }}>
+        <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>Receitas realizadas</Typography><Typography variant="h6" sx={{ color: 'success.main', fontWeight: 850 }}>{money(income)}</Typography></CardContent></Card>
+        <Card variant="outlined"><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>Gastos realizados</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>{money(expense)}</Typography></CardContent></Card>
+        <Card variant="outlined" sx={{ gridColumn: mobile ? '1 / -1' : 'auto' }}><CardContent sx={{ p: 1.8, '&:last-child': { pb: 1.8 } }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>Resultado do período</Typography><Typography variant="h6" sx={{ fontWeight: 850, color: income - expense >= 0 ? 'success.main' : 'error.main' }}>{money(income - expense)}</Typography></CardContent></Card>
       </Box>
       <Stack direction={mobile ? 'column' : 'row'} spacing={1.2}>
         <TextField size="small" fullWidth placeholder="Pesquisar movimentos" value={search} onChange={event => { setSearch(event.target.value); setCurrentPage(1) }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><AppIcon name="search"/></InputAdornment>, endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch('')}><AppIcon name="close" size={15}/></IconButton></InputAdornment> : null } }}/>
@@ -781,7 +781,7 @@ export default function MovementsInteractivePrototype() {
           {typeOptions.map(option => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
         </TextField>
       </Stack>
-      <Stack direction="row" flexWrap="wrap" gap={0.75}>
+      <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 0.75 }}>
         {statusOptions.map(option => <Chip key={option.value} clickable label={option.label} color={statusFilter === option.value ? 'primary' : 'default'} variant={statusFilter === option.value ? 'filled' : 'outlined'} onClick={() => { setStatusFilter(option.value); setCurrentPage(1) }}/>)}
       </Stack>
       <Paper variant="outlined" sx={{ borderRadius: 2, overflow: 'hidden' }}>
@@ -792,7 +792,7 @@ export default function MovementsInteractivePrototype() {
           <Box sx={{ px: 2, py: 0.8, bgcolor: 'action.hover', borderBottom: 1, borderColor: 'divider' }}><Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 800 }}>{dateLabel(date)}</Typography></Box>
           <List disablePadding>{items.map(item => <Box key={item.id}><MovementRow item={item} compact={mobile} onOpen={() => setSelectedId(item.id)} onMenu={event => setRowMenu({ anchor: event.currentTarget, id: item.id })}/><Divider component="li" sx={{ ml: 2 }}/></Box>)}</List>
         </Box>)}
-        <Stack direction={mobile ? 'column' : 'row'} alignItems="center" justifyContent="space-between" gap={1} px={2} py={1.4}>
+        <Stack direction={mobile ? 'column' : 'row'} sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, px: 2, py: 1.4 }}>
           <Typography variant="caption" color="text.secondary">Página {currentPage} de {Math.max(1, Math.ceil(filtered.length / pageSize))} · 25 por página no produto</Typography>
           <Pagination count={Math.max(1, Math.ceil(filtered.length / pageSize))} page={currentPage} onChange={(_, value) => setCurrentPage(value)} size="small"/>
         </Stack>
@@ -810,22 +810,22 @@ export default function MovementsInteractivePrototype() {
       </Stack>
       <Card variant="outlined"><CardContent>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
-          <Box><Typography variant="overline" color="text.secondary">CARTÃO</Typography><Typography variant="h6" fontWeight={850}>Visa Infinite</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Fatura de Dezembro 2026</Typography></Box>
+          <Box><Typography variant="overline" sx={{ color: 'text.secondary' }}>CARTÃO</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>Visa Infinite</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>Fatura de Dezembro 2026</Typography></Box>
           <Chip color="warning" label="Parcialmente paga"/>
         </Stack>
         <Divider sx={{ my: 2 }}/>
-        <Box display="grid" gridTemplateColumns={mobile ? '1fr 1fr' : 'repeat(3,1fr)'} gap={2}>
-          <Box><Typography variant="caption" color="text.secondary">Total da fatura</Typography><Typography variant="h6" fontWeight={850}>{money(1440)}</Typography></Box>
-          <Box><Typography variant="caption" color="text.secondary">Pago</Typography><Typography variant="h6" color="success.main" fontWeight={850}>{money(600)}</Typography></Box>
-          <Box><Typography variant="caption" color="text.secondary">Em aberto</Typography><Typography variant="h6" fontWeight={850}>{money(840)}</Typography></Box>
+        <Box sx={{ display: 'grid', gridTemplateColumns: mobile ? '1fr 1fr' : 'repeat(3,1fr)', gap: 2 }}>
+          <Box><Typography variant="caption" sx={{ color: 'text.secondary' }}>Total da fatura</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>{money(1440)}</Typography></Box>
+          <Box><Typography variant="caption" sx={{ color: 'text.secondary' }}>Pago</Typography><Typography variant="h6" sx={{ color: 'success.main', fontWeight: 850 }}>{money(600)}</Typography></Box>
+          <Box><Typography variant="caption" sx={{ color: 'text.secondary' }}>Em aberto</Typography><Typography variant="h6" sx={{ fontWeight: 850 }}>{money(840)}</Typography></Box>
         </Box>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} mt={2.5}>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ mt: 2.5 }}>
           <Button variant="contained" onClick={() => openForm('invoicePayment')}>Registar pagamento</Button>
           <Button variant="outlined" onClick={() => openForm('refund', invoiceContext?.id)}>Registar devolução</Button>
         </Stack>
       </CardContent></Card>
       <Paper variant="outlined" sx={{ borderRadius: 2 }}>
-        <Box sx={{ px: 2, py: 1.5 }}><Typography variant="subtitle2" fontWeight={800}>Movimentos incluídos</Typography></Box>
+        <Box sx={{ px: 2, py: 1.5 }}><Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Movimentos incluídos</Typography></Box>
         {[
           ['Portátil', 'Compra · 4/12', 312], ['Acessórios de informática', 'Compra', 72.5], ['Pagamento de fatura', 'Liquidação', -600],
         ].map(item => <Box key={item[0]}><Divider/><Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', px: 2, py: 1.5 }}>
@@ -844,7 +844,7 @@ export default function MovementsInteractivePrototype() {
     <Box className="movement-prototype-frame" ref={setFrameElement} sx={{ width: '100%', maxWidth: frameWidth, minHeight: mobile ? '100vh' : 800, mx: 'auto' }}>
       <Stack direction="row" sx={{ minHeight: 'inherit', alignItems: 'stretch' }}>
         <Box sx={{ width: 220, flex: '0 0 220px', bgcolor: 'background.paper', borderRight: 1, borderColor: 'divider', p: 2, display: viewport === 'desktop' ? 'flex' : 'none', flexDirection: 'column' }}>
-          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1, mb: 3 }}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography fontWeight={850}>ORBE</Typography></Stack>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1, mb: 3 }}><Box sx={{ width: 32, height: 32, display: 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1.5, fontWeight: 900 }}>O</Box><Typography sx={{ fontWeight: 850 }}>ORBE</Typography></Stack>
           <Typography variant="overline" sx={{ color: 'text.secondary', px: 1 }}>PRINCIPAL</Typography>
           <List dense disablePadding>
             <ListItemButton selected sx={{ borderRadius: 1.5 }} onClick={() => setArea('movements')}><AppIcon name="activity"/><ListItemText sx={{ ml: 1 }} primary="Movimentos"/></ListItemButton>
@@ -852,16 +852,16 @@ export default function MovementsInteractivePrototype() {
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="route"/><ListItemText sx={{ ml: 1 }} primary="Rota Financeira"/></ListItemButton>
             <ListItemButton sx={{ borderRadius: 1.5 }}><AppIcon name="wallet"/><ListItemText sx={{ ml: 1 }} primary="Contas"/></ListItemButton>
           </List>
-          <Box sx={{ mt: 'auto' }}><Divider sx={{ mb: 1.5 }}/><Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1 }}><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar><Box><Typography variant="caption" fontWeight={800} display="block">Conta de demonstração</Typography><Typography variant="caption" color="text.secondary">Ambiente isolado</Typography></Box></Stack></Box>
+          <Box sx={{ mt: 'auto' }}><Divider sx={{ mb: 1.5 }}/><Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1 }}><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar><Box><Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>Conta de demonstração</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>Ambiente isolado</Typography></Box></Stack></Box>
         </Box>
         <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
           <Box component="header" sx={{ px: { xs: 1.5, md: 3 }, py: 1.5, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Stack direction="row" alignItems="center" spacing={1}><Box sx={{ width: 28, height: 28, display: viewport === 'desktop' ? 'none' : 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" fontWeight={800}>Área financeira</Typography></Stack>
+            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Box sx={{ width: 28, height: 28, display: viewport === 'desktop' ? 'none' : 'grid', placeItems: 'center', bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 1, fontWeight: 900 }}>O</Box><Typography variant="subtitle2" sx={{ fontWeight: 800 }}>Área financeira</Typography></Stack>
             <Stack direction="row" alignItems="center" spacing={1}><Chip size="small" label="Demonstração" color="info" variant="outlined"/><Avatar sx={{ width: 30, height: 30 }}>OC</Avatar></Stack>
           </Box>
           <Box sx={{ flex: 1, minHeight: 0 }}>{area === 'movements' ? listPage : invoicePage}</Box>
-          {mobile ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" justifyContent="space-around" py={1}>
-            {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} alignItems="center" spacing={0.2} sx={{ color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" fontWeight={text === 'Movimentos' ? 800 : 500}>{text}</Typography></Stack>)}
+          {mobile ? <Box className="movement-prototype-mobile-nav"><Stack direction="row" sx={{ justifyContent: 'space-around', py: 1 }}>
+            {([['home', 'Início'], ['activity', 'Movimentos'], ['route', 'Rota'], ['wallet', 'Contas'], ['more', 'Mais']] as Array<[AppIconName, string]>).map(([icon, text]) => <Stack key={text} alignItems="center" spacing={0.2} sx={{ color: text === 'Movimentos' ? 'primary.main' : 'text.secondary' }}><AppIcon name={icon}/><Typography variant="caption" sx={{ fontWeight: text === 'Movimentos' ? 800 : 500 }}>{text}</Typography></Stack>)}
           </Stack></Box> : null}
         </Box>
       </Stack>
