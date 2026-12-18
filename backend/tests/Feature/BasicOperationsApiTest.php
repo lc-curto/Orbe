@@ -626,6 +626,4 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseHas('operations', ['id' => $pending->id, 'state' => 'PENDING']);
         $this->assertDatabaseCount('financial_entries', 0);
     }
-
-
 }
