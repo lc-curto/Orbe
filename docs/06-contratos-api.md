@@ -233,13 +233,21 @@ Todos exigem Sanctum e isolamento pelo utilizador autenticado:
 - `POST /api/categories` com `name` e `nature`
 - `POST /api/expenses`
 - `POST /api/incomes`
-- `PATCH /api/operations/{operation}` edita gasto/rendimento comum.\n- `POST /api/operations/{operation}/confirm`
+- `PATCH /api/operations/{operation}` edita apenas os dados do gasto/rendimento comum; não deve ser usado para confirmar ou reverter pagamento.\n- `POST /api/operations/{operation}/confirm` confirma um movimento pendente.\n- `POST /api/operations/{operation}/reverse-payment` reverte o lançamento efetivo de um gasto/rendimento simples e cria a substituição pendente.
 
-O payload de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description`, `idempotency_key`, `transaction_at` e `planned_account_id`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED`. `planned_account_id` só é permitido em gasto pendente, deve pertencer ao utilizador e estar ativo, e não é destino efetivo. O endpoint de confirmação recebe `account_id` e `effective_at`, valida a conta ativa e cria o lançamento uma única vez, preservando `planned_account_id` e `transaction_at`. Cartões/faturas não estão cobertos por este contrato comum.
+O payload de criação de despesa/receita contém `amount`, `category_id`, `state`, `effective_at` ou `planned_at`, e opcionalmente `description`, `idempotency_key`, `transaction_at` e `planned_account_id`. `account_id` é omitido/nulo para `PENDING` e obrigatório para `REALIZED`. `planned_account_id` só é permitido em gasto pendente, deve pertencer ao utilizador e estar ativo, e não é destino efetivo. O endpoint de confirmação recebe `account_id` e `effective_at`, valida a conta ativa e cria o lançamento uma única vez, preservando `planned_account_id` e `transaction_at`. O PATCH de edição não deve alterar estado nem dados de liquidação; a UI preserva esses campos e não expõe os controlos de pagamento no formulário de edição. Cartões/faturas não estão cobertos por este contrato comum.
+
+## Reversão de pagamento de despesa/receita simples
+
+`POST /api/operations/{operation}/reverse-payment` exige autenticação Sanctum, propriedade do movimento e payload `{ "idempotency_key": "..." }`. Só aceita operações `EXPENSE` ou `INCOME` em `REALIZED`, sem plano de prestações nem ocorrência recorrente, com exatamente um lançamento financeiro efetivo. A chave é idempotente e fica vinculada ao ID da operação original.
+
+Em sucesso, a operação original passa a `SUPERSEDED` e o seu lançamento passa a `CANCELLED`. O endpoint cria uma nova operação `PENDING` com os dados do movimento original, `source_operation_id` apontado à origem, sem `account_id`, sem `effective_at` e sem `financial_entry`. A data prevista é recuperada da operação original (ou da data efetiva quando não existia previsão). Não é criado um lançamento compensatório: o efeito de caixa original é invalidado e a obrigação volta à Rota como pendente. Tentativas incompatíveis devolvem erro de validação sem alterar o movimento.
+
+Prestações por conta usam `POST /api/installments/{installment}/reverse-payment`; pagamentos de fatura usam o contrato compensatório próprio. Estes fluxos não podem ser confundidos.
 
 ## Limites desta fase
 
-Esta fase não implementa edição, eliminação, cancelamento, transferências, recorrências, cartões, pagamentos ou gestão de dívidas. Esses fluxos mantêm os contratos próprios e serão implementados nas fases seguintes.
+O contrato base não implementa eliminação destrutiva nem gestão de cartões/faturas. Transferências, recorrências e pagamentos especializados mantêm os respetivos contratos próprios.
 
 ---
 
