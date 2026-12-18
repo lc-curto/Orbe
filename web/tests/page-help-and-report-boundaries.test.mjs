@@ -3,7 +3,6 @@ import test from 'node:test'
 import { readFile } from 'node:fs/promises'
 
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
-const header = await readFile(new URL('../src/shared/components/PageHeader.tsx', import.meta.url), 'utf8')
 const modal = await readFile(new URL('../src/shared/components/PageHelpModal.tsx', import.meta.url), 'utf8')
 const helpCss = await readFile(new URL('../src/shared/components/page-help.css', import.meta.url), 'utf8')
 const dashboard = await readFile(new URL('../src/features/dashboard/pages/DashboardPage.tsx', import.meta.url), 'utf8')
@@ -13,11 +12,11 @@ const movements = await readFile(new URL('../src/features/movements/pages/Moveme
 const reports = await readFile(new URL('../src/features/reports/pages/ReportsPage.tsx', import.meta.url), 'utf8')
 const monthSelector = await readFile(new URL('../src/shared/components/MonthSelector.tsx', import.meta.url), 'utf8')
 
-test('contextual help reuses PageHeader info control across desktop and mobile pages', () => {
-  assert.ok(header.includes('{onHelpClick ? <button className="orbe-page-header-info"'))
+test('contextual help remains accessible in the direct MUI Movements page', () => {
   assert.ok(dashboard.includes('onHelpClick={onHelpClick}'))
   assert.ok(mobileDashboard.includes('onHelpClick={onHelpClick}'))
-  assert.ok(movements.includes('onHelpClick={onHelpClick}'))
+  assert.ok(movements.includes('aria-label="Ajuda sobre Movimentos"'))
+  assert.ok(movements.includes('onClick={onHelpClick}'))
   assert.ok(reports.includes('onHelpClick={onHelpClick}'))
   assert.ok(app.includes('<PageHelpModal page={helpPage} onClose={closePageHelp} />'))
 })
