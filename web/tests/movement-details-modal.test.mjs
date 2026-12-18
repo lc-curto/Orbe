@@ -132,15 +132,19 @@ test('Movements preview connects recurrence occurrence actions to the existing A
   assert.match(preview, /onCancelOccurrence=\{cancelOccurrence\}/)
 })
 
-test('MUI Movements preview uses real API data and preserves the approved prototype summary, filters and flat list', () => {
+test('MUI Movements preview uses API data without KPIs and uses the functional MovementForm for the FAB', () => {
   assert.match(preview, /fetchOperationsPage\(/)
-  assert.match(preview, /fetchOperationsSummary\(/)
+  assert.doesNotMatch(preview, /fetchOperationsSummary|subtractAmounts|ds-kpi-grid|ds-kpi-card|Resumo financeiro do período/)
   assert.match(preview, /activeFilter === 'Pendentes' \? 'PENDING' : activeFilter === 'Realizados' \? 'REALIZED'/)
   assert.match(preview, /search: debouncedSearch/)
   assert.match(preview, /\['Todos', 'Pendentes', 'Realizados'\]/)
   assert.match(preview, /purchaseAllocationForMonth\(operation, month\)/)
-  assert.match(preview, /subtractAmounts\(summary\.income, summary\.expenses\)/)
   assert.match(preview, /visibleOperations\.map\(\(operation\) =>/)
+  assert.match(preview, /import \{ EditMovementForm, MovementForm \}/)
+  assert.match(preview, /<MovementForm/)
+  assert.match(preview, /deletePendingOperation/)
+  assert.match(preview, /annulOperation/)
+  assert.doesNotMatch(preview, /notifyPrototype|criação ainda demonstrativa|Nenhum dado foi gravado/)
   assert.doesNotMatch(preview, /typeFilter|accountFilter|categoryFilter|groupOperationsByDate|movementGroups|Cancelados/)
   assert.doesNotMatch(preview, /const transactions: Movement\[\]/)
 })
@@ -164,16 +168,30 @@ test('MUI movement rows open details directly without row-level action menus', (
 const interactivePrototype = await readFile(new URL('../src/movements-prototype/MovementsInteractivePrototype.tsx', import.meta.url), 'utf8')
 const prototypeModel = await readFile(new URL('../src/movements-prototype/model.ts', import.meta.url), 'utf8')
 
-test('creation and editing forms configure recurrence before payment method', () => {
+test('recurrence is placed directly after the date and hides state and payment controls when enabled', () => {
   const start = interactivePrototype.indexOf('function FormDialog(')
   const end = interactivePrototype.indexOf('\nfunction FormField(', start)
-  const form = interactivePrototype.slice(start, end)
-  const recurrenceIndex = form.indexOf('Programar recorrência')
-  const frequencyIndex = form.indexOf('Periodicidade')
-  const paymentIndex = form.indexOf('Como será pago?')
+  const demoForm = interactivePrototype.slice(start, end)
+  const recurrenceIndex = demoForm.indexOf('Programar recorrência')
+  const frequencyIndex = demoForm.indexOf('Periodicidade')
+  const stateIndex = demoForm.indexOf('label="Estado"')
+  const paymentIndex = demoForm.indexOf('Como será pago?')
   assert.ok(recurrenceIndex >= 0 && frequencyIndex > recurrenceIndex)
-  assert.ok(paymentIndex > frequencyIndex)
-  assert.match(form, /const isCommon = \['expense', 'income', 'edit', 'recurrence'\]\.includes\(mode\)/)
+  assert.ok(stateIndex > frequencyIndex && paymentIndex > stateIndex)
+  assert.match(demoForm, /!recurring && mode !== 'recurrence'/)
+
+  const actualStart = formContainer.indexOf('export function MovementForm(')
+  const actualEnd = formContainer.indexOf('\n\nfunction editDate(', actualStart)
+  const actualForm = formContainer.slice(actualStart, actualEnd)
+  const actualRecurrence = actualForm.indexOf('Programar recorrência')
+  const actualFrequency = actualForm.indexOf('Periodicidade')
+  const actualPayment = actualForm.indexOf('Como será pago?')
+  const actualIncomeState = actualForm.indexOf('Já foi recebido?')
+  assert.ok(actualRecurrence >= 0 && actualFrequency > actualRecurrence)
+  assert.ok(actualPayment > actualFrequency && actualIncomeState > actualFrequency)
+  assert.match(actualForm, /!isRecurring && kind === 'expense'/)
+  assert.match(actualForm, /!isRecurring && kind === 'income'/)
+  assert.doesNotMatch(actualForm, /Recorrência e notas opcionais/)
 })
 
 test('interactive Movements prototype exposes only the three approved status filters', () => {
@@ -229,15 +247,16 @@ test('movement details expose at most two primary actions and hide the rest behi
   assert.ok(detail.includes('hiddenActions.map(action => <MenuItem'))
 })
 
-test('movement action policy mirrors the existing main detail capabilities', () => {
+test('movement action policy uses nature-specific payment and receipt labels', () => {
   assert.match(prototypeModel, /if \(movement\.status === 'pending'\) return \['view', 'edit', 'settle', 'deleteMovement'\]/)
   assert.match(prototypeModel, /if \(movement\.status === 'realized'\) return \['view', 'edit', 'reverseMovement'\]/)
   assert.match(prototypeModel, /if \(movement\.status === 'partial'\) return \['view'\]/)
   assert.match(prototypeModel, /movement\.recurring/)
   assert.match(prototypeModel, /movement\.type === 'cardPurchase'\) return \['viewInvoice'\]/)
-  assert.match(prototypeModel, /movement\.type === 'refund' \|\| movement\.type === 'invoicePayment' \|\| movement\.type === 'operationReversal'\) return \['view'\]/)
-  assert.match(prototypeModel, /'deleteMovement'/)
-  assert.match(prototypeModel, /'reverseMovement'/)
+  assert.match(prototypeModel, /movement\.type === 'refund' \|\| movement\.type === 'invoicePayment'\) return \['view'\]/)
+  assert.match(prototypeModel, /movement\?\.type === 'income' \? 'Confirmar recebimento' : 'Confirmar pagamento'/)
+  assert.match(prototypeModel, /movement\?\.type === 'income' \? 'Anular recebimento' : 'Anular pagamento'/)
+  assert.doesNotMatch(prototypeModel, /pagamento\/recebimento|operationReversal|reversalOfType|sourceMovementId/)
   assert.doesNotMatch(prototypeModel, /'cancel'|'duplicate'|Duplicar movimento/)
   const primary = prototypeModel.match(/export function primaryAction\([\s\S]*?\n\}/)?.[0] ?? ''
   assert.match(primary, /movement\.status === 'pending' && movement\.type === 'expense'/)
@@ -254,16 +273,30 @@ test('destructive movement actions use the red error treatment', () => {
   assert.ok(detail.includes("'reverse', 'reverseMovement', 'deleteMovement', 'cancelTransfer', 'cancelOccurrence', 'cancelFollowing'"))
   assert.ok(detail.includes("color={isDangerousAction(visibleSecondaryAction) ? 'error' : 'primary'}"))
   assert.ok(detail.includes("isDangerousAction(action) ? { color: 'error.main' }"))
-  assert.ok(confirmation.includes('severity="error"'))
+  assert.ok(confirmation.includes('severity="info"'))
   assert.ok(confirmation.includes('color="error"'))
 })
 
-test('generic reversals create a linked compensating movement instead of only changing the source status', () => {
-  assert.ok(interactivePrototype.includes("type: 'operationReversal'"))
-  assert.ok(interactivePrototype.includes('sourceMovementId: confirming.id'))
-  assert.ok(interactivePrototype.includes('reversalOfType'))
-  assert.ok(interactivePrototype.includes('Movimento compensatório criado e associado ao original'))
-  assert.ok(interactivePrototype.includes("status: isTransferCancellation ? 'cancelled' as const : 'reversed' as const"))
+test('generic annulments create an ordinary opposite movement with an explicit description', () => {
+  assert.ok(interactivePrototype.includes("type: reversalType"))
+  assert.ok(interactivePrototype.includes("title: (confirming.type === 'income' ? 'Anulação de rendimento — ' : 'Anulação de despesa — ') + confirming.title"))
+  assert.ok(interactivePrototype.includes('na mesma conta'))
+  assert.ok(interactivePrototype.includes('Recebimento anulado: foi criada uma despesa de igual valor na mesma conta.'))
+  assert.ok(interactivePrototype.includes('Pagamento anulado: foi criado um rendimento de igual valor na mesma conta.'))
+  assert.doesNotMatch(interactivePrototype, /pagamento\/recebimento|operationReversal|reversalOfType|sourceMovementId|Movimento compensatório|status: isTransferCancellation \? 'cancelled' as const : 'reversed' as const/)
+  assert.doesNotMatch(prototypeModel, /operationReversal|reversalOfType|sourceMovementId/)
+})
+
+test('movement detail exposes different annulment actions and explanations for expense and income', () => {
+  assert.match(modal, /canAnnul = !hasRecurrenceOrigin/)
+  assert.match(modal, /isIncome \? 'Anular recebimento' : 'Anular pagamento'/)
+  assert.match(modal, /title=\{isIncome \? 'Anular recebimento\?' : 'Anular pagamento\?'\}/)
+  assert.match(modal, /Anulação de rendimento — /)
+  assert.match(modal, /Anulação de despesa — /)
+  assert.match(modal, /Será criada uma despesa de/)
+  assert.match(modal, /Será criado um rendimento de/)
+  assert.match(modal, /onDeletePendingOperation=|Eliminar movimento pendente/)
+  assert.doesNotMatch(modal, /pagamento\/recebimento|auditoria|histórico de auditoria|movimento compensatório/)
 })
 
 test('pending deletion removes only the selected movement and recurrence cancellation respects series scope', () => {
@@ -283,20 +316,12 @@ test('mobile, tablet and desktop previews use explicit dimensions and contain di
   assert.match(interactivePrototype, /height: 'min\(91%, 760px\)'/)
 })
 
-test('period result nets reversed originals against their compensating movements', () => {
-  const incomeStart = interactivePrototype.indexOf('  const income =')
-  const expenseStart = interactivePrototype.indexOf('  const expense =', incomeStart)
-  const nextBlock = interactivePrototype.indexOf('\n\n  function addEvent(', expenseStart)
-  const totals = interactivePrototype.slice(incomeStart, nextBlock)
-  assert.ok(totals.includes("item.status === 'realized' || item.status === 'reversed'"))
-  assert.ok(totals.includes("item.type === 'operationReversal' && ['expense', 'accountInstallment'].includes(item.reversalOfType ?? '')"))
-  assert.ok(totals.includes("item.type === 'operationReversal' && item.reversalOfType === 'income'"))
+test('Movements contains no financial KPI or result summary', () => {
+  assert.doesNotMatch(interactivePrototype, /Resultado do período|Receitas realizadas|Gastos realizados/)
+  assert.doesNotMatch(preview, /ds-kpi-grid|ds-kpi-card|fetchOperationsSummary|subtractAmounts/)
+  assert.doesNotMatch(movements, /MovementFinancialSummary|fetchOperationsSummary|summaryState|const kpis/)
+  assert.doesNotMatch(prototypeModel, /operationReversal|reversalOfType|sourceMovementId/)
   assert.doesNotMatch(prototypeModel, /identifyOpeningBalance|cancelOpeningReconstruction/)
-})
-
-test('Movements prototype uses the single approved period result summary', () => {
-  assert.match(interactivePrototype, /Resultado do período/)
-  assert.doesNotMatch(interactivePrototype, /Receitas realizadas|Gastos realizados/)
 })
 
 test('recurrence-linked movements never fall back to ordinary edit or confirmation while occurrence data loads', () => {
