@@ -485,6 +485,7 @@ test('installment schedule review shows the current and proposed values before c
   assert.match(interactivePrototype, /Proposta/)
   assert.match(interactivePrototype, /const hasValidFutureProposal/)
   assert.match(interactivePrototype, /const previewFutureAmounts = hasValidFutureProposal/)
+  assert.match(interactivePrototype, /const previewFutureDates = hasValidFutureProposal/)
   assert.match(interactivePrototype, /A proposta mantém os mesmos valores e vencimentos/)
   assert.match(interactivePrototype, /mode === 'adjustPlan' \? 'Confirmar alteração'/)
 })
