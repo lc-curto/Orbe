@@ -32,6 +32,12 @@ const shiftMonth = (value: string, delta: number) => {
   const date = new Date(parts[0], parts[1] - 1 + delta, 1)
   return String(date.getFullYear()) + '-' + String(date.getMonth() + 1).padStart(2, '0')
 }
+const addMonths = (value: string, delta: number) => {
+  const parts = value.split('-').map(Number)
+  const monthStart = new Date(parts[0], parts[1] - 1 + delta, 1)
+  const lastDay = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate()
+  return String(monthStart.getFullYear()) + '-' + String(monthStart.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(parts[2], lastDay)).padStart(2, '0')
+}
 const typeIcon: Record<DemoMovementType, AppIconName> = {
   expense: 'expense', income: 'income', transfer: 'transfer', cardPurchase: 'creditCard',
   accountInstallment: 'calendar', invoicePayment: 'creditCard', refund: 'income', openingBalance: 'wallet',
@@ -108,6 +114,7 @@ function FormDialog({
   const [installments, setInstallments] = useState('1')
   const [firstPaid, setFirstPaid] = useState(false)
   const [firstPaidAccount, setFirstPaidAccount] = useState('')
+  const [firstPaidDate, setFirstPaidDate] = useState('2026-12-18')
   const [recurring, setRecurring] = useState(Boolean(movement?.recurring))
   const [frequency, setFrequency] = useState<'Semanal' | 'Mensal' | 'Anual'>(movement?.recurring?.frequency ?? 'Mensal')
   const [endDate, setEndDate] = useState('')
@@ -137,6 +144,7 @@ function FormDialog({
     if (isTransfer) return Boolean(Number(amount) > 0 && origin && destination && origin !== destination)
     return Boolean(title.trim() && Number(amount) > 0 && category && date)
       && (recurring || paymentMethod === 'card' || status !== 'realized' || Boolean(account))
+      && (paymentMode !== 'installments' || !firstPaid || Boolean(firstPaidAccount && firstPaidDate && firstPaidDate <= '2026-12-18'))
       && (kind === 'income' ? status !== 'realized' || Boolean(account) : paymentMethod !== 'card' || Boolean(card))
   }
 
@@ -146,7 +154,7 @@ function FormDialog({
     onSubmit({
       mode, type: kind, title: title.trim(), amount: Number(amount), category, status,
       date, account, origin, destination, paymentMethod, paymentMode, card,
-      installments: Number(installments), firstPaid, firstPaidAccount,
+      installments: Number(installments), firstPaid, firstPaidAccount, firstPaidDate,
       recurring, frequency, endDate, scope: seriesScope, notes,
       remaining: Number(remaining), nextDue, refundDestination, refundPlanAction,
     })
@@ -217,9 +225,10 @@ function FormDialog({
                       <TextField label="Quantidade de prestações" type="number" value={installments} onChange={event => setInstallments(event.target.value)} fullWidth inputProps={{ min: 2, max: 120 }}/>
                       <TextField type="date" label="Vencimento da primeira prestação" value={date} onChange={event => setDate(event.target.value)} fullWidth slotProps={{ inputLabel: { shrink: true }}}/>
                       <FormControlLabel control={<Switch checked={firstPaid} onChange={event => setFirstPaid(event.target.checked)}/>} label="Já paguei a primeira prestação"/>
-                      {firstPaid ? <TextField select label="Conta usada no primeiro pagamento" value={firstPaidAccount} onChange={event => setFirstPaidAccount(event.target.value)} fullWidth>
+                      {firstPaid ? <TextField select label="Conta usada no primeiro pagamento" value={firstPaidAccount} onChange={event => setFirstPaidAccount(event.target.value)} fullWidth required>
                         {['Conta principal', 'Poupança', 'Carteira'].map(option => <MenuItem key={option} value={option}>{option}</MenuItem>)}
-                      </TextField> : null}
+                      </TextField>
+                      <TextField type="date" label="Data efetiva do primeiro pagamento" value={firstPaidDate} onChange={event => setFirstPaidDate(event.target.value)} fullWidth required slotProps={{ inputLabel: { shrink: true }}} inputProps={{ max: '2026-12-18' }}/> : null}
                     </>
                   ) : null}
                 </>
@@ -401,7 +410,7 @@ function DetailSurface({
           {item.type === 'cardPurchase' ? <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
             <Typography fontWeight={800} variant="subtitle2" mb={1}>Compra no cartão</Typography>
             <MetaLine label="Cartão" value={item.card}/><MetaLine label="Fatura" value={item.invoice}/>
-            <MetaLine label="Plano" value={item.installment ? item.installment.count + ' prestações' : undefined}/>
+            <MetaLine label="Valor original" value={money(item.installment?.total ?? item.amount)}/><MetaLine label="Plano" value={item.installment ? item.installment.count + ' prestações' : 'Compra única'}/>
             <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>Devolução e anulação continuam em Cartões/Faturas.</Alert>
             <Button sx={{ mt: 1 }} variant="outlined" onClick={() => onAction('viewInvoice')}>Ver fatura</Button>
           </Paper> : null}
@@ -563,14 +572,13 @@ export default function MovementsInteractivePrototype() {
       .sort((a, b) => b.date.localeCompare(a.date) || a.title.localeCompare(b.title))
   }, [rows, month, statusFilter, typeFilter, search])
   const pageSize = 8
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const groups = useMemo(() => {
     const result = new Map<string, DemoMovement[]>()
     pageItems.forEach(item => result.set(item.date, [...(result.get(item.date) ?? []), item]))
     return [...result.entries()]
   }, [pageItems])
-  const income = rows.filter(item => item.date.slice(0, 7) === month && item.status === 'realized' && (item.type === 'income' || item.type === 'refund')).reduce((sum, item) => sum + item.amount, 0)
+  const income = rows.filter(item => item.date.slice(0, 7) === month && item.status === 'realized' && item.type === 'income').reduce((sum, item) => sum + item.amount, 0)
   const expense = rows.filter(item => item.date.slice(0, 7) === month && item.status === 'realized' && ['expense', 'cardPurchase', 'accountInstallment'].includes(item.type)).reduce((sum, item) => sum + item.amount, 0)
 
   function addEvent(item: DemoMovement, title: string, description: string, tone: DemoMovement['history'][number]['tone'] = 'neutral') {
@@ -641,20 +649,70 @@ export default function MovementsInteractivePrototype() {
         status: mode === 'recurrence' ? item.status : String(values.status ?? item.status) as DemoMovementStatus,
         history: addEvent(item, mode === 'recurrence' ? 'Recorrência alterada' : 'Movimento editado', mode === 'recurrence' && values.scope === 'following' ? 'Esta ocorrência e as seguintes foram atualizadas no protótipo.' : 'Alteração aplicada apenas à demonstração.', 'warning'),
       } : item))
+    } else if (mode === 'expense' && values.paymentMethod === 'account' && values.paymentMode === 'installments') {
+      const totalCents = Math.round(Number(values.amount) * 100)
+      const count = Math.max(2, Math.min(120, Number(values.installments)))
+      const baseCents = Math.floor(totalCents / count)
+      const remainderCents = totalCents - baseCents * count
+      const firstDue = String(values.date ?? '2026-12-18')
+      const firstPaid = values.firstPaid === true
+      const paidAccount = String(values.firstPaidAccount ?? '')
+      const paidDate = String(values.firstPaidDate ?? firstDue)
+      const planRows: DemoMovement[] = Array.from({ length: count }, (_, index) => {
+        const cents = baseCents + (index < remainderCents ? 1 : 0)
+        const dueDate = addMonths(firstDue, index)
+        const installmentValue = cents / 100
+        return {
+          id: 'demo-' + String(Date.now()) + '-' + String(index + 1),
+          type: 'accountInstallment',
+          title: String(values.title) + ' · prestação ' + String(index + 1) + '/' + String(count),
+          amount: installmentValue,
+          status: firstPaid && index === 0 ? 'realized' : 'pending',
+          date: firstPaid && index === 0 ? paidDate : dueDate,
+          category: String(values.category),
+          account: firstPaid && index === 0 ? paidAccount : undefined,
+          installment: {
+            sequence: index + 1,
+            count,
+            total: totalCents / 100,
+            paid: firstPaid ? baseCents / 100 + (remainderCents > 0 ? 0.01 : 0) : 0,
+            remaining: (totalCents - (firstPaid ? baseCents + (remainderCents > 0 ? 1 : 0) : 0)) / 100,
+          },
+          history: [{
+            id: 'h-demo-' + String(Date.now()) + '-' + String(index + 1),
+            title: firstPaid && index === 0 ? 'Primeira prestação paga' : 'Prestação criada',
+            description: firstPaid && index === 0 ? 'Pagamento inicial simulado.' : 'Prestação individual do plano demonstrativo.',
+            date: dateLabel(dueDate),
+            tone: firstPaid && index === 0 ? 'success' : 'neutral',
+          }],
+        }
+      })
+      setRows(current => [...planRows, ...current])
     } else {
       const id = 'demo-' + String(Date.now())
+      const totalAmount = Number(values.amount ?? 0)
+      const cardPurchase = mode === 'expense' && values.paymentMethod === 'card'
+      const cardInstallmentCount = Number(values.installments ?? 1)
+      const cardFirstCents = Math.floor(Math.round(totalAmount * 100) / Math.max(1, cardInstallmentCount))
       const newItem: DemoMovement = {
         id,
-        type: mode === 'transfer' ? 'transfer' : values.type === 'income' ? 'income' : 'expense',
+        type: mode === 'transfer' ? 'transfer' : cardPurchase ? 'cardPurchase' : values.type === 'income' ? 'income' : 'expense',
         title: String(values.title ?? (mode === 'transfer' ? 'Transferência' : 'Novo movimento')),
-        amount: Number(values.amount ?? 0),
-        status: mode === 'transfer' ? 'realized' : Boolean(values.recurring) ? 'pending' : values.paymentMethod === 'card' ? 'realized' : String(values.status ?? 'pending') as DemoMovementStatus,
+        amount: cardPurchase && cardInstallmentCount > 1 ? cardFirstCents / 100 : totalAmount,
+        status: mode === 'transfer' ? 'realized' : values.recurring === true ? 'pending' : values.paymentMethod === 'card' ? 'realized' : String(values.status ?? 'pending') as DemoMovementStatus,
         date: String(values.date ?? '2026-12-18'),
         category: String(values.category ?? (mode === 'transfer' ? 'Transferência' : 'Outros')),
         account: String(values.account ?? '') || undefined,
         sourceAccount: String(values.origin ?? '') || undefined,
         destinationAccount: String(values.destination ?? '') || undefined,
         card: String(values.card ?? '') || undefined,
+        installment: cardPurchase && cardInstallmentCount > 1 ? {
+          sequence: 1,
+          count: cardInstallmentCount,
+          total: totalAmount,
+          paid: 0,
+          remaining: totalAmount,
+        } : undefined,
         recurring: values.recurring ? { frequency: String(values.frequency ?? 'Mensal') as 'Semanal' | 'Mensal' | 'Anual', scope: 'Série mensal' } : undefined,
         history: [{ id: 'h-' + id, title: 'Movimento criado no protótipo', description: 'Registo mantido apenas nesta sessão de demonstração.', date: '18 dez 2026' }],
       }
@@ -767,7 +825,7 @@ export default function MovementsInteractivePrototype() {
         <Box px={2} py={1.5}><Typography variant="subtitle2" fontWeight={800}>Movimentos incluídos</Typography></Box>
         {[
           ['Portátil', 'Compra · 4/12', 312], ['Acessórios de informática', 'Compra', 72.5], ['Pagamento de fatura', 'Liquidação', -600],
-        ].map((item, index) => <Box key={item[0]}><Divider/><Stack direction="row" justifyContent="space-between" alignItems="center" px={2} py={1.5}>
+        ].map(item => <Box key={item[0]}><Divider/><Stack direction="row" justifyContent="space-between" alignItems="center" px={2} py={1.5}>
           <Box><Typography variant="body2" fontWeight={750}>{item[0]}</Typography><Typography variant="caption" color="text.secondary">{item[1]}</Typography></Box>
           <Typography fontWeight={750} color={item[2] < 0 ? 'success.main' : 'text.primary'}>{money(Math.abs(item[2]))}</Typography>
         </Stack></Box>)}
