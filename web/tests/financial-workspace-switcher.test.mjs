@@ -24,5 +24,5 @@ test('Movements and Route expose the same switcher in their page headers', () =>
   assert.ok(app.includes("onNavigateToRoute={() => navigateTo('Rota')}"))
   assert.ok(app.includes("onNavigateToMovements={() => navigateTo('Movimentos')}"))
   assert.equal((app.match(/onNavigateToRoute=\{\(\) => navigateTo\('Rota'\)\}/g) ?? []).length, 2)
-  assert.equal((app.match(/onNavigateToMovements=\{\(\) => navigateTo\('Movimentos'\)\}/g) ?? []).length, 2)
+  assert.equal((app.match(/<FinancialRoutePage[^>]*onNavigateToMovements=\{\(\) => navigateTo\('Movimentos'\)\}/g) ?? []).length, 2)
 })
