@@ -270,6 +270,17 @@ test('mobile, tablet and desktop previews use explicit dimensions and contain di
   assert.match(interactivePrototype, /height: 'min\(91%, 760px\)'/)
 })
 
+test('period result nets reversed originals against their compensating movements', () => {
+  const incomeStart = interactivePrototype.indexOf('  const income =')
+  const expenseStart = interactivePrototype.indexOf('  const expense =', incomeStart)
+  const nextBlock = interactivePrototype.indexOf('\n\n  function addEvent(', expenseStart)
+  const totals = interactivePrototype.slice(incomeStart, nextBlock)
+  assert.ok(totals.includes("item.status === 'realized' || item.status === 'reversed'"))
+  assert.ok(totals.includes("item.type === 'operationReversal' && ['expense', 'accountInstallment'].includes(item.reversalOfType ?? '')"))
+  assert.ok(totals.includes("item.type === 'operationReversal' && item.reversalOfType === 'income'"))
+  assert.doesNotMatch(prototypeModel, /identifyOpeningBalance|cancelOpeningReconstruction/)
+})
+
 test('Movements prototype uses the single approved period result summary', () => {
   assert.match(interactivePrototype, /Resultado do período/)
   assert.doesNotMatch(interactivePrototype, /Receitas realizadas|Gastos realizados/)
