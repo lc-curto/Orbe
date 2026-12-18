@@ -1093,3 +1093,20 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
     background:var(--orbe-selected-bg,var(--orbe-primary-soft));
   }
 }
+
+
+/* A modal owns scrolling while open; the simulated device frame stays locked. */
+.ds-app-frame--dialog-open {
+  overflow: hidden !important;
+}
+.ds-app-frame--dialog-open > .MuiDialog-root {
+  position: absolute;
+  inset: 0;
+}
+.ds-app-frame--dialog-open .MuiDialogContent-root {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+.ds-app-frame--dialog-open .MuiDialogActions-root {
+  flex: 0 0 auto;
+}
