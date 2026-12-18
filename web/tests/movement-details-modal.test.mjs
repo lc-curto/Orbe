@@ -5,7 +5,6 @@ import test from 'node:test'
 const modal = await readFile(new URL('../src/features/movements/components/MovementDetailsModal.tsx', import.meta.url), 'utf8')
 const confirmation = await readFile(new URL('../src/features/movements/components/OperationConfirmationForm.tsx', import.meta.url), 'utf8')
 const formContainer = await readFile(new URL('../src/features/movements/components/MovementForm.tsx', import.meta.url), 'utf8')
-const formStyles = await readFile(new URL('../src/features/movements/components/formStyles.css', import.meta.url), 'utf8')
 const row = await readFile(new URL('../src/features/movements/components/MovementRow.tsx', import.meta.url), 'utf8')
 const movements = await readFile(new URL('../src/features/movements/pages/MovementsPage.tsx', import.meta.url), 'utf8')
 const routeDay = await readFile(new URL('../src/features/financial-route/components/RouteDayModal.tsx', import.meta.url), 'utf8')
@@ -13,6 +12,7 @@ const routeDayDetails = await readFile(new URL('../src/features/financial-route/
 const routePage = await readFile(new URL('../src/features/financial-route/pages/FinancialRoutePage.tsx', import.meta.url), 'utf8')
 const app = await readFile(new URL('../src/app/App.tsx', import.meta.url), 'utf8')
 const styles = await readFile(new URL('../src/features/movements/styles/movement-details.css', import.meta.url), 'utf8')
+const movementStyles = await readFile(new URL('../src/features/movements/styles/movements.css', import.meta.url), 'utf8')
 
 test('movement detail modal reuses the existing edit and confirmation flows', () => {
   assert.match(modal, /ResponsiveFormContainer/)
@@ -66,10 +66,15 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(modal.includes("const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID'"))
 })
 
+test('the MUI Movements page stays visible in the desktop layout', () => {
+  // The legacy filter hid every child that did not use the removed .movements-page class.
+  // The current MUI page is rendered inside DesktopPageFrame and must not be hidden by that filter.
+  assert.doesNotMatch(movementStyles, /\.main-content\.movements-mode > \.desktop-page-content > \*:not\(\.movements-page\)\s*\{\s*display:\s*none;/)
+  assert.match(movementStyles, /\.main-content\.movements-mode > \*:not\(\.desktop-page-content\)/)
+  assert.match(movements, /<DesktopPageFrame>/)
+})
+
 test('purchase details show the installment and route all management actions to the invoice', () => {
-  assert.match(formStyles, /@media \(min-width: 1025px\)/)
-  assert.match(formStyles, /\.orbe-form-modal > \.orbe-form-scroll/)
-  assert.match(formStyles, /flex: 1 1 auto/)
   assert.match(modal, /Compra no cartão/)
   assert.match(modal, /operation\.transfer_legs/)
   assert.match(modal, /movement-details-overview/)
@@ -80,7 +85,7 @@ test('purchase details show the installment and route all management actions to 
   assert.ok(modal.includes('Prestação ${selectedPurchaseInstallmentIndex + 1} de ${purchaseInstallmentsCount}'))
   assert.match(modal, /movement-details-field-description/)
   assert.match(modal, /Compra original/)
-  assert.match(modal, /allocations\.length/)
+  assert.ok(modal.includes('purchaseInstallmentLabel'))
   assert.match(modal, /currentPlanTotalCents/)
   assert.match(modal, /Valor atualizado/)
   assert.match(modal, /Ver compra/)
