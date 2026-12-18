@@ -520,6 +520,7 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertSame('75.0000', $day['expenses']);
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
+    }
 
     #[Test]
     public function pending_operation_without_financial_effect_can_be_deleted(): void
