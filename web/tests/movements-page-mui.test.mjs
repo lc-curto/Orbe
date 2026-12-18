@@ -8,13 +8,15 @@ const main = await readFile(new URL('../src/main.tsx', import.meta.url), 'utf8')
 const muiTheme = await readFile(new URL('../src/features/theme/OrbeMuiThemeProvider.tsx', import.meta.url), 'utf8')
 
 test('production Movements page uses MUI components directly', () => {
-  for (const component of ['Alert', 'Avatar', 'Box', 'Button', 'Chip', 'CircularProgress', 'Divider', 'IconButton', 'List', 'ListItemButton', 'Pagination', 'Paper', 'Stack', 'TextField', 'Typography']) {
+  for (const component of ['Alert', 'Avatar', 'Box', 'Button', 'CircularProgress', 'Divider', 'IconButton', 'InputAdornment', 'List', 'ListItemButton', 'Pagination', 'Paper', 'Stack', 'TextField', 'ToggleButton', 'ToggleButtonGroup', 'Typography']) {
     assert.ok(page.includes(component), 'Missing MUI component: ' + component)
   }
   assert.ok(page.includes("from '@mui/material'"))
   assert.ok(page.includes('<ListItemButton'))
   assert.ok(page.includes('<Pagination'))
   assert.ok(page.includes('<TextField'))
+  assert.ok(page.includes('<ToggleButtonGroup'))
+  assert.ok(page.includes('<ToggleButton'))
 })
 
 test('Movements keeps only the three approved state filters and opens the existing movement detail', () => {
@@ -35,13 +37,29 @@ test('Movements reads the existing paginated API with search, period and state f
   assert.ok(page.includes('onViewOperation(operation)'))
 })
 
-test('Movements month navigation is dynamic and displays only the month name', () => {
+test('Movements month navigation is dynamic and displays month plus year inside a full-width control', () => {
   assert.ok(page.includes('function shiftMonth(value: string, offset: number)'))
   assert.ok(page.includes('function monthName(value: string)'))
+  assert.ok(page.includes('function monthLabel(value: string)'))
   assert.ok(page.includes("new Intl.DateTimeFormat('pt-PT', { month: 'long' })"))
   assert.ok(page.includes('shiftMonth(month, -1)'))
   assert.ok(page.includes('shiftMonth(month, 1)'))
-  assert.doesNotMatch(page, /year: 'numeric'/)
+  assert.ok(page.includes('{monthLabel(month)}'))
+  assert.ok(page.includes('gridTemplateColumns: \'44px minmax(0, 1fr) 44px\''))
+})
+
+test('Movements header follows the MUI mobile reference layout', () => {
+  assert.ok(page.includes('Receitas e despesas do mês'))
+  assert.ok(page.includes('aria-label="Ajuda sobre Movimentos"'))
+  assert.ok(page.includes('<InputAdornment position="start">'))
+  assert.ok(page.includes('<AppIcon name="search"'))
+  assert.ok(page.includes('minHeight: 52'))
+  assert.ok(page.includes('setFilterCounts'))
+  assert.ok(page.includes('perPage: 1'))
+  assert.ok(page.includes("state: 'REALIZED'"))
+  assert.ok(page.includes("state: 'PENDING'"))
+  assert.ok(page.includes('filterCounts[value]'))
+  assert.ok(page.includes("bgcolor: 'action.hover'"))
 })
 
 test('the existing Orbe theme is the single source of truth for MUI', () => {
