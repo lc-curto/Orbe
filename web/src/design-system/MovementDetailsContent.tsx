@@ -44,15 +44,15 @@ export function MovementDetailsContent({
         <Typography variant="h4" sx={{ fontWeight: 650, letterSpacing: '-.035em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{amount}</Typography>
         {title && <Typography variant="h6" sx={{ fontWeight: 650, letterSpacing: '-.02em', lineHeight: 1.25 }}>{title}</Typography>}
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-          <Chip size="small" label={status} color={statusColor} sx={{ fontWeight: 650 }} />
+          <Chip size="small" label={status} color={statusColor} sx={{ height: 23, fontWeight: 650, bgcolor: statusColor === 'warning' ? 'warning.light' : statusColor === 'success' ? 'success.light' : statusColor === 'error' ? 'error.light' : undefined, color: statusColor === 'warning' ? 'warning.dark' : statusColor === 'success' ? 'success.dark' : statusColor === 'error' ? 'error.dark' : undefined }} />
           <Typography variant="caption" color="text.secondary">{date}</Typography>
         </Stack>
       </Stack>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mt: .5 }} />
-      <Stack spacing={1.75}>
+      <Stack spacing={1.5}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Informações</Typography>
-        <Stack component="dl" spacing={1.75} sx={{ m: 0 }}>
+        <Stack component="dl" spacing={1.5} sx={{ m: 0 }}>
           {fields.map((field) => (
             <Stack key={field.label} direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', gap: 2 }}>
               <Typography component="dt" variant="body2" color="text.secondary">{field.label}</Typography>
