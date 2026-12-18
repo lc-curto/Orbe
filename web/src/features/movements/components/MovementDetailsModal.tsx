@@ -728,7 +728,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </>}
         </dl>}
 
-        {isPurchase ? <section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
+        {isPurchase ? <><section className="movement-details-purchase-plan" aria-label="Plano de pagamento">
           <header className="movement-details-purchase-plan-header">
             <h3>Plano de pagamento</h3>
             <span className="movement-details-purchase-card">{selectedAllocation?.invoice?.card?.name ?? 'Cartão'}</span>
