@@ -1731,11 +1731,11 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - Não apresentar categoria, ID técnico, texto explicativo genérico nem datas repetidas neste modal.
 
 
-## Listagem de Movimentos — filtros por tipo e prestações por conta
+## Listagem de Movimentos — filtros por tipo e prestações por conta (histórico; filtros superados na PR #39 em 2026-12-18)
 
 - A listagem usa um único componente visual MovementRow para Despesa, Receita, Cartão de crédito, Transferência e Parcelamento. O componente adapta metadados e ações ao tipo/estado sem duplicar layouts.
-- Os filtros de tipo são seis opções: Todos, Despesa, Receita, Cartão de crédito, Transferência e Parcelamento. Permanecem separados dos filtros de estado (Todos, Pendentes, Realizados e Cancelados).
-- Desktop apresenta os seis filtros na mesma linha. Em ecrãs estreitos, a linha permite deslocamento horizontal sem quebrar os botões em várias linhas.
+- Regra histórica da listagem anterior: seis filtros de tipo separados dos filtros de estado. **Esta regra está superada na PR #39.** A listagem atual usa apenas «Todos», «Pendentes» e «Realizados», sem filtros por tipo, conta, categoria ou estado Cancelado.
+- A disposição dos seis filtros pertence à especificação histórica acima e não deve ser aplicada à listagem atual da PR #39.
 - «Despesa» exclui operações que pertencem a um plano de prestações por conta. «Parcelamento» filtra apenas operações ligadas a uma prestação. «Cartão de crédito» agrega compras, devoluções e liquidações/reversões de fatura. Os outros tipos são filtrados pelo respetivo domínio.
 - Cada prestação é uma linha com o seu valor individual e estado. A indicação «Prestação X/Y» é metadado secundário; o valor total do plano não substitui o valor da linha.
 - Compras no cartão apresentam simultaneamente o badge do estado (Pago/Pendente/etc.) e o badge de tipo «Cartão de crédito»; não substituir um pelo outro.
@@ -1748,7 +1748,7 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A apresentação é informativa e distinta de uma compra operacional criada no Orbe. Não deve sugerir que a compra foi registada agora, nem oferecer ações de CRUD/pagamento próprias de uma compra normal.
 - O valor apresentado respeita a prestação atual/futura associada à fatura, e não volta a somar o total original da compra ao saldo financeiro.
 - Itens históricos anteriores à prestação atual não são apresentados como movimentos operacionais nem recriam faturas passadas.
-- A presença de itens reconstruídos não altera os KPIs de Movimentos, o Dashboard, os totais de Relatórios, o saldo das contas ou a Rota Financeira.
+- A presença de itens reconstruídos não altera os agregados do Dashboard/Relatórios, o saldo das contas ou a Rota Financeira. Movimentos não apresenta KPIs.
 - A informação detalhada deve deixar clara a origem: compra reconstruída a partir do saldo inicial do cartão. A operação financeira de abertura e a obrigação distribuída continuam a ser a única fonte do efeito financeiro.
 
 
