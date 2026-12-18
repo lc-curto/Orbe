@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, updateInstallmentPlan, type PurchaseRefundInput } from '../api/finance'
+import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, updateInstallmentPlan, updateOperation, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -130,6 +130,7 @@ export default function App() {
   const [editingOperation, setEditingOperation] = useState<Operation | null>(null)
   const [discardAction, setDiscardAction] = useState<(() => void) | null>(null)
   const [selectedMovement, setSelectedMovement] = useState<Operation | null>(null)
+  const [duplicatingOperation, setDuplicatingOperation] = useState<Operation | null>(null)
   const installmentRequestKeys = useRef(new Map<string, string>())
   const [selectedMovementInvoiceId, setSelectedMovementInvoiceId] = useState<number | null>(null)
   const [morePagesOpen, setMorePagesOpen] = useState(false)
@@ -356,6 +357,24 @@ export default function App() {
     notify('Movimento confirmado como realizado.')
   }
 
+  async function changePlannedOperationDate(operation: Operation, plannedAt: string) {
+    if (!operation.category?.id) throw new Error('Não é possível alterar a data: a categoria do movimento não está disponível.')
+    await updateOperation(operation.id, {
+      amount: String(operation.amount),
+      category_id: operation.category.id,
+      description: operation.description ?? '',
+      state: 'PENDING',
+      planned_at: plannedAt,
+      ...(operation.planned_account_id ? { planned_account_id: operation.planned_account_id } : {}),
+    })
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Data prevista atualizada.')
+  }
+
   async function payAccountInstallment(installmentId: number, accountId: number, paidAt: string) {
     const key = getInstallmentRequestKey('installment-pay', installmentId, accountId + ':' + paidAt)
     await payInstallment(installmentId, { account_id: accountId, paid_at: paidAt, idempotency_key: key })
@@ -443,6 +462,7 @@ export default function App() {
   }
 
   function openForm(kind: 'expense' | 'income' | 'transfer') {
+    setDuplicatingOperation(null)
     setEditingOperation(null)
     setActiveForm(kind)
   }
@@ -450,7 +470,16 @@ export default function App() {
   function openEditOperation(operation: Operation) {
     setSelectedMovement(null)
     setActiveForm(null)
+    setDuplicatingOperation(null)
     setEditingOperation(operation)
+  }
+
+  function openDuplicateOperation(operation: Operation) {
+    if (operation.operation_type !== 'INCOME' && operation.operation_type !== 'EXPENSE') return
+    setSelectedMovement(null)
+    setEditingOperation(null)
+    setDuplicatingOperation(operation)
+    setActiveForm(operation.operation_type === 'INCOME' ? 'income' : 'expense')
   }
 
   async function cancelTransferOperation(transferId: number) {
@@ -628,9 +657,9 @@ export default function App() {
         {(!['Início', 'Relatórios', 'Configurações'].includes(activeKey) && (activeKey !== 'Cartões' || cardsListView)) ? <button className="app-add-fab" type="button" onClick={handleAddFabClick} aria-label={`Adicionar na página ${activeKey}`} aria-expanded={addMenuOpen} title={`Adicionar — ${activeKey}`}>
           <AppIcon name="plus" size={26} color="#ffffff" strokeWidth={2.2} />
         </button> : null}
-        {activeForm ? <MovementForm kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
+        {activeForm ? <MovementForm key={duplicatingOperation ? 'duplicate-' + duplicatingOperation.id : activeForm} kind={activeForm} initialOperation={duplicatingOperation ?? undefined} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => { setActiveForm(null); setDuplicatingOperation(null) }} onSuccess={(message) => { setActiveForm(null); setDuplicatingOperation(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} accounts={finance.data.accounts} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
+        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onDuplicateOperation={openDuplicateOperation} onChangePlannedDate={changePlannedOperationDate} onConfirmOperation={confirmPendingOperation} onCancelTransfer={cancelTransferOperation} onCancelPurchase={cancelPurchase} onRefundPurchase={refundPurchase} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
