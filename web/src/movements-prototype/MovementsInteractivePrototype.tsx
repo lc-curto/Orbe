@@ -77,25 +77,37 @@ const references = [
 ] as const
 
 function StateChip({ item }: { item: DemoMovement }) {
-  return <Chip size="small" label={movementStatusLabel(item)} color={statusColor[item.status]} variant={item.status === 'realized' ? 'filled' : 'outlined'} sx={{
-    width: 112,
-    minWidth: 112,
-    maxWidth: 112,
-    height: 30,
-    flex: '0 0 112px',
-    justifyContent: 'center',
-    '& .MuiChip-label': {
-      display: '-webkit-box',
-      WebkitBoxOrient: 'vertical',
-      WebkitLineClamp: 2,
-      overflow: 'hidden',
-      whiteSpace: 'normal',
-      textAlign: 'center',
-      lineHeight: 1.05,
-      px: 0.5,
-      fontSize: 10,
-    },
-  }} />
+  const tone = item.status === 'realized'
+    ? { background: 'var(--orbe-success-soft)', text: 'var(--orbe-success-text)', border: 'var(--orbe-success-border)' }
+    : item.status === 'pending'
+      ? { background: 'var(--orbe-warning-soft)', text: 'var(--orbe-warning)', border: 'color-mix(in srgb, var(--orbe-warning) 16%, transparent)' }
+      : item.status === 'cancelled'
+        ? { background: 'var(--orbe-danger-soft)', text: 'var(--orbe-danger)', border: 'color-mix(in srgb, var(--orbe-danger) 16%, transparent)' }
+        : { background: 'var(--orbe-primary-soft)', text: 'var(--orbe-primary)', border: 'color-mix(in srgb, var(--orbe-primary) 16%, transparent)' }
+
+  return <Chip
+    size="small"
+    label={movementStatusLabel(item)}
+    variant="outlined"
+    sx={{
+      height: 22,
+      minWidth: 0,
+      maxWidth: '100%',
+      flex: '0 1 auto',
+      borderRadius: 999,
+      backgroundColor: tone.background,
+      color: tone.text,
+      borderColor: tone.border,
+      '& .MuiChip-label': {
+        px: 0.8,
+        py: 0,
+        fontSize: 10,
+        fontWeight: 650,
+        lineHeight: 1,
+        whiteSpace: 'nowrap',
+      },
+    }}
+  />
 }
 
 function Amount({ item, strong = false }: { item: DemoMovement; strong?: boolean }) {
