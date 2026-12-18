@@ -34,7 +34,7 @@ export function MovementDetailsContent({
   compact = false,
   children,
 }: Props) {
-  const fields = [{ label: 'Data', value: date }, ...details.filter((field) => field.value.trim().length > 0)]
+  const fields = details.filter((field) => field.value.trim().length > 0)
 
   return (
     <Stack spacing={{ xs: 2, sm: 2.5 }} sx={{ minWidth: 0 }}>
@@ -52,29 +52,17 @@ export function MovementDetailsContent({
       </Stack>
 
       <Box sx={{ borderBottom: 1, borderColor: 'divider', mt: .5 }} />
-      <Box
-        component="dl"
-        sx={{
-          m: 0,
-          display: 'grid',
-          gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
-          columnGap: { xs: 2, sm: 2.5 },
-          rowGap: 2.25,
-          px: .25,
-        }}
-      >
-        {fields.map((field) => (
-          <Box key={field.label} sx={{ minWidth: 0, borderBottom: 1, borderColor: 'divider', pb: 1.25, gridColumn: field.label === 'Categoria' && compact ? '1 / -1' : 'auto' }}>
-            <Typography component="dt" variant="overline" color="text.secondary" sx={{ fontSize: 10, fontWeight: 800, letterSpacing: '.09em', lineHeight: 1.2, mb: .65 }}>
-              {field.label}
-            </Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
-              {field.value}
-            </Typography>
-          </Box>
-        ))}
-      </Box>
-      {children}
+      <Stack spacing={1.75}>
+        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Informações</Typography>
+        <Stack component="dl" spacing={1.75} sx={{ m: 0 }}>
+          {fields.map((field) => (
+            <Stack key={field.label} direction="row" sx={{ alignItems: 'baseline', justifyContent: 'space-between', gap: 2 }}>
+              <Typography component="dt" variant="body2" color="text.secondary">{field.label}</Typography>
+              <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 650, textAlign: 'right', overflowWrap: 'anywhere' }}>{field.value}</Typography>
+            </Stack>
+          ))}
+        </Stack>
+      </Stack>
     </Stack>
   )
 }
