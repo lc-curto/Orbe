@@ -34,25 +34,30 @@ export function MovementDetailsContent({
 
   return (
     <Stack spacing={{ xs: 2, sm: 2.5 }} sx={{ minWidth: 0 }}>
-      <Card variant="outlined" sx={{ borderRadius: 2.5, boxShadow: 'none' }}>
+      <Card
+        variant="outlined"
+        sx={{
+          borderRadius: 3,
+          borderColor: 'divider',
+          borderLeft: 3,
+          borderLeftColor: 'primary.main',
+          boxShadow: 'none',
+          bgcolor: 'action.hover',
+        }}
+      >
         <CardContent sx={{ p: { xs: 2, sm: 2.5 }, '&:last-child': { pb: { xs: 2, sm: 2.5 } } }}>
-          <Stack
-            direction={{ xs: 'column', sm: 'row' }}
-            spacing={1}
-            sx={{ alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between' }}
-          >
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontWeight: 700, mb: 0.5 }}>
-                Valor do movimento
-              </Typography>
-              <Typography
-                variant="h4"
-                sx={{ fontWeight: 750, letterSpacing: '-.035em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}
-              >
-                {amount}
-              </Typography>
-            </Box>
-            <Chip size="small" label={status} color={statusColor} variant="outlined" sx={{ fontWeight: 700 }} />
+          <Stack spacing={1.5}>
+            <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 800, letterSpacing: '.1em', lineHeight: 1 }}>VALOR DO MOVIMENTO</Typography>
+              <Chip size="small" label={status} color={statusColor} variant="outlined" sx={{ fontWeight: 750, bgcolor: 'background.paper' }} />
+            </Stack>
+            <Typography
+              variant="h3"
+              sx={{ fontWeight: 800, letterSpacing: '-.045em', lineHeight: 1.05, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}
+            >
+              {amount}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">Valor registado nesta operação</Typography>
           </Stack>
         </CardContent>
       </Card>
@@ -63,16 +68,17 @@ export function MovementDetailsContent({
           m: 0,
           display: 'grid',
           gridTemplateColumns: compact ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
-          columnGap: 2,
-          rowGap: 2,
+          columnGap: { xs: 2, sm: 2.5 },
+          rowGap: 2.25,
+          px: .25,
         }}
       >
         {fields.map((field) => (
-          <Box key={field.label} sx={{ minWidth: 0 }}>
-            <Typography component="dt" variant="caption" color="text.secondary" sx={{ fontWeight: 650, mb: 0.5 }}>
+          <Box key={field.label} sx={{ minWidth: 0, borderBottom: 1, borderColor: 'divider', pb: 1.25, gridColumn: field.label === 'Categoria' && compact ? '1 / -1' : 'auto' }}>
+            <Typography component="dt" variant="overline" color="text.secondary" sx={{ fontSize: 10, fontWeight: 800, letterSpacing: '.09em', lineHeight: 1.2, mb: .65 }}>
               {field.label}
             </Typography>
-            <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 650, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
+            <Typography component="dd" variant="body2" sx={{ m: 0, fontWeight: 700, lineHeight: 1.4, overflowWrap: 'anywhere' }}>
               {field.value}
             </Typography>
           </Box>
