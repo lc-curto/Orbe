@@ -159,7 +159,6 @@ export function MovementActionPrototypeDialog(props: Props) {
             {hasRecurrence && <Chip size="small" variant="outlined" color="info" label="Recorrente" />}
           </Stack>
           <Typography
-            id="movement-preview-title"
             variant={isMobile ? 'h6' : 'h5'}
             sx={{ fontWeight: 750, lineHeight: 1.25, overflowWrap: 'anywhere' }}
           >
@@ -340,12 +339,6 @@ export function MovementActionPrototypeDialog(props: Props) {
   </>
 }
 
-function MetadataItem({ label, value }: { label: string; value: string }) {
-  return <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650 }}>{label}</Typography>
-    <Typography variant="body2" sx={{ fontWeight: 650, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{value}</Typography>
-  </Stack>
-}
 
 function PaperLike({ children }: { children: ReactNode }) {
   return <Paper variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, bgcolor: 'background.default' }}><Stack spacing={1.5}>{children}</Stack></Paper>

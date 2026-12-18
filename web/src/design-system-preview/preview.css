@@ -1097,7 +1097,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 /* A modal owns scrolling while open; the simulated device frame stays locked. */
 .ds-app-frame--dialog-open {
-  overflow: hidden !important;
+  overflow: hidden;
 }
 .ds-app-frame--dialog-open > .MuiDialog-root {
   position: absolute;
