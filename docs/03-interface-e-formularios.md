@@ -1743,6 +1743,9 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 - A reorganização altera apenas prestações PENDENTES com vencimento hoje ou posterior. Prestações pagas e pendentes vencidas permanecem intactas; a quantidade de prestações elegíveis não muda. O formulário deve usar como valor inicial o total destas prestações elegíveis, e não o saldo em aberto agregado, que pode incluir vencidos.
 - Distinguir no detalhe «Saldo em aberto» (todas as pendentes) de «Total futuro reorganizável» (apenas pendentes com vencimento hoje ou posterior). Mostrar quantidade/total de vencidas que ficam preservadas.
 - Antes de guardar, apresentar a distribuição por prestação: montante antigo/novo e vencimento antigo/novo, total preservado fora do âmbito e novo total do plano. A primeira data proposta deve ser o vencimento atual da primeira prestação elegível, não uma data posterior predefinida. A divisão de cêntimos é determinística e o dia de referência mensal é preservado.
+- A revisão é apresentada em dois blocos: resumo do plano atual (já pago, total futuro elegível, vencidas preservadas e total fixo) e nova distribuição (linhas ordenadas por sequência, cada uma com valor/vencimento atual e proposto).
+- A pré-visualização deve existir mesmo quando os valores ainda coincidem com o plano atual. Nesse estado, informar que não há alteração efetiva e manter a confirmação desativada; não mostrar uma mensagem falsa de ausência de prestações elegíveis.
+- A confirmação tem de estar bloqueada quando não existir nenhuma prestação elegível, o total não cobrir pelo menos 0,01 € por prestação, ou a nova data for anterior a hoje. O rótulo de ação é «Confirmar alteração».
 - A Rota Financeira mantém o seu conceito de projeção: não oferece ações de pagamento nem depende da paginação da listagem de Movimentos.
 
 ## Movimentos — itens reconstruídos do saldo inicial de cartão (PR #31)
