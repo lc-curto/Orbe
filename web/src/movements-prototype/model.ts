@@ -196,6 +196,7 @@ export function movementStatusLabel(movement: DemoMovement): string {
     case 'refund': return 'Crédito registado'
     case 'openingBalance': return 'Saldo inicial'
   }
+  return 'Estado não identificado'
 }
 
 export function getDemoActions(movement: DemoMovement): DemoAction[] {
