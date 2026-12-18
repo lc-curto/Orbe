@@ -1112,9 +1112,9 @@ Esta secção confronta os padrões visuais anteriores com as regras de `docs/02
 - Apenas efeitos realizados válidos dirigidos a contas alteram saldos efetivos. Operações pendentes, planos e projeções não alteram saldos.
 - Uma data prevista, por si só, nunca confirma pagamento ou recebimento.
 - O estado inicial decorre dos dados e da natureza do evento. Não disponibilizar um seletor de estado livre que permita combinações incoerentes.
-- A confirmação de pagamento/recebimento tem de ser explícita e idempotente. A interface deve impedir submissões repetidas enquanto a ação está em curso e apresentar o resultado sem sugerir duplicação.
-- As ações de editar, confirmar, cancelar, eliminar e reverter são distintas. Mostrar apenas as ações permitidas pelo estado, natureza e dependências.
-- Eliminar só é permitido quando não existem efeitos confirmados nem dependências impeditivas. Quando há efeitos confirmados, a correção é rastreável; a ação é **Reverter**, não apagar ou editar silenciosamente.
+- A confirmação é explícita e idempotente: despesa pendente apresenta «Confirmar pagamento»; rendimento pendente apresenta «Confirmar recebimento». Não combinar os termos em nenhum rótulo, diálogo ou mensagem. Impedir submissões repetidas e apresentar o resultado apenas após resposta da API.
+- As ações de editar, confirmar, cancelar, eliminar e anular são distintas. Mostrar apenas as ações permitidas pelo estado, natureza e dependências; despesas e rendimentos usam textos próprios para pagamento e recebimento.
+- Eliminar só é permitido para despesa/rendimento pendente sem efeitos financeiros, prestação ou ocorrência recorrente. Para despesa/rendimento realizado, a ação é específica: «Anular pagamento» ou «Anular recebimento», criando um movimento comum de natureza oposta na mesma conta e pelo mesmo valor. O original permanece realizado; a ligação técnica e auditoria ficam no backend.
 - Cancelar preserva o registo, motivo e data, não altera saldo efetivo e retira a operação da projeção.
 - Mensagens, resumos e confirmações devem descrever apenas efeitos comprovados pelo domínio; não prometer alterações de saldo para operações pendentes.
 
@@ -1956,16 +1956,16 @@ A interface dos formulários foi implementada na branch `feature/movements-write
 
 ### Integração funcional da listagem e do detalhe no protótipo MUI — 2026-12-17
 
-- A listagem do preview deixa de usar o conjunto local de seis movimentos fictícios. Passa a consultar `fetchOperationsPage` e `fetchOperationsSummary`, com autenticação e moeda fornecidas pelos providers existentes.
+- A listagem do preview MUI consulta `fetchOperationsPage`, com autenticação e moeda fornecidas pelos providers existentes. Não consulta nem apresenta resumo/KPIs financeiros de Movimentos.
 - A lista mantém a apresentação contínua do protótipo, sem cabeçalhos ou agrupamento por dia.
-- O mês selecionado, a pesquisa e os filtros de estado existentes no protótipo (Todos, Pendentes e Realizados) passam a atuar sobre a API; não são apresentados filtros por tipo, conta, categoria ou estado Cancelado. A paginação server-side é consumida progressivamente ao percorrer a lista, sem acrescentar controlos visuais ao protótipo; o resumo apresenta os totais devolvidos pelo read model.
+- O mês selecionado, a pesquisa e os três filtros de estado («Todos», «Pendentes», «Realizados») atuam sobre a API; não são apresentados filtros por tipo, conta, categoria ou estado Cancelado. A paginação server-side é consumida progressivamente ao percorrer a lista, sem acrescentar controlos visuais.
 - Ao selecionar um movimento, o preview abre o `MovementDetailsModal` real, com os dados de contas, categorias e faturas do read model. A edição encaminha para `EditMovementForm` real.
 - As ações de confirmação de despesa/receita, cancelamento de transferência, pagamento/reversão de prestação e alteração do plano de prestações chamam os serviços existentes e atualizam os read models após sucesso. As chaves de idempotência das operações de prestações seguem o padrão da aplicação.
 - Quando existe uma ocorrência recorrente associada, o preview procura a ocorrência no contexto das programações carregadas e liga as ações de editar, cancelar e confirmar/materializar, reutilizando `updateRecurrenceOccurrence`, `cancelRecurrenceOccurrence` e `materializeRecurrenceOccurrence`. A escolha «Esta ocorrência» vs. «Esta e seguintes» mantém o contrato existente.
 - Compras de cartão permanecem consultivas. A ação do detalhe usa o rótulo **Ver fatura** e encaminha para Cartões/Faturas, identificando cartão, fatura e compra; não expõe edição, eliminação, liquidação, cancelamento ou devolução de compra em Movimentos.
 - A navegação contextual para Cartões/Faturas é recebida pela aplicação através dos parâmetros `orbePage`, `cardId`, `invoiceId` e `purchaseId`; a aplicação abre a área e entrega o contexto à `CardsPage`.
-- Os formulários de criação do preview continuam demonstrativos e não persistem dados. Não devem ser confundidos com `MovementForm.tsx`, que já contém os fluxos funcionais da aplicação. A integração dos formulários reais de criação é uma etapa ainda pendente.
-- Esta alteração mantém o frame MUI e as quatro paletas/temas. Não altera regras do motor financeiro nem contratos de API.
+- O FAB do preview MUI usa o `MovementForm.tsx` funcional para gasto, rendimento, transferência e recorrência. A submissão chama a API, mostra sucesso apenas após resposta positiva e mantém o formulário aberto em erros. Só o protótipo isolado `MovementsInteractivePrototype` permanece com dados/ações locais demonstrativos.
+- A alteração mantém o frame MUI e as quatro paletas/temas. A PR #39 acrescenta também contratos próprios para eliminar movimentos pendentes elegíveis e anular operações realizadas de despesa/rendimento; a anulação cria uma operação financeira normal de natureza oposta, na mesma conta, com idempotência no backend.
 - CI Web no commit `5464925a`: 177 testes passaram, lint passou e TypeScript/build passou. QA visual manual/responsivo continua pendente nos viewports aprovados e nas quatro paletas/modos de tema.
 
 ### Escopo atual do protótipo de Movimentos na PR #39 — 2026-12-18
