@@ -125,14 +125,13 @@ function DetailFieldRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onDuplicateOperation, onChangePlannedDate, onConfirmOperation, onReverseOperationPayment, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onChangePlannedDate, onConfirmOperation, onReverseOperationPayment, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
   invoices?: CardInvoice[]
   onClose: () => void
   onEditOperation: (operation: Operation) => void
-  onDuplicateOperation?: (operation: Operation) => void
   onChangePlannedDate?: (operation: Operation, plannedAt: string) => Promise<void>
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onReverseOperationPayment?: (operationId: number) => Promise<void>
@@ -189,7 +188,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isAccountInstallment = Boolean(installment?.plan)
   const isBasicMovement = (isExpense || isIncome) && !installment
   const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
-  const canDuplicate = Boolean(onDuplicateOperation) && (isBasicMovement || isPurchase) && !recurrenceOccurrence
   const canChangePlannedDate = Boolean(onChangePlannedDate) && isBasicMovement && operation.state === 'PENDING' && !recurrenceOccurrence
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
@@ -225,7 +223,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
   const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
-  const hasMenuActions = canEdit || canDuplicate || canChangePlannedDate || canReverseBasicPayment || canReverseInstallment
+  const hasMenuActions = canEdit || canChangePlannedDate || canReverseBasicPayment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -391,10 +389,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {canEdit ? <MenuItem onClick={editOperation}>
             <ListItemIcon><AppIcon name="edit" size={18} /></ListItemIcon>
             <ListItemText primary="Editar" />
-          </MenuItem> : null}
-          {canDuplicate ? <MenuItem onClick={() => { closeMenu(); onDuplicateOperation?.(operation); onClose() }}>
-            <ListItemIcon><AppIcon name="copy" size={18} /></ListItemIcon>
-            <ListItemText primary="Duplicar" />
           </MenuItem> : null}
           {canChangePlannedDate ? <MenuItem onClick={() => { setPlannedDateValue(operation.planned_at?.slice(0, 10) ?? ''); setPlannedDateError(''); setPlannedDateOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="calendar" size={18} /></ListItemIcon>
