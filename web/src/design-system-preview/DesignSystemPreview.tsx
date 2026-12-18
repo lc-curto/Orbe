@@ -164,15 +164,16 @@ function PreviewContent() {
     return () => { active = false }
   }, [selectedMovement?.id, selectedMovement?.recurrence_occurrence?.id, finance.data.recurrences])
 
+  const lastOperationsPage = operationsPage?.meta.last_page
   useEffect(() => {
     const target = loadMoreRef.current
-    if (!target || operationsLoading || !operationsPage || page >= operationsPage.meta.last_page) return
+    if (!target || operationsLoading || !lastOperationsPage || page >= lastOperationsPage) return
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) setPage((current) => current + 1)
     }, { rootMargin: '240px' })
     observer.observe(target)
     return () => observer.disconnect()
-  }, [page, operationsPage?.meta.last_page, operationsLoading])
+  }, [page, lastOperationsPage, operationsLoading])
 
   const confirmPendingOperation = async (operationId: number, accountId: number, effectiveAt: string) => {
     await confirmOperation(operationId, { account_id: accountId, effective_at: effectiveAt })
