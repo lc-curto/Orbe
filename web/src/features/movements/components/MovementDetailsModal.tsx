@@ -482,6 +482,25 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         /> : null}
       </section>
       {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
+      {operationActionError ? <p className="movement-details-info" role="alert">{operationActionError}</p> : null}
+      {deletePendingOpen ? <ConfirmDialog
+        open
+        title="Eliminar movimento pendente?"
+        description="Este movimento ainda não foi realizado e não alterou o saldo. Ao confirmar, o registo pendente será eliminado."
+        confirmLabel={operationActionSubmitting ? 'A eliminar…' : 'Eliminar movimento'}
+        danger
+        onCancel={() => setDeletePendingOpen(false)}
+        onConfirm={() => void handlePendingDeletion()}
+      /> : null}
+      {annulmentOpen ? <ConfirmDialog
+        open
+        title={isIncome ? 'Anular recebimento?' : 'Anular pagamento?'}
+        description={annulmentConfirmationDescription}
+        confirmLabel={operationActionSubmitting ? 'A anular…' : isIncome ? 'Anular recebimento' : 'Anular pagamento'}
+        danger
+        onCancel={() => setAnnulmentOpen(false)}
+        onConfirm={() => void handleOperationAnnulment()}
+      /> : null}
       {recurrenceEditMode && recurrenceOccurrence && onUpdateOccurrence ? <RecurrenceOccurrenceEditForm
         occurrence={recurrenceOccurrence}
         categories={categories}
