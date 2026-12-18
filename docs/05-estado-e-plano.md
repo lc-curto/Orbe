@@ -465,7 +465,7 @@ Execução local: `php artisan db:seed --class=QaFinancialDataSeeder` (na pasta 
 - [x] Disponibilizar leitura tipada do detalhe de cartão.
 - [x] Remover dados estáticos de fatura e últimos movimentos onde existe fonte API disponível.
 - [x] Mostrar loading, erro e vazio baseados nos dados do utilizador.
-- [x] Implementar a leitura frontend das páginas Movimentos e Programações, incluindo KPIs mensais de operações realizadas, filtros de estado e consulta de ocorrências.
+- [x] Implementar a leitura frontend das páginas Movimentos e Programações, incluindo paginação, filtros de estado e consulta de ocorrências. Os KPIs mensais de Movimentos pertencem a uma iteração histórica e foram removidos da página em 2026-12-18.
 - [ ] Validar o isolamento entre utilizadores no consumo da API com interação real.
 
 ## 9. Formulários concretos suportados pelos contratos atuais
@@ -1018,7 +1018,7 @@ Reduzir o volume e o acoplamento do carregamento de operações, começando por 
 ### Critérios de aceitação
 - Dashboard e Movimentos não requisitam `GET /api/operations`.
 - Dashboard usa `effective_at` para totais do mês e mantém os quatro movimentos recentes com a ordenação atual.
-- KPI de Movimentos usa `COALESCE(transaction_at, effective_at, planned_at)`, conforme a semântica anterior.
+- O KPI histórico de Movimentos usava `COALESCE(transaction_at, effective_at, planned_at)`. O indicador foi removido da página em 2026-12-18; esta consulta já não define um elemento visual de Movimentos.
 - Resumos são agregados no SQL; montantes continuam strings DECIMAL.
 - API respeita Sanctum e o utilizador autenticado.
 - Testes backend, Web CI, lint, TypeScript/build, Quality Gate e QA desktop/mobile aprovados antes do merge.
@@ -1214,9 +1214,9 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - A competência da fatura continua a determinar o ciclo e o montante atribuído; a data de vencimento da fatura permanece independente da data apresentada na linha.
 - Testes de regressão acrescentados para cálculo mensal, apresentação e ajuste de fim de mês. CI e QA visual mobile/desktop pendentes após estes commits.
 
-## Padrão compartilhado de linha de movimento — 2026-11-30
-- MovementRow passa a usar hierarquia visual única em todas as superfícies que reutilizam o componente: primeira linha com descrição e menu de três pontos; segunda linha com estado/contexto, ação de confirmação quando aplicável e valor alinhado à direita.
-- O check de pagamento/recebimento aparece apenas em operações pendentes elegíveis; continua a abrir o fluxo de confirmação existente, sem marcar como pago diretamente.
+## Padrão histórico de linha de movimento — 2026-11-30 (superado na PR #39)
+- A especificação original de 30/11 previa um menu de três pontos por linha. Na decisão atual da PR #39, a linha inteira abre o detalhe e não existe menu nem ação independente na linha. As ações ficam no detalhe, em «Mais ações».
+- A confirmação de uma despesa pendente usa «Confirmar pagamento»; a confirmação de um rendimento pendente usa «Confirmar recebimento». Ambos abrem o formulário próprio, sem marcar o movimento como realizado diretamente.
 - A linha usa truncamento responsivo para descrição e contexto, preservando valor e ações em ecrãs estreitos.
 - A regra aplica-se a Movimentos, Dashboard, Cartões, Rota Financeira e detalhes que renderizam MovementRow; componentes específicos que não reutilizam MovementRow mantêm o seu layout próprio.
 - Para compras parceladas, o contexto mostra apenas o índice n/m; a data exibida é a data calculada da parcela, sem o prefixo “Prestação” nem “Compra original”.
@@ -1246,8 +1246,8 @@ Correções em andamento na PR #22; integração bloqueada até CI e QA visual a
 - Modal com cabeçalho e filtros fixos no topo; lista ocupa a área rolável. Filtros ativos seguem a cor de tema.
 
 ## Menu de ações no modal da Rota — 2026-11-30
-- Ao abrir o menu de ações de um movimento, elevar o movimento e o menu acima dos movimentos adjacentes.
-- O menu deve ficar acima do ícone de confirmação de pagamento/recebimento, sem sobreposição visual.
+- Esta regra de menu por linha é histórica e foi substituída na PR #39: não existe menu de ações na linha. O detalhe do movimento apresenta o controlo textual «Mais ações».
+- A confirmação de despesa e a confirmação de rendimento têm rótulos independentes («Confirmar pagamento» e «Confirmar recebimento»). Não existe menu de linha a sobrepor-se à ação no layout atual da PR #39.
 - Fechar o menu ao clicar/tocar fora da área do menu ou ao pressionar Escape.
 - A regra de clique externo é reutilizável no componente de movimento, não exclusiva da Rota.
 
