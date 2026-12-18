@@ -180,6 +180,14 @@ test('movement detail has no invented tabs and displays eligible actions immedia
   assert.doesNotMatch(prototypeModel, /duplicate|Duplicar movimento/)
 })
 
+test('movement action policy mirrors the existing main detail capabilities', () => {
+  assert.match(prototypeModel, /movement\.status === 'pending'\) return \['view', 'edit', 'settle'\]/)
+  assert.match(prototypeModel, /movement\.status === 'realized'\) return \['view', 'edit'\]/)
+  assert.match(prototypeModel, /if \(movement\.status === 'partial'\) return \['view'\]/)
+  assert.match(prototypeModel, /movement\.recurring && movement\.status === 'pending'/)
+  assert.doesNotMatch(prototypeModel, /'cancel'|'duplicate'|Duplicar movimento/)
+})
+
 test('mobile, tablet and desktop previews use explicit dimensions and contain dialogs', () => {
   assert.match(interactivePrototype, /mobile: \{ width: 390, height: 844 \}/)
   assert.match(interactivePrototype, /tablet: \{ width: 768, height: 1024 \}/)
