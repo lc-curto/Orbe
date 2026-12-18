@@ -174,6 +174,30 @@ export function statusLabel(status: DemoMovementStatus): string {
   return labels[status]
 }
 
+export function movementStatusLabel(movement: DemoMovement): string {
+  if (movement.status === 'cancelled') return 'Cancelado'
+  if (movement.status === 'pending') {
+    if (movement.type === 'income') return 'Por receber'
+    if (movement.type === 'expense' || movement.type === 'accountInstallment') return 'Por pagar'
+    return 'Pendente'
+  }
+  if (movement.status === 'partial') {
+    if (movement.type === 'income') return 'Parcialmente recebido'
+    if (movement.type === 'expense' || movement.type === 'accountInstallment') return 'Parcialmente pago'
+    return 'Parcial'
+  }
+  switch (movement.type) {
+    case 'income': return 'Recebido'
+    case 'expense':
+    case 'accountInstallment': return 'Pago'
+    case 'transfer': return 'Realizada'
+    case 'cardPurchase': return 'Compra realizada'
+    case 'invoicePayment': return 'Fatura liquidada'
+    case 'refund': return 'Crédito registado'
+    case 'openingBalance': return 'Saldo inicial'
+  }
+}
+
 export function getDemoActions(movement: DemoMovement): DemoAction[] {
   if (movement.type === 'openingBalance' || movement.status === 'cancelled') return ['view']
 
