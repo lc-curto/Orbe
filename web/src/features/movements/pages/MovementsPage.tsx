@@ -140,12 +140,34 @@ function operationStatusLabel(operation: Operation) {
   return operation.state === 'PARTIAL' ? 'Parcial' : operation.state
 }
 
-function statusColor(operation: Operation): 'success' | 'warning' | 'error' | 'default' {
+function statusTone(operation: Operation) {
   if (operation.state === 'CANCELLED'
-    || operation.operation_type === 'PURCHASE_REVERSAL') return 'error'
-  if (operation.state === 'PENDING') return 'warning'
-  if (operation.state === 'REALIZED') return 'success'
-  return 'default'
+    || operation.operation_type === 'PURCHASE_REVERSAL') {
+    return {
+      backgroundColor: 'var(--orbe-danger-soft)',
+      color: 'var(--orbe-danger)',
+      borderColor: 'color-mix(in srgb, var(--orbe-danger) 16%, transparent)',
+    }
+  }
+  if (operation.state === 'PENDING') {
+    return {
+      backgroundColor: 'var(--orbe-warning-soft)',
+      color: 'var(--orbe-warning)',
+      borderColor: 'color-mix(in srgb, var(--orbe-warning) 16%, transparent)',
+    }
+  }
+  if (operation.state === 'REALIZED') {
+    return {
+      backgroundColor: 'var(--orbe-success-soft)',
+      color: 'var(--orbe-success-text)',
+      borderColor: 'var(--orbe-success-border)',
+    }
+  }
+  return {
+    backgroundColor: 'var(--orbe-primary-soft)',
+    color: 'var(--orbe-primary)',
+    borderColor: 'color-mix(in srgb, var(--orbe-primary) 16%, transparent)',
+  }
 }
 
 function operationIcon(operation: Operation): AppIconName {
@@ -192,7 +214,7 @@ function accountLabel(operation: Operation, accounts: Account[]) {
 
 function operationSecondary(operation: Operation, month: string, accounts: Account[]) {
   const parts = [operationNatureLabel(operation)]
-  if (operation.category?.name) parts.push(operation.category.name)
+  if (operation.category?.name && operation.operation_type !== 'TRANSFER') parts.push(operation.category.name)
 
   if (operation.operation_type === 'PURCHASE') {
     if (operation.card_name) parts.push(operation.card_name)
@@ -203,9 +225,8 @@ function operationSecondary(operation: Operation, month: string, accounts: Accou
     parts.push('Prestação ' + operation.installment.sequence + (count ? '/' + count : ''))
   }
 
-  const account = accountLabel(operation, accounts)
-  if (account && operation.operation_type !== 'TRANSFER') parts.push(account)
-  if (operation.operation_type === 'TRANSFER' && account) parts.push(account)
+  const account = operation.operation_type === 'TRANSFER' ? accountLabel(operation, accounts) : null
+  if (account) parts.push(account)
   if (operation.recurrence_occurrence) parts.push('Recorrente')
 
   const date = formatMovementDate(operationDate(operation, month))
@@ -284,9 +305,9 @@ function MovementListItem({
         <Chip
           size="small"
           label={operationStatusLabel(operation)}
-          color={statusColor(operation)}
           variant="outlined"
           sx={{
+            ...statusTone(operation),
             height: 22,
             maxWidth: '100%',
             borderRadius: 999,
