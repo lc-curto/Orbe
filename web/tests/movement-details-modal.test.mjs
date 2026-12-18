@@ -148,6 +148,52 @@ test('MUI movement rows expose eligible contextual actions without bypassing the
   assert.match(preview, /!rowMenuOperation\.recurrence_occurrence/)
 })
 
+const interactivePrototype = await readFile(new URL('../src/movements-prototype/MovementsInteractivePrototype.tsx', import.meta.url), 'utf8')
+const prototypeModel = await readFile(new URL('../src/movements-prototype/model.ts', import.meta.url), 'utf8')
+
+test('interactive Movements prototype exposes only the three approved status filters', () => {
+  const block = interactivePrototype.match(/const statusOptions:[\s\S]*?\n\]/)?.[0] ?? ''
+  const labels = [...block.matchAll(/label: '([^']+)'/g)].map((match) => match[1])
+  assert.deepEqual(labels, ['Todos', 'Realizados', 'Pendentes'])
+  assert.match(interactivePrototype, /<TextField select size="small" label="Tipo"/)
+  assert.doesNotMatch(interactivePrototype, /Parciais|Cancelados|Estornados/)
+})
+
+test('movement list rows open details and do not expose row-level action menus', () => {
+  const start = interactivePrototype.indexOf('function MovementRow(')
+  const end = interactivePrototype.indexOf('\nexport default function MovementsInteractivePrototype', start)
+  const row = interactivePrototype.slice(start, end)
+  assert.match(row, /ListItemButton className="movement-prototype-row" onClick={onOpen}/)
+  assert.doesNotMatch(row, /onMenu|IconButton|Tooltip|Ações do movimento/)
+  assert.doesNotMatch(interactivePrototype, /rowMenu|Ações de /)
+})
+
+test('movement detail has no invented tabs and displays eligible actions immediately', () => {
+  const start = interactivePrototype.indexOf('function DetailSurface(')
+  const end = interactivePrototype.indexOf('\nfunction ActionConfirmation(', start)
+  const detail = interactivePrototype.slice(start, end)
+  assert.doesNotMatch(detail, /<Tabs|<Tab /)
+  assert.doesNotMatch(detail, /Histórico|Observações/)
+  assert.match(detail, /secondaryActions\.map/)
+  assert.match(detail, /dangerousActions\.map/)
+  assert.match(detail, /onAction\(primary\)/)
+  assert.doesNotMatch(prototypeModel, /duplicate|Duplicar movimento/)
+})
+
+test('mobile, tablet and desktop previews use explicit dimensions and contain dialogs', () => {
+  assert.match(interactivePrototype, /mobile: \{ width: 390, height: 844 \}/)
+  assert.match(interactivePrototype, /tablet: \{ width: 768, height: 1024 \}/)
+  assert.match(interactivePrototype, /desktop: \{ width: 1440, height: 900 \}/)
+  assert.match(interactivePrototype, /initialViewport/)
+  assert.match(interactivePrototype, /container=\{container \?\? undefined\}/)
+  assert.match(interactivePrototype, /height: 'min\(91%, 760px\)'/)
+})
+
+test('Movements prototype uses the single approved period result summary', () => {
+  assert.match(interactivePrototype, /Resultado do período/)
+  assert.doesNotMatch(interactivePrototype, /Receitas realizadas|Gastos realizados/)
+})
+
 test('recurrence-linked movements never fall back to ordinary edit or confirmation while occurrence data loads', () => {
   assert.match(modal, /hasRecurrenceOrigin = Boolean\(recurrenceOccurrence \|\| operation\.recurrence_occurrence\)/)
   assert.match(modal, /canEdit = !hasRecurrenceOrigin/)
