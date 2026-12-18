@@ -109,75 +109,277 @@ export function MovementActionPrototypeDialog(props: Props) {
   }
 
   return <>
-    <Dialog open={open} onClose={onClose} disablePortal fullWidth maxWidth={isMobile ? false : "sm"} aria-labelledby="movement-preview-title" sx={{ position: "absolute", inset: 0, "& .MuiDialog-paper": { width: isMobile ? "calc(100% - 32px)" : isTablet ? "min(640px, calc(100% - 48px))" : "100%", maxWidth: isMobile ? "520px" : isTablet ? "640px" : "600px", maxHeight: isMobile ? "calc(100% - 24px)" : "min(760px, calc(100% - 48px))", minHeight: 0, m: "auto" } }} slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
-      <DialogTitle id="movement-preview-title" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 2.5 }, pb: 1 }}>
-        <Typography variant="h6" sx={{ fontWeight: 750 }}>{title}</Typography>
-        <Typography variant="caption" color="text.secondary">DETALHES DO MOVIMENTO · {operationType.replaceAll('_', ' ')}</Typography>
+    <Dialog
+      open={open}
+      onClose={onClose}
+      disablePortal
+      fullWidth
+      maxWidth={false}
+      aria-labelledby="movement-preview-title"
+      sx={{
+        position: 'absolute',
+        inset: 0,
+        '& .MuiDialog-container': {
+          alignItems: isMobile ? 'flex-end' : 'center',
+          justifyContent: 'center',
+          p: isMobile ? 0 : isTablet ? 3 : 4,
+        },
+        '& .MuiDialog-paper': {
+          width: isMobile ? '100%' : isTablet ? 'min(680px, 100%)' : 'min(720px, 100%)',
+          maxWidth: 'none',
+          maxHeight: isMobile ? 'min(88%, 760px)' : 'min(760px, 100%)',
+          minHeight: 0,
+          m: 0,
+          borderRadius: isMobile ? '24px 24px 0 0' : 3,
+          overflow: 'hidden',
+          boxShadow: '0 24px 72px rgba(15, 23, 42, .24)',
+        },
+      }}
+    >
+      <DialogTitle
+        id="movement-preview-title"
+        sx={{
+          px: { xs: 2.5, sm: 3.5 },
+          pt: { xs: 2.5, sm: 3 },
+          pb: 2,
+          borderBottom: 1,
+          borderColor: 'divider',
+        }}
+      >
+        <Stack spacing={0.75}>
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Chip
+              size="small"
+              label={operationType.replaceAll('_', ' ')}
+              sx={{ maxWidth: '100%', fontWeight: 700, letterSpacing: '.025em' }}
+            />
+            {hasRecurrence && <Chip size="small" variant="outlined" color="info" label="Recorrente" />}
+          </Stack>
+          <Typography
+            id="movement-preview-title"
+            variant={isMobile ? 'h6' : 'h5'}
+            sx={{ fontWeight: 750, lineHeight: 1.25, overflowWrap: 'anywhere' }}
+          >
+            {title}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Detalhes e ações disponíveis
+          </Typography>
+        </Stack>
       </DialogTitle>
-      <DialogContent dividers sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>
-        <Stack spacing={2}>
-          <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ alignItems: { xs: 'stretch', sm: 'center' }, justifyContent: 'space-between', gap: 1, p: { xs: 1.5, sm: 2 }, borderRadius: 2, bgcolor: 'action.hover' }}>
-            <Typography variant="h5" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{amount}</Typography>
-            <Chip label={status} color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'} variant="outlined"/>
-          </Stack>
-          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} divider={<Divider flexItem orientation={isMobile ? "horizontal" : "vertical"}/>}>
-            <BoxLike label="Data" value={displayDate}/>
-            <BoxLike label="Conta" value={account ?? 'Não identificada'}/>
-            <BoxLike label="Categoria" value={category ?? operationType}/>
-          </Stack>
-          {(card || invoice || installment) && <Stack spacing={0.5}>
-            {card && <Typography variant="body2">Cartão: <strong>{card}</strong></Typography>}
-            {invoice && <Typography variant="body2">Fatura: <strong>{invoice}</strong></Typography>}
-            {installment && <Typography variant="body2">Prestação: <strong>{installment}</strong></Typography>}
-          </Stack>}
-          {hasRecurrence && <Alert severity="info">Este movimento pertence a uma recorrência. As opções permitem atuar apenas nesta ocorrência ou nesta e nas seguintes.</Alert>}
-          {isReconstructed && <Alert severity="info">Movimento reconstruído a partir de uma prestação/fatura. As ações de origem são geridas no respetivo cartão.</Alert>}
-          <Divider/>
-          <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Ações disponíveis</Typography>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fit, minmax(150px, 1fr))' }, gap: 1 }}>
-            {actions.filter((action) => action !== 'view').map((action) => <Button key={action} size="small" fullWidth={isMobile} sx={{ justifyContent: { xs: 'flex-start', sm: 'center' }, minHeight: 44 }} variant={['settle', 'confirm-transfer', 'refund'].includes(action) ? 'contained' : 'outlined'} color={['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action) ? 'error' : 'primary'} onClick={() => setActiveAction(action)}>{actionTitles[action]}</Button>)}
-          </Box>
-          {actions.length === 1 && actions[0] === 'view' && <Alert severity="info">Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.</Alert>}
-          {activeAction && <PaperLike>
-            <Stack spacing={1.5}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 750 }}>{actionMessage}</Typography>
-              {activeAction === 'view-installments' ? <>
-                <Alert severity="info">Pré-visualização do plano de prestações. Os valores abaixo são demonstrativos.</Alert>
-                <Typography variant="body2">Plano: {installment ?? 'Plano da compra'} · Cartão: {card ?? 'Cartão associado'} · Fatura: {invoice ?? 'Fatura associada'}</Typography>
-                {Array.from({ length: 4 }, (_, index) => <Stack key={index} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1, borderBottom: 1, borderColor: 'divider' }}><Typography variant="body2">Prestação {index + 1}/4</Typography><Stack sx={{ alignItems: 'flex-end' }}><Typography variant="body2" sx={{ fontWeight: 650 }}>{amount}</Typography><Typography variant="caption" color="text.secondary">{index === 0 ? 'Realizada' : 'Pendente'}</Typography></Stack></Stack>)}
-                <Button variant="outlined" onClick={() => setActiveAction('adjust-plan')}>Ajustar plano de prestações</Button>
-              </> : isFormAction ? <>
-                {['edit', 'edit-occurrence', 'edit-following'].includes(activeAction) && <>
-                  <TextField label="Descrição" value={description} onChange={(event) => setDescription(event.target.value)} fullWidth size="small"/>
-                  <TextField label="Valor" value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small"/>
-                  <TextField label="Categoria" value={categoryValue} onChange={(event) => setCategoryValue(event.target.value)} fullWidth size="small"/>
-                  <TextField label="Conta associada" value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>
-                  <TextField label="Data prevista" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>
-                </>}
-                {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : activeAction === 'adjust-plan' ? 'Valor restante' : 'Valor'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
-                {['settle', 'confirm-transfer', 'refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small"/>}
-                {['settle', 'confirm-transfer', 'refund'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
-                {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
-                {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }}/>}
-                {activeAction === 'edit-occurrence' && <Alert severity="info">A alteração será aplicada apenas a esta ocorrência.</Alert>}{activeAction === 'edit-following' && <Alert severity="info">A alteração será aplicada a esta ocorrência e às seguintes da mesma recorrência.</Alert>}
-                {['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction) && <Alert severity="warning">Esta ação altera o estado financeiro no sistema real. Nesta fase, apenas demonstramos o fluxo e a confirmação.</Alert>}
-                <TextField label="Observações" value={notes} onChange={(event) => setNotes(event.target.value)} fullWidth size="small" multiline minRows={2}/>
-              </> : null}
+
+      <DialogContent
+        dividers={false}
+        sx={{
+          px: { xs: 2.5, sm: 3.5 },
+          py: { xs: 2.5, sm: 3 },
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
+          scrollbarWidth: 'thin',
+        }}
+      >
+        <Stack spacing={{ xs: 2.5, sm: 3 }}>
+          <Paper
+            variant="outlined"
+            sx={{
+              p: { xs: 2, sm: 2.5 },
+              borderRadius: 2.5,
+              bgcolor: 'background.default',
+              borderColor: 'divider',
+            }}
+          >
+            <Stack
+              direction="row"
+              alignItems="center"
+              justifyContent="space-between"
+              flexWrap="wrap"
+              useFlexGap
+              gap={1.5}
+            >
+              <Box sx={{ minWidth: 0 }}>
+                <Typography variant="overline" color="text.secondary" sx={{ fontWeight: 700, lineHeight: 1.4 }}>
+                  Valor do movimento
+                </Typography>
+                <Typography
+                  variant={isMobile ? 'h4' : 'h3'}
+                  sx={{ fontWeight: 800, letterSpacing: '-.04em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {amount}
+                </Typography>
+              </Box>
+              <Chip
+                label={status}
+                color={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : 'success'}
+                variant="outlined"
+                sx={{ fontWeight: 700 }}
+              />
             </Stack>
-          </PaperLike>}
+          </Paper>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(3, minmax(0, 1fr))',
+              gap: { xs: 2, sm: 2.5 },
+            }}
+          >
+            <MetadataItem label="Data" value={displayDate} />
+            <MetadataItem label="Conta" value={account ?? 'Não identificada'} />
+            <MetadataItem label="Categoria" value={category ?? operationType.replaceAll('_', ' ')} />
+            {card && <MetadataItem label="Cartão" value={card} />}
+            {invoice && <MetadataItem label="Fatura" value={invoice} />}
+            {installment && <MetadataItem label="Prestação" value={installment} />}
+          </Box>
+
+          {hasRecurrence && (
+            <Alert severity="info" variant="outlined">
+              Este movimento pertence a uma recorrência. Podes atuar apenas nesta ocorrência ou nesta e nas seguintes.
+            </Alert>
+          )}
+          {isReconstructed && (
+            <Alert severity="info" variant="outlined">
+              Este registo foi reconstruído a partir de uma prestação ou fatura. As ações de origem são geridas no respetivo cartão.
+            </Alert>
+          )}
+
+          <Divider />
+
+          <Stack spacing={1.5}>
+            <Box>
+              <Typography variant="subtitle1" sx={{ fontWeight: 750 }}>Ações disponíveis</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Seleciona a operação que pretendes realizar.
+              </Typography>
+            </Box>
+
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(2, minmax(0, 1fr))',
+                gap: 1,
+              }}
+            >
+              {actions.filter((action) => action !== 'view' && ['settle', 'confirm-transfer', 'refund'].includes(action)).map((action) => (
+                <Button
+                  key={action}
+                  size="medium"
+                  fullWidth
+                  variant="contained"
+                  color="primary"
+                  onClick={() => setActiveAction(action)}
+                  sx={{ minHeight: 44, gridColumn: actions.filter((item) => item !== 'view' && ['settle', 'confirm-transfer', 'refund'].includes(item)).length === 1 ? '1 / -1' : 'auto' }}
+                >
+                  {actionTitles[action]}
+                </Button>
+              ))}
+            </Box>
+
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(2, minmax(0, 1fr))',
+                gap: 1,
+              }}
+            >
+              {actions.filter((action) => action !== 'view' && !['settle', 'confirm-transfer', 'refund'].includes(action) && !['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)).map((action) => (
+                <Button key={action} size="medium" fullWidth variant="outlined" onClick={() => setActiveAction(action)} sx={{ minHeight: 42 }}>
+                  {actionTitles[action]}
+                </Button>
+              ))}
+            </Box>
+
+            {actions.some((action) => ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)) && (
+              <Box sx={{ pt: 0.5 }}>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.75, fontWeight: 700 }}>
+                  AÇÕES DE RISCO
+                </Typography>
+                <Box sx={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+                  {actions.filter((action) => ['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(action)).map((action) => (
+                    <Button key={action} size="medium" fullWidth color="error" variant="text" onClick={() => setActiveAction(action)} sx={{ minHeight: 40 }}>
+                      {actionTitles[action]}
+                    </Button>
+                  ))}
+                </Box>
+              </Box>
+            )}
+
+            {actions.length === 1 && actions[0] === 'view' && (
+              <Alert severity="info" variant="outlined">
+                Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.
+              </Alert>
+            )}
+          </Stack>
+
+          {activeAction && (
+            <PaperLike>
+              <Stack spacing={1.5}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 750 }}>{actionMessage}</Typography>
+                {activeAction === 'view-installments' ? <>
+                  <Alert severity="info" variant="outlined">Pré-visualização do plano de prestações. Os valores abaixo são demonstrativos.</Alert>
+                  <Typography variant="body2">Plano: {installment ?? 'Plano da compra'} · Cartão: {card ?? 'Cartão associado'} · Fatura: {invoice ?? 'Fatura associada'}</Typography>
+                  {Array.from({ length: 4 }, (_, index) => (
+                    <Stack key={index} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+                      <Typography variant="body2">Prestação {index + 1}/4</Typography>
+                      <Stack sx={{ alignItems: 'flex-end' }}>
+                        <Typography variant="body2" sx={{ fontWeight: 650 }}>{amount}</Typography>
+                        <Typography variant="caption" color="text.secondary">{index === 0 ? 'Realizada' : 'Pendente'}</Typography>
+                      </Stack>
+                    </Stack>
+                  ))}
+                  <Button variant="outlined" onClick={() => setActiveAction('adjust-plan')}>Ajustar plano de prestações</Button>
+                </> : isFormAction ? <>
+                  {['edit', 'edit-occurrence', 'edit-following'].includes(activeAction) && <>
+                    <TextField label="Descrição" value={description} onChange={(event) => setDescription(event.target.value)} fullWidth size="small" />
+                    <TextField label="Valor" value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" />
+                    <TextField label="Categoria" value={categoryValue} onChange={(event) => setCategoryValue(event.target.value)} fullWidth size="small" />
+                    <TextField label="Conta associada" value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small" />
+                    <TextField label="Data prevista" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }} />
+                  </>}
+                  {needsAmount && <TextField label={activeAction === 'refund' ? 'Valor a devolver' : 'Valor restante'} value={value} onChange={(event) => setValue(event.target.value)} fullWidth size="small" error={showValidation} helperText={showValidation ? 'Introduza um valor superior a zero.' : ' '} />}
+                  {['settle', 'confirm-transfer', 'refund'].includes(activeAction) && <TextField label={activeAction === 'refund' ? 'Destino da devolução (conta ou fatura)' : activeAction === 'confirm-transfer' ? 'Conta de origem → conta de destino' : 'Conta de liquidação'} value={destination} onChange={(event) => setDestination(event.target.value)} fullWidth size="small" />}
+                  {['settle', 'confirm-transfer', 'refund'].includes(activeAction) && <TextField label="Data" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }} />}
+                  {activeAction === 'refund' && <TextField select label="Tratamento do plano de prestações" value={installmentPlan} onChange={(event) => setInstallmentPlan(event.target.value)} fullWidth size="small"><MenuItem value="KEEP">Manter prestações</MenuItem><MenuItem value="REDUCED">Reduzir prestações restantes</MenuItem><MenuItem value="CANCELLED">Cancelar prestações restantes</MenuItem></TextField>}
+                  {activeAction === 'adjust-plan' && <TextField label="Próximo vencimento" type="date" value={actionDate} onChange={(event) => setActionDate(event.target.value)} fullWidth size="small" slotProps={{ inputLabel: { shrink: true } }} />}
+                  {activeAction === 'edit-occurrence' && <Alert severity="info" variant="outlined">A alteração será aplicada apenas a esta ocorrência.</Alert>}
+                  {activeAction === 'edit-following' && <Alert severity="info" variant="outlined">A alteração será aplicada a esta ocorrência e às seguintes da mesma recorrência.</Alert>}
+                  {['cancel', 'reverse', 'cancel-refund', 'cancel-occurrence', 'cancel-following'].includes(activeAction) && <Alert severity="warning" variant="outlined">Esta ação altera o estado financeiro no sistema real. Nesta fase, apenas demonstramos o fluxo e a confirmação.</Alert>}
+                  <TextField label="Observações" value={notes} onChange={(event) => setNotes(event.target.value)} fullWidth size="small" multiline minRows={2} />
+                </> : null}
+              </Stack>
+            </PaperLike>
+          )}
         </Stack>
       </DialogContent>
-      <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, flexDirection: isMobile ? 'column-reverse' : 'row', alignItems: 'stretch', gap: 1, '& > :not(style) ~ :not(style)': { ml: { xs: 0, sm: 1 } } }}>
-        {activeAction ? <><Button color="inherit" fullWidth={isMobile} onClick={closeAction}>Voltar</Button>{isFormAction && <Button fullWidth={isMobile} variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}</> : <Button fullWidth={isMobile} onClick={onClose}>Fechar</Button>}
+
+      <DialogActions
+        sx={{
+          px: { xs: 2.5, sm: 3.5 },
+          py: 1.5,
+          borderTop: 1,
+          borderColor: 'divider',
+          justifyContent: 'space-between',
+          gap: 1,
+          '& > :not(style) ~ :not(style)': { ml: 0 },
+        }}
+      >
+        {activeAction ? (
+          <>
+            <Button color="inherit" onClick={closeAction}>Voltar</Button>
+            {isFormAction && <Button variant="contained" color={isDanger ? 'error' : 'primary'} onClick={submitPreview}>Pré-visualizar ação</Button>}
+          </>
+        ) : (
+          <Button color="inherit" onClick={onClose} sx={{ ml: 'auto' }}>Fechar</Button>
+        )}
       </DialogActions>
     </Dialog>
   </>
 }
+}
 
-function BoxLike({ label, value }: { label: string; value: string }) {
-  return <Stack spacing={0.35} sx={{ flex: 1, minWidth: 0 }}>
-    <Typography variant="caption" color="text.secondary">{label}</Typography>
-    <Typography variant="body2" sx={{ fontWeight: 650 }}>{value}</Typography>
+function MetadataItem({ label, value }: { label: string; value: string }) {
+  return <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 650 }}>{label}</Typography>
+    <Typography variant="body2" sx={{ fontWeight: 650, lineHeight: 1.4, overflowWrap: 'anywhere' }}>{value}</Typography>
   </Stack>
 }
 
