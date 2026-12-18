@@ -38,6 +38,14 @@ export type DemoMovement = {
     total: number
     paid: number
     remaining: number
+    planId?: string
+    dueDay?: number
+    schedule?: Array<{
+      sequence: number
+      amount: number
+      dueDate: string
+      state: 'pending' | 'realized' | 'cancelled'
+    }>
   }
   recurring?: {
     frequency: 'Semanal' | 'Mensal' | 'Anual'
@@ -71,8 +79,25 @@ export const initialDemoMovements: DemoMovement[] = [
   },
   {
     id: 'm-04', type: 'accountInstallment', title: 'Computador · prestação 5/12', amount: 129.9,
-    status: 'pending', date: '2026-12-20', category: 'Equipamento', account: 'A selecionar',
-    installment: { sequence: 5, count: 12, total: 1558.8, paid: 519.6, remaining: 1039.2 },
+    status: 'pending', date: '2026-12-20', dueDate: '2026-12-20', category: 'Equipamento', account: 'A selecionar',
+    installment: {
+      sequence: 5, count: 12, total: 1558.8, paid: 519.6, remaining: 1039.2,
+      planId: 'plan-computador', dueDay: 20,
+      schedule: [
+        { sequence: 1, amount: 129.9, dueDate: '2026-08-20', state: 'realized' },
+        { sequence: 2, amount: 129.9, dueDate: '2026-09-20', state: 'realized' },
+        { sequence: 3, amount: 129.9, dueDate: '2026-10-20', state: 'realized' },
+        { sequence: 4, amount: 129.9, dueDate: '2026-11-20', state: 'realized' },
+        { sequence: 5, amount: 129.9, dueDate: '2026-12-20', state: 'pending' },
+        { sequence: 6, amount: 129.9, dueDate: '2027-01-20', state: 'pending' },
+        { sequence: 7, amount: 129.9, dueDate: '2027-02-20', state: 'pending' },
+        { sequence: 8, amount: 129.9, dueDate: '2027-03-20', state: 'pending' },
+        { sequence: 9, amount: 129.9, dueDate: '2027-04-20', state: 'pending' },
+        { sequence: 10, amount: 129.9, dueDate: '2027-05-20', state: 'pending' },
+        { sequence: 11, amount: 129.9, dueDate: '2027-06-20', state: 'pending' },
+        { sequence: 12, amount: 129.9, dueDate: '2027-07-20', state: 'pending' },
+      ],
+    },
     history: [event('h-04', 'Prestação criada', 'A quinta prestação está pendente.', '20 ago 2026')],
   },
   {
