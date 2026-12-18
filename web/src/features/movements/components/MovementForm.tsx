@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
+import { Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, MenuItem, Paper, Stack, TextField, useMediaQuery } from '@mui/material'
 import { createPortal } from 'react-dom'
 import { OrbeDisclosure, OrbeFormToggle } from '../../../design-system/components'
 import { OrbeIcon } from '../../../design-system/Icon'
@@ -93,19 +94,29 @@ function useIsMobile() {
 
 let bodyScrollLockCount = 0
 let bodyOverflowBeforeLock = ''
+let mainContentOverflowBeforeLock = ''
+let mainContentElement: HTMLElement | null = null
 
 function useBodyScrollLock(locked: boolean) {
   useEffect(() => {
     if (!locked) return
-    if (bodyScrollLockCount === 0) bodyOverflowBeforeLock = document.body.style.overflow
+    if (bodyScrollLockCount === 0) {
+      bodyOverflowBeforeLock = document.body.style.overflow
+      mainContentElement = document.querySelector<HTMLElement>('.main-content')
+      mainContentOverflowBeforeLock = mainContentElement?.style.overflowY ?? ''
+      document.body.style.overflow = 'hidden'
+      if (mainContentElement) mainContentElement.style.overflowY = 'hidden'
+    }
     bodyScrollLockCount += 1
-    document.body.style.overflow = 'hidden'
 
     return () => {
       bodyScrollLockCount = Math.max(0, bodyScrollLockCount - 1)
       if (bodyScrollLockCount === 0) {
         document.body.style.overflow = bodyOverflowBeforeLock
+        if (mainContentElement) mainContentElement.style.overflowY = mainContentOverflowBeforeLock
         bodyOverflowBeforeLock = ''
+        mainContentOverflowBeforeLock = ''
+        mainContentElement = null
       }
     }
   }, [locked])
@@ -304,7 +315,6 @@ export function MovementForm({
   categories: categoryRecords,
   onClose,
   onSuccess,
-  initialOperation,
 }: {
   kind: FormKind
   accounts: Account[]
@@ -312,7 +322,6 @@ export function MovementForm({
   categories: Category[]
   onClose: () => void
   onSuccess: (message: string) => void
-  initialOperation?: Operation
 }) {
   const { symbol } = useCurrency()
   const [latestAccounts, setLatestAccounts] = useState(accountRecords)
@@ -325,10 +334,10 @@ export function MovementForm({
     return () => { active = false }
   }, [accountRecords])
 
-  const [description, setDescription] = useState(initialOperation?.description ?? '')
-  const [notes, setNotes] = useState(initialOperation?.notes ?? '')
-  const [amount, setAmount] = useState(initialOperation ? normalizeMoney(String(initialOperation.amount)) : '')
-  const [category, setCategory] = useState(String(initialOperation?.category?.id ?? ''))
+  const [description, setDescription] = useState('')
+  const [notes, setNotes] = useState('')
+  const [amount, setAmount] = useState('')
+  const [category, setCategory] = useState('')
   const [account, setAccount] = useState('')
   const [date, setDate] = useState(today)
   const [expenseDate, setExpenseDate] = useState(today)
@@ -336,14 +345,13 @@ export function MovementForm({
   const [frequency, setFrequency] = useState<'DAILY' | 'WEEKLY' | 'MONTHLY'>('MONTHLY')
   const [endAt, setEndAt] = useState('')
   const [destination, setDestination] = useState('')
-  const [operationState, setOperationState] = useState<'REALIZED' | 'PENDING'>(initialOperation ? 'PENDING' : kind === 'expense' ? 'REALIZED' : 'PENDING')
-  const [paymentMethod, setPaymentMethod] = useState<'account' | 'card'>(initialOperation?.operation_type === 'PURCHASE' ? 'card' : 'account')
-  const [accountMode, setAccountMode] = useState<'immediate' | 'future' | 'installments'>(initialOperation?.operation_type === 'EXPENSE' ? 'future' : 'immediate')
-  const [plannedAccount, setPlannedAccount] = useState(String(initialOperation?.planned_account_id ?? initialOperation?.account_id ?? ''))
-  const [selectedCard, setSelectedCard] = useState(String(initialOperation?.purchase_allocations?.find((allocation) => allocation.invoice)?.invoice?.card_id ?? ''))
-  const duplicateInstallmentCount = Number(initialOperation?.installments_count ?? initialOperation?.purchase_allocations?.length ?? 1)
-  const [purchaseType, setPurchaseType] = useState<'single' | 'installments'>(duplicateInstallmentCount > 1 ? 'installments' : 'single')
-  const [installmentCount, setInstallmentCount] = useState(String(Math.max(2, duplicateInstallmentCount)))
+  const [operationState, setOperationState] = useState<'REALIZED' | 'PENDING'>(kind === 'expense' ? 'REALIZED' : 'PENDING')
+  const [paymentMethod, setPaymentMethod] = useState<'account' | 'card'>('account')
+  const [accountMode, setAccountMode] = useState<'immediate' | 'future' | 'installments'>('immediate')
+  const [plannedAccount, setPlannedAccount] = useState('')
+  const [selectedCard, setSelectedCard] = useState('')
+  const [purchaseType, setPurchaseType] = useState<'single' | 'installments'>('single')
+  const [installmentCount, setInstallmentCount] = useState('2')
   const [firstInstallmentPaid, setFirstInstallmentPaid] = useState(false)
   const [firstPaidAccount, setFirstPaidAccount] = useState('')
   const [firstPaidDate, setFirstPaidDate] = useState(today)
@@ -354,9 +362,7 @@ export function MovementForm({
   const installmentPlanIdempotency = useRef({ fingerprint: '', key: '' })
   const isTransfer = kind === 'transfer'
   const isRecurring = !isTransfer && entryMode === 'recurrence'
-  const title = initialOperation
-    ? initialOperation.operation_type === 'PURCHASE' ? 'Duplicar compra' : kind === 'expense' ? 'Duplicar gasto' : 'Duplicar rendimento'
-    : kind === 'expense' ? 'Novo gasto' : kind === 'income' ? 'Novo rendimento' : 'Nova transferência'
+  const title = kind === 'expense' ? 'Novo gasto' : kind === 'income' ? 'Novo rendimento' : 'Nova transferência'
   const nature = kind === 'income' ? 'INCOME' : 'EXPENSE'
   const accounts: SelectOption[] = useMemo(
     () => latestAccounts.filter((item) => item.status === 'ACTIVE').map((item) => ({
@@ -683,6 +689,8 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
   onClose: () => void
   onSuccess: (message: string) => void
 }) {
+  const { symbol } = useCurrency()
+  const mobile = useMediaQuery('(max-width: 767px)')
   const isTransfer = operation.operation_type === 'TRANSFER'
   const nature = operation.operation_type === 'INCOME' ? 'INCOME' : 'EXPENSE'
   const outgoing = operation.transfer_legs?.find((leg) => leg.direction === 'OUT')
@@ -693,41 +701,69 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
   // Editing changes movement information only. Settlement state, account and effective/planned payment date are immutable here.
   const state: 'REALIZED' | 'PENDING' = operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
   const account = String(operation.account_id ?? operation.account?.id ?? '')
-  const date = editDate(operation.effective_at ?? operation.planned_at)
+  const date = editDate(state === 'REALIZED' ? operation.effective_at : operation.planned_at)
   const [transactionDate, setTransactionDate] = useState(editDate(operation.transaction_at))
   const plannedAccount = String(operation.planned_account_id ?? '')
-  const [outAccount, setOutAccount] = useState(String(outgoing?.account_id ?? ''))
-  const [inAccount, setInAccount] = useState(String(incoming?.account_id ?? ''))
-  const [outState, setOutState] = useState<'REALIZED' | 'PENDING'>(outgoing?.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
-  const [inState, setInState] = useState<'REALIZED' | 'PENDING'>(incoming?.state === 'REALIZED' ? 'REALIZED' : 'PENDING')
-  const [outDate, setOutDate] = useState(editDate(outgoing?.effective_at ?? outgoing?.planned_at))
-  const [inDate, setInDate] = useState(editDate(incoming?.effective_at ?? incoming?.planned_at))
+  const outState: 'REALIZED' | 'PENDING' = outgoing?.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
+  const inState: 'REALIZED' | 'PENDING' = incoming?.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
+  const outDate = outState === 'REALIZED' ? outgoing?.effective_at : outgoing?.planned_at
+  const inDate = inState === 'REALIZED' ? incoming?.effective_at : incoming?.planned_at
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const activeAccounts = accountRecords.filter((item) => item.status === 'ACTIVE')
-  const categoryOptions = categoryRecords.filter((item) => item.status === 'ACTIVE' && item.nature === nature).map((item) => ({ value: String(item.id), label: item.name }))
+  const categoryOptions = categoryRecords
+    .filter((item) => item.status === 'ACTIVE' && item.nature === nature)
+    .map((item) => ({ value: String(item.id), label: item.name }))
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (submitting) return
-    if (!validMoney(amount)) { setError('O valor deve ser superior a zero.'); return }
-    if (isTransfer && (!outAccount || !inAccount || outAccount === inAccount)) { setError('Seleciona contas de origem e destino diferentes.'); return }
-    if (!isTransfer && (!description.trim() || !category)) { setError('Preenche a descrição e a categoria.'); return }
-    if (!isTransfer && state === 'REALIZED' && !account) { setError('Seleciona a conta efetiva.'); return }
-    if (!isTransfer && state === 'REALIZED' && (!date || date > today())) { setError('Um movimento realizado não pode ter data futura. Marca-o como Pendente para agendar uma data futura.'); return }
-    if (!isTransfer && state === 'PENDING' && !date) { setError('Introduz uma data prevista válida.'); return }
-    if (isTransfer && ((outState === 'REALIZED' && (!outDate || outDate > today())) || (inState === 'REALIZED' && (!inDate || inDate > today())) || (outState === 'PENDING' && !outDate) || (inState === 'PENDING' && !inDate))) { setError('Confere as datas efetivas e previstas das duas pernas.'); return }
+    if (!validMoney(amount)) {
+      setError('O valor deve ser superior a zero.')
+      return
+    }
+    if (isTransfer && (!outgoing || !incoming || outgoing.account_id === incoming.account_id)) {
+      setError('Não foi possível carregar as duas contas desta transferência.')
+      return
+    }
+    if (!isTransfer && (!description.trim() || !category)) {
+      setError('Preenche a descrição e seleciona uma categoria.')
+      return
+    }
+    if (!isTransfer && state === 'REALIZED' && !account) {
+      setError('O movimento não tem uma conta efetiva disponível para preservar.')
+      return
+    }
+    if (!isTransfer && state === 'REALIZED' && (!operation.effective_at || date > today())) {
+      setError('A data efetiva original não está disponível ou é inválida.')
+      return
+    }
+    if (!isTransfer && state === 'PENDING' && !operation.planned_at) {
+      setError('A data prevista original não está disponível.')
+      return
+    }
 
     setSubmitting(true)
     setError('')
     try {
-      if (isTransfer) {
+      if (isTransfer && outgoing && incoming) {
         await updateTransfer(operation.id, {
           amount: normalizeMoney(amount),
           description: description.trim() || undefined,
           legs: {
-            out: { account_id: Number(outAccount), state: outState, ...(outState === 'REALIZED' ? { effective_at: outDate } : { planned_at: outDate }) },
-            in: { account_id: Number(inAccount), state: inState, ...(inState === 'REALIZED' ? { effective_at: inDate } : { planned_at: inDate }) },
+            out: {
+              account_id: outgoing.account_id,
+              state: outState,
+              ...(outState === 'REALIZED'
+                ? { effective_at: outDate ?? undefined }
+                : { planned_at: outDate ?? undefined }),
+            },
+            in: {
+              account_id: incoming.account_id,
+              state: inState,
+              ...(inState === 'REALIZED'
+                ? { effective_at: inDate ?? undefined }
+                : { planned_at: inDate ?? undefined }),
+            },
           },
         })
         onSuccess('Transferência atualizada.')
@@ -737,7 +773,14 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
           category_id: Number(category),
           description: description.trim(),
           state,
-          ...(state === 'REALIZED' ? { account_id: Number(account), effective_at: date } : { planned_at: date, ...(nature === 'EXPENSE' && plannedAccount ? { planned_account_id: Number(plannedAccount) } : {}) }),
+          ...(state === 'REALIZED'
+            ? { account_id: Number(account), effective_at: date }
+            : {
+                planned_at: date,
+                ...(nature === 'EXPENSE' && plannedAccount
+                  ? { planned_account_id: Number(plannedAccount) }
+                  : {}),
+              }),
           ...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {}),
         })
         onSuccess('Movimento atualizado.')
@@ -749,58 +792,177 @@ export function EditMovementForm({ operation, accounts: accountRecords, categori
     }
   }
 
-  return <ResponsiveFormContainer open title="Editar movimento" description={isTransfer ? "Atualiza os dados da transferência." : nature === "EXPENSE" ? "Atualiza os dados da despesa." : "Atualiza os dados do rendimento."} onClose={onClose} submitting={submitting}>
-    <form className="orbe-movement-form orbe-edit-movement-form" onSubmit={submit} noValidate>
-      {error ? <p className="orbe-form-error" role="alert">{error}</p> : null}
-      {!isTransfer ? <section className={`orbe-edit-value-card ${nature === 'INCOME' ? 'is-income' : 'is-expense'}`} aria-label="Resumo do movimento">
-        <div className="orbe-edit-value-meta"><span className="orbe-edit-value-dot" aria-hidden="true" /><span>{nature === 'EXPENSE' ? 'DESPESA' : 'RENDIMENTO'}</span></div>
-        <FormField label="Valor" name="edit-amount" required>
-          <MoneyInput id="edit-amount" value={amount} onChange={setAmount} disabled={submitting} />
-        </FormField>
-      </section> : <FormField label="Valor" name="edit-amount" required>
-        <MoneyInput id="edit-amount" value={amount} onChange={setAmount} disabled={submitting} />
-      </FormField>}
-      {isTransfer ? <>
-        <div className="orbe-edit-section">
-          <h3>Detalhes da transferência</h3>
-          <FormField label="Descrição" name="edit-description">
-            <TextInput id="edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
-          </FormField>
-          <FormField label="Conta de origem" name="edit-out-account" required>
-            <SelectInput id="edit-out-account" value={outAccount} onChange={setOutAccount} options={activeAccounts.map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de origem" disabled={submitting} />
-          </FormField>
-          <FormField label="Estado da saída" name="edit-out-state" required>
-            <SelectInput id="edit-out-state" value={outState} onChange={(value) => setOutState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
-          </FormField>
-          <FormField label={outState === 'REALIZED' ? 'Data da saída' : 'Saída prevista para'} name="edit-out-date" required>
-            <DateInput id="edit-out-date" value={outDate} onChange={setOutDate} max={outState === 'REALIZED' ? today() : undefined} disabled={submitting} />
-          </FormField>
-          <FormField label="Conta de destino" name="edit-in-account" required>
-            <SelectInput id="edit-in-account" value={inAccount} onChange={setInAccount} options={activeAccounts.filter((item) => String(item.id) !== outAccount).map((item) => ({ value: String(item.id), label: item.name }))} placeholder="Selecionar conta de destino" disabled={submitting} />
-          </FormField>
-          <FormField label="Estado da entrada" name="edit-in-state" required>
-            <SelectInput id="edit-in-state" value={inState} onChange={(value) => setInState(value as 'REALIZED' | 'PENDING')} options={[{ value: 'REALIZED', label: 'Realizada' }, { value: 'PENDING', label: 'Pendente' }]} placeholder="Selecionar estado" disabled={submitting} />
-          </FormField>
-          <FormField label={inState === 'REALIZED' ? 'Data da entrada' : 'Entrada prevista para'} name="edit-in-date" required>
-            <DateInput id="edit-in-date" value={inDate} onChange={setInDate} max={inState === 'REALIZED' ? today() : undefined} disabled={submitting} />
-          </FormField>
-        </div>
-      </> : <>
-        <div className="orbe-edit-section">
-          <h3>Informação</h3>
-          <FormField label="Descrição" name="edit-description" required>
-            <TextInput id="edit-description" value={description} onChange={setDescription} maxLength={500} disabled={submitting} />
-          </FormField>
-          <FormField label="Categoria" name="edit-category" required>
-            <SelectInput id="edit-category" value={category} onChange={setCategory} options={categoryOptions} placeholder="Selecionar categoria" disabled={submitting} />
-          </FormField>
-          {nature === 'EXPENSE' ? <FormField label="Data da despesa" name="edit-transaction-date" required>
-            <DateInput id="edit-transaction-date" value={transactionDate} onChange={setTransactionDate} max={today()} disabled={submitting} />
-          </FormField> : null}
-        </div>
+  return (
+    <Dialog
+      open
+      fullWidth
+      maxWidth="sm"
+      fullScreen={mobile}
+      scroll="paper"
+      onClose={() => { if (!submitting) onClose() }}
+      sx={{
+        '& .MuiDialog-paper': {
+          width: '100%',
+          maxWidth: 560,
+          m: { xs: 0, sm: 2 },
+          borderRadius: { xs: 0, sm: 3 },
+          maxHeight: { xs: '100%', sm: 'calc(100% - 32px)' },
+          backgroundImage: 'none',
+        },
+      }}
+    >
+      <Box
+        component="form"
+        onSubmit={(event) => void submit(event)}
+        noValidate
+        sx={{ display: 'flex', flexDirection: 'column', minHeight: mobile ? '100dvh' : 0 }}
+      >
+        <DialogTitle component="div" sx={{ px: { xs: 2.25, sm: 3 }, py: 2.25, borderBottom: 1, borderColor: 'divider' }}>
+          <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="h6" sx={{ fontSize: 19, fontWeight: 700, letterSpacing: '-.025em' }}>
+                Editar movimento
+              </Typography>
+              <Typography variant="body2" sx={{ mt: 0.4, color: 'text.secondary', fontSize: 12.5 }}>
+                {isTransfer
+                  ? 'Altera o valor ou a descrição. As contas e datas da transferência são preservadas.'
+                  : 'Altera os dados do movimento sem modificar o seu estado financeiro.'}
+              </Typography>
+            </Box>
+            <IconButton
+              aria-label="Fechar edição"
+              onClick={onClose}
+              disabled={submitting}
+              size="small"
+              sx={{ flex: '0 0 auto', border: 1, borderColor: 'divider' }}
+            >
+              <Typography component="span" sx={{ fontSize: 22, lineHeight: 1 }}>×</Typography>
+            </IconButton>
+          </Stack>
+        </DialogTitle>
 
-      </>}
-      <FormActions onCancel={onClose} loading={submitting} submitLabel="Guardar alterações" />
-    </form>
-  </ResponsiveFormContainer>
+        <DialogContent dividers sx={{ px: { xs: 2.25, sm: 3 }, py: 2.5, borderColor: 'divider' }}>
+          <Stack spacing={2.25}>
+            {error ? <Alert severity="error">{error}</Alert> : null}
+
+            <Paper variant="outlined" sx={{ p: { xs: 1.75, sm: 2 }, borderRadius: 2.5, boxShadow: 'none' }}>
+              <Stack spacing={1.5}>
+                <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Chip
+                    size="small"
+                    label={isTransfer ? 'TRANSFERÊNCIA' : nature === 'EXPENSE' ? 'DESPESA' : 'RENDIMENTO'}
+                    sx={{ height: 24, borderRadius: 1.5, fontSize: 10.5, fontWeight: 750, letterSpacing: '.045em' }}
+                  />
+                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                    {isTransfer ? 'Valor da transferência' : 'Valor do movimento'}
+                  </Typography>
+                </Stack>
+                <TextField
+                  fullWidth
+                  required
+                  label="Valor"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  onBlur={() => setAmount(normalizeMoney(amount))}
+                  disabled={submitting}
+                  placeholder="0,00"
+                  slotProps={{
+                    input: { startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> },
+                    htmlInput: { inputMode: 'decimal', 'aria-label': 'Valor do movimento' },
+                  }}
+                />
+              </Stack>
+            </Paper>
+
+            <TextField
+              fullWidth
+              required={!isTransfer}
+              label="Descrição"
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              disabled={submitting}
+              inputProps={{ maxLength: 500 }}
+              helperText={isTransfer ? 'Descrição opcional.' : 'Identifica este movimento na listagem.'}
+            />
+
+            {!isTransfer ? (
+              <>
+                <TextField
+                  fullWidth
+                  select
+                  required
+                  label="Categoria"
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                  disabled={submitting}
+                  helperText="A categoria deve corresponder à natureza do movimento."
+                >
+                  {categoryOptions.map((option) => (
+                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                  ))}
+                  {categoryOptions.length === 0 ? <MenuItem value="" disabled>Não existem categorias ativas.</MenuItem> : null}
+                </TextField>
+
+                {nature === 'EXPENSE' ? (
+                  <TextField
+                    fullWidth
+                    type="date"
+                    label="Data da despesa"
+                    value={transactionDate}
+                    onChange={(event) => setTransactionDate(event.target.value)}
+                    disabled={submitting}
+                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today() } }}
+                    helperText="Data original do gasto. Não altera a data de pagamento."
+                  />
+                ) : null}
+              </>
+            ) : (
+              <Paper variant="outlined" sx={{ p: 1.75, borderRadius: 2.5, boxShadow: 'none' }}>
+                <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700 }}>Contas da transferência</Typography>
+                <Stack spacing={1.25} divider={<Divider flexItem />}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+                    <Typography variant="body2" color="text.secondary">Origem</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                      {outgoing?.account?.name ?? (outgoing ? `Conta #${outgoing.account_id}` : 'Não disponível')}
+                    </Typography>
+                  </Stack>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 2 }}>
+                    <Typography variant="body2" color="text.secondary">Destino</Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600, textAlign: 'right' }}>
+                      {incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}
+                    </Typography>
+                  </Stack>
+                </Stack>
+                <Alert severity="info" sx={{ mt: 1.5 }}>
+                  A edição não altera contas, estado nem datas efetivas da transferência.
+                </Alert>
+              </Paper>
+            )}
+          </Stack>
+        </DialogContent>
+
+        <DialogActions sx={{ px: { xs: 2.25, sm: 3 }, py: 2, gap: 1, borderTop: 1, borderColor: 'divider' }}>
+          <Button
+            fullWidth
+            variant="outlined"
+            color="inherit"
+            onClick={onClose}
+            disabled={submitting}
+            sx={{ minHeight: 46, borderColor: 'divider', textTransform: 'none', fontWeight: 650 }}
+          >
+            Cancelar
+          </Button>
+          <Button
+            fullWidth
+            type="submit"
+            variant="contained"
+            disabled={submitting || !validMoney(amount) || (!isTransfer && (!description.trim() || !category))}
+            sx={{ minHeight: 46, textTransform: 'none', fontWeight: 700, boxShadow: 'none' }}
+          >
+            {submitting ? 'A guardar…' : 'Guardar alterações'}
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  )
 }
