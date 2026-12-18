@@ -141,10 +141,12 @@ export function MovementActionPrototypeDialog(props: Props) {
           p: isMobile ? 1.5 : isTablet ? 3 : 4,
         },
         '& .MuiDialog-paper': {
-          width: isMobile ? 'calc(100% - 24px)' : isTablet ? 'min(560px, 100%)' : 'min(600px, 100%)',
+          width: isMobile ? 'min(88%, 420px)' : isTablet ? 'min(560px, 100%)' : 'min(600px, 100%)',
           maxWidth: 'none',
-          height: 'auto',
-          maxHeight: isMobile ? 'calc(100% - 24px)' : 'min(760px, 100%)',
+          height: '80%',
+          maxHeight: '80%',
+          display: 'flex',
+          flexDirection: 'column',
           minHeight: 0,
           m: 0,
           borderRadius: 3,
@@ -162,12 +164,15 @@ export function MovementActionPrototypeDialog(props: Props) {
         sx={{
           px: { xs: 2, sm: 3 },
           py: { xs: 2, sm: 2.5 },
-          overflowY: 'auto',
+          flex: '1 1 auto',
+          minHeight: 0,
+          overflowY: activeAction ? 'auto' : 'hidden',
           overscrollBehavior: 'contain',
-          scrollbarWidth: 'thin',
+          scrollbarWidth: 'none',
+          '&::-webkit-scrollbar': { display: 'none' },
         }}
       >
-        <Stack spacing={{ xs: 2, sm: 2.5 }}>
+        <Stack spacing={{ xs: 1.5, sm: 2 }}>
           <MovementDetailsContent
             amount={amount}
             title={title}
@@ -175,6 +180,7 @@ export function MovementActionPrototypeDialog(props: Props) {
             status={status}
             date={displayDate}
             statusColor={status === 'Pendente' ? 'warning' : status === 'Cancelado' ? 'default' : status === 'Parcial' ? 'info' : 'success'}
+            compact
             details={[
               { label: 'Categoria', value: category ?? operationType.replaceAll('_', ' ') },
               { label: 'Conta', value: account ?? 'Não identificada' },
@@ -223,12 +229,13 @@ export function MovementActionPrototypeDialog(props: Props) {
             </Alert>
           )}
 
+          {(primaryAction || editAction) && <>
           <Divider />
-          <Stack spacing={1.5} sx={{ px: .25 }}>
+          <Stack spacing={1} sx={{ px: .25 }}>
             <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>Próxima ação</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{primaryAction ? 'Próxima ação' : 'Ações disponíveis'}</Typography>
               <Typography variant="caption" color="text.secondary">
-                {primaryAction && operationType === 'INCOME' ? 'Este recebimento ainda não foi confirmado.' : primaryAction && operationType === 'EXPENSE' ? 'Este pagamento ainda não foi confirmado.' : primaryAction ? 'Esta operação ainda não foi confirmada.' : 'As opções disponíveis estão organizadas no menu.'}
+                {primaryAction && operationType === 'INCOME' ? 'Este recebimento ainda não foi confirmado.' : primaryAction && operationType === 'EXPENSE' ? 'Este pagamento ainda não foi confirmado.' : primaryAction ? 'Esta operação ainda não foi confirmada.' : 'Podes consultar ou editar este movimento.'}
               </Typography>
             </Box>
             {primaryAction && (
@@ -261,12 +268,13 @@ export function MovementActionPrototypeDialog(props: Props) {
                 Editar movimento
               </Button>
             )}
-            {actions.length === 1 && actions[0] === 'view' && (
-              <Alert severity="info" variant="outlined">
-                Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.
-              </Alert>
-            )}
           </Stack>
+          </>}
+          {actions.length === 1 && actions[0] === 'view' && (
+            <Alert severity="info" variant="outlined">
+              Este registo é apenas consultivo. Não existem ações de alteração disponíveis para este tipo de movimento.
+            </Alert>
+          )}
           {activeAction && (
             <PaperLike>
               <Stack spacing={1.5}>
