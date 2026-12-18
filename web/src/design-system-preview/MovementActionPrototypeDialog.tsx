@@ -148,7 +148,6 @@ export function MovementActionPrototypeDialog(props: Props) {
           minHeight: isMobile ? 'min(620px, 78%)' : 'min(560px, 70%)',
           display: 'flex',
           flexDirection: 'column',
-          minHeight: 0,
           m: 0,
           borderRadius: 3,
           border: 1,
