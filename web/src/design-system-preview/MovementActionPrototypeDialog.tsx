@@ -109,7 +109,7 @@ export function MovementActionPrototypeDialog(props: Props) {
   }
 
   return <>
-    <Dialog open={open} onClose={onClose} disablePortal fullWidth maxWidth={isMobile ? false : "sm"} aria-labelledby="movement-preview-title" sx={isMobile ? { position: "absolute", inset: 0, alignItems: "flex-end", "& .MuiDialog-container": { alignItems: "flex-end" }, "& .MuiDialog-paper": { width: "100%", maxWidth: "none", maxHeight: "88%", m: 0, borderRadius: "20px 20px 0 0" } } : isTablet ? { position: "absolute", inset: 0, "& .MuiDialog-paper": { width: "min(640px, calc(100% - 48px))", maxHeight: "calc(100% - 48px)", m: 3 } } : { "& .MuiDialog-paper": { maxHeight: "min(760px, calc(100dvh - 64px))" } }} slotProps={{ paper: { sx: { borderRadius: isMobile ? "20px 20px 0 0" : 3 } } }}>
+    <Dialog open={open} onClose={onClose} disablePortal fullWidth maxWidth={isMobile ? false : "sm"} aria-labelledby="movement-preview-title" sx={{ position: "absolute", inset: 0, "& .MuiDialog-paper": { width: isMobile ? "calc(100% - 32px)" : isTablet ? "min(640px, calc(100% - 48px))" : "100%", maxWidth: isMobile ? "520px" : isTablet ? "640px" : "600px", maxHeight: isMobile ? "calc(100% - 24px)" : "min(760px, calc(100% - 48px))", minHeight: 0, m: "auto" } }} slotProps={{ paper: { sx: { borderRadius: 3 } } }}>
       <DialogTitle id="movement-preview-title" sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 2.5 }, pb: 1 }}>
         <Typography variant="h6" sx={{ fontWeight: 750 }}>{title}</Typography>
         <Typography variant="caption" color="text.secondary">DETALHES DO MOVIMENTO · {operationType.replaceAll('_', ' ')}</Typography>
