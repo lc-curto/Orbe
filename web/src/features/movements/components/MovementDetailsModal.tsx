@@ -186,7 +186,12 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     .reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const currentFirstFutureDueAt = futurePlanInstallments[0]?.due_at ?? ''
   const remainingPreviewCents = amountToCents(editRemainingAmount)
-  const canPreviewPlanUpdate = futurePlanInstallmentCount > 0 && Boolean(editNextDueAt) && remainingPreviewCents !== null && remainingPreviewCents >= BigInt(futurePlanInstallmentCount)
+  const hasValidPlanProposal = futurePlanInstallmentCount > 0
+    && Boolean(editNextDueAt)
+    && editNextDueAt >= currentDateKey()
+    && remainingPreviewCents !== null
+    && remainingPreviewCents >= BigInt(futurePlanInstallmentCount)
+  const canPreviewPlanUpdate = hasValidPlanProposal
     && (remainingPreviewCents !== currentFutureAmountCents || editNextDueAt !== currentFirstFutureDueAt)
   const pendingPlanAmountCents = planInstallments.filter((item) => item.state === 'PENDING').reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
   const pendingPlanCount = planInstallments.filter((item) => item.state === 'PENDING').length
@@ -447,7 +452,12 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
               </div>
               {(() => {
                 const remainingCents = amountToCents(editRemainingAmount)
-                const preview = remainingCents !== null && futurePlanInstallmentCount > 0 && remainingCents >= BigInt(futurePlanInstallmentCount)
+                const hasValidProposal = remainingCents !== null
+                  && futurePlanInstallmentCount > 0
+                  && Boolean(editNextDueAt)
+                  && editNextDueAt >= currentDateKey()
+                  && remainingCents >= BigInt(futurePlanInstallmentCount)
+                const preview = hasValidProposal
                   ? Array.from({ length: futurePlanInstallmentCount }, (_, index) => {
                     const base = remainingCents / BigInt(futurePlanInstallmentCount)
                     const remainder = remainingCents % BigInt(futurePlanInstallmentCount)
@@ -457,7 +467,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
                 const previewAnchorDay = editNextDueAt === currentFirstFutureDueAt
                   ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10))
                   : Number(editNextDueAt.slice(8, 10))
-                const dates = editNextDueAt ? monthlyDates(editNextDueAt, futurePlanInstallmentCount, previewAnchorDay) : []
+                const dates = hasValidProposal ? monthlyDates(editNextDueAt, futurePlanInstallmentCount, previewAnchorDay) : []
                 return <div className="movement-details-installment-preview">
                   <header className="movement-details-installment-preview-header">
                     <strong>Nova distribuição</strong>
