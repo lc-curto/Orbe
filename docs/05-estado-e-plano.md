@@ -1663,5 +1663,8 @@ A execução decorre exclusivamente na branch existente `feat/design-system-resp
 - A pré-visualização demonstra o novo valor individual e vencimento de cada prestação elegível, o total preservado fora do âmbito e o novo total do plano.
 - A simulação local redistribui montantes em cêntimos com resto determinístico, preserva a âncora mensal e não altera prestações pagas ou pendentes vencidas. Mantém a quantidade de prestações elegíveis.
 - O formulário funcional MovementDetailsModal mantém o endpoint/serviço de atualização existente e apresenta a mesma definição, distinção de totais e pré-visualização.
+- A janela de revisão foi estruturada em «Resumo do plano atual» e «Nova distribuição». Cada prestação elegível aparece pela sequência com valor/vencimento atual e proposto; pagas e vencidas são resumidas no bloco «Ficam inalteradas».
+- A pré-visualização aparece mesmo sem alteração dos valores, para que o utilizador possa conferir o calendário antes de editar. A confirmação fica desativada até existir uma diferença válida; a data é validada no frontend como hoje ou posterior.
+- A listagem das prestações elegíveis é ordenada por sequência, independentemente da ordenação recebida pela API.
 - O protótipo isolado continua a operar apenas sobre dados locais e está identificado como demonstração; esta alteração não o apresenta como persistência real nem altera o backend.
 - Testes de regressão acrescentados para a elegibilidade, data inicial, preservação das prestações fora do âmbito e textos funcionais. CI do novo head: consultar antes de declarar a correção validada.
