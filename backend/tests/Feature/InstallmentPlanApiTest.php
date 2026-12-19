@@ -195,14 +195,18 @@ final class InstallmentPlanApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $created = $this->createPlan($category, '120.00', 3, 'reverse-plan-001');
-        $installment = Installment::query()->where('installment_plan_id', $created->json('data.id'))->where('sequence', 3)->firstOrFail();
-        $originalOperationId = $installment->operation_id;
+        $installments = Installment::query()->where('installment_plan_id', $created->json('data.id'))->orderBy('sequence')->get();
 
-        $this->postJson('/api/installments/'.$installment->id.'/pay', [
-            'account_id' => $account->id,
-            'paid_at' => '2026-12-07',
-            'idempotency_key' => 'installment-pay-reverse-001',
-        ])->assertOk();
+        foreach ($installments as $index => $item) {
+            $this->postJson('/api/installments/'.$item->id.'/pay', [
+                'account_id' => $account->id,
+                'paid_at' => '2026-12-07',
+                'idempotency_key' => 'installment-pay-reverse-final-'.($index + 1),
+            ])->assertOk();
+        }
+
+        $installment = $installments->last()->fresh();
+        $originalOperationId = $installment->operation_id;
 
         $this->postJson('/api/installments/'.$installment->id.'/reverse-payment', [
             'idempotency_key' => 'installment-reverse-001',
@@ -213,14 +217,17 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseHas('operations', ['id' => $originalOperationId, 'state' => 'SUPERSEDED']);
         $this->assertDatabaseHas('financial_entries', ['operation_id' => $originalOperationId, 'state' => 'CANCELLED']);
         $this->assertDatabaseHas('operations', ['id' => $installment->operation_id, 'state' => 'PENDING']);
-        $this->assertDatabaseCount('financial_entries', 1);
+        $this->assertDatabaseCount('financial_entries', 3);
+        $this->assertDatabaseHas('installment_plans', ['id' => $installment->installment_plan_id, 'state' => 'ACTIVE']);
 
-        $this->getJson('/api/operations/page?month=2026-12&page=1&per_page=25')
+        $page = $this->getJson('/api/operations/page?month=2026-12&page=1&per_page=25')
             ->assertOk()
-            ->assertJsonCount(1, 'data.items')
-            ->assertJsonPath('data.items.0.id', $installment->operation_id)
-            ->assertJsonPath('data.items.0.state', 'PENDING')
-            ->assertJsonPath('data.items.0.installment.sequence', 3);
+            ->assertJsonCount(3, 'data.items')
+            ->json('data.items');
+        $reopened = collect($page)->firstWhere('id', $installment->operation_id);
+        $this->assertNotNull($reopened);
+        $this->assertSame('PENDING', $reopened['state']);
+        $this->assertSame(3, $reopened['installment']['sequence']);
     }
 
     #[Test]
