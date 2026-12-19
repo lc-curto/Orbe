@@ -187,7 +187,7 @@ final class InstallmentPlanApiTest extends TestCase
     }
 
     #[Test]
-    public function reversing_a_payment_restores_one_pending_movement_and_keeps_the_original_auditable(): void
+    public function reversing_the_final_installment_payment_restores_one_pending_movement_and_keeps_the_original_auditable(): void
     {
         $user = User::factory()->create();
         $category = $this->expenseCategory($user);
@@ -195,7 +195,7 @@ final class InstallmentPlanApiTest extends TestCase
         Sanctum::actingAs($user);
 
         $created = $this->createPlan($category, '120.00', 3, 'reverse-plan-001');
-        $installment = Installment::query()->where('installment_plan_id', $created->json('data.id'))->where('sequence', 1)->firstOrFail();
+        $installment = Installment::query()->where('installment_plan_id', $created->json('data.id'))->where('sequence', 3)->firstOrFail();
         $originalOperationId = $installment->operation_id;
 
         $this->postJson('/api/installments/'.$installment->id.'/pay', [
@@ -220,7 +220,74 @@ final class InstallmentPlanApiTest extends TestCase
             ->assertJsonCount(1, 'data.items')
             ->assertJsonPath('data.items.0.id', $installment->operation_id)
             ->assertJsonPath('data.items.0.state', 'PENDING')
-            ->assertJsonPath('data.items.0.installment.sequence', 1);
+            ->assertJsonPath('data.items.0.installment.sequence', 3);
+    }
+
+    #[Test]
+    public function reversing_a_non_final_or_not_completed_installment_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $category = $this->expenseCategory($user);
+        $account = $this->account($user);
+        Sanctum::actingAs($user);
+
+        $created = $this->createPlan($category, '120.00', 3, 'reverse-non-final-plan-001');
+        $installment = Installment::query()
+            ->where('installment_plan_id', $created->json('data.id'))
+            ->where('sequence', 1)
+            ->firstOrFail();
+
+        $this->postJson('/api/installments/'.$installment->id.'/pay', [
+            'account_id' => $account->id,
+            'paid_at' => '2026-12-07',
+            'idempotency_key' => 'reverse-non-final-pay-001',
+        ])->assertOk();
+
+        $this->postJson('/api/installments/'.$installment->id.'/reverse-payment', [
+            'idempotency_key' => 'reverse-non-final-action-001',
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseHas('installments', ['id' => $installment->id, 'state' => 'PAID']);
+        $this->assertDatabaseHas('operations', ['id' => $installment->operation_id, 'state' => 'REALIZED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $installment->operation_id, 'state' => 'REALIZED']);
+        $this->assertDatabaseMissing('operations', ['source_operation_id' => $installment->operation_id]);
+    }
+
+    #[Test]
+    public function plan_detail_returns_state_aggregates_without_loading_every_installment(): void
+    {
+        $user = User::factory()->create();
+        $category = $this->expenseCategory($user);
+        $account = $this->account($user);
+        Sanctum::actingAs($user);
+
+        $created = $this->postJson('/api/installment-plans', [
+            'total_amount' => '120.00',
+            'installments_count' => 3,
+            'first_due_at' => '2026-12-15',
+            'incurred_at' => '2026-12-07',
+            'category_id' => $category->id,
+            'first_installment_paid' => true,
+            'account_id' => $account->id,
+            'paid_at' => '2026-12-07',
+            'idempotency_key' => 'plan-summary-001',
+        ])->assertCreated();
+
+        $planId = (int) $created->json('data.id');
+
+        $this->getJson('/api/installment-plans/'.$planId)
+            ->assertOk()
+            ->assertJsonPath('data.paid_installments_count', 1)
+            ->assertJsonPath('data.pending_installments_count', 2)
+            ->assertJsonPath('data.cancelled_installments_count', 0)
+            ->assertJsonPath('data.paid_installments_amount', '40.0000')
+            ->assertJsonPath('data.pending_installments_amount', '80.0000');
+
+        $this->getJson('/api/installment-plans/'.$planId.'/installments?state=PENDING&page=1&per_page=1')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.items')
+            ->assertJsonPath('data.meta.total', 2)
+            ->assertJsonPath('data.meta.last_page', 2);
     }
 
     #[Test]
@@ -284,7 +351,7 @@ final class InstallmentPlanApiTest extends TestCase
     }
 
     #[Test]
-    public function updating_a_plan_changes_only_future_pending_installments_and_keeps_audit_history(): void
+    public function updating_a_plan_changes_all_pending_installments_and_keeps_paid_history_immutable(): void
     {
         $user = User::factory()->create();
         $category = $this->expenseCategory($user);
@@ -324,13 +391,15 @@ final class InstallmentPlanApiTest extends TestCase
             ->assertJsonPath('data.installments_count', 5);
 
         $this->assertDatabaseHas('installments', ['id' => $paidId, 'amount' => '20.0000', 'state' => 'PAID', 'due_at' => '2026-10-31']);
-        $this->assertDatabaseHas('installments', ['id' => $overdueId, 'amount' => '20.0000', 'state' => 'PENDING', 'due_at' => '2026-11-30']);
-        $this->assertDatabaseHas('installments', ['id' => $futureOneId, 'amount' => '30.0000', 'state' => 'PENDING', 'due_at' => '2027-01-31']);
-        $this->assertDatabaseHas('installments', ['id' => $futureTwoId, 'amount' => '30.0000', 'state' => 'PENDING', 'due_at' => '2027-02-28']);
-        $this->assertDatabaseHas('installments', ['id' => $futureThreeId, 'amount' => '30.0000', 'state' => 'PENDING', 'due_at' => '2027-03-31']);
-        $this->assertDatabaseHas('operations', ['id' => $installments[2]->operation_id, 'amount' => '30.0000', 'planned_at' => '2027-01-31 00:00:00']);
+        $this->assertDatabaseHas('installments', ['id' => $overdueId, 'amount' => '22.5000', 'state' => 'PENDING', 'due_at' => '2027-01-31']);
+        $this->assertDatabaseHas('installments', ['id' => $futureOneId, 'amount' => '22.5000', 'state' => 'PENDING', 'due_at' => '2027-02-28']);
+        $this->assertDatabaseHas('installments', ['id' => $futureTwoId, 'amount' => '22.5000', 'state' => 'PENDING', 'due_at' => '2027-03-31']);
+        $this->assertDatabaseHas('installments', ['id' => $futureThreeId, 'amount' => '22.5000', 'state' => 'PENDING', 'due_at' => '2027-04-30']);
+        $this->assertDatabaseHas('operations', ['id' => $installments[1]->operation_id, 'amount' => '22.5000', 'planned_at' => '2027-01-31 00:00:00']);
+        $this->assertDatabaseHas('operations', ['id' => $installments[2]->operation_id, 'amount' => '22.5000', 'planned_at' => '2027-02-28 00:00:00']);
+        $this->assertDatabaseHas('installments', ['id' => $paidId, 'amount' => '20.0000', 'state' => 'PAID', 'due_at' => '2026-10-31']);
         $this->assertDatabaseCount('installment_plan_changes', 1);
-        $this->assertDatabaseCount('installment_plan_change_items', 3);
+        $this->assertDatabaseCount('installment_plan_change_items', 4);
 
         $this->patchJson('/api/installment-plans/'.$planId, $payload)->assertOk();
         $this->assertDatabaseCount('installment_plan_changes', 1);
