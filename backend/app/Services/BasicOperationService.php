@@ -188,13 +188,8 @@ final class BasicOperationService
             if (bccomp($amount, (string) $operation->amount, 4) !== 0) {
                 throw new FinancialInvariantViolation('O valor de um movimento realizado não pode ser alterado na edição. Reverte o pagamento/recebimento para corrigir o efeito financeiro.');
             }
-            if (empty($data['account_id']) || (int) $data['account_id'] !== (int) $operation->account_id) {
-                throw new FinancialInvariantViolation('A conta efetiva de um movimento realizado não pode ser alterada na edição.');
-            }
-            if (empty($data['effective_at']) || $operation->effective_at === null
-                || Carbon::parse($data['effective_at'])->toDateString() !== $operation->effective_at->toDateString()) {
-                throw new FinancialInvariantViolation('A data efetiva de um movimento realizado não pode ser alterada na edição.');
-            }
+            // The request cannot carry account_id/effective_at at all; the persisted values
+            // below are reused unchanged when creating the informational replacement.
 
             // Keep the original operation and entry as immutable financial history.
             // A replacement revision carries the same cash effect and may change only
