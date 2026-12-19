@@ -505,7 +505,8 @@ export default function App() {
   function openMovementDetails(operation: Operation) {
     setEditingOperation(null)
     const targetMonth = activeKey === 'Rota' ? routeMonth : periodMonth
-    const allocations = operation.purchase_allocations ?? []
+    const purchaseOperation = operation.operation_type === 'PURCHASE_REFUND' ? operation.source : operation
+    const allocations = purchaseOperation?.purchase_allocations ?? []
     const matchingAllocation = allocations.find((allocation) => {
       const invoice = allocation.invoice
       if (!invoice) return false
