@@ -125,14 +125,13 @@ function DetailFieldRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onChangePlannedDate, onConfirmOperation, onReverseOperationPayment, onDeletePendingOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onReverseOperationPayment, onDeletePendingOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
   invoices?: CardInvoice[]
   onClose: () => void
   onEditOperation: (operation: Operation) => void
-  onChangePlannedDate?: (operation: Operation, plannedAt: string) => Promise<void>
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onReverseOperationPayment?: (operationId: number) => Promise<void>
   onDeletePendingOperation?: (operationId: number) => Promise<void>
@@ -157,10 +156,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [deleteMovementError, setDeleteMovementError] = useState('')
   const [installmentPaymentOpen, setInstallmentPaymentOpen] = useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null)
-  const [plannedDateOpen, setPlannedDateOpen] = useState(false)
-  const [plannedDateValue, setPlannedDateValue] = useState(operation.planned_at?.slice(0, 10) ?? '')
-  const [plannedDateError, setPlannedDateError] = useState('')
-  const [plannedDateSaving, setPlannedDateSaving] = useState(false)
   const [recurrenceEditMode, setRecurrenceEditMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceCancelMode, setRecurrenceCancelMode] = useState<'single' | 'following' | null>(null)
   const [recurrenceActionError, setRecurrenceActionError] = useState('')
@@ -192,7 +187,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isAccountInstallment = Boolean(installment?.plan)
   const isBasicMovement = (isExpense || isIncome) && !installment
   const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
-  const canChangePlannedDate = Boolean(onChangePlannedDate) && isBasicMovement && operation.state === 'PENDING' && !recurrenceOccurrence
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
@@ -230,7 +224,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     && !recurrenceOccurrence && !operation.recurrence_occurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
   const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
-  const hasMenuActions = canEdit || canChangePlannedDate || canDeleteBasicMovement || canReverseBasicPayment || canReverseInstallment
+  const hasMenuActions = canEdit || canDeleteBasicMovement || canReverseBasicPayment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -370,19 +364,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     onEditOperation(operation)
   }
 
-  async function savePlannedDate() {
-    if (!onChangePlannedDate || !plannedDateValue || plannedDateSaving) return
-    setPlannedDateSaving(true)
-    setPlannedDateError('')
-    try {
-      await onChangePlannedDate(operation, plannedDateValue)
-      setPlannedDateOpen(false)
-    } catch (error) {
-      setPlannedDateError(error instanceof Error ? error.message : 'Não foi possível alterar a data prevista.')
-    } finally {
-      setPlannedDateSaving(false)
-    }
-  }
 
   return <ResponsiveFormContainer
     open
@@ -412,12 +393,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <ListItemIcon><AppIcon name="edit" size={18} /></ListItemIcon>
             <ListItemText primary="Editar" />
           </MenuItem> : null}
-          {canChangePlannedDate ? <MenuItem onClick={() => { setPlannedDateValue(operation.planned_at?.slice(0, 10) ?? ''); setPlannedDateError(''); setPlannedDateOpen(true); closeMenu() }}>
-            <ListItemIcon><AppIcon name="calendar" size={18} /></ListItemIcon>
-            <ListItemText primary="Alterar data prevista" />
-          </MenuItem> : null}
           {canDeleteBasicMovement ? <>
-            {(canEdit || canChangePlannedDate) ? <Divider /> : null}
+            {canEdit ? <Divider /> : null}
             <MenuItem onClick={() => { setDeleteMovementError(''); setDeleteMovementOpen(true); closeMenu() }} sx={{ color: 'error.main' }}>
               <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
               <ListItemText primary="Excluir movimento" />
@@ -977,28 +954,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
         </DialogActions>
       </Dialog>
 
-      <Dialog open={plannedDateOpen} onClose={() => { if (!plannedDateSaving) setPlannedDateOpen(false) }} fullWidth maxWidth="xs">
-        <DialogTitle>Alterar data prevista</DialogTitle>
-        <DialogContent>
-          <Stack spacing={1.5} sx={{ pt: 1 }}>
-            <Typography variant="body2" color="text.secondary">Escolhe a nova data para este movimento pendente.</Typography>
-            <TextField
-              fullWidth
-              type="date"
-              label="Data prevista"
-              value={plannedDateValue}
-              onChange={(event) => setPlannedDateValue(event.target.value)}
-              slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: currentDateKey() } }}
-              disabled={plannedDateSaving}
-            />
-            {plannedDateError ? <Alert severity="error">{plannedDateError}</Alert> : null}
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => setPlannedDateOpen(false)} disabled={plannedDateSaving}>Cancelar</Button>
-          <Button variant="contained" onClick={() => void savePlannedDate()} disabled={plannedDateSaving || !plannedDateValue}>Guardar</Button>
-        </DialogActions>
-      </Dialog>
+
     </Box>
   </ResponsiveFormContainer>
 }
