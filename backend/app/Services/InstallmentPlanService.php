@@ -60,7 +60,7 @@ final class InstallmentPlanService
                     throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
                 }
 
-                return $existing->load('category');
+                return $existing->load(['category', 'installments.operation.entries']);
             }
 
             $minimumAmount = bcmul('0.01', (string) $count, 2);
@@ -140,7 +140,7 @@ final class InstallmentPlanService
                 $plan->update(['state' => 'COMPLETED']);
             }
 
-            return $plan->fresh()->load('category');
+            return $plan->fresh()->load(['category', 'installments.operation.entries']);
         });
     }
 
@@ -168,7 +168,7 @@ final class InstallmentPlanService
                     throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
                 }
 
-                return InstallmentPlan::query()->where('user_id', $userId)->with('category')->findOrFail($planId);
+                return InstallmentPlan::query()->where('user_id', $userId)->with(['category', 'installments.operation.entries', 'changes.items'])->findOrFail($planId);
             }
 
             if ($dueAt < now()->toDateString()) {
@@ -270,7 +270,7 @@ final class InstallmentPlanService
 
             $plan->update(['total_amount' => $newPlanTotal, 'due_day' => $anchorDay]);
 
-            return $plan->fresh()->load('category');
+            return $plan->fresh()->load(['category', 'installments.operation.entries', 'changes.items']);
         });
     }
 
