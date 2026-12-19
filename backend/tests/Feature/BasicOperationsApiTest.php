@@ -503,6 +503,12 @@ final class BasicOperationsApiTest extends TestCase
         $updated = $this->patchJson('/api/operations/'.$originalId, [
             'amount' => '10.0000', 'category_id' => $newCategory->id,
             'description' => 'Gasto corrigido',
+            // Legacy clients may submit these current values; they remain read-only.
+            'state' => 'REALIZED',
+            'account_id' => $account->id,
+            'effective_at' => $effectiveAt,
+            'planned_at' => null,
+            'planned_account_id' => null,
             'transaction_at' => now()->subDays(2)->toDateString(),
         ])->assertOk()
             ->assertJsonPath('data.amount', '10.0000')
@@ -565,13 +571,13 @@ final class BasicOperationsApiTest extends TestCase
             ->assertJsonValidationErrors('financial');
         $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['state' => 'PENDING']))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('state');
+            ->assertJsonValidationErrors('financial');
         $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['account_id' => $otherAccount->id]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('account_id');
+            ->assertJsonValidationErrors('financial');
         $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['effective_at' => now()->subDay()->toDateString()]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('effective_at');
+            ->assertJsonValidationErrors('financial');
 
         $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'REALIZED', 'amount' => '10.0000']);
 
@@ -604,7 +610,7 @@ final class BasicOperationsApiTest extends TestCase
             'account_id' => $account->id,
             'effective_at' => now()->toDateString(),
         ])->assertUnprocessable()
-            ->assertJsonValidationErrors(['state', 'account_id', 'effective_at']);
+            ->assertJsonValidationErrors('financial');
 
         $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'PENDING', 'account_id' => null]);
         $this->assertDatabaseMissing('financial_entries', ['operation_id' => $operationId]);
