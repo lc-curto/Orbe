@@ -317,7 +317,6 @@ final class BasicOperationService
             $entry = $realizedEntries->first();
 
             $plannedAt = $original->planned_at?->toDateString()
-            $plannedAt = $original->planned_at?->toDateString()
                 ?? $original->effective_at?->toDateString()
                 ?? $original->transaction_at?->toDateString()
                 ?? now()->toDateString();
