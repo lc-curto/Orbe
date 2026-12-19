@@ -501,8 +501,8 @@ final class BasicOperationsApiTest extends TestCase
         $originalId = (int) $created->json('data.id');
 
         $updated = $this->patchJson('/api/operations/'.$originalId, [
-            'amount' => '10.0000', 'account_id' => $account->id, 'category_id' => $newCategory->id,
-            'description' => 'Gasto corrigido', 'state' => 'REALIZED', 'effective_at' => $effectiveAt,
+            'amount' => '10.0000', 'category_id' => $newCategory->id,
+            'description' => 'Gasto corrigido',
             'transaction_at' => now()->subDays(2)->toDateString(),
         ])->assertOk()
             ->assertJsonPath('data.amount', '10.0000')
@@ -556,25 +556,24 @@ final class BasicOperationsApiTest extends TestCase
 
         $base = [
             'amount' => '10.0000',
-            'account_id' => $account->id,
             'category_id' => $category->id,
             'description' => 'Tentativa de alteração',
-            'state' => 'REALIZED',
-            'effective_at' => $effectiveAt,
-        ];
-        $invalidUpdates = [
-            ['amount' => '75.0000'],
-            ['account_id' => $otherAccount->id],
-            ['effective_at' => now()->subDay()->toDateString()],
-            ['state' => 'PENDING', 'account_id' => null, 'effective_at' => null, 'planned_at' => now()->addDay()->toDateString()],
         ];
 
-        foreach ($invalidUpdates as $changes) {
-            $this->patchJson('/api/operations/'.$operationId, array_merge($base, $changes))
-                ->assertUnprocessable()
-                ->assertJsonValidationErrors('financial');
-            $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'REALIZED', 'amount' => '10.0000']);
-        }
+        $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['amount' => '75.0000']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('financial');
+        $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['state' => 'PENDING']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('state');
+        $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['account_id' => $otherAccount->id]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('account_id');
+        $this->patchJson('/api/operations/'.$operationId, array_merge($base, ['effective_at' => now()->subDay()->toDateString()]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('effective_at');
+
+        $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'REALIZED', 'amount' => '10.0000']);
 
         $this->assertDatabaseCount('financial_entries', 1);
         $this->assertDatabaseMissing('operations', ['source_operation_id' => $operationId]);
@@ -604,7 +603,8 @@ final class BasicOperationsApiTest extends TestCase
             'state' => 'REALIZED',
             'account_id' => $account->id,
             'effective_at' => now()->toDateString(),
-        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['state', 'account_id', 'effective_at']);
 
         $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'PENDING', 'account_id' => null]);
         $this->assertDatabaseMissing('financial_entries', ['operation_id' => $operationId]);
