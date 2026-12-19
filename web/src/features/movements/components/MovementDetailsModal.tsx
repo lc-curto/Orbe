@@ -19,8 +19,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import type { Account, CardInvoice, Category, Installment, Operation, RecurrenceOccurrence } from '../../../api/types'
-import { fetchInstallments } from '../../../api/finance'
+import type { Account, CardInvoice, Category, InstallmentPlan, Operation, RecurrenceOccurrence } from '../../../api/types'
+import { fetchInstallmentPlan, fetchInstallments } from '../../../api/finance'
 import { AppIcon } from '../../../shared/components/AppIcon'
 import { formatCurrency } from '../../currency/formatCurrency'
 import { useCurrency } from '../../currency/useCurrency'
@@ -175,7 +175,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [cancelInstallmentSubmitting, setCancelInstallmentSubmitting] = useState(false)
   const [cancelInstallmentError, setCancelInstallmentError] = useState('')
   const [editPlanOpen, setEditPlanOpen] = useState(false)
-  const [planInstallments, setPlanInstallments] = useState<Installment[]>([])
+  const [planSummary, setPlanSummary] = useState<InstallmentPlan | null>(null)
+  const [firstPendingDueAt, setFirstPendingDueAt] = useState('')
   const [planLoading, setPlanLoading] = useState(Boolean(operation.installment?.plan))
   const [editRemainingAmount, setEditRemainingAmount] = useState('')
   const [editNextDueAt, setEditNextDueAt] = useState('')
@@ -231,43 +232,50 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     && !recurrenceOccurrence && !operation.recurrence_occurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
   const canCancelInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onCancelInstallment)
-  const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
+  const canReverseInstallment = isAccountInstallment
+    && installment?.state === 'PAID'
+    && installment.plan?.state === 'COMPLETED'
+    && installment.sequence === installment.plan.installments_count
+    && Boolean(onReverseInstallmentPayment)
   const hasMenuActions = canEdit || canDeleteBasicMovement || canReverseBasicPayment || canCancelInstallment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
   const installmentPlan = installment?.plan
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE').map((account) => ({ value: String(account.id), label: account.name }))
-  const futurePlanInstallments = planInstallments.filter((item) => item.state === 'PENDING' && item.due_at >= currentDateKey())
-  const futurePlanInstallmentCount = futurePlanInstallments.length
-  const currentFutureAmountCents = futurePlanInstallments.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-  const currentFirstFutureDueAt = futurePlanInstallments[0]?.due_at ?? ''
+  const pendingPlanCount = planSummary?.pending_installments_count ?? 0
+  const paidPlanCount = planSummary?.paid_installments_count ?? 0
+  const paidPlanAmountCents = amountToCents(planSummary?.paid_installments_amount ?? '0.0000') ?? 0n
+  const pendingPlanAmountCents = amountToCents(planSummary?.pending_installments_amount ?? '0.0000') ?? 0n
+  const currentPendingDueAt = firstPendingDueAt
   const remainingPreviewCents = amountToCents(editRemainingAmount)
-  const canPreviewPlanUpdate = futurePlanInstallmentCount > 0 && Boolean(editNextDueAt) && remainingPreviewCents !== null && remainingPreviewCents >= BigInt(futurePlanInstallmentCount)
-    && (remainingPreviewCents !== currentFutureAmountCents || editNextDueAt !== currentFirstFutureDueAt)
-  const paidPlanAmountCents = planInstallments.filter((item) => item.state === 'PAID').reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-  const pendingPlanAmountCents = planInstallments.filter((item) => item.state === 'PENDING').reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-  const pendingPlanCount = planInstallments.filter((item) => item.state === 'PENDING').length
+  const canPreviewPlanUpdate = pendingPlanCount > 0 && Boolean(editNextDueAt) && remainingPreviewCents !== null && remainingPreviewCents >= BigInt(pendingPlanCount)
+    && (remainingPreviewCents !== pendingPlanAmountCents || editNextDueAt !== currentPendingDueAt)
 
   useEffect(() => {
     if (!installmentPlanId || !installmentPlan) return
     let active = true
-    fetchInstallments(installmentPlanId, { page: 1, perPage: 120 })
-      .then((result) => {
+    setPlanLoading(true)
+    Promise.all([
+      fetchInstallmentPlan(installmentPlanId),
+      // Fetch one pending row only to anchor the next due date.
+      // All amounts and counts come from the aggregate plan endpoint.
+      fetchInstallments(installmentPlanId, { page: 1, perPage: 1, state: 'PENDING' }),
+    ])
+      .then(([summary, pending]) => {
         if (!active) return
-        setPlanInstallments(result.items)
-        const todayKey = currentDateKey()
-        const future = result.items.filter((item) => item.state === 'PENDING' && item.due_at >= todayKey)
-        const amount = future.reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-        setEditRemainingAmount(centsToAmount(amount))
-        setEditNextDueAt(future[0]?.due_at ?? installmentDueAt ?? '')
+        const firstPending = pending.items[0]?.due_at ?? ''
+        setPlanSummary(summary)
+        setFirstPendingDueAt(firstPending)
+        setEditRemainingAmount(summary.pending_installments_amount ?? '0.00')
+        setEditNextDueAt(firstPending && firstPending >= currentDateKey() ? firstPending : currentDateKey())
       })
       .catch((error) => {
-        if (active) setEditPlanError(error instanceof Error ? error.message : 'Não foi possível carregar as prestações.')
+        if (active) setEditPlanError(error instanceof Error ? error.message : 'Não foi possível carregar o resumo do plano.')
       })
       .finally(() => { if (active) setPlanLoading(false) })
     return () => { active = false }
-  }, [installmentDueAt, installmentPlan, installmentPlanId])
+  }, [installmentDueAt, installmentPlanId])
   async function handleCancelTransfer() {
     if (!onCancelTransfer || transferCancelling) return
     setTransferCancelling(true)
@@ -589,11 +597,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <Stack divider={<Divider flexItem />}>
               <DetailFieldRow label="Despesa" value={movementName(operation) || 'Despesa parcelada'} />
               <DetailFieldRow label="Categoria" value={operation.category?.name ?? 'Sem categoria disponível'} />
-              <DetailFieldRow label="Total do plano" value={formatCurrency(installment.plan.total_amount, symbol)} />
-              <DetailFieldRow label="Data da despesa" value={formatDate(installment.plan.incurred_at)} />
+              <DetailFieldRow label="Total do plano" value={formatCurrency(planSummary?.total_amount ?? installment.plan.total_amount, symbol)} />
+              <DetailFieldRow label="Data da despesa" value={formatDate(planSummary?.incurred_at ?? installment.plan.incurred_at)} />
               <DetailFieldRow label="Já pago" value={planLoading ? 'A carregar…' : formatCurrency(centsToAmount(paidPlanAmountCents), symbol)} />
               <DetailFieldRow label="Por pagar" value={planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)} />
-              <DetailFieldRow label="Prestações em falta" value={planLoading ? 'A carregar…' : String(pendingPlanCount)} />
+              <DetailFieldRow label="Prestações pendentes" value={planLoading ? 'A carregar…' : String(pendingPlanCount)} />
             </Stack>
           </Paper>
 
@@ -606,21 +614,26 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             </Button>
           ) : null}
 
-          {installment.plan.state === 'ACTIVE' && onUpdateInstallmentPlan && !editPlanOpen ? (
-            <Button fullWidth variant="outlined" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading || planInstallments.length === 0} sx={{ minHeight: 46, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}>
-              Alterar prestações futuras
+          {installment.state === 'PENDING' && (planSummary?.state ?? installment.plan.state) === 'ACTIVE' && pendingPlanCount > 0 && onUpdateInstallmentPlan && !editPlanOpen ? (
+            <Button fullWidth variant="outlined" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading} sx={{ minHeight: 46, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}>
+              Alterar prestações pendentes
             </Button>
+          ) : null}
+          {installment.state === 'PAID' && !canReverseInstallment ? (
+            <Typography variant="caption" color="text.secondary">
+              Histórico: sem ações. Apenas o pagamento da última prestação de um plano concluído pode ser revertido.
+            </Typography>
           ) : null}
 
           {editPlanOpen ? (
             <Box component="form" onSubmit={(event) => void handlePlanUpdate(event)} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Reorganizar prestações futuras</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 750 }}>Reorganizar prestações pendentes</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ fontSize: 12.5 }}>
-                A quantidade mantém-se. Prestações pagas e vencidas não são alteradas.
+                Serão alteradas {pendingPlanCount} prestações pendentes, incluindo as vencidas. As {paidPlanCount} já pagas e os respetivos lançamentos permanecem inalterados no histórico.
               </Typography>
               <TextField
                 fullWidth
-                label="Novo total das prestações futuras"
+                label="Novo total das prestações pendentes"
                 value={editRemainingAmount}
                 onChange={(event) => setEditRemainingAmount(event.target.value)}
                 slotProps={{ htmlInput: { inputMode: 'decimal' } }}
@@ -629,42 +642,35 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
               <TextField
                 fullWidth
                 type="date"
-                label="Vencimento da próxima prestação"
+                label="Vencimento da primeira prestação pendente"
                 value={editNextDueAt}
                 onChange={(event) => setEditNextDueAt(event.target.value)}
+                helperText="As restantes prestações pendentes serão recalculadas mensalmente a partir desta data."
                 slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: currentDateKey() } }}
                 disabled={editPlanSubmitting}
               />
               {(() => {
-                const remainingCents = remainingPreviewCents
-                const future = futurePlanInstallments
-                const fixedCents = planInstallments
-                  .filter((item) => !future.some((futureItem) => futureItem.id === item.id))
-                  .reduce((total, item) => total + (amountToCents(item.amount) ?? 0n), 0n)
-                const preview = remainingCents !== null && future.length > 0 && remainingCents >= BigInt(future.length)
-                  ? Array.from({ length: future.length }, (_, index) => {
-                    const base = remainingCents / BigInt(future.length)
-                    const remainder = remainingCents % BigInt(future.length)
-                    return base + (BigInt(index) < remainder ? 1n : 0n)
-                  })
-                  : []
-                const anchorDay = editNextDueAt === currentFirstFutureDueAt
-                  ? installment.plan?.due_day ?? Number(installment.plan?.first_due_at.slice(8, 10))
-                  : Number(editNextDueAt.slice(8, 10))
-                const dates = editNextDueAt ? monthlyDates(editNextDueAt, future.length, anchorDay) : []
+                const remainingCents = remainingPreviewCents ?? 0n
+                const valid = remainingPreviewCents !== null && pendingPlanCount > 0 && remainingCents >= BigInt(pendingPlanCount)
+                const basePerInstallment = valid ? remainingCents / BigInt(pendingPlanCount) : 0n
+                const extraCents = valid ? remainingCents % BigInt(pendingPlanCount) : 0n
+                const newPlanTotalCents = paidPlanAmountCents + remainingCents
                 return (
                   <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
                     <Stack spacing={0.75}>
-                      <DetailFieldRow label="Prestações futuras" value={String(future.length)} />
-                      <DetailFieldRow label="Total futuro atual" value={formatCurrency(centsToAmount(currentFutureAmountCents), symbol)} />
-                      <DetailFieldRow label="Novo total futuro" value={formatCurrency(centsToAmount(remainingCents ?? 0n), symbol)} />
-                      <DetailFieldRow label="Novo total do plano" value={formatCurrency(centsToAmount(fixedCents + (remainingCents ?? 0n)), symbol)} />
-                      {preview.map((value, index) => (
-                        <Typography key={future[index].id} variant="caption" color="text.secondary">
-                          Prestação {future[index].sequence}: {formatCurrency(future[index].amount, symbol)} → {formatCurrency(centsToAmount(value), symbol)} · {formatDate(future[index].due_at)} → {formatDate(dates[index])}
-                        </Typography>
-                      ))}
-                      {!preview.length ? <Typography variant="caption" color="text.secondary">O valor restante deve cobrir pelo menos 0,01 € por prestação futura.</Typography> : null}
+                      <DetailFieldRow label="Prestações pendentes a alterar" value={String(pendingPlanCount)} />
+                      <DetailFieldRow label="Total pendente atual" value={formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)} />
+                      <DetailFieldRow label="Novo total pendente" value={formatCurrency(centsToAmount(remainingCents), symbol)} />
+                      <DetailFieldRow
+                        label="Novo valor por prestação"
+                        value={valid
+                          ? extraCents > 0n
+                            ? `${formatCurrency(centsToAmount(basePerInstallment), symbol)} – ${formatCurrency(centsToAmount(basePerInstallment + 1n), symbol)}`
+                            : formatCurrency(centsToAmount(basePerInstallment), symbol)
+                          : '—'}
+                      />
+                      <DetailFieldRow label="Total do plano após alteração" value={formatCurrency(centsToAmount(newPlanTotalCents), symbol)} />
+                      {!valid ? <Typography variant="caption" color="text.secondary">O novo total deve cobrir pelo menos 0,01 por prestação pendente.</Typography> : null}
                     </Stack>
                   </Paper>
                 )
