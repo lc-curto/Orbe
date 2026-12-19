@@ -500,7 +500,7 @@ export default function App() {
     finance.refresh()
     setFinancialReadModelVersion((version) => version + 1)
     dashboard.refresh()
-    notify('Transferência cancelada. Os saldos das contas foram atualizados.', 4000)
+    notify('Transferência excluída/cancelada. Os saldos das contas foram atualizados.', 4000)
   }
 
   function openPurchaseInCards(cardId: number, invoiceId: number, purchaseId: number) {
