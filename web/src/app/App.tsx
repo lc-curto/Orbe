@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, reverseOperationPayment, updateInstallmentPlan, updateOperation, type PurchaseRefundInput } from '../api/finance'
+import { cancelPendingOperation, cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, reverseOperationPayment, updateInstallmentPlan, updateOperation, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -484,6 +484,16 @@ export default function App() {
     setEditingOperation(operation)
   }
 
+  async function deletePendingMovement(operationId: number) {
+    await cancelPendingOperation(operationId)
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Movimento excluído. O registo foi preservado como cancelado.')
+  }
+
   async function cancelTransferOperation(transferId: number) {
     await cancelTransfer(transferId)
     setMovementRefreshVersion((version) => version + 1)
@@ -661,7 +671,7 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm key={activeForm} kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onChangePlannedDate={changePlannedOperationDate} onConfirmOperation={confirmPendingOperation} onReverseOperationPayment={reverseBasicOperationPayment} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
+        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onChangePlannedDate={changePlannedOperationDate} onConfirmOperation={confirmPendingOperation} onReverseOperationPayment={reverseBasicOperationPayment} onDeletePendingOperation={deletePendingMovement} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
