@@ -197,6 +197,10 @@ final class InstallmentPlanService
             $currentFutureAmount = '0.00';
             $fixedAmount = '0.00';
             foreach ($allInstallments as $item) {
+                // Cancelled installments stay in the audit history but no longer contribute to the plan total.
+                if ($item->state === 'CANCELLED') {
+                    continue;
+                }
                 if ($futureInstallments->contains('id', $item->id)) {
                     $currentFutureAmount = bcadd($currentFutureAmount, (string) $item->amount, 2);
                 } else {
@@ -263,6 +267,52 @@ final class InstallmentPlanService
             $plan->update(['total_amount' => $newPlanTotal, 'due_day' => $anchorDay]);
 
             return $plan->fresh()->load(['category', 'installments.operation.entries', 'changes.items']);
+        });
+    }
+
+    public function cancelPending(int $userId, int $installmentId): Installment
+    {
+        return DB::transaction(function () use ($userId, $installmentId): Installment {
+            User::query()->lockForUpdate()->findOrFail($userId);
+
+            $installment = Installment::query()
+                ->whereHas('plan', fn ($query) => $query->where('user_id', $userId))
+                ->lockForUpdate()
+                ->findOrFail($installmentId);
+
+            if ($installment->state === 'CANCELLED') {
+                return $installment->fresh()->load(['plan', 'operation.entries']);
+            }
+            if ($installment->state !== 'PENDING') {
+                throw new FinancialInvariantViolation('Só é possível cancelar uma prestação pendente.');
+            }
+
+            $plan = $installment->plan()->lockForUpdate()->firstOrFail();
+            $operation = Operation::query()
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->findOrFail($installment->operation_id);
+
+            if ($operation->operation_type !== 'EXPENSE' || $operation->state !== 'PENDING' || $operation->entries()->exists()) {
+                throw new FinancialInvariantViolation('A prestação possui efeitos financeiros ou não está pendente para cancelamento.');
+            }
+
+            $newPlanTotal = bcsub((string) $plan->total_amount, (string) $installment->amount, 4);
+            if (bccomp($newPlanTotal, '0.0000', 4) < 0) {
+                throw new FinancialInvariantViolation('O cancelamento excede o total atual do plano.');
+            }
+
+            // Preserve both records as cancelled history and remove the obligation from the plan total.
+            $operation->update(['state' => 'CANCELLED']);
+            $installment->update(['state' => 'CANCELLED']);
+
+            $hasPendingInstallments = $plan->installments()->where('state', 'PENDING')->exists();
+            $plan->update([
+                'total_amount' => $newPlanTotal,
+                'state' => $hasPendingInstallments ? 'ACTIVE' : 'CANCELLED',
+            ]);
+
+            return $installment->fresh()->load(['plan', 'operation.entries']);
         });
     }
 
@@ -334,7 +384,7 @@ final class InstallmentPlanService
             ]);
             $installment->update(['state' => 'PAID']);
 
-            if (! $plan->installments()->where('state', '!=', 'PAID')->exists()) {
+            if (! $plan->installments()->where('state', 'PENDING')->exists()) {
                 $plan->update(['state' => 'COMPLETED']);
             }
 
