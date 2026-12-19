@@ -99,6 +99,10 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(modal.includes("const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING'"))
   assert.match(modal, /installment\.plan\?\.state === 'COMPLETED'/)
   assert.match(modal, /installment\.sequence === installment\.plan\.installments_count/)
+  assert.ok(modal.includes('Apenas na última prestação de um plano concluído'))
+  assert.ok(modal.includes("fetchInstallments(installmentPlanId, { page: 1, perPage: 1, state: 'PENDING' })"))
+  assert.doesNotMatch(modal, /perPage: 120|preview\.map\(/)
+  assert.ok(modal.includes('Prestações pendentes a alterar'))
 })
 
 test('recurring occurrences use their own edit and cancellation flow, not generic movement actions', async () => {
