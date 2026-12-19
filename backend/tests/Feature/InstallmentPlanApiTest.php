@@ -83,6 +83,12 @@ final class InstallmentPlanApiTest extends TestCase
             ->assertJsonPath('data.items.0.installment.plan.installments_count', 3)
             ->assertJsonPath('data.items.0.installment.plan.incurred_at', '2026-12-07');
 
+        $this->getJson('/api/operations')
+            ->assertOk()
+            ->assertJsonPath('data.0.installment.sequence', 1)
+            ->assertJsonPath('data.0.installment.plan.installments_count', 3)
+            ->assertJsonPath('data.0.installment.plan.incurred_at', '2026-12-07');
+
         $this->getJson('/api/operations/page?month=2026-12&type=INSTALLMENT&page=1&per_page=25')
             ->assertOk()
             ->assertJsonCount(1, 'data.items');
@@ -94,7 +100,9 @@ final class InstallmentPlanApiTest extends TestCase
         $this->getJson('/api/financial-route?month=2026-12&months=3')
             ->assertOk()
             ->assertJsonPath('data.months.0.days.14.expenses', '33.3400')
-            ->assertJsonPath('data.operations.0.installment.sequence', 1);
+            ->assertJsonPath('data.operations.0.installment.sequence', 1)
+            ->assertJsonPath('data.operations.0.installment.plan.installments_count', 3)
+            ->assertJsonPath('data.operations.0.installment.plan.incurred_at', '2026-12-07');
     }
 
     #[Test]
