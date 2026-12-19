@@ -776,15 +776,14 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
           amount: normalizeMoney(amount),
           category_id: Number(category),
           description: description.trim(),
-          state,
-          ...(state === 'REALIZED'
-            ? { account_id: Number(account), effective_at: effectiveDate }
-            : {
+          ...(state === 'PENDING'
+            ? {
                 planned_at: plannedDate,
                 ...(nature === 'EXPENSE' && plannedAccount
                   ? { planned_account_id: Number(plannedAccount) }
                   : {}),
-              }),
+              }
+            : {}),
           ...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {}),
         })
         onSuccess('Movimento atualizado.')
