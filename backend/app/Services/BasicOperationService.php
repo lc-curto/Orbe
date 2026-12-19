@@ -175,7 +175,9 @@ final class BasicOperationService
                         $providedValue = (int) $providedValue;
                     }
 
-                    if ($providedValue !== $persistedValue) {
+                    // Null from legacy forms means "no planned value"; preserve the
+                    // persisted value rather than treating it as a request to clear it.
+                    if ($providedValue !== null && $providedValue !== $persistedValue) {
                         throw new FinancialInvariantViolation('Um movimento realizado não pode alterar dados de previsão.');
                     }
                     unset($data[$field]);
@@ -183,7 +185,6 @@ final class BasicOperationService
             }
 
             $nature = $operation->operation_type;
-            $state = $operation->state;
             $amount = (string) $data['amount'];
             if (bccomp($amount, '0', 4) <= 0) {
                 throw new FinancialInvariantViolation('O valor deve ser positivo.');
@@ -237,8 +238,8 @@ final class BasicOperationService
             if (bccomp($amount, (string) $operation->amount, 4) !== 0) {
                 throw new FinancialInvariantViolation('O valor de um movimento realizado não pode ser alterado na edição. Reverte o pagamento/recebimento para corrigir o efeito financeiro.');
             }
-            // The request cannot carry account_id/effective_at at all; the persisted values
-            // below are reused unchanged when creating the informational replacement.
+            // Read-only snapshots were validated and removed above; persisted financial
+            // values are reused unchanged when creating the informational replacement.
 
             // Keep the original operation and entry as immutable financial history.
             // A replacement revision carries the same cash effect and may change only
