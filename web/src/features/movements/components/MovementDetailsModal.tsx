@@ -265,7 +265,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       })
       .finally(() => { if (active) setPlanLoading(false) })
     return () => { active = false }
-  }, [installmentDueAt, installmentPlanId])
+  }, [installmentDueAt, installmentPlan, installmentPlanId])
   async function handleCancelTransfer() {
     if (!onCancelTransfer || transferCancelling) return
     setTransferCancelling(true)
@@ -431,7 +431,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           </MenuItem> : null}
           {canReverseInstallment ? <MenuItem onClick={() => { setInstallmentError(''); setReverseInstallmentOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
-            <ListItemText primary="Reverter pagamento" />
+            <ListItemText primary="Reverter pagamento" secondary="Apenas na última prestação de um plano concluído" />
           </MenuItem> : null}
           {recurrenceOccurrence && recurrenceOccurrence.state === 'PENDING' ? <>
             {onUpdateOccurrence ? <>
