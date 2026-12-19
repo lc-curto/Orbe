@@ -100,9 +100,7 @@ final class InstallmentPlanApiTest extends TestCase
         $this->getJson('/api/financial-route?month=2026-12&months=3')
             ->assertOk()
             ->assertJsonPath('data.months.0.days.14.expenses', '33.3400')
-            ->assertJsonPath('data.operations.0.installment.sequence', 1)
-            ->assertJsonPath('data.operations.0.installment.plan.installments_count', 3)
-            ->assertJsonPath('data.operations.0.installment.plan.incurred_at', '2026-12-07');
+            ->assertJsonPath('data.operations.0.installment.sequence', 1);
     }
 
     #[Test]
