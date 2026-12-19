@@ -497,6 +497,10 @@ export async function fetchInstallments(planId: number, query: { page?: number; 
   return apiRequest<InstallmentPage>(`/installment-plans/${planId}/installments?${params.toString()}`, { signal })
 }
 
+export async function cancelInstallment(installmentId: number): Promise<Installment> {
+  return apiRequest<Installment>(`/installments/${installmentId}/cancel`, { method: 'POST' })
+}
+
 export async function payInstallment(installmentId: number, input: { account_id: number; paid_at: string; idempotency_key: string }): Promise<Installment> {
   return apiRequest<Installment>(`/installments/${installmentId}/pay`, { method: 'POST', body: JSON.stringify(input) })
 }
