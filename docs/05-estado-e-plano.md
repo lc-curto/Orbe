@@ -70,7 +70,7 @@ As durações são estimativas em dias úteis de execução, não datas prometid
 
 | Fase | Entrega | Estimativa | Gate de saída |
 |---|---|---:|---|
-| 0 — Consolidação documental | Atualizar README, AGENTS e docs/00–06; resolver contradições vigentes; matriz de reaproveitamento | 2–3 dias | Documentos coerentes, decisões pendentes identificadas, critérios verificáveis |
+| 0 — Consolidação documental | Atualizar README, AGENTS e docs/00–07; resolver contradições vigentes; matriz de reaproveitamento | 2–3 dias | Documentos coerentes, decisões pendentes identificadas, critérios verificáveis |
 | 1 — Fundação limpa | Criar aplicação baseada no Laravel React Starter Kit; Laravel 13, Inertia 3, React 19, TypeScript, Vite, MUI 9/Emotion, MySQL 8.4 | 3–5 dias | Setup reproduzível, autenticação base, lint/build/testes/CI iniciais |
 | 2 — Núcleo e integração de domínio | Auditar modelo, migrations, serviços e contratos existentes; migrar seletivamente regras e testes para a nova base | 5–8 dias | Invariantes financeiras cobertas por testes; transações e constraints validadas |
 | 3 — Shell Web e área Financeiro | Layout responsivo MUI, navegação, cabeçalho, seletor deslizante e montagem exclusiva das vistas | 3–5 dias | Alternância testada em mobile/desktop; nenhuma vista duplicada no ecrã |
