@@ -180,7 +180,7 @@ final class InstallmentPlanService
                 ->lockForUpdate()
                 ->findOrFail($planId);
 
-            $allInstallments = $plan->installments()->lockForUpdate()->get();
+            $allInstallments = $plan->installments()->orderBy('sequence')->lockForUpdate()->get();
             // The editable set is defined by financial state, not by due date.
             // Overdue-but-unpaid installments are still pending obligations and
             // must be included. Paid and cancelled installments are immutable history.
