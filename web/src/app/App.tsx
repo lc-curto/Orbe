@@ -12,7 +12,7 @@ import { MobileDashboard } from '../features/dashboard/components/MobileDashboar
 import { useAuth } from '../api/useAuth'
 import { useFinanceData } from '../api/useFinanceData'
 import { useDashboardReadModel } from '../features/dashboard/hooks/useDashboardReadModel'
-import { cancelPendingOperation, cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, reverseOperationPayment, updateInstallmentPlan, type PurchaseRefundInput } from '../api/finance'
+import { cancelPendingOperation, cancelTransfer, cancelCardPurchase, cancelCardPurchaseRefund, cancelInstallment, confirmOperation, payInstallment, refundCardPurchase, reverseInstallmentPayment, reverseOperationPayment, updateInstallmentPlan, type PurchaseRefundInput } from '../api/finance'
 import type { Operation } from '../api/types'
 import { MovementsPage } from '../features/movements/pages/MovementsPage'
 import { AccountsPage } from '../features/accounts/pages/AccountsPage'
@@ -381,6 +381,16 @@ export default function App() {
     notify('Prestação paga. Os movimentos, saldos e projeções foram atualizados.')
   }
 
+  async function cancelAccountInstallment(installmentId: number) {
+    await cancelInstallment(installmentId)
+    setSelectedMovement(null)
+    setMovementRefreshVersion((version) => version + 1)
+    finance.refresh()
+    setFinancialReadModelVersion((version) => version + 1)
+    dashboard.refresh()
+    notify('Prestação cancelada. O total e o valor por pagar do plano foram atualizados.')
+  }
+
   async function reverseAccountInstallmentPayment(installmentId: number) {
     const key = getInstallmentRequestKey('installment-reverse', installmentId)
     await reverseInstallmentPayment(installmentId, key)
@@ -653,7 +663,7 @@ export default function App() {
         </button> : null}
         {activeForm ? <MovementForm key={activeForm} kind={activeForm} accounts={finance.data.accounts} cards={finance.data.cards} categories={finance.data.categories} onClose={() => setActiveForm(null)} onSuccess={(message) => { setActiveForm(null); setMovementRefreshVersion((version) => version + 1); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
         {editingOperation ? <EditMovementForm operation={editingOperation} categories={finance.data.categories} onClose={() => setEditingOperation(null)} onSuccess={(message) => { setEditingOperation(null); finance.refresh(); setFinancialReadModelVersion((version) => version + 1); dashboard.refresh(); notify(message) }} /> : null}
-        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onReverseOperationPayment={reverseBasicOperationPayment} onDeletePendingOperation={deletePendingMovement} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
+        {selectedMovement ? <MovementDetailsModal key={selectedMovement.id} operation={selectedMovement} selectedInvoiceId={selectedMovementInvoiceId} accounts={finance.data.accounts} invoices={finance.data.invoices} onClose={() => setSelectedMovement(null)} onEditOperation={openEditOperation} onConfirmOperation={confirmPendingOperation} onReverseOperationPayment={reverseBasicOperationPayment} onDeletePendingOperation={deletePendingMovement} onCancelTransfer={cancelTransferOperation} onPayInstallment={payAccountInstallment} onCancelInstallment={cancelAccountInstallment} onReverseInstallmentPayment={reverseAccountInstallmentPayment} onUpdateInstallmentPlan={updateAccountInstallmentPlan} onViewPurchase={openPurchaseInCards} /> : null}
         {helpPage ? <PageHelpModal page={helpPage} onClose={closePageHelp} /> : null}
     </AppShell>
   )
