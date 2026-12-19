@@ -130,6 +130,17 @@ final class InstallmentPlanController extends Controller
         }
     }
 
+    public function cancel(Request $request, int $installment, InstallmentPlanService $service): JsonResponse
+    {
+        try {
+            $result = $service->cancelPending((int) $request->user()->id, $installment);
+
+            return response()->json(['data' => $result]);
+        } catch (FinancialInvariantViolation $exception) {
+            throw ValidationException::withMessages(['financial' => $exception->getMessage()]);
+        }
+    }
+
     public function pay(Request $request, int $installment, InstallmentPlanService $service): JsonResponse
     {
         $data = $request->validate([
