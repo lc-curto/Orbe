@@ -45,16 +45,6 @@ function centsToAmount(value: bigint): string {
   return String(value / 100n) + '.' + String(value % 100n).padStart(2, '0')
 }
 
-function monthlyDates(firstDate: string, count: number, anchorDay?: number): string[] {
-  const [year, month, day] = firstDate.slice(0, 10).split('-').map(Number)
-  const referenceDay = anchorDay ?? day
-  return Array.from({ length: count }, (_, index) => {
-    const target = new Date(year, month - 1 + index, 1)
-    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate()
-    return target.getFullYear() + '-' + String(target.getMonth() + 1).padStart(2, '0') + '-' + String(Math.min(referenceDay, lastDay)).padStart(2, '0')
-  })
-}
-
 function operationTypeName(operation: Operation) {
   if (operation.operation_type === 'PURCHASE') return 'Compra no cartão'
   if (operation.operation_type === 'PURCHASE_REFUND') return 'Devolução de compra'
