@@ -872,8 +872,14 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
                   onBlur={() => setAmount(normalizeMoney(amount))}
                   disabled={submitting}
                   placeholder="0,00"
+                  helperText={!isTransfer && state === 'REALIZED'
+                    ? 'O valor já realizado não pode ser alterado. Para corrigir o efeito financeiro, usa Reverter pagamento/recebimento.'
+                    : undefined}
                   slotProps={{
-                    input: { startAdornment: <InputAdornment position="start">{symbol}</InputAdornment> },
+                    input: {
+                      startAdornment: <InputAdornment position="start">{symbol}</InputAdornment>,
+                      readOnly: !isTransfer && state === 'REALIZED',
+                    },
                     htmlInput: { inputMode: 'decimal', 'aria-label': 'Valor do movimento' },
                   }}
                 />
