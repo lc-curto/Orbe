@@ -412,7 +412,7 @@ export default function App() {
     finance.refresh()
     setFinancialReadModelVersion((version) => version + 1)
     dashboard.refresh()
-    notify('Prestações futuras atualizadas. Os pagamentos anteriores foram preservados.')
+    notify('Prestações pendentes atualizadas. As prestações pagas e o respetivo histórico foram preservados.')
   }
 
   async function cancelPurchase(purchaseId: number, idempotencyKey: string) {
