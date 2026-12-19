@@ -366,6 +366,10 @@ export async function updateOperation(operationId: number, input: OperationWrite
   return apiRequest<Operation>(`/operations/${operationId}`, { method: 'PATCH', body: JSON.stringify(input) })
 }
 
+export async function cancelPendingOperation(operationId: number): Promise<Operation> {
+  return apiRequest<Operation>(`/operations/${operationId}/cancel`, { method: 'POST' })
+}
+
 export async function cancelTransfer(operationId: number): Promise<Operation> {
   return apiRequest<Operation>(`/transfers/${operationId}/cancel`, { method: 'POST' })
 }
