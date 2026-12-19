@@ -77,7 +77,11 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(editForm.includes('value={plannedDate}'))
   assert.ok(editForm.includes('onChange={(event) => setPlannedDate(event.target.value)}'))
   assert.ok(editForm.includes('planned_at: plannedDate'))
-  assert.doesNotMatch(editForm.slice(editForm.indexOf('await updateOperation(operation.id')), editForm.indexOf("onSuccess('Movimento atualizado.')")), /state,|account_id:|effective_at:/)
+  const updatePayload = editForm.slice(
+    editForm.indexOf('await updateOperation(operation.id)'),
+    editForm.indexOf("onSuccess('Movimento atualizado.')"),
+  )
+  assert.doesNotMatch(updatePayload, /state,|account_id:|effective_at:/)
   assert.ok(editForm.includes("readOnly: !isTransfer && state === 'REALIZED'"))
   assert.ok(editForm.includes('O valor já realizado não pode ser alterado'))
   assert.ok(editForm.includes("...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {})"))
