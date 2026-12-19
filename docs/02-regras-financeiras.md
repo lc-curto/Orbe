@@ -420,3 +420,11 @@ Princípios a preservar durante a definição:
 6. Regras de correção quando uma operação reconhecida é editada, cancelada ou reembolsada.
 
 Até estas decisões serem aprovadas, os contratos e cálculos existentes permanecem a referência implementada; não inferir uma nova regra contabilística a partir do protótipo visual.
+
+
+### Planos de prestações — alteração e histórico
+- Alterar um plano recalcula exclusivamente as prestações em estado `PENDING`, incluindo as vencidas que ainda não foram pagas.
+- Prestações em estado `PAID` representam efeitos financeiros realizados. Os seus valores, datas, contas, operações e lançamentos permanecem inalterados no histórico.
+- Prestações `CANCELLED` permanecem no histórico, não são reativadas e não integram o total atual do plano.
+- O detalhe de uma prestação apresenta os totais agregados e a quantidade por estado. Não deve carregar nem renderizar todas as prestações de um plano. A interface de alteração apresenta apenas resumo do impacto, sem pré-visualização linha a linha.
+- O pagamento só pode ser revertido na última prestação de um plano concluído, mediante confirmação explícita; prestações pagas intermédias são apenas histórico.
