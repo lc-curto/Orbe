@@ -1,321 +1,135 @@
 # 05 — Estado e plano
 
-> Documento único de acompanhamento. O estado atual, pendências, sequência de execução e validações ficam juntos; não manter cronogramas paralelos.
+> Documento único de controlo do projeto. O estado atual, decisões, pendências, sequência de execução, cronograma e validações ficam aqui. Não manter planos paralelos.
 
-## Posição atual do desenvolvimento (2026-12-08)
+## Posição atual — reconstrução da aplicação Web (2026-12-19)
 
-### Estado confirmado
-- PR #25 — integração dos read models financeiros: integrada na `main` em 2026-12-01; CI e QA visual/funcional aprovados.
-- PR #27 — cancelamento integral de compra no cartão (API + UI): integrada na `main` em 2026-12-02; correção de cancelamento após reversão integral do pagamento testada e QA manual aprovado pelo utilizador.
-- PR #28 — devoluções efetivas totais e parciais de compras com cartão: integrada na `main` em 2026-12-06 após CI e QA aprovados.
-- PR #30 — prestações por conta: integrada na `main`; inclui criação, pagamento, reversão, alteração de prestações futuras e integração com Movimentos, Contas, Dashboard e Rota Financeira.
-- A Fase 2 permanece **aberta**. A integração dos read models não é pendência; foi concluída pela PR #25.
+### Baseline do repositório
 
-### Etapas concluídas da Fase 2
-PR #16 — escrita de Movimentos; PR #17 — read models por ecrã; PR #19 — detalhe partilhado; PR #20 — paginação/rodapé; PR #22 — compra por cartão e prestações; PR #23 — liquidação de faturas; PR #25 — integração dos read models; PR #27 — cancelamento integral de compra elegível; PR #28 — devoluções e reembolsos avançados; PR #30 — prestações por conta.
+- A branch `main` foi reposicionada no commit `519319cca7b4e278da6048bb3145491204bf18dc`, checkpoint após a PR #37.
+- A branch `backup/main-before-post-route-reset-2026-12-19` preserva o antigo HEAD `8f48d6c3e4e20e45048406044901714146181267`.
+- PRs #38, #39, #40 e #41 não fazem parte do baseline atual; as PRs #39, #40 e #41 foram encerradas sem merge, e o trabalho MUI experimental não é fundamento aprovado para a nova implementação.
+- A branch `feat/movements-page-mui` existe como trabalho separado e não define a arquitetura nem o estado de produção.
+- O estado local do utilizador não foi alterado pelo reposicionamento remoto. Antes de continuar localmente, preservar alterações locais, atualizar refs e confirmar que a cópia de trabalho corresponde ao checkpoint escolhido.
 
-### Pendências para fechar a Fase 2
-1. Registo de cartões com saldo inicial distribuído por faturas.
-2. Recorrências e respetivos fluxos de escrita/projeção.
-3. QA final de consistência entre Movimentos, Cartões/Faturas, Contas, Dashboard, Rota Financeira e Relatórios.
+### Decisões de arquitetura aprovadas para a nova Web
 
-### Regras de implementação da PR #28
-- A compra original e os pagamentos históricos permanecem imutáveis. A devolução é uma operação compensatória `PURCHASE_REFUND` ligada à compra por `source_operation_id`.
-- O total acumulado de devoluções não pode exceder o valor original da compra.
-- O destino deve ser o efetivamente recebido/aplicado: uma fatura do mesmo cartão ou uma conta ativa onde o dinheiro já foi recebido.
-- Crédito de cartão é lançado **na fatura exata indicada**, sem distribuição automática por prestações nem transferência automática para outra fatura. O crédito excedente permanece como saldo credor nessa fatura (saldo em aberto negativo), visível como crédito disponível; não é apagado nem transportado silenciosamente.
-- Reembolso em conta cria lançamento `INCREASE` na conta e só afeta o saldo a partir da data efetiva de recebimento.
-- Não cancelar automaticamente prestações futuras; só cancelar quando houver confirmação real do comerciante/emissor.
-- Uma compra com devolução registada não pode ser posteriormente cancelada como cancelamento operacional integral.
-- Idempotência, isolamento por utilizador, transação atómica, locks, aritmética decimal exata e atualização dos read models são obrigatórios.
-
-### Sequência após PR #28
-Depois da integração e QA aprovado da PR #30: registo de cartões com saldo inicial → recorrências → validação final da consistência financeira. A implementação do registo de cartões é antecipada para completar o fluxo de criação já previsto no domínio, sem iniciar uma gestão ampla de cartões.
-
-**Regra de processo:** manter uma PR aberta de cada vez. Atualizar este documento e os contratos API em cada PR.
- 
-
-## Registo de cartões com dívida preexistente — implementação em curso
-
-- O registo do cartão recolhe nome, limite de crédito, dia de fecho e dia de vencimento.
-- O utilizador declara o saldo total em dívida e distribui-o pelos meses de fatura em que as obrigações já existem.
-- A soma das distribuições é obrigatoriamente igual ao saldo declarado, ao cêntimo. Saldo inicial zero não gera operação nem distribuições.
-- O backend cria o cartão, os ciclos mensais necessários e as obrigações de saldo inicial numa transação única. O frontend informa o mês e o valor; não escolhe IDs de fatura nem calcula períodos/vencimentos.
-- O saldo inicial é uma operação patrimonial específica, não uma despesa nem uma saída de conta. As obrigações devem integrar os totais das faturas e a Rota sem duplicação.
-- QA obrigatório: saldo zero; distribuição por uma e várias faturas; meses intermédios sem valor; igualdade exata; distribuição inferior/superior; meses curtos e fecho nos dias 29–31; duplicação de mês; isolamento por utilizador; rollback integral; leitura em Cartões/Faturas e Rota.
-- A reconstrução da origem das compras é opcional: zero, uma ou várias faturas; várias compras podem ser identificadas dentro de cada fatura. O modal dedicado não bloqueia o cadastro.
-- A reconstrução persiste descrição, valor original, número da prestação atual, total de prestações, valor ainda em dívida na fatura e calendário integral.
-- Só são associadas a faturas a prestação atual ainda em dívida e as prestações futuras. Prestações anteriores à atual não são reconstruídas, não geram movimentos nem justificam a criação de faturas históricas.
-- O âmbito do saldo inicial limita-se a faturas fechadas ainda não pagas, à fatura aberta e às faturas futuras. Faturas fechadas totalmente pagas ficam fora da distribuição e da reconstrução.
-- As prestações atuais e futuras são associadas às faturas correspondentes como metadados da obrigação agregada já distribuída. Não criam lançamentos financeiros adicionais nem duplicam o valor da fatura.
-- QA adicional: cadastro sem reconstrução; reconstrução em uma e várias faturas; várias compras numa fatura; compra única; compra parcelada; prestação atual parcial; soma do calendário igual ao valor original; detalhe acima do saldo da fatura rejeitado; leitura do detalhe em GET /api/invoices; rollback de cadastro se uma reconstrução for inválida.
-
-
-## Decisão de domínio aprovada — cancelamento vs devolução/reembolso (2026-12-02)
-
-- **Cancelar compra** é a anulação operacional integral antes da liquidação, no escopo restrito da PR #27. Reverte a obrigação elegível nas faturas e não cria movimento bancário.
-- **Devolução/reembolso** é um evento compensatório após a compra, total ou parcial, associado à compra original. Não apaga nem altera a compra original e não é rendimento comum.
-- O reembolso deve refletir o destino real do crédito: crédito no cartão/fatura reduz a obrigação do cartão; dinheiro recebido numa conta cria entrada compensatória nessa conta. Não criar entrada bancária antes de o dinheiro ser recebido nem transferir crédito de cartão para conta por suposição.
-- Pagamentos históricos permanecem intactos. Se a compra ou parte dela já foi paga, registar o crédito/reembolso correspondente sem reescrever a liquidação anterior.
-- Em compras parceladas, não presumir que o comerciante/emissor cancelou prestações futuras. Registar o que foi efetivamente cancelado/devolvido; definir tratamento do crédito aplicado a prestações futuras e crédito excedente antes de implementar.
-- Devoluções parciais compensam somente o montante devolvido. Repetição/idempotência não pode duplicar efeitos.
-- A próxima PR funcional de devoluções só começa após QA e merge da PR #27; manter uma PR aberta de cada vez. A API e o modelo detalhados serão especificados e documentados antes de codificar.
-
-## QA — seed financeiro compacto e paginação (2026-12-02)
-
-- Reduzido o seed financeiro: removido o stress de 30 operações por mês e a coleção de movimentos únicos mensais. Mantidos saldo inicial, movimentos realizados mínimos, cenários pendente/atrasado/futuro e 3 meses de projeção com salário/renda.
-- O seed de cartão substitui 60 compras únicas por **25 compras parceladas** (2 ou 3 prestações) mais a compra de 3 prestações já usada no QA.
-- A fatura atual tem **26 alocações**: 25 + 1, exatamente uma página de 25 mais um item. A lista de Movimentos do mês de QA também é validada com 26 compras.
-- Testes automatizados cobrem página 1 (25 itens), página 2 (1 item) para Movimentos e para prestações da fatura.
-- Para evitar acumular os fixtures antigos, os seeders recusam bases com o dataset anterior. Recriar apenas a base local de QA:
-  `php artisan migrate:fresh --seed`
-  `php artisan db:seed --class=QaCardDataSeeder`
-  Opcional para QA de pagamento de fatura fechada:
-  `php artisan db:seed --class=QaClosedOctoberInvoiceSeeder`
-  **Atenção:** `migrate:fresh` apaga todas as tabelas da base configurada. Executar somente numa base local/teste dedicada, nunca em produção ou numa base com dados reais.
-- Teste de regressão: `php artisan test --filter=QaCardDataSeederTest`.
-- Head de implementação `59c699b9eb816f27e51e05b38e418278538802f8`: Backend CI, Web CI e PR Quality Gate passaram.
-
-## PR #27 — cancelamento integral de compra no cartão (API + UI)
-
-### Fluxo de produto
-- Em Movimentos, o menu de três pontos de uma compra de cartão realizada apresenta «Cancelar compra» apenas enquanto o read model indica que ainda não existe reversão integral.
-- A confirmação informa que o cancelamento é integral, preserva a compra original e aplica créditos às faturas; não realiza reembolso para a conta bancária.
-- A API valida a elegibilidade. A UI não replica as regras financeiras e apresenta erro de domínio quando a compra não pode ser cancelada.
-- Após sucesso, atualizar Movimentos, Dashboard, Cartões/Faturas e Rota Financeira através dos mecanismos/read models existentes.
-- A chamada usa chave de idempotência; bloquear envio duplicado, indicar carregamento e manter a chave em retry após erro.
-
-### Responsividade, acessibilidade e temas
-- Reutilizar ResponsiveFormContainer, o menu contextual existente e tokens do Design System; não criar modal ou sistema de estilos paralelo.
-- Validar mobile, tablet, desktop e larguras intermédias; sem overflow horizontal, menu/modal cortados ou botões inacessíveis.
-- O modal deve usar scroll interno quando necessário, botões com área de toque adequada, foco visível e fechamento por Escape/fechar/fora do modal quando não está a submeter.
-- Validar light/dark mode com tokens sem cores hardcoded, incluindo erro, disabled, hover, focus e loading.
-- Os três pontos permanecem na posição fixa da linha; não podem deslocar ao expandir detalhes.
-
-### Read model e consistência
-- GET /api/operations/page inclui has_purchase_reversal (boolean) para compras, calculado no backend com withExists; evitar consultas N+1 e não alterar/apagar a compra original.
-- A ação não é exibida após uma reversão integral já registada, inclusive ao consultar outro mês de prestação.
-- Reversão reduz obrigação da fatura, não cria receita nem efeito de caixa. Nenhuma compra, prestação, crédito ou pagamento pode ser duplicado.
-
-### QA da PR #27
-
-**Estado: integrada na `main` em 2026-12-02; QA manual aprovado pelo utilizador.**
-
-- [x] Compra elegível cancelada e crédito verificado nas faturas/alocações.
-- [x] Compra original preservada no backend; ação deixa de aparecer após sucesso.
-- [x] Retry/idempotência não duplica reversão nem créditos.
-- [x] Fatura fechada/vencida ou compra com pagamento alocado: API bloqueia e UI apresenta mensagem clara.
-- [x] Isolamento por utilizador e respostas 403/404/422.
-- [x] Atualização consistente de Movimentos, Dashboard, Cartões/Faturas e Rota Financeira.
-- [x] QA visual/funcional desktop, tablet, mobile, larguras intermédias e light/dark mode aprovado.
-- [x] Lint, build, testes backend, CI e PR Quality Gate aprovados no head final.
-
-## PR #28 — devoluções e reembolsos avançados (integrada na main)
-
-### Implementação
-- Endpoint `POST /api/purchases/{purchase}/refunds` e serviço de domínio `PurchaseRefundService`.
-- Devolução total/parcial cria operação compensatória `PURCHASE_REFUND` ligada à compra original; compra e pagamentos não são apagados nem alterados.
-- Destino: fatura do mesmo cartão onde o emissor aplicou o crédito, ou conta ativa onde o reembolso foi efetivamente recebido.
-- Total acumulado devolvido limitado ao valor original; idempotência e serialização transacional por utilizador.
-- Crédito excedente permanece como saldo credor da fatura selecionada. Sem distribuição artificial pelas prestações ou transporte automático para outra fatura.
-- Devolução em conta altera saldo de caixa pela data efetiva, mas não é rendimento operacional.
-- Cancelamento operacional integral bloqueado após devolução registada; prestações futuras não são canceladas automaticamente.
-- Interface no menu contextual da compra em Movimentos e Cartões/Faturas. Atualiza read models após sucesso.
-- Menu contextual exclusivo por estado: cancelamento simples apenas enquanto todas as prestações estão em faturas abertas/previstas dentro do prazo; devolução quando a janela termina ou já existe devolução parcial. A API continua a impor as invariantes.
-- Formulário pré-preenche data efetiva com hoje, sugere a fatura pelo período e permite alterar para o destino real do extrato; pré-seleciona a única conta ativa disponível.
-
-### Validação automatizada
-- Web CI: 88 testes Node, teste de projeção financeira, ESLint e build de produção aprovados no head `459f12a`.
-- Backend CI: Pint aprovado; 113 testes Laravel e 738 assertions aprovados no head `459f12a`.
-- PR Quality Gate aprovado no head `459f12a`.
-- QA manual mobile/tablet/desktop, larguras intermédias e light/dark mode aprovado; PR #28 integrada na main.
-
-### QA manual antes de integrar
-- [x] Devolução parcial em compra não paga.
-- [x] Devolução total em compra parcelada.
-- [x] Devolução após liquidação de fatura.
-- [x] Crédito na fatura correta, incluindo fatura fechada/paga.
-- [x] Reembolso em conta: saldo correto e sem aumento de receitas.
-- [x] Crédito excedente apresentado como crédito disponível.
-- [x] Repetição/idempotência e limite acumulado.
-- [x] Não permitir cancelar compra após devolução.
-- [x] Movimentos, Cartões/Faturas, Contas, Dashboard e Rota consistentes.
-- [x] Responsividade e light/dark mode.
-
-## PR #23 — liquidação de faturas (integrada na main)
-- Endpoints de pagamento, histórico e reversão documentados em `docs/06-contratos-api.md`.
-- Serviço de domínio dedicado `CardInvoicePaymentService`: valida utilizador, fatura, conta ativa, saldo em aberto e data; serializa por utilizador/fatura, calcula valores com BCMath e grava operação, saída de conta e alocações numa transação.
-- Operação `INVOICE_PAYMENT` e lançamento `DECREASE` na conta representam a saída de caixa. Alocações reduzem a obrigação da fatura. Não criar uma despesa `EXPENSE` adicional.
-- Pagamentos parciais são permitidos; não podem exceder o saldo em aberto. Chave de idempotência reutilizada com payload diferente é rejeitada.
-- Reversão integral do pagamento ainda reversível é atómica: cria efeitos compensatórios na conta e na fatura; não apaga histórico. Repetir a chave não duplica reversões.
-- Interface aprovada: carrossel horizontal de faturas; estado financeiro único e claro («Por pagar», «Parcialmente paga», «Paga», «Futura» ou «Cancelada»); histórico discreto junto ao saldo em aberto, recolhido por padrão; «Pagar fatura»/«Adiantar pagamento» acima dos movimentos; lista única compacta, sem abas por tipo ou agrupamento por dia, em ordem decrescente de data; compras parceladas identificadas pelo índice (ex.: `1/12`); pagamento total/parcial, conta, data, revisão e reversão secundária. O histórico de reversão mostra valor original e montante revertido separadamente. Atualizar os read models após sucesso.
-- Sem migration prevista: reutiliza `operations`, `financial_entries`, `payment_allocations` e `payment_reversal_allocations`. Confirmar esta premissa no CI e nos testes.
-- Gate de entrega: testes backend, Pint, lint/build frontend, CI verde e QA visual mobile/desktop antes de marcar PR pronta.
-
-##
-Registo central do que falta decidir ou especificar. Uma decisão só passa a aprovada após confirmação explícita.
-
-## Estado das etapas
-| Etapa | Estado |
-|---|---|
-| 1. Fundamentos do produto | Aprovada |
-| 2. Modelo financeiro e regras | Aprovada |
-| 3. Comportamento das operações | Aprovada |
-| 4. Páginas principais | Aprovada |
-| 5. Stack principal | Aprovada |
-| 6. Organização do repositório | Aprovada |
-| 7. Decisão ARC-001 — destino dos lançamentos | Aprovada |
-| 8. Modelo ER conceptual (ARC-002) | Aprovada como especificação de domínio |
-| 9. UML complementar e modelo físico do núcleo financeiro | Aprovados; extensões futuras permanecem delimitadas |
-| 10. Validação final e plano de implementação | Por fazer |
-
-## Stack tecnológica e organização aprovadas
-- Backend: Laravel 13 + PHP.
-- Base de dados: MySQL 8.4 LTS.
-- Web: React + TypeScript + Vite.
-- Mobile: React Native + Expo + TypeScript (Android e iOS).
-- Comunicação: API REST/JSON comum.
-- Organização: monorepo único com `backend/`, `web/`, `mobile/` e `docs/`, além de `README.md` e `AGENTS.md` na raiz.
-- Cada aplicação mantém dependências, configuração e execução próprias.
-- Não adotar ferramenta de orquestração de monorepo nesta fase.
-
-## Decisões técnicas pendentes
 | ID | Decisão | Estado |
 |---|---|---|
-| ARC-002 | Modelo ER conceptual consolidado | Aprovado como especificação de domínio |
-| ARC-003 | Representação monetária, escala e arredondamento | Aprovado para o núcleo financeiro: `DECIMAL(19,4)`, aritmética decimal exata e apresentação half-up a duas casas |
-| ARC-004 | Autenticação e sessões | Pendente |
-| ARC-006 | Alojamento, deploy e ambientes | Pendente |
-| ARC-007 | Scheduler, filas e processamento assíncrono | Em análise |
-| ARC-008 | Testes, CI/CD, backup e recuperação | Pendente |
+| ARC-WEB-001 | Laravel React Starter Kit como fundação da aplicação Web | Aprovado |
+| ARC-WEB-002 | Laravel 13 + Inertia.js 3 + React 19 + TypeScript + Vite | Aprovado |
+| ARC-WEB-003 | Material UI 9 + Emotion como sistema visual; componentes nativos MUI | Aprovado |
+| ARC-WEB-004 | Não reutilizar o Design System antigo do Orbe, Bootstrap, shadcn/ui ou protótipo paralelo como arquitetura | Aprovado |
+| ARC-WEB-005 | Módulos organizados por funcionalidade, respeitando a estrutura oficial do Starter Kit | Aprovado |
+| ARC-WEB-006 | MySQL 8.4 LTS/InnoDB como base de dados principal | Aprovado |
+| ARC-WEB-007 | Monólito modular Laravel; sem microserviços ou infraestrutura adicional sem necessidade demonstrada | Aprovado |
+| ARC-WEB-008 | Inertia/Laravel para navegação Web; manter API REST para mobile e integrações que necessitem de contrato independente | Aprovado como direção arquitetural |
+| PROD-UI-001 | Uma única área de trabalho Financeiro com seleção exclusiva entre Movimentos e Rota Financeira | Aprovado como requisito de produto |
+| PROD-UI-002 | Não apresentar Movimentos e Rota simultaneamente; manter o seletor no mesmo lugar nas duas visualizações | Aprovado como requisito de produto |
+| PROD-UI-003 | Seletor de dois estados em formato deslizante/cápsula, sofisticado e acessível; referência visual do utilizador | Direção visual aprovada; pormenores de interação sujeitos a especificação em docs/03 |
 
-## ARC-001 — decisão aprovada
-**Alternativa A: referências específicas.** Cada lançamento terá exatamente um destino, referenciado por uma FK específica para conta, fatura ou dívida/obrigação. A regra de destino único deverá ser protegida por `CHECK` constraint e testes. A decisão não fecha ainda todos os detalhes do modelo físico.
+O controlo de modos deve selecionar entre duas vistas com nomes explícitos. Não é um interruptor liga/desliga sem rótulos. Apenas a vista ativa é montada/apresentada. A seleção não altera o motor financeiro, os dados ou os contratos de domínio.
 
-A comparação e a fundamentação estão documentadas em [05 — Arquitetura e UML](04-arquitetura-modelo-e-auditoria.md), secção ARC-001.
+### Stack tecnológica vigente
 
-## ARC-002 — proposta de modelo ER
-Foi criado [07 — Modelo ER](04-arquitetura-modelo-e-auditoria.md), que contém:
-- Diagrama ER conceptual.
-- Entidades e responsabilidades.
-- Relações de operações, lançamentos, contas, cartões/faturas, dívidas/prestações, transferências, recorrências e conferências.
-- Regras de integridade propostas.
-- Contratos de leitura das páginas, com foco na diferença entre Dashboard, Movimentos e Rota Financeira.
-- Pontos que ainda precisam de decisão antes do modelo físico.
-
-**Estado: APROVADO.** O modelo ER conceptual foi aprovado como especificação de domínio, incluindo saldo inicial integralmente distribuído por faturas, distribuições históricas, correções, rastreabilidade de reversões e pagamentos multi-fatura. Esta aprovação não aprova o modelo físico nem autoriza migrations.
-
-## Decisões de produto ainda pendentes
-Estas decisões não reabrem o núcleo financeiro; devem ser aprovadas antes de especificar os comportamentos finais correspondentes.
-
-| Tema | Estado / decisão |
+| Camada | Tecnologia |
 |---|---|
-| Classificação fixa/variável das categorias | Regras funcionais aprovadas: classificação pertence à categoria, aplica-se a receitas e despesas e é usada apenas para organizar os fluxos conhecidos na Rota. Implementação em conclusão na PR #37: metadados/API, catálogo padrão de despesas e receitas, gestão de categorias por utilização e filtros FIXED/VARIABLE nos detalhes da Rota. |
-| Moeda | Se a moeda principal pode mudar depois de existirem movimentos. A precisão e o arredondamento do núcleo estão aprovados em ARC-003 (`DECIMAL(19,4)`, aritmética decimal exata e apresentação half-up a duas casas). |
+| Backend | Laravel 13, PHP, Eloquent ORM |
+| Integração Web | Laravel React Starter Kit, Inertia.js 3 |
+| Frontend Web | React 19, TypeScript, Vite |
+| UI Web | Material UI 9, Emotion |
+| Persistência | MySQL 8.4 LTS, InnoDB |
+| Precisão monetária | DECIMAL(19,4), aritmética decimal exata, apresentação half-up a 2 casas |
+| Mobile futuro | React Native, Expo, TypeScript |
 
-### Rota Financeira — princípio consolidado e decisões (2026-11-27)
+Versões de patch e restrições exatas de PHP/Node serão fixadas no repositório após a criação da fundação limpa, respeitando os requisitos oficiais das versões efetivamente instaladas. Não assumir uma versão de patch sem lockfile.
 
-**Regra fundamental aprovada:** saldo projetado do dia = saldo projetado do dia anterior + entradas planeadas − saídas planeadas. A Rota simula a evolução acumulada do cenário financeiro a partir do saldo efetivo de referência, incorporando todos os efeitos elegíveis nas respetivas datas, incluindo operações planeadas ainda não realizadas.
+### Estado da especificação do produto
 
-A Rota não cria regras de negócio, entidades, operações, motor ou base de dados próprios. Usa exclusivamente os dados e as regras financeiras comuns do Orbe, consultados/calculados a partir da mesma base de dados que alimenta o restante sistema. Operação realizada substitui o efeito projetado correspondente sem duplicação; alterações e cancelamentos recalculam a projeção.
+- O núcleo de regras financeiras existente permanece como referência e não é reaberto pela migração da Web.
+- A Rota Financeira continua a ser uma projeção derivada do motor financeiro único.
+- A nova Web não deve transportar automaticamente componentes, estilos, rotas ou estados de interface da implementação SPA anterior.
+- Requisitos e invariantes financeiros são reaproveitados como especificação e testes de regressão; código existente só é reaproveitado após auditoria de compatibilidade e qualidade.
+- A navegação anterior que expunha Movimentos e Rota como destinos independentes é substituída pela área Financeiro com vistas mutuamente exclusivas.
+- A especificação anterior de Movimentos contém divergências sobre tipos listados, filtros, agrupamento, KPIs e ações. Estas divergências devem ser consolidadas em docs/03 antes da implementação da página. Não interpretar automaticamente os registos históricos como requisitos vigentes.
 
-**Decisões consolidadas:**
-- Movimentos e Rota usam a mesma base de operações/efeitos válidos; Movimentos apresenta operações individualmente e a Rota agrega os efeitos por data.
-- O saldo de referência é a soma dos saldos atuais de contas bancárias e dinheiro; cartões de crédito ficam excluídos.
-- Gastos/ganhos pendentes entram na projeção mesmo sem conta associada. Efeitos realizados já refletidos no saldo atual não podem ser reaplicados.
-- Movimentos apresenta compras de cartão individualmente. A Rota projeta cada fatura uma única vez pelo total ainda por pagar, na data prevista, sem projetar também as compras que a compõem.
-- Plano vencido sem confirmação permanece vencido; não recebe nova data automática.
-- Faturas de ciclos anteriores com saldo em dívida são agrupadas como vencidas no resumo, mantendo cada fatura consultável.
-- Plano parcial projeta parcelas nas datas planeadas e apenas o residual não reservado no vencimento da fatura.
-- Não existe débito automático nem reagendamento automático; o utilizador regista o pagamento quando ocorre e a obrigação permanece vencida até confirmação.
-- Compra no dia do fecho segue a configuração/ciclo do cartão e a fatura efetivamente atribuída pelo sistema.
-- Crédito/estorno segue o extrato e as regras reais do emissor: o Orbe regista o crédito na fatura/ciclo ou conta em que o emissor efetivamente o liquidou, sem abatimento automático à fatura mais antiga nem transferência fictícia para conta.
-- Pagamento realizado só pode ter data de hoje ou passada. A Rota considera a data efetiva real; efeitos anteriores à data de referência já estão incluídos no saldo atual e não são reaplicados na projeção.
+## Cronograma de reconstrução
 
-**Resolvido nesta revisão:** definição do saldo inicial, fórmula acumulada diária, continuidade entre dias/períodos e read model comum. A implementação integrada do PR #13 acrescenta o endpoint Laravel `/api/financial-route`, calculado em transação de leitura a partir de lançamentos de conta realizados, operações pendentes e saldos em aberto das faturas. O read model é derivado do núcleo financeiro; não é uma fonte financeira paralela.
+As durações são estimativas em dias úteis de execução, não datas prometidas. A fase seguinte só começa quando os critérios de saída da fase anterior estiverem satisfeitos.
 
-**Contrato de saldo inicial de cartão definido:** saldo inicial positivo é integralmente distribuído por faturas; não existe parcela por distribuir, obrigação especial em dívidas ou novo destino financeiro. A operação original é única por cartão. Distribuições históricas são imutáveis; correções e reversões são rastreáveis. A obrigação em aberto deriva exclusivamente de `financial_entries`.
+| Fase | Entrega | Estimativa | Gate de saída |
+|---|---|---:|---|
+| 0 — Consolidação documental | Atualizar README, AGENTS e docs/00–06; resolver contradições vigentes; matriz de reaproveitamento | 2–3 dias | Documentos coerentes, decisões pendentes identificadas, critérios verificáveis |
+| 1 — Fundação limpa | Criar aplicação baseada no Laravel React Starter Kit; Laravel 13, Inertia 3, React 19, TypeScript, Vite, MUI 9/Emotion, MySQL 8.4 | 3–5 dias | Setup reproduzível, autenticação base, lint/build/testes/CI iniciais |
+| 2 — Núcleo e integração de domínio | Auditar modelo, migrations, serviços e contratos existentes; migrar seletivamente regras e testes para a nova base | 5–8 dias | Invariantes financeiras cobertas por testes; transações e constraints validadas |
+| 3 — Shell Web e área Financeiro | Layout responsivo MUI, navegação, cabeçalho, seletor deslizante e montagem exclusiva das vistas | 3–5 dias | Alternância testada em mobile/desktop; nenhuma vista duplicada no ecrã |
+| 4 — Operações e gestão financeira | Movimentos e formulários; Contas; Cartões/Faturas; prestações; recorrências, segundo contratos aprovados | 10–15 dias | Fluxos críticos implementados e consistentes entre os read models |
+| 5 — Projeção e análise | Rota Financeira, Dashboard e Relatórios | 5–8 dias | Projeção sem duplicação; métricas coerentes com o motor financeiro |
+| 6 — Estabilização | QA funcional/visual, acessibilidade, segurança, regressões, desempenho e CI | 4–6 dias | Gates técnicos e QA exigidos aprovados; documentação e release atualizadas |
 
-**Contrato de saldo inicial de conta definido:** ao criar uma conta, informar o saldo existente no início da utilização no Orbe. O valor é reconhecido por operação `ACCOUNT_OPENING_BALANCE` e lançamento realizado dirigido à conta; não é receita/despesa. Saldo zero não gera lançamento; saldo negativo só é permitido quando compatível com o tipo de conta. Existe uma única abertura original por conta, não editável diretamente; correções preservam a origem e são rastreáveis. O saldo atual deriva dos lançamentos válidos.
+**Estimativa total de referência: 32–50 dias úteis.** É uma estimativa preliminar: pode diminuir com reaproveitamento seguro do domínio já implementado ou aumentar se a auditoria revelar incompatibilidades, lacunas de especificação ou dados que exijam migração. Não é uma data de lançamento.
 
-## PR #16 — edição de movimentos (2026-11-29)
+### Ordem de implementação dentro das fases
 
-**Estado: integrada na main.** A PR concluiu os fluxos de edição de operações comuns e transferências, correções transacionais rastreáveis por `source_operation_id`, edição compartilhada em Movimentos/Rota e paginação da lista/detalhe diário. Notas continuam sem persistência. QA manual foi aprovado pelo utilizador e todos os checks CI passaram no head final. Merge commit: `eb62aa458c493812076797e54f517b6fbb597e60`.
+1. Consolidar decisões e documentação antes de criar código novo.
+2. Criar uma fundação oficial limpa; não criar um protótipo MUI paralelo.
+3. Auditar o domínio financeiro existente antes de decidir o que copiar, adaptar ou reescrever.
+4. Construir shell e área Financeiro sobre o MUI, incluindo seletor exclusivo.
+5. Implementar os módulos conforme os contratos e critérios documentados.
+6. Só depois fechar Dashboard, Relatórios e refinamentos transversais.
+7. Validar o conjunto, segurança e operação antes de qualquer lançamento.
 
-## Trabalho funcional pendente
-- Read model de saldo/projeção da Rota implementado nesta PR; testes de integração e CI passaram no estado validado do PR. A definição funcional da classificação fixa/variável foi aprovada posteriormente; a implementação foi concluída na PR #37; o catálogo padrão de receitas continua por definir. Não existe estimativa de valores por médias ou histórico.
-- Formulários de escrita — estado verificado em 2026-11-28: gasto por conta imediato e rendimento pendente/recebido usam `POST /expenses`/`POST /incomes`, com validação, transação e testes API. Nesta branch, gasto por conta com data futura também foi integrado: `planned_account_id` referencia a conta ativa prevista, `transaction_at` separa a data do gasto de `planned_at` (vencimento) e `effective_at` (pagamento), e a conta efetiva permanece nula até confirmação. Migration, read model, frontend e testes foram acrescentados; aguardar CI. Prestações, compra de cartão e notas continuam explicitamente bloqueadas até os contratos correspondentes serem implementados.
-- Dívidas/obrigações: não existe página principal autónoma. O código da página foi removido pelo PR #7, integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`). Obrigações associadas a gastos permanecem no modelo financeiro e são consultadas/liquidadas a partir dos movimentos/faturas relacionados. Financiamentos ou obrigações preexistentes exigem fluxo específico ainda por definir; isso não autoriza reintroduzir uma página autónoma. Nenhum valor é simulado.
-- Definir subpáginas e modais das páginas primárias, sem inventar campos ou regras funcionais.
-- Auditar/refatorar gradualmente páginas existentes com problemas de arquitetura React, começando por Movimentos e responsabilidades excessivas em `App.tsx`; não fazer refatoração global.
-- Definir validações e ações por estado/dependência quando os contratos forem tratados.
+### Estratégia de reaproveitamento
 
-## Estado da implementação frontend — 2026-11-27
+| Ativo anterior | Tratamento |
+|---|---|
+| Invariantes e regras financeiras | Preservar; criar/transportar testes de regressão |
+| Modelo ER e regras de integridade | Auditar contra as migrations reais; preservar decisões válidas |
+| Serviços de domínio Laravel | Reaproveitar seletivamente após testes, dependências e estrutura serem auditados |
+| Migrations/modelo físico | Auditar e adaptar à nova fundação; não copiar cegamente |
+| Contratos API | Preservar onde continuam válidos; documentar mudanças necessárias |
+| Seeders e cenários QA | Reutilizar/adaptar como fixtures de teste, nunca como dados de produção |
+| Frontend SPA anterior | Não transportar como fundação; reimplementar a Web na arquitetura aprovada |
+| Design System antigo e CSS próprio | Descontinuados na nova Web |
+| Protótipos MUI | Referência visual e comportamental quando aprovados; não criar aplicação paralela |
 
-### Implementação da projeção acumulada da Rota — PR #13
+## Decisões ainda pendentes ou que exigem validação
 
-- O cálculo financeiro foi colocado no backend Laravel (`FinancialRouteReadService`), não no React, para manter regras e aritmética monetária no domínio/API.
-- O read model usa uma transação de leitura, soma lançamentos realizados em contas BANK/CASH/WALLET (carteiras como equivalentes de caixa; cartões de crédito excluídos) e utiliza aritmética BCMath na escala `DECIMAL(19,4)`.
-- O saldo histórico é reconstruído a partir do saldo de referência e dos efeitos realizados posteriores; o saldo atual/futuro acumula apenas operações pendentes e faturas ainda por pagar, evitando reaplicar efeitos já realizados.
-- Faturas são agregadas em lote pelo serviço comum `CardInvoiceSummaryService`, reutilizado pelos endpoints de cartões/faturas, evitando cálculos duplicados e consultas por fatura.
-- Faturas e operações pendentes vencidas permanecem no resumo de vencidos; não são reagendadas automaticamente nem descontadas como nova saída futura.
-- O frontend apenas apresenta o read model e resolve IDs para detalhes existentes; não recalcula saldos nem introduz uma fonte financeira local.
-- Testes de integração cobrem transição de mês, não duplicação de realizados, fatura única no vencimento, vencidos, neutralidade de transferências e saldo indisponível quando os efeitos têm dados inválidos. Backend CI passou com 59 testes/250 assertions e Pint; Web CI passou com 3 testes, lint e build de produção. QA visual manual foi aprovado pelo utilizador após a integração da PR #14 (2026-11-28).
-- Pendências delimitadas: contratos de planos de pagamento parcelados e projeção de recorrências ainda não materializadas não fazem parte do read model atual; classificação fixa/variável foi implementada na PR #37.
+| ID | Tema | Estado | Critério de fecho |
+|---|---|---|---|
+| DOC-001 | Contradições de Movimentos (escopo, filtros, estados, KPIs, agrupamento e ações) | Pendente de consolidação documental | Uma especificação única em docs/03 aprovada |
+| DOC-002 | Navegação completa e localização da área Financeiro no shell global | Em especificação | Desktop/mobile documentados em docs/03 |
+| ARC-009 | Autenticação/sessões no contexto Starter Kit + Inertia e eventual API Sanctum para mobile | A validar na fundação | Fluxos Web/API e proteção por utilizador testados |
+| ARC-010 | Compatibilidade e modelo de deployment da aplicação Inertia | Pendente | Ambientes e deploy documentados após escolha de alojamento |
+| ARC-011 | Node/PHP patch versions e package manager/lockfiles | Pendente de fixação | Versões fixas e instalação reproduzível |
+| ARC-012 | Scheduler, filas e jobs de recorrência | Pendente de auditoria | Necessidades concretas, execução idempotente e operação documentada |
+| ARC-013 | Testes/CI, backup e recuperação para a nova estrutura | Pendente de desenho | Workflows, testes e procedimento de recuperação verificáveis |
+| PROD-004 | Comportamento final de formulários e ações por tipo/estado no novo frontend | Pendente de consolidação por fluxo | Matriz de ações e formulários em docs/03/06 |
+| PROD-005 | Preferência de timezone do utilizador | Pendente | Perfil, validação de datas locais e fallback documentados |
+| PROD-006 | Alteração da moeda principal depois de existirem operações | Pendente | Regra explícita de produto; não inferir conversão |
 
-- PR #3: página Contas em modo de leitura publicada na `main`.
-- PR #4: página Cartões e detalhe de faturas em modo de leitura publicados na `main`.
-- PR #5: navegação responsiva, painel Mais e FAB global contextual publicados na `main` (merge commit `6b6efea51122de0d648ece393d7cc2e6a82e0f73`).
-- Movimentos/Programações: leitura implementada; formulários de programação continuam indisponíveis.
-- Rota Financeira: nesta PR, a interface desktop apresenta a janela móvel de 24 meses (mês atual + 23 seguintes por defeito) em grelha de três colunas; mobile apresenta um mês de cada vez dentro da janela. Enquanto acompanha o mês atual, a janela avança automaticamente ao mudar o mês, inclusive com a aplicação aberta; a navegação manual para outro período é preservada até regressar ao mês atual. A navegação mensal permite consultar meses anteriores sem apagar o histórico. O backend Laravel fornece o read model e recalcula a projeção com os dados financeiros atualizados, incluindo alterações a operações passadas, sem duplicar efeitos incorporados no saldo de referência. A página posiciona inicialmente o dia atual no ecrã e aplica-lhe um destaque subtil. O QA visual manual continua necessário em 320 px, tablet e desktop, em temas claro/escuro. A classificação fixa/variável foi implementada posteriormente na PR #37. A Rota não estima valores com base em médias, tendências ou histórico.
-- PR #7 foi integrado na `main` (squash commit `5058a9351deba9291a1d73f9699673cead00d6d5`): remove Dívidas da navegação e o placeholder, usa o FAB fixo **Novo gasto**, **Novo rendimento**, **Nova transferência** em Dashboard/Movimentos/Rota e mantém as mesmas ações na aba Programações. O título dos formulários comuns também usa a terminologia aprovada.
-- Backend da branch: gasto/rendimento pendente sem destino financeiro; realizado exige conta ativa; confirmação recolhe conta e cria lançamento; recorrências pendentes não guardam destino até à materialização.
-- Validação local reportada pelo utilizador: **52 testes backend passaram (217 assertions)** e Pint `--test` passou nos 7 ficheiros PHP alterados. O Pint global reporta 63 problemas de estilo em 98 ficheiros preexistentes/abrangidos; não foi aplicada formatação global.
-- Após o PR #7, a workflow `Web CI` passou lint, TypeScript e build de produção na branch `feature/reports-settings-ui-clean` (PR #9, run 45975451168, commit `71cff376`). A QA visual/responsiva em desktop/tablet/mobile continua pendente. O rate limit da Vercel é um limite de deploy e não invalida o CI concluído.
-- Formulários de escrita, consulta/liquidação contextual de obrigações e projeções reais permanecem por implementar/validar. A ausência de página autónoma de Dívidas é uma decisão aprovada, não uma funcionalidade em falta.
+Não marcar uma decisão como aprovada apenas porque existe implementação histórica. Confirmar no checkpoint atual, testes e decisão explícita.
 
-## Estado da PR #14 — QA financeiro e ajustes da Rota (2026-11-28)
+## Registo histórico e precedência
 
-Implementado na branch `fix/route-overdue-qa-seed-data`:
-- Corrigida a leitura de saldo por conta e saldo disponível no Dashboard com reutilização de `AccountBalanceService`; valor agregado fica indisponível se houver saldo de conta ativa inválido, sem apresentar soma parcial.
-- Saldo de referência da Rota usa as mesmas contas ativas elegíveis do Dashboard (BANK/CASH/WALLET); operações pendentes afetam projeção, não saldo efetivo.
-- Rota: tratamento visual/consulta de operações vencidas, janela e dados QA para jan–mar/2027, atalho “Hoje” e ajustes de interação/layout.
-- Sidebar desktop sticky durante a rolagem, com altura da viewport dinâmica; navegação mantém scroll interno e rodapé fixo no viewport.
-- Documentação do seeder QA e comportamento foi atualizada; dados de QA são exclusivamente locais/desenvolvimento.
+As secções abaixo deste ponto são registos históricos de implementação, QA, decisões e PRs anteriores. Mantêm valor de rastreabilidade, mas não constituem automaticamente o plano de execução vigente nem sobrepõem as decisões da secção inicial atualizada.
 
-PR #14 integrada na `main` por squash em 2026-11-28, commit `66fba7c31b8b6a84c9a37e83a2194570c14e2e90`. Web CI, Backend CI e PR Quality Gate passaram no head final `9df107bb47164a4e19d12e67b74d9149d9d72ac6`. **QA visual manual aprovado pelo utilizador após a integração**: Dashboard, Contas, Rota e sidebar validados em desktop/tablet/mobile, incluindo scroll da sidebar, filtros, vencidos e equivalência de saldos. Não foram reportados defeitos bloqueantes.
+Quando um registo histórico entrar em conflito com uma decisão atual:
+1. prevalece a decisão atual explicitamente aprovada no documento de origem;
+2. atualizar o documento de origem e esta posição atual;
+3. marcar o registo histórico como substituído, mantendo-o identificável;
+4. não apagar a evidência histórica nem inferir que uma mudança de arquitetura altera regras financeiras.
 
-## PR #15 — confirmação de movimentos pendentes (2026-11-29)
+## Regra de atualização
 
-**Estado: integrada na main**, merge commit `3db8add402b38d3a5947584eb73b31b0c0da5558`. QA manual aprovado pelo utilizador.
+Ao concluir tarefa, decisão, PR ou QA:
+- atualizar o documento de origem;
+- atualizar este documento com estado, data, referência a PR/commit e validação efetivamente executada;
+- atualizar README/AGENTS ou outros documentos afetados;
+- distinguir especificado, implementado, integrado, CI aprovado e QA aprovado;
+- não marcar como concluído o que não foi verificado.
 
-- O frontend usa `POST /api/operations/{operation}/confirm` para operações comuns de gasto/receita pendentes.
-- A confirmação solicita conta ativa e data efetiva; bloqueia submissão repetida, apresenta erros e atualiza o read model após sucesso.
-- A data efetiva aceita hoje ou passado; data futura é rejeitada pela interface, API e serviço de domínio.
-- Transferências e operações com destinos de cartão/fatura não usam este fluxo genérico.
-- Testes de regressão cobrem confirmação idempotente, saldo da conta, presença na Rota e rejeição de data futura sem efeitos.
-- QA manual do utilizador: confirmação de despesa pendente, bloqueio de data futura, confirmação de receita pendente e confirmação em conta diferente — todos aprovados.
-- Ajustes visuais do `MovementRow` compartilhado foram validados pelo utilizador: linha compacta sem quebra, check abaixo do valor e ações iguais em Movimentos e detalhe diário da Rota.
-- Documentação da interface, regras financeiras e contrato API foi revista; a revisão identificou e corrigiu uma especificação antiga da linha de Movimentos que ainda indicava categoria no cartão e não descrevia a posição do check.
-- Atualização de encerramento: PR #15 integrada na main, merge commit 3db8add402b38d3a5947584eb73b31b0c0da5558. QA manual aprovado pelo utilizador e CI no head final passou.
-
-## Próxima sequência recomendada — posição atual (2026-11-30)
-
-As PRs #19 (modal de detalhe) e #20 (paginação/rodapé) estão integradas na `main`. Não há PR aberta. O modal de detalhes já não é o próximo item.
-
-1. **PR #22 — domínio/API de compra de cartão única/parcelada:** input, geração atómica das prestações, atribuição às faturas, vencimentos, validações, idempotência, proteção de concorrência e paginação server-side. Contrato consolidado em `docs/06-contratos-api.md`; regra do dia de fecho aprovada (inclusiva).
-2. **PR seguinte — liquidação de faturas:** pagamentos parciais, saldo em aberto, estados e reversão idempotente.
-3. **PR seguinte — integração dos read models:** consistência entre Movimentos, Cartões/Faturas, Contas e Rota Financeira, sem duplicação da obrigação.
-4. **PR seguinte — devoluções/cancelamentos avançados:** créditos associados à compra original, reversões e compras já liquidadas.
-5. Concluir gastos por conta em prestações e recorrências (edição/cancelamento/materialização/projeção) conforme contratos de domínio/API e dependências verificadas antes de cada PR.
-6. Classificação fixa/variável implementada na PR #37: categorias padrão de despesas protegidas, categorias personalizadas geridas em Configurações → Categorias e filtros nos detalhes da Rota. O catálogo padrão de receitas permanece pendente de aprovação. Não implementar médias históricas, estimativas ou valores inferidos na Rota.
-7. **Relatórios e Configurações ficam para a fase final**, seguidos pela auditoria de consistência entre documentação, API, frontend e modelo ER.
-
-Fase 3 (gestão de Contas e Cartões, incluindo detalhes/criação/edição) só deve avançar após fechar os fluxos de escrita de Movimentos da Fase 2, salvo correção técnica bloqueante.
-## Critério para novas alterações estruturais
-A implementação estrutural do frontend e do núcleo já está em curso e tem entregas publicadas na `main`. Para novas alterações estruturais, continuam obrigatórios: arquitetura/UML aprovada, precisão monetária e integridade transacional definidas, fluxos críticos especificados e critérios de aceitação/testes identificados. Não interpretar uma entrega parcial como aprovação de contratos ou funcionalidades ainda pendentes.
-
-Protótipos ou experiências técnicas isoladas só devem avançar com autorização explícita e não constituem arquitetura aprovada.
+---
 
 ## Atualização de decisões
 Ao fechar uma decisão, atualizar o documento de origem, o estado nesta lista e os requisitos/diagramas afetados. Registar motivo e impacto quando substituir uma decisão. Não criar atas separadas por conversa.
