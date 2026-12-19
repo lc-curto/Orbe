@@ -40,6 +40,8 @@ test('movement details use the MUI contextual menu and separate editing from set
   assert.ok(modal.includes('canReverseBasicPayment'))
   assert.ok(modal.includes("ListItemText primary={isIncome ? 'Reverter recebimento' : 'Reverter pagamento'}"))
   assert.ok(modal.includes('onReverseOperationPayment'))
+  assert.match(modal, /const canEdit = !recurrenceOccurrence && !operation\.recurrence_occurrence/)
+  assert.match(modal, /const canReverseBasicPayment = isBasicMovement[\s\S]*?!operation\.recurrence_occurrence/)
   assert.ok(modal.includes('canPayInstallment'))
   assert.ok(modal.includes('Pagar prestação'))
   assert.ok(modal.includes('canReverseInstallment'))
@@ -76,6 +78,15 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(modal.includes("const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED'"))
   assert.ok(modal.includes("const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING'"))
   assert.ok(modal.includes("const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID'"))
+})
+
+test('recurring occurrences use their own edit and cancellation flow, not generic movement actions', async () => {
+  const recurrenceForm = await readFile(new URL('../src/features/financial-route/components/RecurrenceOccurrenceEditForm.tsx', import.meta.url), 'utf8')
+  assert.ok(recurrenceForm.includes('label={mode === \'single\' ? \'Data prevista\' : \'Nova data de referência\'}'))
+  assert.ok(recurrenceForm.includes('scheduled_at: scheduledAt'))
+  assert.match(modal, /ListItemText primary="Cancelar ocorrência"/)
+  assert.match(modal, /ListItemText primary="Cancelar esta e as seguintes"/)
+  assert.match(modal, /!operation\.recurrence_occurrence/)
 })
 
 test('the MUI Movements page stays visible in the desktop layout', () => {
