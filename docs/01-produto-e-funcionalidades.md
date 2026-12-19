@@ -26,32 +26,55 @@ Aplicação de gestão financeira pessoal para compreender e gerir contas, movim
 O utilizador escolhe uma moeda principal. A aplicação opera apenas nessa moeda.
 
 ## Plataformas, stack e organização aprovadas
-- **Backend:** Laravel 13 + PHP.
-- **Base de dados:** MySQL 8.4 LTS.
-- **Web:** React + TypeScript + Vite.
-- **Mobile:** React Native + Expo + TypeScript, para Android e iOS.
-- **Comunicação:** API REST com JSON, comum aos clientes Web e mobile.
-- **Repositório:** monorepo único para Backend, Web, Mobile e documentação.
 
-Estrutura lógica de referência:
+### Web
+
+- Laravel 13 + PHP como aplicação central.
+- Laravel React Starter Kit como fundação oficial da Web.
+- Inertia.js 3 para integração Laravel ↔ React e navegação Web.
+- React 19 + TypeScript + Vite.
+- Material UI 9 + Emotion como sistema visual; utilizar componentes nativos MUI.
+- MySQL 8.4 LTS + InnoDB como persistência principal.
+- A Web não será uma SPA independente com React Router.
+- Não reutilizar o Design System antigo do Orbe, Bootstrap ou shadcn/ui como fundação visual.
+
+### Mobile
+
+- React Native + Expo + TypeScript para Android e iOS, numa fase posterior.
+- O mobile será cliente próprio do backend e utilizará os contratos API necessários.
+- Não transportar componentes visuais Web para mobile.
+
+### Integração e organização
+
+- O monólito Laravel é o backend e a fronteira principal do domínio financeiro.
+- A Web utiliza Inertia/Laravel para páginas e navegação.
+- A API REST permanece disponível para mobile e integrações que necessitem de contratos independentes; não é necessário manter uma API HTTP paralela como mecanismo interno da Web.
+- Organização preferencial por funcionalidades, respeitando a estrutura oficial do Laravel React Starter Kit.
+- Monorepo único. Não adotar Nx/Turborepo nem outras ferramentas de orquestração sem necessidade demonstrada.
+
+Estrutura lógica orientadora (a estrutura física final deve respeitar o Starter Kit):
 ```text
 Orbe/
-├── backend/
-├── web/
-├── mobile/
+├── app/                 # aplicação e domínio Laravel
+├── database/            # migrations, factories e seeders
+├── resources/
+│   └── js/              # React/Inertia, páginas, layouts e features
+├── routes/
+├── tests/
 ├── docs/
 ├── AGENTS.md
 └── README.md
 ```
 
-Cada aplicação mantém as suas próprias dependências, configuração e processo de execução. Não foi aprovada a adoção de ferramentas adicionais de orquestração de monorepo nesta fase.
+Não criar diretórios ou camadas paralelas apenas para replicar a antiga separação backend/web. Tipos e lógica partilháveis só devem ser extraídos quando existir benefício concreto, sem duplicar regras de domínio.
 
-Os clientes Web e mobile terão interfaces próprias, mas utilizarão o mesmo backend. Tipos, validações e módulos partilháveis podem ser reutilizados quando tecnicamente adequado; não se exige partilha de todos os componentes visuais.
+## Decisões técnicas pendentes
 
-## Outras decisões técnicas pendentes
-- Autenticação e gestão de sessões.
-- Alojamento, distribuição e infraestrutura.
-- Ferramentas finais de testes e CI/CD.
+- Alojamento, deploy, ambientes e domínio.
+- Fixação das versões patch de PHP/Node e ferramentas de CI após instalação da fundação.
+- Estratégia final de autenticação para sessões Web e tokens/API mobile, validada com o Starter Kit e Sanctum.
+- Scheduler, filas e jobs necessários à geração idempotente de recorrências.
+- Backup, recuperação e observabilidade operacional.
 
 ## Princípios
 1. Motor financeiro único.
