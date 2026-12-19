@@ -990,3 +990,10 @@ Contrato semântico:
 - Ocorrências canceladas não entram na projeção. Materializar uma ocorrência substitui o compromisso pendente pelo efeito efetivo na data real, sem duplicação, mesmo quando a data real difere da prevista.
 - Não existe página autónoma de Recorrências/Programações. As regras são configuradas no fluxo de criação da receita/despesa; endpoints e entidades de recorrência são contratos internos de domínio/API.
 - A cobertura automatizada adicionada valida ocorrências pendentes, realizadas, canceladas e a ausência de efeitos colaterais no GET de listagem. A execução dos testes e do CI ainda está pendente.
+
+
+### Resumo e alteração de planos de prestações
+- `GET /api/installment-plans/{plan}` devolve contagens de prestações `PAID`, `PENDING` e `CANCELLED`, bem como os totais agregados de valores pagos e pendentes. O detalhe não precisa descarregar a coleção de prestações.
+- `GET /api/installment-plans/{plan}/installments?state=PENDING&page=1&per_page=1` pode obter apenas a próxima prestação pendente e o total paginado, sem carregar o histórico completo.
+- `PATCH /api/installment-plans/{plan}` recalcula todas e apenas as prestações em estado `PENDING`, incluindo as vencidas. As prestações `PAID` e os respetivos lançamentos financeiros não são alterados; as prestações `CANCELLED` permanecem no histórico e não contribuem para o total atual.
+- `POST /api/installments/{installment}/reverse-payment` só aceita a última prestação de um plano `COMPLETED`; exige chave de idempotência e preserva a operação original e o lançamento como histórico.
