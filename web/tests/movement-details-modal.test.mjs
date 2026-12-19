@@ -46,7 +46,7 @@ test('movement details use the MUI contextual menu and separate editing from set
   assert.ok(modal.includes('onReverseInstallmentPayment'))
   assert.ok(modal.includes('<Dialog open={installmentPaymentOpen}'))
   assert.ok(modal.includes('<Dialog open={reverseOperationOpen}'))
-  assert.ok(formContainer.includes('transactionDate:'))
+  assert.ok(formContainer.includes('const [transactionDate, setTransactionDate] = useState(editDate(operation.transaction_at))'))
   assert.ok(app.includes('onReverseOperationPayment={reverseBasicOperationPayment}'))
   assert.ok(modal.includes('Ver compra'))
   assert.doesNotMatch(modal, /PurchaseRefundDialog|PurchaseCancellationDialog|Registar devolução|Anular compra/)
