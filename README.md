@@ -114,5 +114,6 @@ Ler [AGENTS.md](AGENTS.md) e [docs/00 — Guia de documentação](docs/00-guia-d
 | [04 — Arquitetura, modelo e auditoria](docs/04-arquitetura-modelo-e-auditoria.md) | Stack, arquitetura, dados, integridade e auditoria técnica |
 | [05 — Estado e plano](docs/05-estado-e-plano.md) | Baseline, decisões, cronograma, fases, pendências e validações |
 | [06 — Contratos da API](docs/06-contratos-api.md) | Contratos de operações, transferências, cartões, faturas e recorrências |
+| [07 — Política de testes, seeders e QA](docs/07-politica-testes-seeders-qa.md) | Seeders de teste, cenários reproduzíveis e QA guiado com passos curtos e resultados esperados |
 
 A documentação é a referência do projeto. Atualizar a fonte principal e as referências afetadas na mesma PR; não criar documentos paralelos por página, contrato ou etapa.
