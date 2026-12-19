@@ -128,12 +128,13 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('Só movimentos pendentes ou realizados podem ser editados.');
             }
 
-            // Editing is never a settlement action. State transitions have dedicated endpoints.
-            if (($data['state'] ?? null) !== $operation->state) {
-                throw new FinancialInvariantViolation('A edição não pode alterar o estado financeiro. Usa a ação própria para pagar, receber ou reverter.');
+            // Editing is never a settlement action. These fields are not part of the PATCH contract.
+            if (array_key_exists('state', $data) || array_key_exists('account_id', $data) || array_key_exists('effective_at', $data)) {
+                throw new FinancialInvariantViolation('A edição não pode alterar o estado, a conta efetiva nem a data efetiva. Usa a ação financeira própria.');
             }
 
             $nature = $operation->operation_type;
+            $state = $operation->state;
             $amount = (string) $data['amount'];
             if (bccomp($amount, '0', 4) <= 0) {
                 throw new FinancialInvariantViolation('O valor deve ser positivo.');
@@ -148,14 +149,16 @@ final class BasicOperationService
                 if ($operation->entries->isNotEmpty()) {
                     throw new FinancialInvariantViolation('O movimento pendente já possui efeitos financeiros e não pode ser editado.');
                 }
-                if (! empty($data['account_id']) || ! empty($data['effective_at'])) {
-                    throw new FinancialInvariantViolation('Um movimento pendente só pode ser realizado através da ação Pagar ou Receber.');
-                }
-                if (empty($data['planned_at'])) {
+                $plannedAt = array_key_exists('planned_at', $data)
+                    ? $data['planned_at']
+                    : $operation->planned_at?->toDateTimeString();
+                if (empty($plannedAt)) {
                     throw new FinancialInvariantViolation('Um movimento pendente exige data prevista.');
                 }
 
-                $plannedAccountId = isset($data['planned_account_id']) ? (int) $data['planned_account_id'] : null;
+                $plannedAccountId = array_key_exists('planned_account_id', $data)
+                    ? ($data['planned_account_id'] !== null ? (int) $data['planned_account_id'] : null)
+                    : ($operation->planned_account_id !== null ? (int) $operation->planned_account_id : null);
                 if ($plannedAccountId !== null) {
                     $planned = FinancialAccount::query()->lockForUpdate()->find($plannedAccountId);
                     if ($nature !== 'EXPENSE' || $planned === null || $planned->user_id !== $userId || $planned->status !== 'ACTIVE') {
@@ -165,11 +168,13 @@ final class BasicOperationService
 
                 $operation->update([
                     'category_id' => (int) $category->id,
-                    'description' => $data['description'] ?? null,
+                    'description' => array_key_exists('description', $data) ? $data['description'] : $operation->description,
                     'amount' => $amount,
-                    'planned_at' => $data['planned_at'],
+                    'planned_at' => $plannedAt,
                     'planned_account_id' => $plannedAccountId,
-                    'transaction_at' => $data['transaction_at'] ?? null,
+                    'transaction_at' => array_key_exists('transaction_at', $data)
+                        ? $data['transaction_at']
+                        : $operation->transaction_at,
                 ]);
 
                 return $operation->fresh()->load(['entries', 'plannedAccount', 'category', 'account']);
@@ -198,12 +203,14 @@ final class BasicOperationService
                 'category_id' => (int) $category->id,
                 'account_id' => (int) $operation->account_id,
                 'planned_account_id' => $operation->planned_account_id,
-                'description' => $data['description'] ?? null,
+                'description' => array_key_exists('description', $data) ? $data['description'] : $operation->description,
                 'state' => 'REALIZED',
                 'amount' => (string) $operation->amount,
                 'effective_at' => $operation->effective_at,
                 'planned_at' => $operation->planned_at,
-                'transaction_at' => $data['transaction_at'] ?? $operation->transaction_at,
+                'transaction_at' => array_key_exists('transaction_at', $data)
+                    ? $data['transaction_at']
+                    : $operation->transaction_at,
             ];
 
             $operation->update(['state' => 'SUPERSEDED']);
