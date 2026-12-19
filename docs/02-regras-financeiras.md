@@ -1,6 +1,6 @@
 # 02 — Regras financeiras
 
-Estas invariantes são obrigatórias. Uma implementação que as viole está incorreta mesmo que a interface pareça funcionar.
+Estas invariantes são obrigatórias. Uma implementação que as viole está incorreta mesmo que a interface pareça funcionar. A migração da Web para Laravel/Inertia/MUI não reabre nem altera estas regras.
 
 ## Fonte de verdade
 - Existe um motor financeiro único.
@@ -10,7 +10,28 @@ Estas invariantes são obrigatórias. Uma implementação que as viole está inc
 - Um efeito sobre uma fatura/dívida pode reconhecer uma obrigação sem representar uma saída de dinheiro de uma conta.
 - Apenas lançamentos realizados com destino a conta alteram o saldo de caixa dessa conta.
 - Saldos agregados podem ser armazenados como otimização se forem reconstruíveis.
-- Rota Financeira é simulação sobre o motor central, não um segundo motor.
+- Rota Financeira é uma projeção derivada sobre o motor central, não um segundo motor nem uma fonte de verdade independente.
+
+## Integridade, estados e não duplicação
+- Uma operação realizada só produz os efeitos definidos para a sua natureza e uma única vez.
+- Operações pendentes não alteram saldos efetivos nem criam lançamentos efetivos.
+- A confirmação substitui o compromisso pendente pelo efeito realizado, sem contabilizar previsão e realização simultaneamente.
+- Cancelamentos e reversões preservam a origem e o histórico; não apagam efeitos confirmados.
+- Pagamentos de fatura reduzem caixa e obrigação, não criam uma segunda despesa.
+- Compras no cartão reconhecem a despesa uma única vez; alocações e prestações de fatura não podem duplicar o valor.
+- Transferências têm duas pernas relacionadas; no consolidado das contas, as pernas anulam-se.
+- Idempotência, isolamento por utilizador, atomicidade transacional e aritmética decimal exata são obrigatórios nos fluxos financeiros correspondentes.
+
+## Precisão monetária — ARC-003
+
+Todos os valores persistidos usam `DECIMAL(19,4)`. Usar aritmética decimal exata; `float` e `double` são proibidos em cálculos financeiros.
+
+- Quatro casas decimais são a escala canónica persistida.
+- Rejeitar valores com mais de quatro casas; não truncar silenciosamente.
+- Somatórios, saldos, alocações, pagamentos e reversões não fazem arredondamento intermédio.
+- Operações multi-linha só são confirmadas quando as somas coincidem exatamente na escala canónica.
+- Divisões não exatas distribuem o resto em unidades de `0,0001`, por ordem determinística.
+- Apresentação monetária a duas casas usa arredondamento half-up, sem alterar os valores guardados ou os cálculos.
 
 ## Princípio fundamental da Rota Financeira
 
