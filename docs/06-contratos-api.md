@@ -339,6 +339,7 @@ Esta secção consolida os contratos de escrita aprovados. Conta/Imediato e Cont
 - Reversões usam POST /api/installments/{installment}/reverse-payment.
 - Alterações do plano usam PATCH /api/installment-plans/{plan}; recalculam todas e apenas as prestações PENDING, incluindo as vencidas ainda não pagas. As prestações PAID e os lançamentos efetivos são imutáveis; as CANCELLED permanecem no histórico e não entram no total atual. Cada alteração fica em installment_plan_changes e installment_plan_change_items.
 - A leitura expõe estado e vencimento por prestação; Movimentos gere o fluxo no detalhe da operação, sem página própria.
+- As respostas de criação (incluindo repetição idempotente) e reorganização não devolvem a coleção integral de prestações nem o histórico completo de alterações; a consulta do detalhe usa os agregados de `GET /api/installment-plans/{plan}` e uma pequena página da prestação pendente necessária para identificar a próxima data.
 
 ### Cartão — compra única/parcelada (implementado na PR #22)
 - `POST /api/purchases` recebe `card_id`, `amount` (valor em euros com precisão de cêntimos), `purchased_at` (`Y-m-d`), `installments_count` (inteiro positivo), `category_id`, e opcionalmente `description`, `notes` e `idempotency_key`.
