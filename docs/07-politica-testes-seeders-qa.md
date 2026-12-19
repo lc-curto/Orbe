@@ -94,10 +94,16 @@ Cada cenário contém:
 2. Abrir o detalhe da despesa.
    **Esperado:** o detalhe identifica inequivocamente uma despesa pendente de 45,00 €.
 
-3. Escolher a ação de confirmar e selecionar a conta QA.
-   **Esperado:** o formulário apresenta a conta selecionada e exige a data efetiva.
+3. Acionar “Confirmar” no detalhe.
+   **Esperado:** o formulário de confirmação fica aberto e solicita a conta efetiva.
 
-4. Confirmar a operação com a data indicada.
+4. Selecionar a conta QA.
+   **Esperado:** a conta QA fica selecionada como destino do pagamento.
+
+5. Indicar a data efetiva prevista no cenário.
+   **Esperado:** o formulário apresenta a data escolhida e não permite uma data futura.
+
+6. Confirmar a operação.
    **Esperado:** a despesa passa a Realizada e o saldo efetivo diminui para 455,00 €.
 
 ### Não pode acontecer
