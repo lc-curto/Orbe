@@ -104,3 +104,16 @@ Se algum documento estiver ausente, desatualizado ou contraditório, registar a 
 - [06 — Contratos da API](06-contratos-api.md)
 - [AGENTS.md](../AGENTS.md)
 - [README.md](../README.md)
+
+
+## 9. Estado da consolidação documental — 2026-12-19
+
+Foi publicada uma posição atualizada de arquitetura e cronograma em docs/05 e as fontes principais de produto, regras financeiras, interface e arquitetura foram alinhadas com a nova direção Laravel React Starter Kit + Inertia + MUI.
+
+Esta atualização não significa que toda a documentação histórica de docs/05 e docs/06 tenha sido auditada linha por linha nem que todos os fluxos funcionais estejam prontos para implementação. Antes da Fase 1:
+- completar a revisão dos contratos API contra o código que existe no checkpoint;
+- resolver a especificação funcional consolidada de Movimentos em docs/01/03;
+- rever docs/06 para separar contratos vigentes, contratos históricos e propostas antigas;
+- confirmar a organização física e autenticação depois de criar a fundação Starter Kit;
+- atualizar o README e AGENTS sempre que a nova estrutura real divergir das referências de arquitetura.
+
