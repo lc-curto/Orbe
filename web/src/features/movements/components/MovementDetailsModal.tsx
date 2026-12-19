@@ -195,6 +195,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
   const allocations = operation.purchase_allocations ?? []
+  const sourcePurchaseAllocations = operation.source?.purchase_allocations ?? []
+  const sourcePurchaseAllocation = sourcePurchaseAllocations.find((allocation) => allocation.invoice_id === selectedInvoiceId)
+    ?? sourcePurchaseAllocations[0]
   const typeName = operation.installment ? 'Despesa parcelada' : operationTypeName(operation)
   const dateLabel = operation.state === 'REALIZED' ? 'Data efetiva' : 'Data prevista'
   const transferLegs = operation.transfer_legs ?? []
@@ -807,6 +810,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
         {isPurchase && selectedAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra">
           <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</button>
+        </section> : null}
+        {isPurchaseRefund && operation.source && sourcePurchaseAllocation?.invoice && onViewPurchase ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Abrir compra original">
+          <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(sourcePurchaseAllocation.invoice!.card_id, sourcePurchaseAllocation.invoice_id, operation.source!.id)}>Ver compra</button>
         </section> : null}
 
         {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label={transferActionLabel}>
