@@ -380,9 +380,9 @@ Esta decisão complementa e, nos casos indicados, substitui a regra anterior que
 - A data efetiva de qualquer prestação paga tem de ser igual ou posterior à data original da despesa e não pode ser futura.
 - Pagar atualiza a operação pendente existente para realizada e cria um único lançamento financeiro de saída. Não criar uma segunda despesa. A data efetiva passa a ser a data operacional da prestação paga.
 - Pagamento antecipado é permitido. Data efetiva futura é proibida.
-- Reverter um pagamento invalida logicamente o lançamento efetivo, preserva a operação original como superseded e cria uma nova operação pendente associada à mesma prestação. Não criar movimento compensatório duplicado.
-- Reorganizar um plano altera apenas prestações pendentes com vencimento hoje ou posterior. Prestações pagas e pendentes vencidas não mudam. A quantidade de prestações futuras mantém-se.
-- O novo valor restante é distribuído em cêntimos pelas prestações futuras elegíveis; o total do plano é recalculado somando as prestações fixas (pagas/vencidas) e o novo valor restante.
+- Reverter um pagamento invalida logicamente o lançamento efetivo, preserva a operação original como superseded e cria uma nova operação pendente associada à mesma prestação. Não criar movimento compensatório duplicado. A ação só é permitida na última prestação de um plano concluído e exige confirmação explícita.
+- Reorganizar um plano altera todas e apenas as prestações em estado `PENDING`, incluindo as pendentes vencidas. As prestações pagas não mudam; os seus valores, datas, contas, operações e lançamentos permanecem no histórico. As prestações canceladas também ficam preservadas e não integram o total atual.
+- O novo valor restante é distribuído em cêntimos pelo conjunto das prestações pendentes; o total do plano é recalculado somando o montante já pago e o novo valor pendente.
 - Cada reorganização guarda o total anterior/novo e os valores/datas antigos e novos por prestação em tabelas de auditoria. Idempotência inclui plano, valor restante e próxima data.
 - Em Movimentos, cada prestação é um registo individual. Na Rota, cada prestação pendente entra pela sua data e valor; após pagamento, o efeito pendente desaparece e o lançamento efetivo entra no saldo de referência, sem duplicação.
 - Não misturar prestações por conta com compras parceladas em cartão, alocações de fatura, pagamentos de fatura ou reembolsos de cartão.
