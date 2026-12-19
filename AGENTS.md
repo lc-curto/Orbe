@@ -79,7 +79,8 @@ Executar e reportar todos os pontos:
 - [ ] Reutiliza componentes, serviços, tokens, validações e padrões existentes quando adequados.
 - [ ] Refatorações locais seguras identificadas foram feitas; exceções estão justificadas e registadas.
 - [ ] Não há APIs/dependências obsoletas introduzidas, warnings relevantes ignorados ou supressões de lint sem justificação.
-- [ ] Testes, lint e build aplicáveis foram executados; cada validação não executada está declarada.
+- [ ] Testes automatizados, lint e build aplicáveis foram executados; cada validação não executada está declarada.
+- [ ] Os cenários de QA guiado relevantes têm pré-condições, preparação, passos curtos e resultados esperados; QA manual foi executado quando aplicável ou ficou explicitamente pendente.
 - [ ] A documentação e os itens de trabalho foram atualizados quando necessário.
 - [ ] O diff foi revisto para alterações incidentais, duplicação e consistência com o restante módulo.
 
