@@ -58,6 +58,7 @@ test('account installment payments and reversals are managed through the MUI mov
   assert.match(row, /Prestação \{operation\.installment!\.sequence\}/)
   assert.match(row, /&& !isAccountInstallment/)
   assert.ok(details.includes('isAccountInstallment = Boolean(installment?.installment_plan_id)'))
+  assert.ok(details.includes('disabled={planLoading || !planSummary}'))
   assert.ok(details.includes('installmentPlanId ? ('))
   assert.ok(details.includes('if (!installmentPlanId) return'))
   assert.doesNotMatch(details, /!installment\.plan \|\| !onPayInstallment|!installment\.plan \|\| !onReverseInstallmentPayment/)
