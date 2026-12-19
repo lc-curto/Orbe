@@ -32,6 +32,21 @@ A política e os Gates A/B/C de `AGENTS.md` aplicam-se a todas as PRs. Não deix
 **Validações não executadas / limitações:**
 <!-- Explicar claramente. -->
 
+## QA guiado — cenários e resultado esperado
+
+A política de `docs/07-politica-testes-seeders-qa.md` aplica-se a alterações com impacto observável ou financeiro. Os passos devem ser curtos: uma ação e um resultado esperado por passo.
+
+- [ ] Cenários relevantes documentados com pré-condições, preparação, 3–7 passos curtos e resultados esperados; ou N/A justificado.
+
+**IDs dos cenários / seeder e comando de preparação:**
+<!-- Indicar IDs, comando real ou N/A com justificação. -->
+
+**Resultado do QA guiado:**
+<!-- Aprovado / Reprovado / Bloqueado / Não executado / N/A; não confundir com testes automatizados. -->
+
+**Evidência e diferenças observadas:**
+<!-- Screenshots/logs e resultados reais versus esperados. -->
+
 ## Impacto e segurança
 - [ ] Sem alteração não aprovada de comportamento, contrato API, regra financeira ou arquitetura
 - [ ] Sem dados fictícios apresentados como dados reais
