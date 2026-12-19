@@ -394,7 +394,7 @@ final class InstallmentPlanApiTest extends TestCase
 
         $this->patchJson('/api/installment-plans/'.$planId, $payload)
             ->assertOk()
-            ->assertJsonPath('data.total_amount', '130.0000')
+            ->assertJsonPath('data.total_amount', '110.0000')
             ->assertJsonPath('data.installments_count', 5);
 
         $this->assertDatabaseHas('installments', ['id' => $paidId, 'amount' => '20.0000', 'state' => 'PAID', 'due_at' => '2026-10-31']);
@@ -404,7 +404,6 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseHas('installments', ['id' => $futureThreeId, 'amount' => '22.5000', 'state' => 'PENDING', 'due_at' => '2027-04-30']);
         $this->assertDatabaseHas('operations', ['id' => $installments[1]->operation_id, 'amount' => '22.5000', 'planned_at' => '2027-01-31 00:00:00']);
         $this->assertDatabaseHas('operations', ['id' => $installments[2]->operation_id, 'amount' => '22.5000', 'planned_at' => '2027-02-28 00:00:00']);
-        $this->assertDatabaseHas('installments', ['id' => $paidId, 'amount' => '20.0000', 'state' => 'PAID', 'due_at' => '2026-10-31']);
         $this->assertDatabaseCount('installment_plan_changes', 1);
         $this->assertDatabaseCount('installment_plan_change_items', 4);
 
