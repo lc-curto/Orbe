@@ -102,6 +102,7 @@ Se algum documento estiver ausente, desatualizado ou contraditório, registar a 
 - [04 — Arquitetura, modelo e auditoria](04-arquitetura-modelo-e-auditoria.md)
 - [05 — Estado e plano](05-estado-e-plano.md)
 - [06 — Contratos da API](06-contratos-api.md)
+- [07 — Política de testes, seeders e QA guiado](07-politica-testes-seeders-qa.md)
 - [AGENTS.md](../AGENTS.md)
 - [README.md](../README.md)
 
