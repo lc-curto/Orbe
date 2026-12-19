@@ -245,7 +245,6 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   useEffect(() => {
     if (!installmentPlanId || !installmentPlan) return
     let active = true
-    setPlanLoading(true)
     Promise.all([
       fetchInstallmentPlan(installmentPlanId),
       // Fetch one pending row only to anchor the next due date.
