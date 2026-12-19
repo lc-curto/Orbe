@@ -68,7 +68,7 @@ test('account installment payments and reversals are managed through the MUI mov
   assert.ok(details.includes('canCancelInstallment'))
   assert.ok(details.includes('onCancelInstallment(installment.id)'))
   assert.ok(details.includes('Cancelar prestação'))
-  assert.ok(details.includes('O registo cancelado permanece no histórico.'))
+  assert.ok(details.includes('o registo cancelado permanece no histórico.'))
   assert.ok(details.includes('Pagar prestação'))
   assert.ok(details.includes('Reverter pagamento'))
   assert.ok(details.includes('Conta utilizada no pagamento'))
