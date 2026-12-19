@@ -223,7 +223,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     : 'Valor da compra'
   const currentPlanTotalCents = allocations.reduce((total, allocation) =>
     total + (amountToCents(allocation.adjusted_amount ?? allocation.amount) ?? 0n), 0n)
-  const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
+  const transferCanCancel = isTransfer && ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) && Boolean(onCancelTransfer)
+  const transferActionLabel = operation.state === 'PENDING' ? 'Excluir transferência' : 'Cancelar transferência'
   const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence
   const canDeleteBasicMovement = isBasicMovement && operation.state === 'PENDING' && Boolean(onDeletePendingOperation)
     && !recurrenceOccurrence && !operation.recurrence_occurrence
@@ -807,9 +808,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <button type="button" className="orbe-button orbe-button-primary" onClick={() => onViewPurchase(selectedAllocation.invoice!.card_id, selectedAllocation.invoice_id, operation.id)}>Ver compra</button>
         </section> : null}
 
-        {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label="Cancelar transferência">
+        {transferCanCancel ? <section className="movement-details-primary-action movement-details-primary-action-compact" aria-label={transferActionLabel}>
           {transferError ? <p className="movement-details-info" role="alert">{transferError}</p> : null}
-          <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A cancelar…' : 'Cancelar transferência'}</button>
+          <button type="button" className="orbe-button orbe-button-danger" onClick={() => setTransferCancelConfirmOpen(true)} disabled={transferCancelling}>{transferCancelling ? 'A processar…' : transferActionLabel}</button>
         </section> : null}
 
         {canConfirm && !confirmationOpen ? <section className="movement-details-primary-action" aria-label="Ação disponível">
@@ -833,7 +834,17 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           onDirtyChange={setConfirmationDirty}
         /> : null}
       </section>
-      {transferCancelConfirmOpen ? <ConfirmDialog open title="Cancelar transferência?" description="Os efeitos serão revertidos nas duas contas. A ação só será concluída se a conta de destino ainda tiver saldo suficiente." confirmLabel={transferCancelling ? 'A cancelar…' : 'Cancelar transferência'} danger onCancel={() => setTransferCancelConfirmOpen(false)} onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }} /> : null}
+      {transferCancelConfirmOpen ? <ConfirmDialog
+        open
+        title={operation.state === 'PENDING' ? 'Excluir transferência?' : 'Cancelar transferência?'}
+        description={operation.state === 'PENDING'
+          ? 'A transferência ainda não produziu efeitos nas contas e será marcada como cancelada.'
+          : 'As pernas pendentes serão canceladas e os efeitos já realizados serão revertidos. A ação só é concluída se houver saldo suficiente para retirar valores já creditados.'}
+        confirmLabel={transferCancelling ? 'A processar…' : transferActionLabel}
+        danger
+        onCancel={() => setTransferCancelConfirmOpen(false)}
+        onConfirm={() => { void handleCancelTransfer().then(() => setTransferCancelConfirmOpen(false)) }}
+      /> : null}
       {recurrenceEditMode && recurrenceOccurrence && onUpdateOccurrence ? <RecurrenceOccurrenceEditForm
         occurrence={recurrenceOccurrence}
         categories={categories}
