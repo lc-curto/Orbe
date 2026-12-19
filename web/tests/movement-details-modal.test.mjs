@@ -45,6 +45,12 @@ test('movement details use the MUI contextual menu and separate editing from set
   assert.ok(modal.includes('canPayInstallment'))
   assert.ok(modal.includes('Pagar prestação'))
   assert.ok(modal.includes('canReverseInstallment'))
+  assert.ok(modal.includes('fetchInstallmentPlan'))
+  assert.ok(modal.includes("fetchInstallments(installmentPlanId, { page: 1, perPage: 1, state: 'PENDING' })"))
+  assert.doesNotMatch(modal, /fetchInstallments\(installmentPlanId, \{ page: 1, perPage: 120 \}\)/)
+  assert.doesNotMatch(modal, /preview\.map\(/)
+  assert.ok(modal.includes('Prestações pendentes a alterar'))
+  assert.ok(modal.includes('As '))
   assert.ok(modal.includes('onReverseInstallmentPayment'))
   assert.ok(modal.includes('canCancelInstallment'))
   assert.ok(modal.includes('onCancelInstallment'))
@@ -91,7 +97,8 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(modal.includes('const canConfirm = recurrenceOccurrence'))
   assert.ok(modal.includes("const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED'"))
   assert.ok(modal.includes("const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING'"))
-  assert.ok(modal.includes("const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID'"))
+  assert.match(modal, /installment\.plan\?\.state === 'COMPLETED'/)
+  assert.match(modal, /installment\.sequence === installment\.plan\.installments_count/)
 })
 
 test('recurring occurrences use their own edit and cancellation flow, not generic movement actions', async () => {
