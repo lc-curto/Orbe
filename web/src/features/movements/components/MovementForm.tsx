@@ -697,10 +697,11 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
   const [description, setDescription] = useState(operation.description ?? '')
   const [amount, setAmount] = useState(normalizeMoney(String(operation.amount)))
   const [category, setCategory] = useState(String(operation.category?.id ?? ''))
-  // Editing changes movement information only. Settlement state, account and effective/planned payment date are immutable here.
+  // Settlement state, account and effective payment/receipt date stay immutable. Pending movements can edit their planned date.
   const state: 'REALIZED' | 'PENDING' = operation.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
   const account = String(operation.account_id ?? operation.account?.id ?? '')
-  const date = editDate(state === 'REALIZED' ? operation.effective_at : operation.planned_at)
+  const effectiveDate = editDate(operation.effective_at)
+  const [plannedDate, setPlannedDate] = useState(editDate(operation.planned_at))
   const [transactionDate, setTransactionDate] = useState(editDate(operation.transaction_at))
   const plannedAccount = String(operation.planned_account_id ?? '')
   const outState: 'REALIZED' | 'PENDING' = outgoing?.state === 'REALIZED' ? 'REALIZED' : 'PENDING'
@@ -732,12 +733,16 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
       setError('O movimento não tem uma conta efetiva disponível para preservar.')
       return
     }
-    if (!isTransfer && state === 'REALIZED' && (!operation.effective_at || date > today())) {
+    if (!isTransfer && state === 'REALIZED' && (!operation.effective_at || effectiveDate > today())) {
       setError('A data efetiva original não está disponível ou é inválida.')
       return
     }
-    if (!isTransfer && state === 'PENDING' && !operation.planned_at) {
-      setError('A data prevista original não está disponível.')
+    if (!isTransfer && state === 'PENDING' && !plannedDate) {
+      setError('Indica a data prevista deste movimento.')
+      return
+    }
+    if (!isTransfer && state === 'PENDING' && plannedDate !== editDate(operation.planned_at) && plannedDate < today()) {
+      setError('A nova data prevista não pode ser anterior a hoje.')
       return
     }
 
@@ -773,9 +778,9 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
           description: description.trim(),
           state,
           ...(state === 'REALIZED'
-            ? { account_id: Number(account), effective_at: date }
+            ? { account_id: Number(account), effective_at: effectiveDate }
             : {
-                planned_at: date,
+                planned_at: plannedDate,
                 ...(nature === 'EXPENSE' && plannedAccount
                   ? { planned_account_id: Number(plannedAccount) }
                   : {}),
@@ -825,7 +830,9 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
               <Typography variant="body2" sx={{ mt: 0.4, color: 'text.secondary', fontSize: 12.5 }}>
                 {isTransfer
                   ? 'Altera o valor ou a descrição. As contas e datas da transferência são preservadas.'
-                  : 'Altera os dados do movimento sem modificar o seu estado financeiro.'}
+                  : state === 'PENDING'
+                    ? 'Altera os dados e a data prevista. Não regista o pagamento ou recebimento.'
+                    : 'Altera os dados do movimento sem modificar o pagamento ou recebimento já registado.'}
               </Typography>
             </Box>
             <IconButton
@@ -912,6 +919,20 @@ export function EditMovementForm({ operation, categories: categoryRecords, onClo
                     disabled={submitting}
                     slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today() } }}
                     helperText="Data original do gasto. Não altera a data de pagamento."
+                  />
+                ) : null}
+
+                {state === 'PENDING' ? (
+                  <TextField
+                    fullWidth
+                    required
+                    type="date"
+                    label="Data prevista"
+                    value={plannedDate}
+                    onChange={(event) => setPlannedDate(event.target.value)}
+                    disabled={submitting}
+                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: today() } }}
+                    helperText="Define quando o movimento está previsto. Não regista pagamento nem recebimento."
                   />
                 ) : null}
               </>
