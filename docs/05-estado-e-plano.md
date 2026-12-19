@@ -30,6 +30,17 @@
 
 O controlo de modos deve selecionar entre duas vistas com nomes explícitos. Não é um interruptor liga/desliga sem rótulos. Apenas a vista ativa é montada/apresentada. A seleção não altera o motor financeiro, os dados ou os contratos de domínio.
 
+### Política de QA guiado e seeders — QA-001
+
+**Estado: aprovada.**
+
+- Cada alteração com impacto financeiro, funcional ou visual relevante deve ter cenários QA reproduzíveis, com estado inicial conhecido e resultados esperados calculados antes da validação.
+- Seeders de QA são explícitos, determinísticos, sintéticos e separados dos seeders comuns; nunca executam automaticamente no `DatabaseSeeder` nem em produção.
+- O cenário indica o que preparar (seeder ou inserção manual), o que fazer na aplicação e o que deve ser observado.
+- **Passos curtos são obrigatórios:** uma ação principal por passo e um resultado esperado verificável; 3–7 passos como referência. Cenários maiores são divididos.
+- Testes automatizados e QA guiado são evidências distintas e devem ser reportados separadamente.
+- Fonte principal: [docs/07 — Política de testes, seeders e QA guiado](07-politica-testes-seeders-qa.md).
+
 ### Stack tecnológica vigente
 
 | Camada | Tecnologia |
@@ -65,7 +76,7 @@ As durações são estimativas em dias úteis de execução, não datas prometid
 | 3 — Shell Web e área Financeiro | Layout responsivo MUI, navegação, cabeçalho, seletor deslizante e montagem exclusiva das vistas | 3–5 dias | Alternância testada em mobile/desktop; nenhuma vista duplicada no ecrã |
 | 4 — Operações e gestão financeira | Movimentos e formulários; Contas; Cartões/Faturas; prestações; recorrências, segundo contratos aprovados | 10–15 dias | Fluxos críticos implementados e consistentes entre os read models |
 | 5 — Projeção e análise | Rota Financeira, Dashboard e Relatórios | 5–8 dias | Projeção sem duplicação; métricas coerentes com o motor financeiro |
-| 6 — Estabilização | QA funcional/visual, acessibilidade, segurança, regressões, desempenho e CI | 4–6 dias | Gates técnicos e QA exigidos aprovados; documentação e release atualizadas |
+| 6 — Estabilização | QA funcional/visual guiado, acessibilidade, segurança, regressões, desempenho e CI | 4–6 dias | Testes automatizados e cenários QA guiados aprovados; documentação e release atualizadas |
 
 **Estimativa total de referência: 32–50 dias úteis.** É uma estimativa preliminar: pode diminuir com reaproveitamento seguro do domínio já implementado ou aumentar se a auditoria revelar incompatibilidades, lacunas de especificação ou dados que exijam migração. Não é uma data de lançamento.
 
