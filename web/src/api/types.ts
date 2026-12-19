@@ -334,6 +334,10 @@ export type InstallmentPlan = {
   frequency: 'MONTHLY'
   state: 'ACTIVE' | 'COMPLETED' | 'CANCELLED' | string
   paid_installments_count?: number
+  pending_installments_count?: number
+  cancelled_installments_count?: number
+  paid_installments_amount?: string | null
+  pending_installments_amount?: string | null
   generated_installments_count?: number
   category?: Category | null
   changes?: InstallmentPlanChange[]
