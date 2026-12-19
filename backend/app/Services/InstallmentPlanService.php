@@ -140,7 +140,7 @@ final class InstallmentPlanService
                 $plan->update(['state' => 'COMPLETED']);
             }
 
-            return $plan->fresh()->load(['category', 'installments.operation.entries']);
+            return $plan->fresh()->load('category');
         });
     }
 
@@ -168,7 +168,7 @@ final class InstallmentPlanService
                     throw new FinancialInvariantViolation('A chave de idempotência já foi utilizada com dados diferentes.');
                 }
 
-                return InstallmentPlan::query()->where('user_id', $userId)->with(['category', 'installments.operation.entries', 'changes.items'])->findOrFail($planId);
+                return InstallmentPlan::query()->where('user_id', $userId)->with(['category', 'changes.items'])->findOrFail($planId);
             }
 
             if ($dueAt < now()->toDateString()) {
@@ -270,7 +270,7 @@ final class InstallmentPlanService
 
             $plan->update(['total_amount' => $newPlanTotal, 'due_day' => $anchorDay]);
 
-            return $plan->fresh()->load(['category', 'installments.operation.entries', 'changes.items']);
+            return $plan->fresh()->load(['category', 'changes.items']);
         });
     }
 
