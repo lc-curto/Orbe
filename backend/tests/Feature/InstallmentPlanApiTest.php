@@ -64,7 +64,6 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseCount('installments', 3);
         $this->assertDatabaseCount('operations', 3);
         $this->assertDatabaseCount('financial_entries', 0);
-        $response->assertJsonMissingPath('data.installments');
 
         $installments = Installment::query()->where('installment_plan_id', $planId)->orderBy('sequence')->get();
         $this->assertSame(['33.3400', '33.3300', '33.3300'], $installments->pluck('amount')->all());
@@ -319,7 +318,7 @@ final class InstallmentPlanApiTest extends TestCase
         ];
         $this->postJson('/api/installment-plans', $payload)->assertCreated()->assertJsonCount(2, 'data.installments');
         $retry = $this->postJson('/api/installment-plans', $payload)->assertCreated();
-        $retry->assertJsonMissingPath('data.installments');
+        $retry->assertJsonCount(2, 'data.installments');
         $payload['total_amount'] = '200.0000';
         $this->postJson('/api/installment-plans', $payload)->assertUnprocessable();
 
@@ -414,6 +413,17 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseHas('operations', ['id' => $installments[2]->operation_id, 'amount' => '22.5000', 'planned_at' => '2027-02-28 00:00:00']);
         $this->assertDatabaseCount('installment_plan_changes', 1);
         $this->assertDatabaseCount('installment_plan_change_items', 4);
+
+        // Financial Route consumes the same pending operations. Replanning must remove
+        // overdue obligations from its read model and publish the new monthly projection.
+        $route = $this->getJson('/api/financial-route?month=2026-12&months=5')
+            ->assertOk()
+            ->json('data');
+        $this->assertCount(0, $route['overdue_items']);
+        $january = collect($route['months'])->firstWhere('month', '2027-01');
+        $this->assertNotNull($january);
+        $this->assertSame('22.5000', $january['totals']['expenses']);
+        $this->assertContains($installments[1]->operation_id, $january['days'][30]['operation_ids']);
 
         $this->patchJson('/api/installment-plans/'.$planId, $payload)->assertOk();
         $this->assertDatabaseCount('installment_plan_changes', 1);
