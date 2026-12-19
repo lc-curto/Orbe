@@ -156,7 +156,16 @@ Uma operação pode originar vários lançamentos, cada um com o próprio destin
 - Endpoints de mutação financeira exigem validação, transação e idempotência quando aplicável.
 - Autenticação Web e tokens API mobile serão verificados na fundação; não presumir que o fluxo de sessão Web e o fluxo de API são idênticos.
 
-## 10. Auditoria técnica
+## 10. Testes, factories, seeders e QA
+
+- Testes automatizados usam factories/builders/fixtures isolados; não dependem de seeders manuais globais.
+- Seeders de QA guiado são separados dos seeders comuns, determinísticos, sintéticos, idempotentes e executáveis apenas em ambientes/base de dados próprios para QA.
+- Os cenários manuais têm pré-condições e resultados esperados calculados a partir das regras aprovadas antes da implementação.
+- Um cenário contém 3–7 passos curtos como referência; cada passo tem uma ação principal e um resultado esperado. Cenários mais longos são divididos.
+- A política completa e o formato obrigatório estão em [07 — Política de testes, seeders e QA guiado](07-politica-testes-seeders-qa.md).
+- Nunca executar seeders de QA nem resets destrutivos numa base de produção ou com dados reais.
+
+## 11. Auditoria técnica
 
 Antes de alterar uma área:
 - Inspecionar o módulo e os seus consumidores, não apenas o ficheiro pedido.
@@ -167,7 +176,7 @@ Antes de alterar uma área:
 
 A conformidade documental não substitui verificação no código. Um modelo ER aprovado não prova que migrations e constraints correspondam; confirmar sempre no código e testes.
 
-## 11. Referências técnicas oficiais
+## 12. Referências técnicas oficiais
 
 - [Laravel 13 — documentação](https://laravel.com/docs/13.x)
 - [Laravel React Starter Kit](https://laravel.com/docs/13.x/starter-kits)
@@ -180,7 +189,7 @@ A conformidade documental não substitui verificação no código. Um modelo ER 
 
 Consultar documentação correspondente à versão efetivamente instalada sempre que existir dúvida sobre uma API, compatibilidade ou prática.
 
-## 12. Itens pendentes de validação arquitetural
+## 13. Itens pendentes de validação arquitetural
 
 - Autenticação/sessões Web com Inertia e autenticação por token para clientes API/mobile.
 - Alojamento, deploy, ambientes, domínio e pipeline.
