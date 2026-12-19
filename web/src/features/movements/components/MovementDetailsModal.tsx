@@ -167,7 +167,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [editPlanOpen, setEditPlanOpen] = useState(false)
   const [planSummary, setPlanSummary] = useState<InstallmentPlan | null>(null)
   const [firstPendingDueAt, setFirstPendingDueAt] = useState('')
-  const [planLoading, setPlanLoading] = useState(Boolean(operation.installment?.plan))
+  const [planLoading, setPlanLoading] = useState(Boolean(operation.installment?.installment_plan_id))
   const [editRemainingAmount, setEditRemainingAmount] = useState('')
   const [editNextDueAt, setEditNextDueAt] = useState('')
   const [editPlanError, setEditPlanError] = useState('')
@@ -179,7 +179,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const isExpense = operation.operation_type === 'EXPENSE'
   const isIncome = operation.operation_type === 'INCOME'
   const installment = operation.installment
-  const isAccountInstallment = Boolean(installment?.plan)
+  const isAccountInstallment = Boolean(installment?.installment_plan_id)
   const isBasicMovement = (isExpense || isIncome) && !installment
   const canEdit = !recurrenceOccurrence && !operation.recurrence_occurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canConfirm = recurrenceOccurrence
@@ -224,14 +224,13 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canCancelInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onCancelInstallment)
   const canReverseInstallment = isAccountInstallment
     && installment?.state === 'PAID'
-    && installment.plan?.state === 'COMPLETED'
-    && installment.sequence === installment.plan.installments_count
+    && planSummary?.state === 'COMPLETED'
+    && installment.sequence === planSummary.installments_count
     && Boolean(onReverseInstallmentPayment)
   const hasMenuActions = canEdit || canDeleteBasicMovement || canReverseBasicPayment || canCancelInstallment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
-  const installmentPlan = installment?.plan
   const activeAccounts = accounts.filter((account) => account.status === 'ACTIVE').map((account) => ({ value: String(account.id), label: account.name }))
   const pendingPlanCount = planSummary?.pending_installments_count ?? 0
   const paidPlanCount = planSummary?.paid_installments_count ?? 0
@@ -243,7 +242,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     && (remainingPreviewCents !== pendingPlanAmountCents || editNextDueAt !== currentPendingDueAt)
 
   useEffect(() => {
-    if (!installmentPlanId || !installmentPlan) return
+    if (!installmentPlanId) return
     let active = true
     Promise.all([
       fetchInstallmentPlan(installmentPlanId),
@@ -264,7 +263,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       })
       .finally(() => { if (active) setPlanLoading(false) })
     return () => { active = false }
-  }, [installmentDueAt, installmentPlan, installmentPlanId])
+  }, [installmentDueAt, installmentPlanId])
   async function handleCancelTransfer() {
     if (!onCancelTransfer || transferCancelling) return
     setTransferCancelling(true)
@@ -296,7 +295,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
   async function handleInstallmentPayment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!installment || !installment.plan || !onPayInstallment || installmentSubmitting) return
+    if (!installment || !installmentPlanId || !onPayInstallment || installmentSubmitting) return
     if (!installmentAccount || !installmentPaidAt) {
       setInstallmentError('Seleciona a conta e a data efetiva do pagamento.')
       return
@@ -342,7 +341,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   }
 
   async function handleInstallmentReversal() {
-    if (!installment || !installment.plan || !onReverseInstallmentPayment || installmentSubmitting) return
+    if (!installment || !installmentPlanId || !onReverseInstallmentPayment || installmentSubmitting) return
     setInstallmentSubmitting(true)
     setInstallmentError('')
     try {
@@ -357,7 +356,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
 
   async function handlePlanUpdate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!installment || !installment.plan || !onUpdateInstallmentPlan || editPlanSubmitting) return
+    if (!installment || !installmentPlanId || !onUpdateInstallmentPlan || editPlanSubmitting) return
     const amount = amountToCents(editRemainingAmount)
     if (amount === null || amount <= 0n || !editNextDueAt) {
       setEditPlanError('Introduz um valor restante válido e a data da próxima prestação.')
@@ -549,7 +548,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           /> : null}
 
         </Stack>
-      ) : installment?.plan ? (
+      ) : installmentPlanId ? (
         <Stack spacing={2.25}>
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip
@@ -566,7 +565,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             />
             <Chip
               size="small"
-              label={`Prestação ${installment.sequence}/${installment.plan?.installments_count ?? '—'}`}
+              label={`Prestação ${installment.sequence}/${planSummary?.installments_count ?? '—'}`}
               sx={{ height: 25, borderRadius: 1.5, bgcolor: 'action.hover', color: 'text.secondary', fontWeight: 600 }}
             />
           </Stack>
@@ -586,8 +585,8 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <Stack divider={<Divider flexItem />}>
               <DetailFieldRow label="Despesa" value={movementName(operation) || 'Despesa parcelada'} />
               <DetailFieldRow label="Categoria" value={operation.category?.name ?? 'Sem categoria disponível'} />
-              <DetailFieldRow label="Total do plano" value={formatCurrency(planSummary?.total_amount ?? installment.plan.total_amount, symbol)} />
-              <DetailFieldRow label="Data da despesa" value={formatDate(planSummary?.incurred_at ?? installment.plan.incurred_at)} />
+              <DetailFieldRow label="Total do plano" value={planSummary ? formatCurrency(planSummary.total_amount, symbol) : planLoading ? 'A carregar…' : 'Indisponível'} />
+              <DetailFieldRow label="Data da despesa" value={formatDate(planSummary?.incurred_at)} />
               <DetailFieldRow label="Já pago" value={planLoading ? 'A carregar…' : formatCurrency(centsToAmount(paidPlanAmountCents), symbol)} />
               <DetailFieldRow label="Por pagar" value={planLoading ? 'A carregar…' : formatCurrency(centsToAmount(pendingPlanAmountCents), symbol)} />
               <DetailFieldRow label="Prestações pendentes" value={planLoading ? 'A carregar…' : String(pendingPlanCount)} />
@@ -603,7 +602,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             </Button>
           ) : null}
 
-          {installment.state === 'PENDING' && (planSummary?.state ?? installment.plan.state) === 'ACTIVE' && pendingPlanCount > 0 && onUpdateInstallmentPlan && !editPlanOpen ? (
+          {installment.state === 'PENDING' && planSummary?.state === 'ACTIVE' && pendingPlanCount > 0 && onUpdateInstallmentPlan && !editPlanOpen ? (
             <Button fullWidth variant="outlined" onClick={() => { setEditPlanError(''); setEditPlanOpen(true) }} disabled={planLoading} sx={{ minHeight: 46, borderRadius: 2.5, textTransform: 'none', fontWeight: 650 }}>
               Alterar prestações pendentes
             </Button>
@@ -787,7 +786,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <p><span>Destino</span><strong>{incoming?.account?.name ?? (incoming ? `Conta #${incoming.account_id}` : 'Não disponível')}</strong></p>
         </div> : null}
 
-        {installment && !installment.plan ? <Alert severity="info">Esta prestação não tem um plano associado disponível para gerir o pagamento.</Alert> : null}
+        {installment && !installment.installment_plan_id ? <Alert severity="info">Esta prestação não tem um plano associado disponível para gerir o pagamento.</Alert> : null}
 
         {isPurchaseCredit ? creditEntries.length ? <section className="movement-details-refund-destination" aria-label="Destino do crédito">
           <h3>Destino do crédito</h3>
@@ -907,7 +906,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
                 label="Data efetiva do pagamento"
                 value={installmentPaidAt}
                 onChange={(event) => setInstallmentPaidAt(event.target.value)}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: installment?.plan?.incurred_at?.slice(0, 10), max: currentDateKey() } }}
+                slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: planSummary?.incurred_at?.slice(0, 10), max: currentDateKey() } }}
                 disabled={installmentSubmitting}
               />
               {installmentError ? <Alert severity="error">{installmentError}</Alert> : null}
