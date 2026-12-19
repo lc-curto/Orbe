@@ -49,7 +49,15 @@ final class InstallmentPlanController extends Controller
         $plan = InstallmentPlan::query()
             ->where('user_id', $request->user()->id)
             ->with(['category'])
-            ->withCount(['installments as paid_installments_count' => fn ($query) => $query->where('state', 'PAID')])
+            ->withCount([
+                'installments as paid_installments_count' => fn ($query) => $query->where('state', 'PAID'),
+                'installments as pending_installments_count' => fn ($query) => $query->where('state', 'PENDING'),
+                'installments as cancelled_installments_count' => fn ($query) => $query->where('state', 'CANCELLED'),
+            ])
+            ->withSum([
+                'installments as paid_installments_amount' => fn ($query) => $query->where('state', 'PAID'),
+                'installments as pending_installments_amount' => fn ($query) => $query->where('state', 'PENDING'),
+            ], 'amount')
             ->withCount('installments as generated_installments_count')
             ->findOrFail($plan);
 
@@ -65,7 +73,7 @@ final class InstallmentPlanController extends Controller
         ]);
 
         try {
-            $result = $service->updateFuture(
+            $result = $service->updatePending(
                 (int) $request->user()->id,
                 $plan,
                 $data['remaining_amount'],
