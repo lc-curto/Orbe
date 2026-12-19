@@ -78,7 +78,7 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(editForm.includes('onChange={(event) => setPlannedDate(event.target.value)}'))
   assert.ok(editForm.includes('planned_at: plannedDate'))
   const updatePayload = editForm.slice(
-    editForm.indexOf('await updateOperation(operation.id)'),
+    editForm.indexOf('await updateOperation(operation.id, {'),
     editForm.indexOf("onSuccess('Movimento atualizado.')"),
   )
   assert.doesNotMatch(updatePayload, /state,|account_id:|effective_at:/)
