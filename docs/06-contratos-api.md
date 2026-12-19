@@ -337,7 +337,7 @@ Esta secção consolida os contratos de escrita aprovados. Conta/Imediato e Cont
 - Cada prestação tem uma operação EXPENSE individual, com valor próprio e estado pendente/realizado.
 - Pagamentos posteriores usam POST /api/installments/{installment}/pay e escolhem a conta efetiva em cada pagamento.
 - Reversões usam POST /api/installments/{installment}/reverse-payment.
-- Alterações futuras usam PATCH /api/installment-plans/{plan}; mantêm fixa a quantidade de prestações futuras e preservam prestações pagas e pendentes vencidas. O histórico fica em installment_plan_changes e installment_plan_change_items.
+- Alterações do plano usam PATCH /api/installment-plans/{plan}; recalculam todas e apenas as prestações PENDING, incluindo as vencidas ainda não pagas. As prestações PAID e os lançamentos efetivos são imutáveis; as CANCELLED permanecem no histórico e não entram no total atual. Cada alteração fica em installment_plan_changes e installment_plan_change_items.
 - A leitura expõe estado e vencimento por prestação; Movimentos gere o fluxo no detalhe da operação, sem página própria.
 
 ### Cartão — compra única/parcelada (implementado na PR #22)
@@ -923,11 +923,11 @@ POST /api/installments/{installment}/reverse-payment
 }
 ~~~
 
-- Só permite reverter prestação paga.
+- Só permite reverter a última prestação de um plano COMPLETED, com confirmação explícita na interface.
 - Invalida o lançamento efetivo, preserva a operação original como SUPERSEDED e cria uma nova operação pendente ligada à prestação.
 - Não cria uma despesa compensatória nem apaga o histórico.
 
-### Reorganizar prestações futuras
+### Reorganizar prestações pendentes
 
 PATCH /api/installment-plans/{plan}
 
@@ -939,11 +939,12 @@ PATCH /api/installment-plans/{plan}
 }
 ~~~
 
-- remaining_amount é o valor agregado das prestações futuras elegíveis, não o total original do plano.
-- O backend mantém fixa a quantidade de prestações futuras e distribui o valor em cêntimos.
-- Só altera prestações PENDING com due_at igual ou posterior à data atual. Prestações pagas e pendentes vencidas ficam intactas.
-- Recalcula o total do plano somando prestações fixas e novo valor restante.
-- Atualiza as operações pendentes correspondentes e regista os valores/datas antigos e novos em installment_plan_changes e installment_plan_change_items.
+- remaining_amount é o novo valor agregado de todas as prestações PENDING, não o total original do plano.
+- O backend mantém a quantidade de prestações pendentes e distribui o valor em cêntimos.
+- Altera todas as prestações PENDING, incluindo as vencidas. Prestações PAID permanecem intactas como histórico realizado; CANCELLED permanecem preservadas e não integram o total atual.
+- Recalcula o total do plano somando o total pago já realizado e o novo valor pendente.
+- Atualiza apenas as operações correspondentes às prestações pendentes e regista os valores/datas antigos e novos em installment_plan_changes e installment_plan_change_items.
+- O detalhe obtém contagens e totais por estado em GET /api/installment-plans/{plan}; para identificar a próxima data, consulta apenas uma prestação PENDING por página, sem descarregar a coleção completa.
 - O hash de idempotência inclui plan_id, remaining_amount e next_due_at.
 
 ### Filtros de tipo em Movimentos
