@@ -37,6 +37,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::patch('/installment-plans/{plan}', [InstallmentPlanController::class, 'update']);
     Route::get('/installment-plans/{plan}', [InstallmentPlanController::class, 'show']);
     Route::get('/installment-plans/{plan}/installments', [InstallmentPlanController::class, 'installments']);
+    Route::post('/installments/{installment}/cancel', [InstallmentPlanController::class, 'cancel']);
     Route::post('/installments/{installment}/pay', [InstallmentPlanController::class, 'pay']);
     Route::post('/installments/{installment}/reverse-payment', [InstallmentPlanController::class, 'reverse']);
     Route::get('/operations', [ReadController::class, 'operations']);
