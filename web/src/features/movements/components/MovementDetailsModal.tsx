@@ -125,7 +125,7 @@ function DetailFieldRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onChangePlannedDate, onConfirmOperation, onReverseOperationPayment, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onChangePlannedDate, onConfirmOperation, onReverseOperationPayment, onDeletePendingOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -135,6 +135,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onChangePlannedDate?: (operation: Operation, plannedAt: string) => Promise<void>
   onConfirmOperation: (operationId: number, accountId: number, effectiveAt: string) => Promise<void>
   onReverseOperationPayment?: (operationId: number) => Promise<void>
+  onDeletePendingOperation?: (operationId: number) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
@@ -151,6 +152,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [reverseOperationOpen, setReverseOperationOpen] = useState(false)
   const [reverseOperationSubmitting, setReverseOperationSubmitting] = useState(false)
   const [reverseOperationError, setReverseOperationError] = useState('')
+  const [deleteMovementOpen, setDeleteMovementOpen] = useState(false)
+  const [deleteMovementSubmitting, setDeleteMovementSubmitting] = useState(false)
+  const [deleteMovementError, setDeleteMovementError] = useState('')
   const [installmentPaymentOpen, setInstallmentPaymentOpen] = useState(false)
   const [menuAnchorEl, setMenuAnchorEl] = useState<HTMLElement | null>(null)
   const [plannedDateOpen, setPlannedDateOpen] = useState(false)
@@ -221,9 +225,11 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     total + (amountToCents(allocation.adjusted_amount ?? allocation.amount) ?? 0n), 0n)
   const transferCanCancel = isTransfer && operation.state === 'REALIZED' && Boolean(onCancelTransfer)
   const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence
+  const canDeleteBasicMovement = isBasicMovement && operation.state === 'PENDING' && Boolean(onDeletePendingOperation)
+    && !recurrenceOccurrence && !operation.recurrence_occurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
   const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
-  const hasMenuActions = canEdit || canChangePlannedDate || canReverseBasicPayment || canReverseInstallment
+  const hasMenuActions = canEdit || canChangePlannedDate || canDeleteBasicMovement || canReverseBasicPayment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -270,6 +276,21 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
       setTransferError(error instanceof Error ? error.message : 'Não foi possível cancelar a transferência.')
     } finally {
       setTransferCancelling(false)
+    }
+  }
+
+  async function handleDeletePendingMovement() {
+    if (!onDeletePendingOperation || deleteMovementSubmitting) return
+    setDeleteMovementSubmitting(true)
+    setDeleteMovementError('')
+    try {
+      await onDeletePendingOperation(operation.id)
+      setDeleteMovementOpen(false)
+      onClose()
+    } catch (error) {
+      setDeleteMovementError(error instanceof Error ? error.message : 'Não foi possível excluir o movimento.')
+    } finally {
+      setDeleteMovementSubmitting(false)
     }
   }
 
@@ -394,6 +415,13 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             <ListItemIcon><AppIcon name="calendar" size={18} /></ListItemIcon>
             <ListItemText primary="Alterar data prevista" />
           </MenuItem> : null}
+          {canDeleteBasicMovement ? <>
+            {(canEdit || canChangePlannedDate) ? <Divider /> : null}
+            <MenuItem onClick={() => { setDeleteMovementError(''); setDeleteMovementOpen(true); closeMenu() }} sx={{ color: 'error.main' }}>
+              <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+              <ListItemText primary="Excluir movimento" />
+            </MenuItem>
+          </> : null}
           {canReverseBasicPayment ? <MenuItem onClick={() => { setReverseOperationError(''); setReverseOperationOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
             <ListItemText primary={isIncome ? 'Reverter recebimento' : 'Reverter pagamento'} />
@@ -895,6 +923,28 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           <Button onClick={() => setReverseInstallmentOpen(false)} disabled={installmentSubmitting}>Cancelar</Button>
           <Button variant="contained" color="error" onClick={() => void handleInstallmentReversal()} disabled={installmentSubmitting}>
             {installmentSubmitting ? 'A reverter…' : 'Reverter pagamento'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={deleteMovementOpen}
+        onClose={() => { if (!deleteMovementSubmitting) setDeleteMovementOpen(false) }}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>Excluir {isIncome ? 'rendimento' : 'despesa'}?</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              O movimento pendente será marcado como cancelado e deixará de integrar a projeção financeira. O registo será preservado no histórico.
+            </Typography>
+            {deleteMovementError ? <Alert severity="error">{deleteMovementError}</Alert> : null}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setDeleteMovementOpen(false)} disabled={deleteMovementSubmitting}>Manter movimento</Button>
+          <Button variant="contained" color="error" onClick={() => void handleDeletePendingMovement()} disabled={deleteMovementSubmitting}>
+            {deleteMovementSubmitting ? 'A excluir…' : 'Excluir movimento'}
           </Button>
         </DialogActions>
       </Dialog>
