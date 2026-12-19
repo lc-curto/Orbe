@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('/expenses', [BasicOperationsController::class, 'store'])->defaults('nature', 'EXPENSE');
     Route::post('/incomes', [BasicOperationsController::class, 'store'])->defaults('nature', 'INCOME');
     Route::patch('/operations/{operation}', [BasicOperationsController::class, 'update']);
+    Route::post('/operations/{operation}/cancel', [BasicOperationsController::class, 'cancel']);
     Route::patch('/transfers/{operation}', [TransferController::class, 'update']);
     Route::post('/transfers/{operation}/cancel', [TransferController::class, 'cancel']);
     Route::post('/operations/{operation}/confirm', [BasicOperationsController::class, 'confirm']);
