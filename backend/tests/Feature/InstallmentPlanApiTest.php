@@ -339,6 +339,45 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseCount('installment_plan_changes', 1);
     }
 
+    #[Test]
+    public function pending_installment_can_be_cancelled_and_is_removed_from_the_plan_total_without_deleting_history(): void
+    {
+        $user = User::factory()->create();
+        $category = $this->expenseCategory($user);
+        Sanctum::actingAs($user);
+
+        $created = $this->createPlan($category, '120.00', 3, 'cancel-installment-plan-001');
+        $planId = (int) $created->json('data.id');
+        $installments = Installment::query()->where('installment_plan_id', $planId)->orderBy('sequence')->get();
+        $cancelled = $installments[1];
+        $operationId = (int) $cancelled->operation_id;
+
+        $this->postJson('/api/installments/'.$cancelled->id.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'CANCELLED')
+            ->assertJsonPath('data.plan.total_amount', '80.0000');
+
+        $this->postJson('/api/installments/'.$cancelled->id.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'CANCELLED')
+            ->assertJsonPath('data.plan.total_amount', '80.0000');
+
+        $this->assertDatabaseHas('installments', ['id' => $cancelled->id, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('installment_plans', ['id' => $planId, 'total_amount' => '80.0000', 'state' => 'ACTIVE']);
+        $this->assertDatabaseCount('installments', 3);
+        $this->assertDatabaseCount('financial_entries', 0);
+
+        $this->patchJson('/api/installment-plans/'.$planId, [
+            'remaining_amount' => '60.00',
+            'next_due_at' => '2027-01-15',
+            'idempotency_key' => 'cancelled-installment-plan-replan-001',
+        ])->assertOk()->assertJsonPath('data.total_amount', '60.0000');
+
+        $this->assertDatabaseHas('installment_plans', ['id' => $planId, 'total_amount' => '60.0000']);
+        $this->assertDatabaseHas('installments', ['id' => $cancelled->id, 'state' => 'CANCELLED', 'amount' => '40.0000']);
+    }
+
     private function createPlan(Category $category, string $amount, int $count, string $key)
     {
         return $this->postJson('/api/installment-plans', [
