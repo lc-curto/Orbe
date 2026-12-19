@@ -62,6 +62,7 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseCount('installments', 3);
         $this->assertDatabaseCount('operations', 3);
         $this->assertDatabaseCount('financial_entries', 0);
+        $response->assertJsonMissingPath('data.installments');
 
         $installments = Installment::query()->where('installment_plan_id', $planId)->orderBy('sequence')->get();
         $this->assertSame(['33.3400', '33.3300', '33.3300'], $installments->pluck('amount')->all());
@@ -314,6 +315,8 @@ final class InstallmentPlanApiTest extends TestCase
             'idempotency_key' => 'plan-idempotency-001',
         ];
         $this->postJson('/api/installment-plans', $payload)->assertCreated();
+        $retry = $this->postJson('/api/installment-plans', $payload)->assertCreated();
+        $retry->assertJsonMissingPath('data.installments');
         $payload['total_amount'] = '200.0000';
         $this->postJson('/api/installment-plans', $payload)->assertUnprocessable();
 
