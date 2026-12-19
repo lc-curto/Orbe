@@ -548,7 +548,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           /> : null}
 
         </Stack>
-      ) : installmentPlanId ? (
+      ) : installment && installmentPlanId ? (
         <Stack spacing={2.25}>
           <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Chip
@@ -597,7 +597,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {editPlanError && !editPlanOpen ? <Alert severity="error">{editPlanError}</Alert> : null}
 
           {canPayInstallment && !editPlanOpen ? (
-            <Button fullWidth variant="contained" onClick={() => setInstallmentPaymentOpen(true)} sx={{ minHeight: 50, borderRadius: 2.5, textTransform: 'none', fontWeight: 700 }}>
+            <Button fullWidth variant="contained" onClick={() => setInstallmentPaymentOpen(true)} disabled={planLoading} sx={{ minHeight: 50, borderRadius: 2.5, textTransform: 'none', fontWeight: 700 }}>
               Pagar prestação
             </Button>
           ) : null}
