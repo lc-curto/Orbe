@@ -626,4 +626,43 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertDatabaseHas('operations', ['id' => $pending->id, 'state' => 'PENDING']);
         $this->assertDatabaseCount('financial_entries', 0);
     }
+
+    #[Test]
+    public function pending_standalone_expenses_and_income_can_be_cancelled_without_deleting_history(): void
+    {
+        $user = User::factory()->create();
+        $expenseCategory = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Casa', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        $incomeCategory = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Trabalho', 'nature' => 'INCOME', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        foreach ([
+            ['endpoint' => '/api/expenses', 'category' => $expenseCategory->id, 'description' => 'Despesa pendente'],
+            ['endpoint' => '/api/incomes', 'category' => $incomeCategory->id, 'description' => 'Rendimento pendente'],
+        ] as $case) {
+            $created = $this->postJson($case['endpoint'], [
+                'amount' => '45.0000',
+                'category_id' => $case['category'],
+                'description' => $case['description'],
+                'state' => 'PENDING',
+                'planned_at' => now()->toDateString(),
+            ])->assertCreated();
+
+            $operationId = (int) $created->json('data.id');
+            $this->postJson('/api/operations/'.$operationId.'/cancel')
+                ->assertOk()
+                ->assertJsonPath('data.state', 'CANCELLED');
+
+            // Repeating the request is safe and the original record remains auditable.
+            $this->postJson('/api/operations/'.$operationId.'/cancel')
+                ->assertOk()
+                ->assertJsonPath('data.state', 'CANCELLED');
+            $this->assertDatabaseHas('operations', ['id' => $operationId, 'state' => 'CANCELLED']);
+        }
+
+        $this->assertDatabaseCount('financial_entries', 0);
+    }
 }
