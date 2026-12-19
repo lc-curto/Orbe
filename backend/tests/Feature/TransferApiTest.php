@@ -122,6 +122,45 @@ final class TransferApiTest extends TestCase
         $this->assertDatabaseHas('operations', ['id' => $transferId, 'state' => 'REALIZED']);
     }
 
+    #[Test]
+    public function pending_and_partial_transfers_can_be_cancelled_without_leaving_account_effects(): void
+    {
+        $user = User::factory()->create();
+        $out = $this->account($user, 'Banco');
+        $in = $this->account($user, 'Carteira');
+        Sanctum::actingAs($user);
+
+        $pending = $this->postJson('/api/transfers', ['amount' => '35.0000', 'legs' => [
+            'out' => ['account_id' => $out->id, 'state' => 'PENDING', 'planned_at' => '2026-12-22'],
+            'in' => ['account_id' => $in->id, 'state' => 'PENDING', 'planned_at' => '2026-12-22'],
+        ]])->assertCreated()->assertJsonPath('data.state', 'PENDING');
+        $pendingId = (int) $pending->json('data.id');
+
+        $this->postJson('/api/transfers/'.$pendingId.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'CANCELLED');
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $pendingId, 'direction' => 'OUT', 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $pendingId, 'direction' => 'IN', 'state' => 'CANCELLED']);
+        $this->assertDatabaseCount('financial_entries', 0);
+
+        $partial = $this->postJson('/api/transfers', ['amount' => '20.0000', 'legs' => [
+            'out' => ['account_id' => $out->id, 'state' => 'REALIZED', 'effective_at' => now()->toDateString()],
+            'in' => ['account_id' => $in->id, 'state' => 'PENDING', 'planned_at' => '2026-12-23'],
+        ]])->assertCreated()->assertJsonPath('data.state', 'PARTIAL');
+        $partialId = (int) $partial->json('data.id');
+
+        $this->postJson('/api/transfers/'.$partialId.'/cancel')
+            ->assertOk()
+            ->assertJsonPath('data.state', 'CANCELLED');
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $partialId, 'direction' => 'OUT', 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('transfer_legs', ['operation_id' => $partialId, 'direction' => 'IN', 'state' => 'CANCELLED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $partialId, 'state' => 'CANCELLED']);
+
+        $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $out->id)['current_balance']);
+        $this->assertSame('0.0000', collect($accounts)->firstWhere('id', $in->id)['current_balance']);
+    }
+
     private function account(User $user, string $name): FinancialAccount
     {
         return FinancialAccount::query()->create(['user_id' => $user->id, 'name' => $name, 'account_type' => 'BANK', 'status' => 'ACTIVE']);
