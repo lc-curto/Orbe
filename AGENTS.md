@@ -88,7 +88,9 @@ Executar e reportar todos os pontos:
 
 **Bloqueio de conclusão:** não declarar tarefa/PR concluído se um gate foi ignorado, se existe finding relevante não registado ou se a validação foi alegada sem execução. Se não for possível cumprir, declarar estado parcial e o bloqueio concreto.
 
-**Enforcement:** o template `.github/pull_request_template.md` torna a revisão explícita e o workflow `.github/workflows/pr-quality-gate.yml` bloqueia PRs cuja descrição não contenha as secções obrigatórias ou tenha checkboxes por concluir. O CI técnico (lint/build/testes) é uma barreira separada; checklist preenchida não substitui execução nem prova visual. Para N/A/pendente, marcar a conclusão de reporte e explicar a condição no corpo da PR; nunca afirmar um teste não executado.\n\n## Boas práticas por stack
+**Enforcement:** o template `.github/pull_request_template.md` torna a revisão explícita e o workflow `.github/workflows/pr-quality-gate.yml` bloqueia PRs cuja descrição não contenha as secções obrigatórias ou tenha checkboxes por concluir. O CI técnico (lint/build/testes) é uma barreira separada; checklist preenchida não substitui execução nem prova visual. Para N/A/pendente, marcar a conclusão de reporte e explicar a condição no corpo da PR; nunca afirmar um teste não executado.
+
+## Boas práticas por stack
 - **Laravel/PHP:** seguir estrutura e convenções Laravel 13; validação de entrada via Form Requests/validação apropriada; autorização via policies/gates; regras de domínio fora de controllers; transações para operações atómicas; Eloquent sem N+1; tipos/retornos claros; Pint e testes relevantes. Não duplicar regras financeiras.
 - **React/TypeScript/Vite/Inertia/MUI:** seguir Laravel React Starter Kit e Inertia 3; páginas por convenções Laravel/Inertia; componentes focados; hooks segundo Rules of Hooks; renderização pura; estado mínimo e derivação em funções/hooks testáveis; props e tipos explícitos; evitar `any`, casts/supressões injustificados e efeitos para calcular dados derivados; utilizar componentes e tokens MUI como padrão; não criar design system paralelo; ESLint, TypeScript e build.
 - **UI Web (MUI):** utilizar componentes MUI nativos e o tema MUI central; composições locais apenas quando representam uma necessidade real de produto; não reconstruir primitives MUI sem motivo; HTML semântico e acessível; validar breakpoints, overflow, foco, tema e safe areas. CSS adicional deve ser localizado, mínimo e justificado. Aplicar obrigatoriamente a política de `!important` acima: último recurso, justificação explícita, nunca como mecanismo de arquitetura.
@@ -96,6 +98,8 @@ Executar e reportar todos os pontos:
 - **Expo/React Native (quando implementado):** seguir APIs e convenções da versão instalada, componentes nativos e acessibilidade; não importar componentes visuais Web para mobile nem adicionar bibliotecas sem justificação.
 
 A documentação técnica da stack não substitui as decisões aprovadas do Orbe. Em conflito, preservar primeiro os requisitos/invariantes do produto e pedir decisão quando necessário.
+
+A política de factories, seeders e QA guiado em `docs/07-politica-testes-seeders-qa.md` é obrigatória. Cada cenário manual usa passos curtos, reproduzíveis e com um resultado esperado por ação.
 
 ## Critérios de conclusão
 Compilar não significa estar concluído. A tarefa deve cumprir critérios de aceitação, preservar invariantes financeiras, passar testes relevantes e não introduzir regressões conhecidas.
