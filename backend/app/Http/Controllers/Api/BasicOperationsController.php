@@ -202,16 +202,23 @@ final class BasicOperationsController extends Controller
     public function update(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
     {
         abort_unless($operation->user_id === $request->user()->id, 404);
+        $plannedRules = $operation->state === 'PENDING'
+            ? ['sometimes', 'nullable', 'date']
+            : ['prohibited'];
+        $plannedAccountRules = $operation->state === 'PENDING'
+            ? ['sometimes', 'nullable', 'integer']
+            : ['prohibited'];
+
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0'],
             'category_id' => ['required', 'integer'],
-            'description' => ['nullable', 'string', 'max:500'],
-            'state' => ['required', 'in:REALIZED,PENDING'],
-            'account_id' => ['nullable', 'integer', 'required_if:state,REALIZED', 'prohibited_if:state,PENDING'],
-            'effective_at' => ['nullable', 'date', 'before_or_equal:today', 'required_if:state,REALIZED'],
-            'planned_at' => ['nullable', 'date', 'required_if:state,PENDING'],
-            'planned_account_id' => ['nullable', 'integer', 'prohibited_if:state,REALIZED'],
-            'transaction_at' => ['nullable', 'date'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'state' => ['prohibited'],
+            'account_id' => ['prohibited'],
+            'effective_at' => ['prohibited'],
+            'planned_at' => $plannedRules,
+            'planned_account_id' => $plannedAccountRules,
+            'transaction_at' => ['sometimes', 'nullable', 'date'],
         ]);
         try {
             return response()->json(['data' => $service->update((int) $request->user()->id, $operation, $data)]);
