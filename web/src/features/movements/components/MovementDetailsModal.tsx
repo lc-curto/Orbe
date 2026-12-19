@@ -186,7 +186,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const installment = operation.installment
   const isAccountInstallment = Boolean(installment?.plan)
   const isBasicMovement = (isExpense || isIncome) && !installment
-  const canEdit = !recurrenceOccurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
+  const canEdit = !recurrenceOccurrence && !operation.recurrence_occurrence && (isExpense || isIncome) && ['PENDING', 'REALIZED'].includes(operation.state) && !operation.installment
   const canConfirm = recurrenceOccurrence
     ? recurrenceOccurrence.state === 'PENDING' && Boolean(onConfirmOccurrence)
     : (isExpense || isIncome) && operation.state === 'PENDING' && !operation.installment
@@ -219,7 +219,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     total + (amountToCents(allocation.adjusted_amount ?? allocation.amount) ?? 0n), 0n)
   const transferCanCancel = isTransfer && ['PENDING', 'PARTIAL', 'REALIZED'].includes(operation.state) && Boolean(onCancelTransfer)
   const transferActionLabel = operation.state === 'PENDING' ? 'Excluir transferência' : 'Cancelar transferência'
-  const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence
+  const canReverseBasicPayment = isBasicMovement && operation.state === 'REALIZED' && Boolean(onReverseOperationPayment) && !recurrenceOccurrence && !operation.recurrence_occurrence
   const canDeleteBasicMovement = isBasicMovement && operation.state === 'PENDING' && Boolean(onDeletePendingOperation)
     && !recurrenceOccurrence && !operation.recurrence_occurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
