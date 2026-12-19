@@ -202,22 +202,17 @@ final class BasicOperationsController extends Controller
     public function update(Request $request, Operation $operation, BasicOperationService $service): JsonResponse
     {
         abort_unless($operation->user_id === $request->user()->id, 404);
-        $plannedRules = $operation->state === 'PENDING'
-            ? ['sometimes', 'nullable', 'date']
-            : ['prohibited'];
-        $plannedAccountRules = $operation->state === 'PENDING'
-            ? ['sometimes', 'nullable', 'integer']
-            : ['prohibited'];
-
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'gt:0'],
             'category_id' => ['required', 'integer'],
             'description' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'state' => ['prohibited'],
-            'account_id' => ['prohibited'],
-            'effective_at' => ['prohibited'],
-            'planned_at' => $plannedRules,
-            'planned_account_id' => $plannedAccountRules,
+            // Legacy callers may send these as snapshots. The domain service accepts
+            // them only when their values match the persisted operation exactly.
+            'state' => ['sometimes', 'in:PENDING,REALIZED'],
+            'account_id' => ['sometimes', 'nullable', 'integer'],
+            'effective_at' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
+            'planned_at' => ['sometimes', 'nullable', 'date'],
+            'planned_account_id' => ['sometimes', 'nullable', 'integer'],
             'transaction_at' => ['sometimes', 'nullable', 'date'],
         ]);
         try {
