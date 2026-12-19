@@ -125,7 +125,7 @@ function DetailFieldRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onReverseOperationPayment, onDeletePendingOperation, onCancelTransfer, onPayInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
+export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, invoices = [], onClose, onEditOperation, onConfirmOperation, onReverseOperationPayment, onDeletePendingOperation, onCancelTransfer, onPayInstallment, onCancelInstallment, onReverseInstallmentPayment, onUpdateInstallmentPlan, onViewPurchase, recurrenceOccurrence, onConfirmOccurrence, categories = [], onUpdateOccurrence, onCancelOccurrence }: {
   operation: Operation
   selectedInvoiceId?: number | null
   accounts: Account[]
@@ -137,6 +137,7 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   onDeletePendingOperation?: (operationId: number) => Promise<void>
   onCancelTransfer?: (transferId: number) => Promise<void>
   onPayInstallment?: (installmentId: number, accountId: number, paidAt: string) => Promise<void>
+  onCancelInstallment?: (installmentId: number) => Promise<void>
   onReverseInstallmentPayment?: (installmentId: number) => Promise<void>
   onUpdateInstallmentPlan?: (planId: number, remainingAmount: string, nextDueAt: string) => Promise<void>
   onViewPurchase?: (cardId: number, invoiceId: number, purchaseId: number) => void
@@ -170,6 +171,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const [installmentError, setInstallmentError] = useState('')
   const [installmentSubmitting, setInstallmentSubmitting] = useState(false)
   const [reverseInstallmentOpen, setReverseInstallmentOpen] = useState(false)
+  const [cancelInstallmentOpen, setCancelInstallmentOpen] = useState(false)
+  const [cancelInstallmentSubmitting, setCancelInstallmentSubmitting] = useState(false)
+  const [cancelInstallmentError, setCancelInstallmentError] = useState('')
   const [editPlanOpen, setEditPlanOpen] = useState(false)
   const [planInstallments, setPlanInstallments] = useState<Installment[]>([])
   const [planLoading, setPlanLoading] = useState(Boolean(operation.installment?.plan))
@@ -223,8 +227,9 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
   const canDeleteBasicMovement = isBasicMovement && operation.state === 'PENDING' && Boolean(onDeletePendingOperation)
     && !recurrenceOccurrence && !operation.recurrence_occurrence
   const canPayInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onPayInstallment)
+  const canCancelInstallment = isAccountInstallment && installment?.state === 'PENDING' && Boolean(onCancelInstallment)
   const canReverseInstallment = isAccountInstallment && installment?.state === 'PAID' && Boolean(onReverseInstallmentPayment)
-  const hasMenuActions = canEdit || canDeleteBasicMovement || canReverseBasicPayment || canReverseInstallment
+  const hasMenuActions = canEdit || canDeleteBasicMovement || canReverseBasicPayment || canCancelInstallment || canReverseInstallment
     || (Boolean(recurrenceOccurrence) && Boolean(onUpdateOccurrence || onCancelOccurrence))
   const installmentPlanId = installment?.installment_plan_id
   const installmentDueAt = installment?.due_at
@@ -321,6 +326,21 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
     }
   }
 
+  async function handleInstallmentCancellation() {
+    if (!installment || !onCancelInstallment || cancelInstallmentSubmitting) return
+    setCancelInstallmentSubmitting(true)
+    setCancelInstallmentError('')
+    try {
+      await onCancelInstallment(installment.id)
+      setCancelInstallmentOpen(false)
+      onClose()
+    } catch (error) {
+      setCancelInstallmentError(error instanceof Error ? error.message : 'Não foi possível cancelar a prestação.')
+    } finally {
+      setCancelInstallmentSubmitting(false)
+    }
+  }
+
   async function handleInstallmentReversal() {
     if (!installment || !installment.plan || !onReverseInstallmentPayment || installmentSubmitting) return
     setInstallmentSubmitting(true)
@@ -403,6 +423,10 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
           {canReverseBasicPayment ? <MenuItem onClick={() => { setReverseOperationError(''); setReverseOperationOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
             <ListItemText primary={isIncome ? 'Reverter recebimento' : 'Reverter pagamento'} />
+          </MenuItem> : null}
+          {canCancelInstallment ? <MenuItem onClick={() => { setCancelInstallmentError(''); setCancelInstallmentOpen(true); closeMenu() }} sx={{ color: 'error.main' }}>
+            <ListItemIcon><AppIcon name="trash" size={18} color="var(--orbe-danger)" /></ListItemIcon>
+            <ListItemText primary="Cancelar prestação" />
           </MenuItem> : null}
           {canReverseInstallment ? <MenuItem onClick={() => { setInstallmentError(''); setReverseInstallmentOpen(true); closeMenu() }}>
             <ListItemIcon><AppIcon name="undo" size={18} color="var(--orbe-danger)" /></ListItemIcon>
@@ -896,6 +920,28 @@ export function MovementDetailsModal({ operation, selectedInvoiceId, accounts, i
             </Button>
           </DialogActions>
         </Box>
+      </Dialog>
+      <Dialog
+        open={cancelInstallmentOpen}
+        onClose={() => { if (!cancelInstallmentSubmitting) setCancelInstallmentOpen(false) }}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle>Cancelar prestação?</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Esta prestação pendente será retirada do valor por pagar e do total do plano. As prestações pagas e as restantes prestações ficam preservadas; o registo cancelado permanece no histórico.
+            </Typography>
+            {cancelInstallmentError ? <Alert severity="error">{cancelInstallmentError}</Alert> : null}
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button onClick={() => setCancelInstallmentOpen(false)} disabled={cancelInstallmentSubmitting}>Manter prestação</Button>
+          <Button variant="contained" color="error" onClick={() => void handleInstallmentCancellation()} disabled={cancelInstallmentSubmitting}>
+            {cancelInstallmentSubmitting ? 'A cancelar…' : 'Cancelar prestação'}
+          </Button>
+        </DialogActions>
       </Dialog>
       <Dialog open={reverseInstallmentOpen} onClose={() => { if (!installmentSubmitting) setReverseInstallmentOpen(false) }} fullWidth maxWidth="xs">
         <DialogTitle>Reverter pagamento?</DialogTitle>
