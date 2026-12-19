@@ -275,6 +275,15 @@ export type OperationWriteInput = {
   idempotency_key?: string
 }
 
+export type OperationUpdateInput = {
+  amount: string
+  category_id: number
+  description?: string
+  planned_at?: string
+  planned_account_id?: number
+  transaction_at?: string
+}
+
 export type TransferLegWriteInput = {
   account_id: number
   state: 'REALIZED' | 'PENDING'
@@ -362,7 +371,7 @@ export async function createTransfer(input: TransferWriteInput): Promise<Operati
   return apiRequest<Operation>('/transfers', { method: 'POST', body: JSON.stringify(input) })
 }
 
-export async function updateOperation(operationId: number, input: OperationWriteInput): Promise<Operation> {
+export async function updateOperation(operationId: number, input: OperationUpdateInput): Promise<Operation> {
   return apiRequest<Operation>(`/operations/${operationId}`, { method: 'PATCH', body: JSON.stringify(input) })
 }
 
