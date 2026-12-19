@@ -14,6 +14,7 @@ const requiredSections = [
   '**Findings adiados / exceções',
   '**Comandos e resultados:',
   '**Validações não executadas / limitações:',
+  '## QA guiado — cenários e resultado esperado',
 ];
 
 const missing = requiredSections.filter((section) => !body.includes(section));
