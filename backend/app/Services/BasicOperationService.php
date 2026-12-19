@@ -210,6 +210,35 @@ final class BasicOperationService
         });
     }
 
+    public function cancelPending(int $userId, Operation $operation): Operation
+    {
+        return DB::transaction(function () use ($userId, $operation): Operation {
+            $original = Operation::query()
+                ->whereKey($operation->id)
+                ->lockForUpdate()
+                ->with('entries')
+                ->firstOrFail();
+
+            if ($original->user_id !== $userId || ! in_array($original->operation_type, ['INCOME', 'EXPENSE'], true)) {
+                throw new FinancialInvariantViolation('Este movimento não pode ser excluído.');
+            }
+            if ($original->installment()->exists() || $original->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Prestações e ocorrências recorrentes devem ser canceladas no respetivo fluxo.');
+            }
+            if ($original->state === 'CANCELLED') {
+                return $original->fresh()->load(['entries', 'plannedAccount', 'category', 'account']);
+            }
+            if ($original->state !== 'PENDING' || $original->entries->isNotEmpty()) {
+                throw new FinancialInvariantViolation('Só movimentos pendentes sem efeitos financeiros podem ser excluídos.');
+            }
+
+            // Keep the operation as a cancellation record; do not hard-delete financial history.
+            $original->update(['state' => 'CANCELLED']);
+
+            return $original->fresh()->load(['entries', 'plannedAccount', 'category', 'account']);
+        });
+    }
+
     public function reversePayment(int $userId, Operation $operation, string $idempotencyKey): Operation
     {
         return DB::transaction(function () use ($userId, $operation, $idempotencyKey): Operation {
