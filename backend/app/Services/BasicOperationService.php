@@ -316,31 +316,7 @@ final class BasicOperationService
 
             $entry = $realizedEntries->first();
 
-            // Reversing an income removes a previous account credit. Do not allow
-            // the reversal to create a negative balance by removing money that
-            // has already been spent or transferred elsewhere.
-            if ($original->operation_type === 'INCOME') {
-                $account = FinancialAccount::query()
-                    ->where('user_id', $userId)
-                    ->lockForUpdate()
-                    ->find($entry->account_id);
-
-                if ($account === null) {
-                    throw new FinancialInvariantViolation('A conta do recebimento original já não está disponível.');
-                }
-
-                $currentBalance = (string) FinancialEntry::query()
-                    ->where('user_id', $userId)
-                    ->where('account_id', $entry->account_id)
-                    ->where('state', 'REALIZED')
-                    ->selectRaw("COALESCE(SUM(CASE WHEN effect = 'INCREASE' THEN amount ELSE -amount END), 0) as balance")
-                    ->value('balance');
-
-                if (bccomp($currentBalance, (string) $entry->amount, 4) < 0) {
-                    throw new FinancialInvariantViolation('Não é possível reverter o recebimento: a conta já não tem saldo suficiente para retirar este valor.');
-                }
-            }
-
+            $plannedAt = $original->planned_at?->toDateString()
             $plannedAt = $original->planned_at?->toDateString()
                 ?? $original->effective_at?->toDateString()
                 ?? $original->transaction_at?->toDateString()
