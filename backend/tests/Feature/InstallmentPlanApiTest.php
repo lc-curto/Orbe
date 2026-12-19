@@ -221,7 +221,7 @@ final class InstallmentPlanApiTest extends TestCase
         $this->assertDatabaseCount('financial_entries', 3);
         $this->assertDatabaseHas('installment_plans', ['id' => $installment->installment_plan_id, 'state' => 'ACTIVE']);
 
-        $page = $this->getJson('/api/operations/page?month=2026-12&page=1&per_page=25')
+        $page = $this->getJson('/api/operations/page?page=1&per_page=25')
             ->assertOk()
             ->assertJsonCount(3, 'data.items')
             ->json('data.items');
