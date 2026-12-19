@@ -274,6 +274,14 @@ final class InstallmentPlanService
         });
     }
 
+    /**
+     * @deprecated Kept as a compatibility alias for integrations using the previous method name.
+     */
+    public function updateFuture(int $userId, int $planId, string $remainingAmount, string $nextDueAt, string $idempotencyKey): InstallmentPlan
+    {
+        return $this->updatePending($userId, $planId, $remainingAmount, $nextDueAt, $idempotencyKey);
+    }
+
     public function cancelPending(int $userId, int $installmentId): Installment
     {
         return DB::transaction(function () use ($userId, $installmentId): Installment {
