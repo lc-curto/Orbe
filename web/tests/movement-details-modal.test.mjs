@@ -46,7 +46,7 @@ test('movement details use the MUI contextual menu and separate editing from set
   assert.ok(modal.includes('onReverseInstallmentPayment'))
   assert.ok(modal.includes('<Dialog open={installmentPaymentOpen}'))
   assert.ok(modal.includes('<Dialog open={reverseOperationOpen}'))
-  assert.ok(app.includes('transaction_at: operation.transaction_at.slice(0, 10)'))
+  assert.ok(formContainer.includes('transactionDate:'))
   assert.ok(app.includes('onReverseOperationPayment={reverseBasicOperationPayment}'))
   assert.ok(modal.includes('Ver compra'))
   assert.doesNotMatch(modal, /PurchaseRefundDialog|PurchaseCancellationDialog|Registar devolução|Anular compra/)
@@ -57,7 +57,7 @@ test('movement details use the MUI contextual menu and separate editing from set
 
 test('editing a movement changes information only and cannot manage settlement', () => {
   const editForm = formContainer.slice(formContainer.indexOf('export function EditMovementForm'))
-  assert.ok(editForm.includes('pending movements can edit their planned date'))
+  assert.ok(editForm.includes('Pending movements can edit their planned date'))
   assert.ok(editForm.includes('<Dialog'))
   assert.ok(editForm.includes('<TextField'))
   assert.ok(editForm.includes('useMediaQuery'))
@@ -68,6 +68,8 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(editForm.includes('onChange={(event) => setPlannedDate(event.target.value)}'))
   assert.ok(editForm.includes('planned_at: plannedDate'))
   assert.ok(editForm.includes('effective_at: effectiveDate'))
+  assert.ok(editForm.includes("...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {})"))
+  assert.doesNotMatch(editForm, /label="Data efetiva"|label="Data de pagamento"|label="Data de recebimento"/)
   assert.doesNotMatch(formContainer.slice(formContainer.indexOf('export function MovementForm'), formContainer.indexOf('function editDate')), /initialOperation/)
   assert.ok(modal.includes("const primaryActionLabel = isIncome ? 'Receber' : 'Pagar'"))
   assert.ok(modal.includes('const canConfirm = recurrenceOccurrence'))
