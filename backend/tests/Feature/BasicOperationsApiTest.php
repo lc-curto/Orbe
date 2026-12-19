@@ -509,7 +509,7 @@ final class BasicOperationsApiTest extends TestCase
             'effective_at' => $effectiveAt,
             'planned_at' => null,
             'planned_account_id' => null,
-            'transaction_at' => now()->subDays(2)->toDateString(),
+            'transaction_at' => now()->startOfMonth()->toDateString(),
         ])->assertOk()
             ->assertJsonPath('data.amount', '10.0000')
             ->assertJsonPath('data.description', 'Gasto corrigido')
