@@ -86,7 +86,10 @@ A separação operação/lançamentos (1:N) está aprovada. O destino de cada la
 - A data efetiva do pagamento determina quando o efeito ocorreu. Se for anterior ou igual à data de referência do saldo atual, o efeito já está refletido no saldo atual e não pode ser novamente projetado; se for hoje, a Rota considera-o no dia efetivo, sem o deslocar para o vencimento.
 - Pendentes e projeções não alteram saldos efetivos.
 - Um movimento pendente só passa a realizado por ação explícita **Pagar** ou **Receber**, com conta ativa e data efetiva hoje ou anterior; a data prevista nunca liquida o movimento.
-- A edição de um movimento não pode alterar estado, conta efetiva nem data efetiva de pagamento/recebimento. A liquidação é sempre uma ação separada.
+- A edição nunca pode alterar o estado financeiro. Um movimento pendente só passa a realizado através da ação explícita **Pagar** ou **Receber**; um movimento realizado só regressa a pendente através do fluxo explícito de reversão.
+- Em movimentos pendentes, a edição pode alterar descrição, categoria, valor, data prevista e conta prevista permitida; não pode associar uma conta efetiva nem criar um lançamento financeiro.
+- Em movimentos realizados, a edição é exclusivamente informativa: pode corrigir descrição, categoria e data da despesa (`transaction_at`), mas não pode alterar valor, estado, conta efetiva nem data efetiva (`effective_at`). O serviço deve rejeitar estas alterações mesmo que sejam enviadas diretamente à API.
+- Para corrigir valor, conta efetiva ou data efetiva de um movimento realizado, é necessário executar a reversão e depois registar/confirmar novamente a operação. A operação e o lançamento originais permanecem preservados no histórico.
 - Reverter o pagamento/recebimento de uma despesa/receita simples repõe a obrigação como pendente, preservando a operação e o lançamento originais no histórico.
 - Cancelamento preserva histórico e retira a operação da projeção.
 - Apenas a Rota Financeira apresenta projeções.
