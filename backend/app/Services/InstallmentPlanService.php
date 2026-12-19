@@ -144,7 +144,7 @@ final class InstallmentPlanService
         });
     }
 
-    public function updateFuture(int $userId, int $planId, string $remainingAmount, string $nextDueAt, string $idempotencyKey): InstallmentPlan
+    public function updatePending(int $userId, int $planId, string $remainingAmount, string $nextDueAt, string $idempotencyKey): InstallmentPlan
     {
         return DB::transaction(function () use ($userId, $planId, $remainingAmount, $nextDueAt, $idempotencyKey): InstallmentPlan {
             User::query()->lockForUpdate()->findOrFail($userId);
@@ -181,29 +181,33 @@ final class InstallmentPlanService
                 ->findOrFail($planId);
 
             $allInstallments = $plan->installments()->lockForUpdate()->get();
-            $futureInstallments = $allInstallments
-                ->filter(fn (Installment $item): bool => $item->state === 'PENDING' && $item->due_at->toDateString() >= now()->toDateString())
+            // The editable set is defined by financial state, not by due date.
+            // Overdue-but-unpaid installments are still pending obligations and
+            // must be included. Paid and cancelled installments are immutable history.
+            $pendingInstallments = $allInstallments
+                ->filter(fn (Installment $item): bool => $item->state === 'PENDING')
                 ->values();
 
-            if ($futureInstallments->isEmpty()) {
-                throw new FinancialInvariantViolation('O plano não tem prestações futuras pendentes para alterar.');
+            if ($pendingInstallments->isEmpty()) {
+                throw new FinancialInvariantViolation('O plano não tem prestações pendentes para alterar.');
             }
 
-            $minimumAmount = bcmul('0.01', (string) $futureInstallments->count(), 2);
+            $minimumAmount = bcmul('0.01', (string) $pendingInstallments->count(), 2);
             if (bccomp($amount, $minimumAmount, 2) < 0) {
-                throw new FinancialInvariantViolation('O valor restante tem de permitir pelo menos 0,01 por prestação futura.');
+                throw new FinancialInvariantViolation('O valor restante tem de permitir pelo menos 0,01 por prestação pendente.');
             }
 
-            $currentFutureAmount = '0.00';
+            $currentPendingAmount = '0.00';
             $fixedAmount = '0.00';
             foreach ($allInstallments as $item) {
                 // Cancelled installments stay in the audit history but no longer contribute to the plan total.
                 if ($item->state === 'CANCELLED') {
                     continue;
                 }
-                if ($futureInstallments->contains('id', $item->id)) {
-                    $currentFutureAmount = bcadd($currentFutureAmount, (string) $item->amount, 2);
+                if ($pendingInstallments->contains('id', $item->id)) {
+                    $currentPendingAmount = bcadd($currentPendingAmount, (string) $item->amount, 2);
                 } else {
+                    // Only PAID installments contribute to the fixed, already-realized amount.
                     $fixedAmount = bcadd($fixedAmount, (string) $item->amount, 2);
                 }
             }
@@ -212,16 +216,16 @@ final class InstallmentPlanService
             if (bccomp($newPlanTotal, '999999999999999.99', 2) > 0) {
                 throw new FinancialInvariantViolation('O novo total do plano excede o limite monetário suportado.');
             }
-            $firstCurrentFutureDue = $futureInstallments->first()->due_at->toDateString();
-            if (bccomp($currentFutureAmount, $amount, 2) === 0 && $firstCurrentFutureDue === $dueAt) {
+            $firstCurrentPendingDue = $pendingInstallments->first()->due_at->toDateString();
+            if (bccomp($currentPendingAmount, $amount, 2) === 0 && $firstCurrentPendingDue === $dueAt) {
                 throw new FinancialInvariantViolation('Não existem alterações a aplicar ao plano.');
             }
 
-            $anchorDay = $dueAt === $firstCurrentFutureDue
+            $anchorDay = $dueAt === $firstCurrentPendingDue
                 ? (int) ($plan->due_day ?? Carbon::parse($plan->first_due_at)->day)
                 : Carbon::parse($dueAt)->day;
-            $newAmounts = $this->splitAmount($amount, $futureInstallments->count());
-            $newDates = $this->monthlyDueDates($dueAt, $futureInstallments->count(), $anchorDay);
+            $newAmounts = $this->splitAmount($amount, $pendingInstallments->count());
+            $newDates = $this->monthlyDueDates($dueAt, $pendingInstallments->count(), $anchorDay);
 
             $change = InstallmentPlanChange::query()->create([
                 'user_id' => $userId,
@@ -234,7 +238,7 @@ final class InstallmentPlanService
                 'idempotency_payload_hash' => $payloadHash,
             ]);
 
-            foreach ($futureInstallments as $index => $installment) {
+            foreach ($pendingInstallments as $index => $installment) {
                 $operation = Operation::query()
                     ->where('user_id', $userId)
                     ->lockForUpdate()
@@ -416,6 +420,11 @@ final class InstallmentPlanService
                 throw new FinancialInvariantViolation('Só é possível reverter uma prestação paga.');
             }
 
+            $plan = $installment->plan()->lockForUpdate()->firstOrFail();
+            if ($plan->state !== 'COMPLETED' || $installment->sequence !== $plan->installments_count) {
+                throw new FinancialInvariantViolation('Só é possível reverter o pagamento da última prestação de um plano concluído.');
+            }
+
             $original = Operation::query()->where('user_id', $userId)->lockForUpdate()->findOrFail($installment->operation_id);
             $entry = $original->entries()->where('state', 'REALIZED')->lockForUpdate()->first();
             if ($original->state !== 'REALIZED' || $entry === null || $original->entries()->where('state', 'REALIZED')->count() !== 1) {
@@ -443,7 +452,7 @@ final class InstallmentPlanService
                 'operation_id' => $replacement->id,
                 'state' => 'PENDING',
             ]);
-            $installment->plan()->update(['state' => 'ACTIVE']);
+            $plan->update(['state' => 'ACTIVE']);
 
             return $installment->fresh()->load(['plan', 'operation.entries']);
         });
