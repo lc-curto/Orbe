@@ -128,9 +128,58 @@ final class BasicOperationService
                 throw new FinancialInvariantViolation('Só movimentos pendentes ou realizados podem ser editados.');
             }
 
-            // Editing is never a settlement action. These fields are not part of the PATCH contract.
-            if (array_key_exists('state', $data) || array_key_exists('account_id', $data) || array_key_exists('effective_at', $data)) {
-                throw new FinancialInvariantViolation('A edição não pode alterar o estado, a conta efetiva nem a data efetiva. Usa a ação financeira própria.');
+            // Backward compatibility: older clients may still send the current financial
+            // values in PATCH. Accept them only as read-only snapshots, never as mutations.
+            $readOnlyFields = [
+                'state' => $operation->state,
+                'account_id' => $operation->account_id !== null ? (int) $operation->account_id : null,
+                'effective_at' => $operation->effective_at?->toDateString(),
+            ];
+            foreach ($readOnlyFields as $field => $persistedValue) {
+                if (! array_key_exists($field, $data)) {
+                    continue;
+                }
+
+                $providedValue = $data[$field];
+                if ($field === 'account_id') {
+                    $providedValue = $providedValue !== null ? (int) $providedValue : null;
+                } elseif ($field === 'effective_at') {
+                    $providedValue = $providedValue !== null && $providedValue !== ''
+                        ? Carbon::parse($providedValue)->toDateString()
+                        : null;
+                }
+
+                if ($providedValue !== $persistedValue) {
+                    throw new FinancialInvariantViolation('O estado, a conta efetiva e a data efetiva são campos de leitura e não podem ser alterados pela edição.');
+                }
+                unset($data[$field]);
+            }
+
+            // Realized movements also accept unchanged legacy snapshots for their planned fields.
+            if ($operation->state === 'REALIZED') {
+                $readOnlyPlannedFields = [
+                    'planned_at' => $operation->planned_at?->toDateString(),
+                    'planned_account_id' => $operation->planned_account_id !== null ? (int) $operation->planned_account_id : null,
+                ];
+                foreach ($readOnlyPlannedFields as $field => $persistedValue) {
+                    if (! array_key_exists($field, $data)) {
+                        continue;
+                    }
+
+                    $providedValue = $data[$field];
+                    if ($field === 'planned_at') {
+                        $providedValue = $providedValue !== null && $providedValue !== ''
+                            ? Carbon::parse($providedValue)->toDateString()
+                            : null;
+                    } elseif ($providedValue !== null) {
+                        $providedValue = (int) $providedValue;
+                    }
+
+                    if ($providedValue !== $persistedValue) {
+                        throw new FinancialInvariantViolation('Um movimento realizado não pode alterar dados de previsão.');
+                    }
+                    unset($data[$field]);
+                }
             }
 
             $nature = $operation->operation_type;
