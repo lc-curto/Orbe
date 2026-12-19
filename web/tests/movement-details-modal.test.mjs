@@ -78,6 +78,8 @@ test('editing a movement changes information only and cannot manage settlement',
   assert.ok(editForm.includes('onChange={(event) => setPlannedDate(event.target.value)}'))
   assert.ok(editForm.includes('planned_at: plannedDate'))
   assert.ok(editForm.includes('effective_at: effectiveDate'))
+  assert.ok(editForm.includes("readOnly: !isTransfer && state === 'REALIZED'"))
+  assert.ok(editForm.includes('O valor já realizado não pode ser alterado'))
   assert.ok(editForm.includes("...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {})"))
   assert.doesNotMatch(editForm, /label="Data efetiva"|label="Data de pagamento"|label="Data de recebimento"/)
   assert.doesNotMatch(formContainer.slice(formContainer.indexOf('export function MovementForm'), formContainer.indexOf('function editDate')), /initialOperation/)
