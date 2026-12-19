@@ -46,13 +46,15 @@ Quando uma decisão aprovada, requisito, contrato, stack ou estado de implementa
 Se duas fontes principais entrarem em conflito, não escolher uma interpretação por conveniência. Identificar o conflito, registá-lo em docs/05 e suspender apenas a parte afetada até existir decisão explícita.
 
 ## Processo obrigatório de implementação
-1. Indicar os requisitos que a tarefa satisfaz.
+
+1. Identificar os requisitos e documentos que sustentam a tarefa.
 2. Explicar o diagnóstico antes de alterar código, sobretudo ao corrigir defeitos.
 3. Delimitar ficheiros, módulos e efeitos esperados.
-4. **Executar a verificação obrigatória de refatoração oportuna** descrita abaixo antes de começar e novamente antes de concluir.
+4. Executar a verificação de refatoração oportuna (Gate A) antes de editar.
 5. Implementar a alteração mínima coerente com a arquitetura e as boas práticas atuais da stack.
-6. Testar fluxos normais, limites, estados e regressões.
-7. Informar alterações, testes executados e pontos não validados, incluindo o resultado explícito da verificação de refatoração.
+6. Criar/atualizar cenários de QA guiado quando existir impacto observável ou financeiro, seguindo `docs/07-politica-testes-seeders-qa.md`. **Os passos devem ser curtos: uma ação principal e um resultado esperado por passo; 3–7 passos por cenário como referência.**
+7. Executar testes automatizados, lint/build e QA guiado aplicáveis; repetir a verificação de refatoração (Gates B/C).
+8. Informar alterações, comandos e resultados realmente executados, limitações, findings e cenários QA aprovados/reprovados/não executados.
 
 ## Regra obrigatória — refatoração oportuna e conformidade com a stack
 
