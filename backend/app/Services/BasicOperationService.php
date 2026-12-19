@@ -121,92 +121,111 @@ final class BasicOperationService
             if ($operation->user_id !== $userId || ! in_array($operation->operation_type, ['INCOME', 'EXPENSE'], true)) {
                 throw new FinancialInvariantViolation('Este movimento não pode ser editado.');
             }
-            if ($operation->installment()->exists()) {
-                throw new FinancialInvariantViolation('Uma prestação deve ser alterada através do plano associado.');
+            if ($operation->installment()->exists() || $operation->recurrenceOccurrence()->exists()) {
+                throw new FinancialInvariantViolation('Prestações e ocorrências recorrentes devem ser alteradas no respetivo fluxo.');
             }
             if (! in_array($operation->state, ['PENDING', 'REALIZED'], true)) {
                 throw new FinancialInvariantViolation('Só movimentos pendentes ou realizados podem ser editados.');
             }
 
-            if ($operation->state === 'REALIZED' && ($operation->entries->count() !== 1 || $operation->entries->first()->state !== 'REALIZED')) {
-                throw new FinancialInvariantViolation('O movimento realizado não tem exatamente um lançamento válido para correção.');
-            }
-            if ($operation->state === 'PENDING' && $operation->entries->isNotEmpty()) {
-                throw new FinancialInvariantViolation('O movimento pendente já possui efeitos financeiros e não pode ser editado.');
+            // Editing is never a settlement action. State transitions have dedicated endpoints.
+            if (($data['state'] ?? null) !== $operation->state) {
+                throw new FinancialInvariantViolation('A edição não pode alterar o estado financeiro. Usa a ação própria para pagar, receber ou reverter.');
             }
 
             $nature = $operation->operation_type;
-            $state = $data['state'];
             $amount = (string) $data['amount'];
             if (bccomp($amount, '0', 4) <= 0) {
                 throw new FinancialInvariantViolation('O valor deve ser positivo.');
             }
-            if (($state === 'REALIZED' && empty($data['account_id'])) || ($state === 'PENDING' && ! empty($data['account_id']))) {
-                throw new FinancialInvariantViolation('A conta efetiva é obrigatória apenas para movimentos realizados.');
-            }
+
             $category = Category::query()->find($data['category_id']);
             if ($category === null || $category->user_id !== $userId || $category->status !== 'ACTIVE' || $category->nature !== $nature) {
                 throw new FinancialInvariantViolation('A categoria não pertence ao utilizador, não está ativa ou tem natureza incompatível.');
             }
-            $accountId = isset($data['account_id']) ? (int) $data['account_id'] : null;
-            $account = $accountId !== null ? FinancialAccount::query()->lockForUpdate()->find($accountId) : null;
-            if ($state === 'REALIZED' && ($account === null || $account->user_id !== $userId || $account->status !== 'ACTIVE')) {
-                throw new FinancialInvariantViolation('A conta não pertence ao utilizador ou não está ativa.');
-            }
-            if ($state === 'REALIZED') {
-                if (empty($data['effective_at'])) {
-                    throw new FinancialInvariantViolation('Um movimento realizado exige data efetiva.');
+
+            if ($operation->state === 'PENDING') {
+                if ($operation->entries->isNotEmpty()) {
+                    throw new FinancialInvariantViolation('O movimento pendente já possui efeitos financeiros e não pode ser editado.');
                 }
-                $this->assertEffectiveDateIsNotFuture($data['effective_at']);
-            } elseif (empty($data['planned_at'])) {
-                throw new FinancialInvariantViolation('Um movimento pendente exige data prevista.');
+                if (! empty($data['account_id']) || ! empty($data['effective_at'])) {
+                    throw new FinancialInvariantViolation('Um movimento pendente só pode ser realizado através da ação Pagar ou Receber.');
+                }
+                if (empty($data['planned_at'])) {
+                    throw new FinancialInvariantViolation('Um movimento pendente exige data prevista.');
+                }
+
+                $plannedAccountId = isset($data['planned_account_id']) ? (int) $data['planned_account_id'] : null;
+                if ($plannedAccountId !== null) {
+                    $planned = FinancialAccount::query()->lockForUpdate()->find($plannedAccountId);
+                    if ($nature !== 'EXPENSE' || $planned === null || $planned->user_id !== $userId || $planned->status !== 'ACTIVE') {
+                        throw new FinancialInvariantViolation('A conta prevista não é válida para este gasto pendente.');
+                    }
+                }
+
+                $operation->update([
+                    'category_id' => (int) $category->id,
+                    'description' => $data['description'] ?? null,
+                    'amount' => $amount,
+                    'planned_at' => $data['planned_at'],
+                    'planned_account_id' => $plannedAccountId,
+                    'transaction_at' => $data['transaction_at'] ?? null,
+                ]);
+
+                return $operation->fresh()->load(['entries', 'plannedAccount', 'category', 'account']);
             }
 
+            // A realized operation may receive informational corrections only.
+            // Its amount, account, effective date and state are immutable here.
+            if ($operation->entries->count() !== 1 || $operation->entries->first()->state !== 'REALIZED') {
+                throw new FinancialInvariantViolation('O movimento realizado não tem exatamente um lançamento válido para correção.');
+            }
+            if (bccomp($amount, (string) $operation->amount, 4) !== 0) {
+                throw new FinancialInvariantViolation('O valor de um movimento realizado não pode ser alterado na edição. Reverte o pagamento/recebimento para corrigir o efeito financeiro.');
+            }
+            if (empty($data['account_id']) || (int) $data['account_id'] !== (int) $operation->account_id) {
+                throw new FinancialInvariantViolation('A conta efetiva de um movimento realizado não pode ser alterada na edição.');
+            }
+            if (empty($data['effective_at']) || $operation->effective_at === null
+                || Carbon::parse($data['effective_at'])->toDateString() !== $operation->effective_at->toDateString()) {
+                throw new FinancialInvariantViolation('A data efetiva de um movimento realizado não pode ser alterada na edição.');
+            }
+
+            // Keep the original operation and entry as immutable financial history.
+            // A replacement revision carries the same cash effect and may change only
+            // description, category and the informational transaction date.
             $values = [
                 'category_id' => (int) $category->id,
-                'account_id' => $accountId,
-                'planned_account_id' => isset($data['planned_account_id']) ? (int) $data['planned_account_id'] : null,
+                'account_id' => (int) $operation->account_id,
+                'planned_account_id' => $operation->planned_account_id,
                 'description' => $data['description'] ?? null,
-                'state' => $state,
-                'amount' => $amount,
-                'effective_at' => $state === 'REALIZED' ? $data['effective_at'] : null,
-                'planned_at' => $state === 'PENDING' ? $data['planned_at'] : null,
-                'transaction_at' => $data['transaction_at'] ?? null,
+                'state' => 'REALIZED',
+                'amount' => (string) $operation->amount,
+                'effective_at' => $operation->effective_at,
+                'planned_at' => $operation->planned_at,
+                'transaction_at' => $data['transaction_at'] ?? $operation->transaction_at,
             ];
-            if ($values['planned_account_id'] !== null) {
-                $planned = FinancialAccount::query()->lockForUpdate()->find($values['planned_account_id']);
-                if ($state !== 'PENDING' || $nature !== 'EXPENSE' || $planned === null || $planned->user_id !== $userId || $planned->status !== 'ACTIVE') {
-                    throw new FinancialInvariantViolation('A conta prevista não é válida para este gasto pendente.');
-                }
-            }
 
-            if ($operation->state === 'REALIZED') {
-                // Keep the original operation and entries as an internal audit record.
-                $operation->update(['state' => 'SUPERSEDED']);
-                $operation->entries()->where('state', 'REALIZED')->update(['state' => 'CANCELLED']);
-                $operation = Operation::query()->create(array_merge($values, [
-                    'user_id' => $userId,
-                    'operation_type' => $nature,
-                    'source_operation_id' => $operation->id,
-                    'idempotency_key' => null,
-                ]));
-            } else {
-                $operation->update($values);
-            }
+            $operation->update(['state' => 'SUPERSEDED']);
+            $operation->entries()->where('state', 'REALIZED')->update(['state' => 'CANCELLED']);
+            $replacement = Operation::query()->create(array_merge($values, [
+                'user_id' => $userId,
+                'operation_type' => $nature,
+                'source_operation_id' => $operation->id,
+                'idempotency_key' => null,
+            ]));
 
-            if ($state === 'REALIZED') {
-                FinancialEntry::query()->create([
-                    'user_id' => $userId,
-                    'operation_id' => $operation->id,
-                    'account_id' => $accountId,
-                    'amount' => $amount,
-                    'effect' => $nature === 'INCOME' ? 'INCREASE' : 'DECREASE',
-                    'state' => 'REALIZED',
-                    'effective_at' => $data['effective_at'],
-                ]);
-            }
+            FinancialEntry::query()->create([
+                'user_id' => $userId,
+                'operation_id' => $replacement->id,
+                'account_id' => (int) $operation->account_id,
+                'amount' => (string) $operation->amount,
+                'effect' => $nature === 'INCOME' ? 'INCREASE' : 'DECREASE',
+                'state' => 'REALIZED',
+                'effective_at' => $operation->effective_at,
+            ]);
 
-            return $operation->fresh()->load(['entries', 'plannedAccount', 'category', 'account']);
+            return $replacement->fresh()->load(['entries', 'plannedAccount', 'category', 'account', 'source']);
         });
     }
 
