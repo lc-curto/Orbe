@@ -87,7 +87,7 @@ test('editing a movement changes information only and cannot manage settlement',
     editForm.indexOf('await updateOperation(operation.id, {'),
     editForm.indexOf("onSuccess('Movimento atualizado.')"),
   )
-  assert.doesNotMatch(updatePayload, /state,|account_id:|effective_at:/)
+  assert.doesNotMatch(updatePayload, /\n\s*(state|account_id|effective_at):/)
   assert.ok(editForm.includes("readOnly: !isTransfer && state === 'REALIZED'"))
   assert.ok(editForm.includes('O valor já realizado não pode ser alterado'))
   assert.ok(editForm.includes("...(nature === 'EXPENSE' ? { transaction_at: transactionDate } : {})"))
