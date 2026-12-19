@@ -680,6 +680,52 @@ final class BasicOperationsApiTest extends TestCase
     }
 
     #[Test]
+    public function income_payment_reversal_is_blocked_when_the_credited_amount_has_already_been_spent(): void
+    {
+        $user = User::factory()->create();
+        $account = FinancialAccount::query()->create([
+            'user_id' => $user->id, 'name' => 'Conta principal', 'account_type' => 'BANK', 'status' => 'ACTIVE',
+        ]);
+        $incomeCategory = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Salário', 'nature' => 'INCOME', 'status' => 'ACTIVE',
+        ]);
+        $expenseCategory = Category::query()->create([
+            'user_id' => $user->id, 'name' => 'Despesas', 'nature' => 'EXPENSE', 'status' => 'ACTIVE',
+        ]);
+        Sanctum::actingAs($user);
+
+        $income = $this->postJson('/api/incomes', [
+            'amount' => '100.0000',
+            'account_id' => $account->id,
+            'category_id' => $incomeCategory->id,
+            'description' => 'Rendimento recebido',
+            'state' => 'REALIZED',
+            'effective_at' => now()->subDays(2)->toDateString(),
+        ])->assertCreated();
+        $incomeId = (int) $income->json('data.id');
+
+        $this->postJson('/api/expenses', [
+            'amount' => '90.0000',
+            'account_id' => $account->id,
+            'category_id' => $expenseCategory->id,
+            'description' => 'Despesa posterior',
+            'state' => 'REALIZED',
+            'effective_at' => now()->subDay()->toDateString(),
+        ])->assertCreated();
+
+        $this->postJson('/api/operations/'.$incomeId.'/reverse-payment', [
+            'idempotency_key' => 'reverse-income-insufficient-balance-001',
+        ])->assertUnprocessable()->assertJsonValidationErrors('financial');
+
+        $this->assertDatabaseHas('operations', ['id' => $incomeId, 'state' => 'REALIZED']);
+        $this->assertDatabaseHas('financial_entries', ['operation_id' => $incomeId, 'state' => 'REALIZED']);
+        $this->assertDatabaseMissing('operations', ['source_operation_id' => $incomeId]);
+
+        $accounts = $this->getJson('/api/accounts')->assertOk()->json('data');
+        $this->assertSame('10.0000', collect($accounts)->firstWhere('id', $account->id)['current_balance']);
+    }
+
+    #[Test]
     public function basic_payment_reversal_rejects_pending_and_foreign_movements(): void
     {
         $user = User::factory()->create();
