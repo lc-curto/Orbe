@@ -51,6 +51,8 @@ final class InstallmentPlanApiTest extends TestCase
         ])->assertCreated();
 
         $planId = $response->json('data.id');
+        // Keep the existing write-response contract for pages that consume the plan API.
+        $response->assertJsonCount(3, 'data.installments');
         $this->assertDatabaseHas('installment_plans', [
             'id' => $planId,
             'total_amount' => '100.00',
@@ -289,7 +291,8 @@ final class InstallmentPlanApiTest extends TestCase
             ->assertJsonPath('data.pending_installments_count', 2)
             ->assertJsonPath('data.cancelled_installments_count', 0)
             ->assertJsonPath('data.paid_installments_amount', '40.0000')
-            ->assertJsonPath('data.pending_installments_amount', '80.0000');
+            ->assertJsonPath('data.pending_installments_amount', '80.0000')
+            ->assertJsonMissingPath('data.installments');
 
         $this->getJson('/api/installment-plans/'.$planId.'/installments?state=PENDING&page=1&per_page=1')
             ->assertOk()
@@ -314,7 +317,7 @@ final class InstallmentPlanApiTest extends TestCase
             'first_installment_paid' => false,
             'idempotency_key' => 'plan-idempotency-001',
         ];
-        $this->postJson('/api/installment-plans', $payload)->assertCreated();
+        $this->postJson('/api/installment-plans', $payload)->assertCreated()->assertJsonCount(2, 'data.installments');
         $retry = $this->postJson('/api/installment-plans', $payload)->assertCreated();
         $retry->assertJsonMissingPath('data.installments');
         $payload['total_amount'] = '200.0000';
@@ -398,7 +401,9 @@ final class InstallmentPlanApiTest extends TestCase
         $this->patchJson('/api/installment-plans/'.$planId, $payload)
             ->assertOk()
             ->assertJsonPath('data.total_amount', '110.0000')
-            ->assertJsonPath('data.installments_count', 5);
+            ->assertJsonPath('data.installments_count', 5)
+            ->assertJsonCount(5, 'data.installments')
+            ->assertJsonCount(4, 'data.changes.items');
 
         $this->assertDatabaseHas('installments', ['id' => $paidId, 'amount' => '20.0000', 'state' => 'PAID', 'due_at' => '2026-10-31']);
         $this->assertDatabaseHas('installments', ['id' => $overdueId, 'amount' => '22.5000', 'state' => 'PENDING', 'due_at' => '2027-01-31']);
