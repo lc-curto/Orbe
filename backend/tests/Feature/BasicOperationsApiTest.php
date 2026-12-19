@@ -542,6 +542,19 @@ final class BasicOperationsApiTest extends TestCase
         $this->assertSame('10.0000', $day['expenses']);
         $this->assertContains($replacementId, $day['operation_ids']);
         $this->assertNotContains($originalId, $day['operation_ids']);
+
+        // Shared read models used by Dashboard and Reports must preserve the same
+        // realized financial effect after the operation is revised.
+        $dashboard = $this->getJson('/api/dashboard?month='.now()->format('Y-m'))
+            ->assertOk()
+            ->json('data');
+        $this->assertSame('10.0000', $dashboard['expenses']);
+        $this->assertContains($replacementId, collect($dashboard['recent_operations'])->pluck('id')->all());
+
+        $summary = $this->getJson('/api/operations/summary?month='.now()->format('Y-m'))
+            ->assertOk()
+            ->json('data');
+        $this->assertSame('10.0000', $summary['expenses']);
     }
 
     #[Test]
